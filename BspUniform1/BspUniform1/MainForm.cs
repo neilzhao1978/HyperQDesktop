@@ -10,6 +10,8 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.IO;
+using System.Xml;
+using System.Xml.Linq;
 
 namespace BspUniform1
 {
@@ -70,6 +72,9 @@ namespace BspUniform1
             string path = this.cfg.AppSettings.Settings["HyperQPath"].Value + "\\"+ hyperqExecFileName  ; //TODO 增加理邦文件路径配置+ "edan" +""
             string workpath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
 
+            UpdateNode(latestFile);
+            UploadFile(latestFile);
+
             Process pro = new Process();//打开程序B
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = path; //启动的程序路径
@@ -81,6 +86,62 @@ namespace BspUniform1
           //  {
           //      MessageBox.Show("退出程序");
           //  }
+        }
+
+        private void UpdateNode(string latestFile)
+        {
+            XmlDocument xmldoc = new XmlDocument();
+            xmldoc.Load(latestFile);
+
+
+            XmlNodeList nodelistEffectiveTime = xmldoc.GetElementsByTagName("effectiveTime");
+
+            foreach (XmlNode xdu in nodelistEffectiveTime)
+            {
+                XmlElement exerciseTime = xmldoc.CreateElement("exerciseTime", "hl7-org:v3");
+                exerciseTime.SetAttribute("value", "180 540");
+                XmlElement xeu = xdu as XmlElement;
+
+                XmlNodeList exerciseTimes = xeu.GetElementsByTagName("exerciseTime");
+                bool nodeDoesnotExist = exerciseTimes.Count == 0 || exerciseTimes == null;
+                if(nodeDoesnotExist)
+                {
+                    xeu.AppendChild(exerciseTime);
+                }
+            }
+
+            XmlNodeList nodelistSubjectDemographicPerson = xmldoc.GetElementsByTagName("subjectDemographicPerson");
+            foreach (XmlNode xdu in nodelistSubjectDemographicPerson)
+            {
+                XmlElement xeu = xdu as XmlElement;
+
+                XmlNodeList weights = xeu.GetElementsByTagName("weight");
+                bool weightsNodeDoesnotExist = weights.Count == 0 || weights == null;
+                if (weightsNodeDoesnotExist)
+                {
+                    XmlElement weight = xmldoc.CreateElement("weight", "hl7-org:v3");
+                    weight.SetAttribute("value", "65");
+                    weight.SetAttribute("unit", "kg");
+                    xeu.AppendChild(weight);
+                }
+
+                XmlNodeList heights = xeu.GetElementsByTagName("height");
+                bool heightsNodeDoesnotExist = heights.Count == 0 || heights == null;
+                if (heightsNodeDoesnotExist)
+                {
+                    XmlElement height = xmldoc.CreateElement("height", "hl7-org:v3");
+                    height.SetAttribute("value", "175");
+                    height.SetAttribute("unit", "cm");
+                    xeu.AppendChild(height);
+                }
+            }
+
+            xmldoc.Save(latestFile);
+        }
+
+        private void UploadFile(string latestFile)
+        {
+            throw new NotImplementedException();
         }
 
         private void startSetting_Click(object sender, EventArgs e)
@@ -97,5 +158,14 @@ namespace BspUniform1
             return newestFile.FullName;
         }
 
+        private void panel2_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void menuStrip1_ItemClicked(object sender, ToolStripItemClickedEventArgs e)
+        {
+
+        }
     }
 }
