@@ -30,7 +30,7 @@ namespace BspUniform1
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
-            this.startEdan = new System.Windows.Forms.Button();
+            this.startBoying = new System.Windows.Forms.Button();
             this.startHyperQ = new System.Windows.Forms.Button();
             this.startSetting = new System.Windows.Forms.Button();
             this.help = new System.Windows.Forms.Button();
@@ -43,17 +43,17 @@ namespace BspUniform1
             this.panel2.SuspendLayout();
             this.SuspendLayout();
             // 
-            // startEdan
+            // startBoying
             // 
-            this.startEdan.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.startEdan.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
-            this.startEdan.Location = new System.Drawing.Point(43, 27);
-            this.startEdan.Name = "startEdan";
-            this.startEdan.Size = new System.Drawing.Size(216, 61);
-            this.startEdan.TabIndex = 0;
-            this.startEdan.Text = "启动心电采集";
-            this.startEdan.UseVisualStyleBackColor = true;
-            this.startEdan.Click += new System.EventHandler(this.startEdan_Click);
+            this.startBoying.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.startBoying.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.startBoying.Location = new System.Drawing.Point(43, 27);
+            this.startBoying.Name = "startBoying";
+            this.startBoying.Size = new System.Drawing.Size(216, 61);
+            this.startBoying.TabIndex = 0;
+            this.startBoying.Text = "启动心电采集";
+            this.startBoying.UseVisualStyleBackColor = true;
+            this.startBoying.Click += new System.EventHandler(this.startEdan_Click);
             // 
             // startHyperQ
             // 
@@ -104,7 +104,7 @@ namespace BspUniform1
             this.panel1.Controls.Add(this.help);
             this.panel1.Controls.Add(this.startSetting);
             this.panel1.Controls.Add(this.startHyperQ);
-            this.panel1.Controls.Add(this.startEdan);
+            this.panel1.Controls.Add(this.startBoying);
             this.panel1.Location = new System.Drawing.Point(12, 39);
             this.panel1.Name = "panel1";
             this.panel1.Size = new System.Drawing.Size(308, 391);
@@ -150,7 +150,7 @@ namespace BspUniform1
 
         #endregion
 
-        private System.Windows.Forms.Button startEdan;
+        private System.Windows.Forms.Button startBoying;
         private System.Windows.Forms.Button startHyperQ;
         private System.Windows.Forms.Button startSetting;
         private System.Windows.Forms.Button help;

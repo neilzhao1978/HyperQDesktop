@@ -39,6 +39,8 @@ namespace BspUniform1
             this.label3 = new System.Windows.Forms.Label();
             this.filePathSetting = new System.Windows.Forms.Button();
             this.label4 = new System.Windows.Forms.Label();
+            this.button1 = new System.Windows.Forms.Button();
+            this.button2 = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // EdanPath
@@ -58,7 +60,7 @@ namespace BspUniform1
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(68, 17);
             this.label1.TabIndex = 1;
-            this.label1.Text = "理邦路径：";
+            this.label1.Text = "博英路径：";
             // 
             // textBoxEdanPath
             // 
@@ -69,7 +71,7 @@ namespace BspUniform1
             // 
             // textBoxHyperQPath
             // 
-            this.textBoxHyperQPath.Location = new System.Drawing.Point(120, 100);
+            this.textBoxHyperQPath.Location = new System.Drawing.Point(120, 79);
             this.textBoxHyperQPath.Name = "textBoxHyperQPath";
             this.textBoxHyperQPath.Size = new System.Drawing.Size(237, 23);
             this.textBoxHyperQPath.TabIndex = 5;
@@ -77,7 +79,7 @@ namespace BspUniform1
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(43, 106);
+            this.label2.Location = new System.Drawing.Point(43, 85);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(80, 17);
             this.label2.TabIndex = 4;
@@ -85,7 +87,7 @@ namespace BspUniform1
             // 
             // HyperQPath
             // 
-            this.HyperQPath.Location = new System.Drawing.Point(363, 100);
+            this.HyperQPath.Location = new System.Drawing.Point(363, 79);
             this.HyperQPath.Name = "HyperQPath";
             this.HyperQPath.Size = new System.Drawing.Size(75, 23);
             this.HyperQPath.TabIndex = 3;
@@ -95,7 +97,7 @@ namespace BspUniform1
             // 
             // textBoxFilePath
             // 
-            this.textBoxFilePath.Location = new System.Drawing.Point(120, 166);
+            this.textBoxFilePath.Location = new System.Drawing.Point(120, 132);
             this.textBoxFilePath.Name = "textBoxFilePath";
             this.textBoxFilePath.Size = new System.Drawing.Size(237, 23);
             this.textBoxFilePath.TabIndex = 8;
@@ -103,7 +105,7 @@ namespace BspUniform1
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(43, 172);
+            this.label3.Location = new System.Drawing.Point(43, 138);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(68, 17);
             this.label3.TabIndex = 7;
@@ -111,7 +113,7 @@ namespace BspUniform1
             // 
             // filePathSetting
             // 
-            this.filePathSetting.Location = new System.Drawing.Point(363, 166);
+            this.filePathSetting.Location = new System.Drawing.Point(363, 132);
             this.filePathSetting.Name = "filePathSetting";
             this.filePathSetting.Size = new System.Drawing.Size(75, 23);
             this.filePathSetting.TabIndex = 6;
@@ -129,11 +131,33 @@ namespace BspUniform1
             this.label4.Text = "修改设置后请重启程序！";
             this.label4.Click += new System.EventHandler(this.label4_Click);
             // 
+            // button1
+            // 
+            this.button1.Location = new System.Drawing.Point(120, 177);
+            this.button1.Name = "button1";
+            this.button1.Size = new System.Drawing.Size(112, 27);
+            this.button1.TabIndex = 10;
+            this.button1.Text = "保存";
+            this.button1.UseVisualStyleBackColor = true;
+            this.button1.Click += new System.EventHandler(this.button1_Click);
+            // 
+            // button2
+            // 
+            this.button2.Location = new System.Drawing.Point(245, 177);
+            this.button2.Name = "button2";
+            this.button2.Size = new System.Drawing.Size(112, 27);
+            this.button2.TabIndex = 11;
+            this.button2.Text = "取消";
+            this.button2.UseVisualStyleBackColor = true;
+            this.button2.Click += new System.EventHandler(this.button2_Click);
+            // 
             // Setting
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(492, 237);
+            this.Controls.Add(this.button2);
+            this.Controls.Add(this.button1);
             this.Controls.Add(this.label4);
             this.Controls.Add(this.textBoxFilePath);
             this.Controls.Add(this.label3);
@@ -166,6 +190,8 @@ namespace BspUniform1
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.Button filePathSetting;
         private System.Windows.Forms.Label label4;
+        private System.Windows.Forms.Button button1;
+        private System.Windows.Forms.Button button2;
     }
 }
 

@@ -79,5 +79,18 @@ namespace BspUniform1
         {
 
         }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            cfg.AppSettings.Settings["EdanPath"].Value = this.textBoxEdanPath.Text;
+            cfg.AppSettings.Settings["HyperQPath"].Value = this.textBoxHyperQPath.Text;
+            cfg.AppSettings.Settings["FilePath"].Value = this.textBoxFilePath.Text;
+            cfg.Save();
+        }
+
+        private void button2_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
     }
 }

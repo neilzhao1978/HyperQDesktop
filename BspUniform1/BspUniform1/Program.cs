@@ -17,7 +17,21 @@ namespace BspUniform1
             Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+
+            LoginForm loginForm = new LoginForm();
+            loginForm.ShowDialog();
+
+            if (loginForm.DialogResult == DialogResult.OK)
+            {
+                loginForm.Dispose();
+                Application.Run(new MainForm());
+            }
+            else if (loginForm.DialogResult == DialogResult.Cancel)
+            {
+                loginForm.Dispose();
+                return;
+            }
+
         }
     }
 }

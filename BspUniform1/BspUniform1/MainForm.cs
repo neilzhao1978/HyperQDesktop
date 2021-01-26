@@ -12,13 +12,17 @@ using System.Windows.Forms;
 using System.IO;
 using System.Xml;
 using System.Xml.Linq;
+using System.Net.Http;
+using System.Web;
+using System.Net;
+using System.Threading;
 
 namespace BspUniform1
 {
     public partial class MainForm : Form
     {
 
-        private string edanExecFileName = "ECG Workstation.exe";
+        private string edanExecFileName = "TeleECGU.exe";
         private string hyperqExecFileName = "HyperQAnalysis.exe";
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
@@ -30,15 +34,15 @@ namespace BspUniform1
 
         private void startEdan_Click(object sender, EventArgs e)
         {
-            bool hasEdanKey = this.cfg.AppSettings.Settings["EdanPath"] != null;
-            if (!hasEdanKey)
+            bool hasBoyingKey = this.cfg.AppSettings.Settings["BoyingPath"] != null;
+            if (!hasBoyingKey)
             {
                 MessageBox.Show("没有设置理邦工作站路径。");
                 return;
             }
             
-            string path = this.cfg.AppSettings.Settings["EdanPath"].Value + "\\" + edanExecFileName; //调用的程序路径 如C:\bl\app.exe
-            string workpath = this.cfg.AppSettings.Settings["EdanPath"].Value;
+            string path = this.cfg.AppSettings.Settings["BoyingPath"].Value + "\\" + edanExecFileName; //调用的程序路径 如C:\bl\app.exe
+            string workpath = this.cfg.AppSettings.Settings["BoyingPath"].Value;
             Process pro = new Process();//打开程序B
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = path; //启动的程序路径
@@ -69,16 +73,16 @@ namespace BspUniform1
             string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
             string latestFile = searchLatestFile(filePath);
 
-            string path = this.cfg.AppSettings.Settings["HyperQPath"].Value + "\\"+ hyperqExecFileName  ; //TODO 增加理邦文件路径配置+ "edan" +""
+            string path = this.cfg.AppSettings.Settings["HyperQPath"].Value + "\\"+ hyperqExecFileName  ; 
             string workpath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
 
-            UpdateNode(latestFile);
-            UploadFile(latestFile);
+            // UpdateNode(latestFile);
+            //UploadFile(latestFile);
 
             Process pro = new Process();//打开程序B
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = path; //启动的程序路径
-            pro.StartInfo.Arguments = " -edan " + latestFile;
+            pro.StartInfo.Arguments = " -bio " + latestFile;
             pro.Start();
            // pro.WaitForExit();
            // int Result = pro.ExitCode;//程序B退出回传值
@@ -141,7 +145,11 @@ namespace BspUniform1
 
         private void UploadFile(string latestFile)
         {
-            throw new NotImplementedException();
+            MessageBox.Show("开始上传文件", "文件上传", MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1);
+           Thread.Sleep(5000);
+           // HttpUploadFile("","");
+            MessageBox.Show("上传文件成功", "文件上传", MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1);
+
         }
 
         private void startSetting_Click(object sender, EventArgs e)
@@ -167,5 +175,79 @@ namespace BspUniform1
         {
 
         }
+
+
+        private const string URL = "https://sub.domain.com/objects.json?api_key=123";
+        private const string DATA = @"{""object"":{""name"":""Name""}}";
+
+
+        private static void CreateObject()
+        {
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(URL);
+            request.Method = "POST";
+            request.ContentType = "application/json";
+            request.ContentLength = DATA.Length;
+            StreamWriter requestWriter = new StreamWriter(request.GetRequestStream(), System.Text.Encoding.ASCII);
+            requestWriter.Write(DATA);
+            requestWriter.Close();
+
+            try
+            {
+                WebResponse webResponse = request.GetResponse();
+                Stream webStream = webResponse.GetResponseStream();
+                StreamReader responseReader = new StreamReader(webStream);
+                string response = responseReader.ReadToEnd();
+                Console.Out.WriteLine(response);
+                responseReader.Close();
+            }
+            catch (Exception e)
+            {
+                Console.Out.WriteLine("-----------------");
+                Console.Out.WriteLine(e.Message);
+            }
+
+        }
+
+        public static string HttpUploadFile(string url, string path)
+        {
+            // 设置参数
+            HttpWebRequest request = WebRequest.Create(url) as HttpWebRequest;
+            CookieContainer cookieContainer = new CookieContainer();
+            request.CookieContainer = cookieContainer;
+            request.AllowAutoRedirect = true;
+            request.Method = "POST";
+            string boundary = DateTime.Now.Ticks.ToString("X"); // 随机分隔线
+            request.ContentType = "multipart/form-data;charset=utf-8;boundary=" + boundary;
+            byte[] itemBoundaryBytes = Encoding.UTF8.GetBytes("\r\n--" + boundary + "\r\n");
+            byte[] endBoundaryBytes = Encoding.UTF8.GetBytes("\r\n--" + boundary + "--\r\n");
+            int pos = path.LastIndexOf("\\");
+            string fileName = path.Substring(pos + 1);
+
+            //请求头部信息
+            StringBuilder sbHeader = new StringBuilder(string.Format("Content-Disposition:form-data;name=\"file\";filename=\"{0}\"\r\nContent-Type:application/octet-stream\r\n\r\n", fileName));
+            byte[] postHeaderBytes = Encoding.UTF8.GetBytes(sbHeader.ToString());
+
+            FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read);
+            byte[] bArr = new byte[fs.Length];
+            fs.Read(bArr, 0, bArr.Length);
+            fs.Close();
+
+            Stream postStream = request.GetRequestStream();
+            postStream.Write(itemBoundaryBytes, 0, itemBoundaryBytes.Length);
+            postStream.Write(postHeaderBytes, 0, postHeaderBytes.Length);
+            postStream.Write(bArr, 0, bArr.Length);
+            postStream.Write(endBoundaryBytes, 0, endBoundaryBytes.Length);
+            postStream.Close();
+
+            //发送请求并获取相应回应数据
+            HttpWebResponse response = request.GetResponse() as HttpWebResponse;
+            //直到request.GetResponse()程序才开始向目标网页发送Post请求
+            Stream instream = response.GetResponseStream();
+            StreamReader sr = new StreamReader(instream, Encoding.UTF8);
+            //返回结果网页（html）代码
+            string content = sr.ReadToEnd();
+            return content;
+        }
+
     }
 }
