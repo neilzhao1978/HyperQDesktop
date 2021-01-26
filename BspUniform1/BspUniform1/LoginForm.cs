@@ -1,5 +1,8 @@
 ﻿using System;
+using System.Net;
 using System.Windows.Forms;
+using Newtonsoft.Json;
+using RestSharp;
 
 namespace BspUniform1
 {
@@ -16,9 +19,9 @@ namespace BspUniform1
         private Button button1;
         private PictureBox pictureBox1;
         private Label label1;
-        private TextBox textBox1;
-        private TextBox textBox2;
+        private TextBox textBoxVerifyCode;
         private Button button2;
+        private TextBox textBoxTelNum;
         public string strUPassWord = "";
 
 
@@ -29,9 +32,9 @@ namespace BspUniform1
             this.button1 = new System.Windows.Forms.Button();
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
             this.label1 = new System.Windows.Forms.Label();
-            this.textBox1 = new System.Windows.Forms.TextBox();
-            this.textBox2 = new System.Windows.Forms.TextBox();
+            this.textBoxVerifyCode = new System.Windows.Forms.TextBox();
             this.button2 = new System.Windows.Forms.Button();
+            this.textBoxTelNum = new System.Windows.Forms.TextBox();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
             this.SuspendLayout();
             // 
@@ -65,21 +68,13 @@ namespace BspUniform1
             this.label1.TabIndex = 2;
             this.label1.Text = "用户登录";
             // 
-            // textBox1
+            // textBoxVerifyCode
             // 
-            this.textBox1.Location = new System.Drawing.Point(222, 75);
-            this.textBox1.Name = "textBox1";
-            this.textBox1.PlaceholderText = "请输入手机号码";
-            this.textBox1.Size = new System.Drawing.Size(342, 23);
-            this.textBox1.TabIndex = 3;
-            // 
-            // textBox2
-            // 
-            this.textBox2.Location = new System.Drawing.Point(222, 129);
-            this.textBox2.Name = "textBox2";
-            this.textBox2.PlaceholderText = "手机验证码";
-            this.textBox2.Size = new System.Drawing.Size(256, 23);
-            this.textBox2.TabIndex = 4;
+            this.textBoxVerifyCode.Location = new System.Drawing.Point(222, 129);
+            this.textBoxVerifyCode.Name = "textBoxVerifyCode";
+            this.textBoxVerifyCode.PlaceholderText = "手机验证码";
+            this.textBoxVerifyCode.Size = new System.Drawing.Size(256, 23);
+            this.textBoxVerifyCode.TabIndex = 4;
             // 
             // button2
             // 
@@ -91,13 +86,21 @@ namespace BspUniform1
             this.button2.UseVisualStyleBackColor = true;
             this.button2.Click += new System.EventHandler(this.button2_Click);
             // 
+            // textBoxTelNum
+            // 
+            this.textBoxTelNum.Location = new System.Drawing.Point(222, 75);
+            this.textBoxTelNum.Name = "textBoxTelNum";
+            this.textBoxTelNum.PlaceholderText = "请输入手机号码";
+            this.textBoxTelNum.Size = new System.Drawing.Size(342, 23);
+            this.textBoxTelNum.TabIndex = 3;
+            // 
             // LoginForm
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.ClientSize = new System.Drawing.Size(608, 264);
             this.Controls.Add(this.button2);
-            this.Controls.Add(this.textBox2);
-            this.Controls.Add(this.textBox1);
+            this.Controls.Add(this.textBoxVerifyCode);
+            this.Controls.Add(this.textBoxTelNum);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.pictureBox1);
             this.Controls.Add(this.button1);
@@ -111,16 +114,58 @@ namespace BspUniform1
 
         }
 
+        RestClient client = new RestSharp.RestClient("https://hyperq.xyz:8443/");
         private void button2_Click(object sender, EventArgs e)
         {
+
+            var requestGet = new RestRequest("web/api/security/sendMobileVerifyCode", Method.GET);
+            requestGet.AddQueryParameter("teleNum", this.textBoxTelNum.Text.Trim()) ;
+            IRestResponse response = client.Execute(requestGet);
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                MessageBox.Show("请求失败！");
+                return;
+            }
+            var jsonReturnRoot = JsonConvert.DeserializeObject<JsonReturnRoot<String>>(response.Content);
+            if (jsonReturnRoot.data[0].Equals("success"))
+            {
+                MessageBox.Show("短信发送成功！");
+            }
+            else
+            {
+                MessageBox.Show("短信发送失败！");
+            }
 
         }
 
         private void button1_Click(object sender, EventArgs e)
         {
-            this.DialogResult = DialogResult.OK;
-            this.Dispose();
-            this.Close();
+
+            var requestPost = new RestRequest("web/api/UserService/loginWithVerifyCode", Method.POST);
+
+            requestPost.AddQueryParameter("teleNum", this.textBoxTelNum.Text.Trim());
+            requestPost.AddQueryParameter("verifyCode", this.textBoxVerifyCode.Text.Trim());
+
+            IRestResponse response = client.Execute(requestPost);
+
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                MessageBox.Show("请求失败！");
+                return;
+            }
+            var jsonReturnRoot = JsonConvert.DeserializeObject<JsonReturnRoot<Datum>>(response.Content);
+            bool isRoleDoctor = jsonReturnRoot.data[0].role.Equals("doctor");
+            bool success  = Boolean.Parse(jsonReturnRoot.success);
+            if (success && isRoleDoctor)
+            {
+                this.DialogResult = DialogResult.OK;
+                this.Dispose();
+                this.Close();
+            }
+            else
+            {
+                MessageBox.Show("验证错误！");
+            }
         }
     }
 
