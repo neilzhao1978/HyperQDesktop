@@ -1,19 +1,15 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Configuration;
-using System.Data;
-using System.Diagnostics;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Data.SQLite;
+using System.IO;
 
 namespace BspUniform1
 {
     public partial class Setting : Form
     {
+
+        static public string DB_FILE_NAME = @"\user.db";
         public Setting()
         {
             InitializeComponent();
@@ -42,6 +38,14 @@ namespace BspUniform1
             string filePath = cfg.AppSettings.Settings["FilePath"].Value;
             this.textBoxFilePath.Text = filePath;
 
+            bool hasUserDb = cfg.AppSettings.Settings["UserDb"] != null;
+            if (!hasUserDb)
+            {
+                cfg.AppSettings.Settings.Add("UserDb", "");
+            }
+            string userDb = cfg.AppSettings.Settings["UserDb"].Value;
+            this.userDbPath.Text = userDb;
+
         }
 
         private void EdanPath_Click(object sender, EventArgs e)
@@ -68,6 +72,14 @@ namespace BspUniform1
             cfg.Save();
         }
 
+        private void userDb_Click(object sender, EventArgs e)
+        {
+            string filePath = SelectPath();
+            this.userDbPath.Text = filePath;
+            cfg.AppSettings.Settings["UserDb"].Value = filePath;
+            cfg.Save();
+        }
+
         private string SelectPath() //弹出一个选择目录的对话框
         {
             FolderBrowserDialog path = new FolderBrowserDialog();
@@ -80,17 +92,55 @@ namespace BspUniform1
 
         }
 
-        private void button1_Click(object sender, EventArgs e)
+        private void save_Click(object sender, EventArgs e)
         {
             cfg.AppSettings.Settings["EdanPath"].Value = this.textBoxEdanPath.Text;
             cfg.AppSettings.Settings["HyperQPath"].Value = this.textBoxHyperQPath.Text;
             cfg.AppSettings.Settings["FilePath"].Value = this.textBoxFilePath.Text;
+            cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
         }
 
-        private void button2_Click(object sender, EventArgs e)
+        private void cancle_Click(object sender, EventArgs e)
         {
             this.Close();
+        }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private static void CreateDbFile(string dbFile)
+        {
+            SQLiteConnection cn = new SQLiteConnection("data source=" + dbFile);
+            cn.Open();
+
+            SQLiteCommand cmd = new SQLiteCommand();
+            cmd.Connection = cn;
+            cmd.CommandText = "CREATE TABLE user(tel_num varchar(16) primary key,password varchar(16), rol varchar(16) )";
+            cmd.ExecuteNonQuery();
+
+            cn.Close();
+        }
+
+        private void createDbFile_Click(object sender, EventArgs e)
+        {
+            string dbFile = this.userDbPath.Text + DB_FILE_NAME;
+            if (File.Exists(dbFile))
+            {
+                MessageBox.Show("user.db文件已存在，请勿重复建立数据库！");
+                return;
+            }
+            CreateDbFile(dbFile);
+
+            MessageBox.Show("user.db文件创建成功！");
+        }
+
+        private void Edit_Click(object sender, EventArgs e)
+        {
+            UserEditor userEditor = new UserEditor();
+            userEditor.Show();
         }
     }
 }

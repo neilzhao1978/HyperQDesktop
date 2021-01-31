@@ -22,6 +22,7 @@ namespace BspUniform1
         private TextBox textBoxVerifyCode;
         private Button button2;
         private TextBox textBoxTelNum;
+        private CheckBox isLocalLogin;
         public string strUPassWord = "";
 
 
@@ -35,6 +36,7 @@ namespace BspUniform1
             this.textBoxVerifyCode = new System.Windows.Forms.TextBox();
             this.button2 = new System.Windows.Forms.Button();
             this.textBoxTelNum = new System.Windows.Forms.TextBox();
+            this.isLocalLogin = new System.Windows.Forms.CheckBox();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
             this.SuspendLayout();
             // 
@@ -91,13 +93,24 @@ namespace BspUniform1
             this.textBoxTelNum.Location = new System.Drawing.Point(222, 75);
             this.textBoxTelNum.Name = "textBoxTelNum";
             this.textBoxTelNum.PlaceholderText = "请输入手机号码";
-            this.textBoxTelNum.Size = new System.Drawing.Size(342, 23);
+            this.textBoxTelNum.Size = new System.Drawing.Size(256, 23);
             this.textBoxTelNum.TabIndex = 3;
+            // 
+            // isLocalLogin
+            // 
+            this.isLocalLogin.AutoSize = true;
+            this.isLocalLogin.Location = new System.Drawing.Point(485, 75);
+            this.isLocalLogin.Name = "isLocalLogin";
+            this.isLocalLogin.Size = new System.Drawing.Size(75, 21);
+            this.isLocalLogin.TabIndex = 6;
+            this.isLocalLogin.Text = "本地登录";
+            this.isLocalLogin.UseVisualStyleBackColor = true;
             // 
             // LoginForm
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.ClientSize = new System.Drawing.Size(608, 264);
+            this.Controls.Add(this.isLocalLogin);
             this.Controls.Add(this.button2);
             this.Controls.Add(this.textBoxVerifyCode);
             this.Controls.Add(this.textBoxTelNum);
@@ -154,6 +167,13 @@ namespace BspUniform1
                 return;
             }
             var jsonReturnRoot = JsonConvert.DeserializeObject<JsonReturnRoot<Datum>>(response.Content);
+
+            if(jsonReturnRoot.success .Equals("false"))
+            {
+                MessageBox.Show("验证错误！");
+                return;
+            }
+
             bool isRoleDoctor = jsonReturnRoot.data[0].role.Equals("doctor");
             bool success  = Boolean.Parse(jsonReturnRoot.success);
             if (success && isRoleDoctor)

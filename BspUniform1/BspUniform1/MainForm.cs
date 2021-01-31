@@ -73,7 +73,7 @@ namespace BspUniform1
             string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
             string latestFile = searchLatestFile(filePath);
 
-            string path = this.cfg.AppSettings.Settings["HyperQPath"].Value + "\\"+ hyperqExecFileName  ; 
+            string path = this.cfg.AppSettings.Settings["HyperQPath"].Value + "\\"+ hyperqExecFileName; 
             string workpath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
 
             // UpdateNode(latestFile);

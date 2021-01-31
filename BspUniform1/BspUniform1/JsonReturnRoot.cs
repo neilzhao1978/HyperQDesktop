@@ -25,8 +25,6 @@ namespace BspUniform1
         public string relatedChannel { get; set; }
     }
 
-
-
     public class JsonReturnRoot<T>
     {
 
