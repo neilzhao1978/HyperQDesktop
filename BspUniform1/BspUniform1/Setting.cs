@@ -19,6 +19,11 @@ namespace BspUniform1
 
         private void Setting_Load(object sender, EventArgs e)
         {
+            bool hasEdanPath = cfg.AppSettings.Settings["EdanPath"] != null;
+            if (!hasEdanPath)
+            {
+                cfg.AppSettings.Settings.Add("EdanPath", "");
+            }
             string edanPath = cfg.AppSettings.Settings["EdanPath"].Value;
             this.textBoxEdanPath.Text = edanPath;
 
@@ -50,7 +55,7 @@ namespace BspUniform1
 
         private void EdanPath_Click(object sender, EventArgs e)
         {
-            string edanPath = SelectPath();
+            string edanPath = SelectFile();
             this.textBoxEdanPath.Text = edanPath;
             cfg.AppSettings.Settings["EdanPath"].Value = edanPath;
             cfg.Save();
@@ -58,7 +63,7 @@ namespace BspUniform1
 
         private void HyperQPath_Click(object sender, EventArgs e)
         {
-            string hyperQPath = SelectPath();
+            string hyperQPath = SelectFile();
             this.textBoxHyperQPath.Text = hyperQPath;
             cfg.AppSettings.Settings["HyperQPath"].Value = hyperQPath;
             cfg.Save();
@@ -87,6 +92,13 @@ namespace BspUniform1
             return path.SelectedPath;
         }
 
+        private string SelectFile() //弹出一个选择目录的对话框
+        {
+            OpenFileDialog file = new OpenFileDialog();
+            file.ShowDialog();
+            return file.FileName;
+        }
+
         private void label4_Click(object sender, EventArgs e)
         {
 
@@ -99,6 +111,7 @@ namespace BspUniform1
             cfg.AppSettings.Settings["FilePath"].Value = this.textBoxFilePath.Text;
             cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
+            this.Close();
         }
 
         private void cancle_Click(object sender, EventArgs e)

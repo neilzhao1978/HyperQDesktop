@@ -22,7 +22,8 @@ namespace BspUniform1
     public partial class MainForm : Form
     {
 
-        private string edanExecFileName = "TeleECGU.exe";
+        private string BoyingExeFileName = "TeleECGU.exe";
+        private string EdanExeFileName = "ECG Workstation.exe";
         private string hyperqExecFileName = "HyperQAnalysis.exe";
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
@@ -32,37 +33,51 @@ namespace BspUniform1
             InitializeComponent();
         }
 
+        private string getExeFileName()
+        {
+            string exeFile = this.cfg.AppSettings.Settings["EdanPath"].Value;
+            if (exeFile == null || exeFile.Length == 0)
+            {
+                return "NONE";
+            }
+            if (exeFile.Contains(BoyingExeFileName))
+            {
+                return "bio";
+            }
+            if (exeFile.Contains(EdanExeFileName))
+            {
+                return "edan";
+            }
+            return "OTHER";
+        }
         private void startEdan_Click(object sender, EventArgs e)
         {
-            bool hasBoyingKey = this.cfg.AppSettings.Settings["BoyingPath"] != null;
-            if (!hasBoyingKey)
+            string exeFile = this.cfg.AppSettings.Settings["EdanPath"].Value;
+            bool hasExeFileKey = exeFile != null;
+            if (!hasExeFileKey)
             {
-                MessageBox.Show("没有设置理邦工作站路径。");
+                MessageBox.Show("没有设置心电工作站路径。");
                 return;
             }
-            
-            string path = this.cfg.AppSettings.Settings["BoyingPath"].Value + "\\" + edanExecFileName; //调用的程序路径 如C:\bl\app.exe
-            string workpath = this.cfg.AppSettings.Settings["BoyingPath"].Value;
+            string workpath = Path.GetDirectoryName(exeFile); 
+
             Process pro = new Process();//打开程序B
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = path; //启动的程序路径
+            pro.StartInfo.FileName = exeFile; //启动的程序路径
             pro.Start();
-            // pro.WaitForExit();
-           // int Result = pro.ExitCode;//程序B退出回传值
-           // if (Result == 1)//接收到程序B退出代码"1"
-         //   {
-         //       MessageBox.Show("退出程序");
-          //  }
         }
 
         private void startHyperQ_Click(object sender, EventArgs e)
         {
-            bool hasEdanKey = this.cfg.AppSettings.Settings["HyperQPath"] != null;
-            if (!hasEdanKey)
+            string hyperqExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
+            bool hasHyperqKey = hyperqExePath != null;
+            if (!hasHyperqKey)
             {
                 MessageBox.Show("没有设置HyperQ执行文件路径。");
                 return;
             }
+
+            string workpath = Path.GetDirectoryName(hyperqExePath);
             bool hasFilePath = this.cfg.AppSettings.Settings["FilePath"] != null;
             if (!hasFilePath)
             {
@@ -73,16 +88,17 @@ namespace BspUniform1
             string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
             string latestFile = searchLatestFile(filePath);
 
-            string path = this.cfg.AppSettings.Settings["HyperQPath"].Value + "\\"+ hyperqExecFileName; 
-            string workpath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
-
-            // UpdateNode(latestFile);
-            // UploadFile(latestFile);
+            bool isEdan = getExeFileName().Contains(EdanExeFileName);
+            if(isEdan)
+            {
+                UpdateNode(latestFile);
+                // UploadFile(latestFile);
+            }
 
             Process pro = new Process();//打开程序B
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = path; //启动的程序路径
-            pro.StartInfo.Arguments = " -bio " + latestFile;
+            pro.StartInfo.FileName = hyperqExePath; //启动的程序路径
+            pro.StartInfo.Arguments = (isEdan ? " -edan " :  " -bio ") + latestFile;
             pro.Start();
            // pro.WaitForExit();
            // int Result = pro.ExitCode;//程序B退出回传值
@@ -165,17 +181,6 @@ namespace BspUniform1
             FileInfo newestFile = files.OrderBy(n => n.LastWriteTime).Last();
             return newestFile.FullName;
         }
-
-        private void panel2_Paint(object sender, PaintEventArgs e)
-        {
-
-        }
-
-        private void menuStrip1_ItemClicked(object sender, ToolStripItemClickedEventArgs e)
-        {
-
-        }
-
 
         private const string URL = "https://sub.domain.com/objects.json?api_key=123";
         private const string DATA = @"{""object"":{""name"":""Name""}}";
