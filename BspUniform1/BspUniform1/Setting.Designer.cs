@@ -152,10 +152,10 @@ namespace BspUniform1
             this.button1.UseVisualStyleBackColor = true;
             this.button1.Click += new System.EventHandler(this.save_Click);
             // 
-            // button2
+            // buttonGetVerifyCode
             // 
             this.button2.Location = new System.Drawing.Point(242, 190);
-            this.button2.Name = "button2";
+            this.button2.Name = "buttonGetVerifyCode";
             this.button2.Size = new System.Drawing.Size(112, 27);
             this.button2.TabIndex = 11;
             this.button2.Text = "取消";

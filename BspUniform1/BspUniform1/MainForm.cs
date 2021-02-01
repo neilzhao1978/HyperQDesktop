@@ -77,7 +77,7 @@ namespace BspUniform1
             string workpath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
 
             // UpdateNode(latestFile);
-            //UploadFile(latestFile);
+            // UploadFile(latestFile);
 
             Process pro = new Process();//打开程序B
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误

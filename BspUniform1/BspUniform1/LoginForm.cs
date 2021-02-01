@@ -23,7 +23,7 @@ namespace BspUniform1
         private PictureBox pictureBox1;
         private Label label1;
         private TextBox textBoxVerifyCode;
-        private Button button2;
+        private Button buttonGetVerifyCode;
         private TextBox textBoxTelNum;
         private CheckBox isLocalLogin;
         public string strUPassWord = "";
@@ -37,7 +37,7 @@ namespace BspUniform1
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
             this.label1 = new System.Windows.Forms.Label();
             this.textBoxVerifyCode = new System.Windows.Forms.TextBox();
-            this.button2 = new System.Windows.Forms.Button();
+            this.buttonGetVerifyCode = new System.Windows.Forms.Button();
             this.textBoxTelNum = new System.Windows.Forms.TextBox();
             this.isLocalLogin = new System.Windows.Forms.CheckBox();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
@@ -81,15 +81,15 @@ namespace BspUniform1
             this.textBoxVerifyCode.Size = new System.Drawing.Size(256, 23);
             this.textBoxVerifyCode.TabIndex = 4;
             // 
-            // button2
+            // buttonGetVerifyCode
             // 
-            this.button2.Location = new System.Drawing.Point(485, 129);
-            this.button2.Name = "button2";
-            this.button2.Size = new System.Drawing.Size(79, 23);
-            this.button2.TabIndex = 5;
-            this.button2.Text = "获取验证码";
-            this.button2.UseVisualStyleBackColor = true;
-            this.button2.Click += new System.EventHandler(this.button2_Click);
+            this.buttonGetVerifyCode.Location = new System.Drawing.Point(485, 129);
+            this.buttonGetVerifyCode.Name = "buttonGetVerifyCode";
+            this.buttonGetVerifyCode.Size = new System.Drawing.Size(79, 23);
+            this.buttonGetVerifyCode.TabIndex = 5;
+            this.buttonGetVerifyCode.Text = "获取验证码";
+            this.buttonGetVerifyCode.UseVisualStyleBackColor = true;
+            this.buttonGetVerifyCode.Click += new System.EventHandler(this.button2_Click);
             // 
             // textBoxTelNum
             // 
@@ -115,7 +115,7 @@ namespace BspUniform1
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.ClientSize = new System.Drawing.Size(608, 264);
             this.Controls.Add(this.isLocalLogin);
-            this.Controls.Add(this.button2);
+            this.Controls.Add(this.buttonGetVerifyCode);
             this.Controls.Add(this.textBoxVerifyCode);
             this.Controls.Add(this.textBoxTelNum);
             this.Controls.Add(this.label1);
@@ -256,12 +256,29 @@ namespace BspUniform1
         private void isLocalLogin_CheckedChanged(object sender, EventArgs e)
         {
             CheckBox checkBox = (CheckBox)sender;
-            this.textBoxVerifyCode.PasswordChar = checkBox.Checked ? '*':(char)0;
+            bool localLogin = checkBox.Checked;
+            setLoginShowSytle(localLogin);
+        }
+
+        private void setLoginShowSytle(bool localLogin)
+        {
+            if (localLogin)
+            {
+                this.textBoxVerifyCode.PasswordChar = '*';
+                this.textBoxVerifyCode.PlaceholderText = "请输入密码";
+                this.buttonGetVerifyCode.Enabled = false;
+            }
+            else
+            {
+                this.textBoxVerifyCode.PasswordChar = (char)0;
+                this.textBoxVerifyCode.PlaceholderText = "请输入验证码";
+                this.buttonGetVerifyCode.Enabled = true;
+            }
         }
 
         private void LoginForm_Load(object sender, EventArgs e)
         {
-            this.textBoxVerifyCode.PasswordChar = this.isLocalLogin.Checked ? '*' : (char)0;
+            setLoginShowSytle(this.isLocalLogin.Checked);
         }
     }
 
