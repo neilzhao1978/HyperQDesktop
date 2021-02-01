@@ -58,7 +58,7 @@ namespace BspUniform1
             string edanPath = SelectFile();
             this.textBoxEdanPath.Text = edanPath;
             cfg.AppSettings.Settings["EdanPath"].Value = edanPath;
-            cfg.Save();
+
         }
 
         private void HyperQPath_Click(object sender, EventArgs e)
@@ -66,7 +66,7 @@ namespace BspUniform1
             string hyperQPath = SelectFile();
             this.textBoxHyperQPath.Text = hyperQPath;
             cfg.AppSettings.Settings["HyperQPath"].Value = hyperQPath;
-            cfg.Save();
+
         }
 
         private void filePathSetting_Click(object sender, EventArgs e)
@@ -74,7 +74,7 @@ namespace BspUniform1
             string filePath = SelectPath();
             this.textBoxFilePath.Text = filePath;
             cfg.AppSettings.Settings["FilePath"].Value = filePath;
-            cfg.Save();
+
         }
 
         private void userDb_Click(object sender, EventArgs e)
@@ -82,7 +82,7 @@ namespace BspUniform1
             string filePath = SelectPath();
             this.userDbPath.Text = filePath;
             cfg.AppSettings.Settings["UserDb"].Value = filePath;
-            cfg.Save();
+
         }
 
         private string SelectPath() //弹出一个选择目录的对话框
@@ -97,11 +97,6 @@ namespace BspUniform1
             OpenFileDialog file = new OpenFileDialog();
             file.ShowDialog();
             return file.FileName;
-        }
-
-        private void label4_Click(object sender, EventArgs e)
-        {
-
         }
 
         private void save_Click(object sender, EventArgs e)

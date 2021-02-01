@@ -61,42 +61,42 @@ namespace BspUniform1
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(43, 33);
+            this.label1.Location = new System.Drawing.Point(12, 37);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(68, 17);
+            this.label1.Size = new System.Drawing.Size(104, 17);
             this.label1.TabIndex = 1;
-            this.label1.Text = "博英路径：";
+            this.label1.Text = "心电工作站路径：";
             // 
             // textBoxEdanPath
             // 
             this.textBoxEdanPath.Enabled = false;
             this.textBoxEdanPath.Location = new System.Drawing.Point(117, 31);
             this.textBoxEdanPath.Name = "textBoxEdanPath";
-            this.textBoxEdanPath.PlaceholderText = "C:\\Program Files (x86)\\BI\\TeleECG";
+            this.textBoxEdanPath.PlaceholderText = "心电工作站执行文件路径";
             this.textBoxEdanPath.Size = new System.Drawing.Size(237, 23);
             this.textBoxEdanPath.TabIndex = 2;
             // 
             // textBoxHyperQPath
             // 
             this.textBoxHyperQPath.Enabled = false;
-            this.textBoxHyperQPath.Location = new System.Drawing.Point(117, 67);
+            this.textBoxHyperQPath.Location = new System.Drawing.Point(117, 66);
             this.textBoxHyperQPath.Name = "textBoxHyperQPath";
-            this.textBoxHyperQPath.PlaceholderText = "C:\\BSP\\Analyzer Stress\\bin\\";
+            this.textBoxHyperQPath.PlaceholderText = "HyperQ执行文件路径";
             this.textBoxHyperQPath.Size = new System.Drawing.Size(237, 23);
             this.textBoxHyperQPath.TabIndex = 5;
             // 
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(31, 70);
+            this.label2.Location = new System.Drawing.Point(27, 72);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(80, 17);
+            this.label2.Size = new System.Drawing.Size(89, 17);
             this.label2.TabIndex = 4;
-            this.label2.Text = "趋势图路径：";
+            this.label2.Text = "HyperQ路径：";
             // 
             // HyperQPath
             // 
-            this.HyperQPath.Location = new System.Drawing.Point(363, 68);
+            this.HyperQPath.Location = new System.Drawing.Point(363, 66);
             this.HyperQPath.Name = "HyperQPath";
             this.HyperQPath.Size = new System.Drawing.Size(141, 23);
             this.HyperQPath.TabIndex = 3;
@@ -107,24 +107,24 @@ namespace BspUniform1
             // textBoxFilePath
             // 
             this.textBoxFilePath.Enabled = false;
-            this.textBoxFilePath.Location = new System.Drawing.Point(117, 103);
+            this.textBoxFilePath.Location = new System.Drawing.Point(117, 101);
             this.textBoxFilePath.Name = "textBoxFilePath";
-            this.textBoxFilePath.PlaceholderText = "D:\\digital\\";
+            this.textBoxFilePath.PlaceholderText = "数据文件路径";
             this.textBoxFilePath.Size = new System.Drawing.Size(237, 23);
             this.textBoxFilePath.TabIndex = 8;
             // 
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(43, 107);
+            this.label3.Location = new System.Drawing.Point(24, 107);
             this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(68, 17);
+            this.label3.Size = new System.Drawing.Size(92, 17);
             this.label3.TabIndex = 7;
-            this.label3.Text = "文件路径：";
+            this.label3.Text = "数据文件路径：";
             // 
             // filePathSetting
             // 
-            this.filePathSetting.Location = new System.Drawing.Point(363, 105);
+            this.filePathSetting.Location = new System.Drawing.Point(363, 101);
             this.filePathSetting.Name = "filePathSetting";
             this.filePathSetting.Size = new System.Drawing.Size(141, 23);
             this.filePathSetting.TabIndex = 6;
@@ -140,7 +140,6 @@ namespace BspUniform1
             this.label4.Size = new System.Drawing.Size(176, 17);
             this.label4.TabIndex = 9;
             this.label4.Text = "修改设置后请保存并重启程序！";
-            this.label4.Click += new System.EventHandler(this.label4_Click);
             // 
             // button1
             // 
@@ -152,10 +151,10 @@ namespace BspUniform1
             this.button1.UseVisualStyleBackColor = true;
             this.button1.Click += new System.EventHandler(this.save_Click);
             // 
-            // buttonGetVerifyCode
+            // button2
             // 
             this.button2.Location = new System.Drawing.Point(242, 190);
-            this.button2.Name = "buttonGetVerifyCode";
+            this.button2.Name = "button2";
             this.button2.Size = new System.Drawing.Size(112, 27);
             this.button2.TabIndex = 11;
             this.button2.Text = "取消";
@@ -164,7 +163,7 @@ namespace BspUniform1
             // 
             // userSetting
             // 
-            this.userSetting.Location = new System.Drawing.Point(363, 141);
+            this.userSetting.Location = new System.Drawing.Point(364, 136);
             this.userSetting.Name = "userSetting";
             this.userSetting.Size = new System.Drawing.Size(43, 23);
             this.userSetting.TabIndex = 13;
@@ -175,24 +174,24 @@ namespace BspUniform1
             // userDbPath
             // 
             this.userDbPath.Enabled = false;
-            this.userDbPath.Location = new System.Drawing.Point(117, 139);
+            this.userDbPath.Location = new System.Drawing.Point(117, 136);
             this.userDbPath.Name = "userDbPath";
-            this.userDbPath.PlaceholderText = "D:\\user\\";
+            this.userDbPath.PlaceholderText = "用户数据库路径";
             this.userDbPath.Size = new System.Drawing.Size(237, 23);
             this.userDbPath.TabIndex = 15;
             // 
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(19, 144);
+            this.label5.Location = new System.Drawing.Point(36, 142);
             this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(92, 17);
+            this.label5.Size = new System.Drawing.Size(80, 17);
             this.label5.TabIndex = 14;
-            this.label5.Text = "用户数据路径：";
+            this.label5.Text = "用户库路径：";
             // 
             // button3
             // 
-            this.button3.Location = new System.Drawing.Point(412, 141);
+            this.button3.Location = new System.Drawing.Point(413, 136);
             this.button3.Name = "button3";
             this.button3.Size = new System.Drawing.Size(43, 23);
             this.button3.TabIndex = 16;
@@ -202,7 +201,7 @@ namespace BspUniform1
             // 
             // Edit
             // 
-            this.Edit.Location = new System.Drawing.Point(461, 141);
+            this.Edit.Location = new System.Drawing.Point(462, 136);
             this.Edit.Name = "Edit";
             this.Edit.Size = new System.Drawing.Size(43, 23);
             this.Edit.TabIndex = 17;

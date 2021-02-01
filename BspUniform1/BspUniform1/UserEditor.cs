@@ -39,12 +39,12 @@ namespace BspUniform1
             this.dataGridView1.Location = new System.Drawing.Point(1, 72);
             this.dataGridView1.Name = "dataGridView1";
             this.dataGridView1.RowTemplate.Height = 25;
-            this.dataGridView1.Size = new System.Drawing.Size(432, 262);
+            this.dataGridView1.Size = new System.Drawing.Size(321, 242);
             this.dataGridView1.TabIndex = 0;
             // 
             // Add
             // 
-            this.Add.Location = new System.Drawing.Point(12, 355);
+            this.Add.Location = new System.Drawing.Point(12, 320);
             this.Add.Name = "Add";
             this.Add.Size = new System.Drawing.Size(141, 56);
             this.Add.TabIndex = 1;
@@ -54,7 +54,7 @@ namespace BspUniform1
             // 
             // cancle
             // 
-            this.cancle.Location = new System.Drawing.Point(213, 355);
+            this.cancle.Location = new System.Drawing.Point(163, 320);
             this.cancle.Name = "cancle";
             this.cancle.Size = new System.Drawing.Size(141, 56);
             this.cancle.TabIndex = 4;
@@ -66,7 +66,7 @@ namespace BspUniform1
             // 
             this.label1.AutoSize = true;
             this.label1.Font = new System.Drawing.Font("Microsoft YaHei UI", 20F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
-            this.label1.Location = new System.Drawing.Point(163, 20);
+            this.label1.Location = new System.Drawing.Point(101, 23);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(123, 35);
             this.label1.TabIndex = 20;
@@ -75,7 +75,7 @@ namespace BspUniform1
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(194, 421);
+            this.label2.Location = new System.Drawing.Point(50, 399);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(236, 17);
             this.label2.TabIndex = 21;
@@ -83,7 +83,7 @@ namespace BspUniform1
             // 
             // UserEditor
             // 
-            this.ClientSize = new System.Drawing.Size(442, 447);
+            this.ClientSize = new System.Drawing.Size(323, 430);
             this.Controls.Add(this.label2);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.cancle);
