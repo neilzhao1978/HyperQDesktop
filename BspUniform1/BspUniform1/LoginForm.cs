@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Configuration;
+using System.Data.SQLite;
+using System.IO;
 using System.Net;
 using System.Windows.Forms;
 using Newtonsoft.Json;
@@ -105,6 +108,7 @@ namespace BspUniform1
             this.isLocalLogin.TabIndex = 6;
             this.isLocalLogin.Text = "本地登录";
             this.isLocalLogin.UseVisualStyleBackColor = true;
+            this.isLocalLogin.CheckedChanged += new System.EventHandler(this.isLocalLogin_CheckedChanged);
             // 
             // LoginForm
             // 
@@ -121,6 +125,7 @@ namespace BspUniform1
             this.Name = "LoginForm";
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            this.Load += new System.EventHandler(this.LoginForm_Load);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
@@ -151,9 +156,68 @@ namespace BspUniform1
 
         }
 
+        private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
         private void button1_Click(object sender, EventArgs e)
         {
+            if (isLocalLogin.Checked)
+            {
+                LoginOffline();
+            }
+            else
+            {
+                LoginOnline();
+            }
 
+        }
+
+        private void LoginOffline()
+        {
+            string userDbPath = cfg.AppSettings.Settings["UserDb"].Value;
+            string dbFile = userDbPath + Setting.DB_FILE_NAME;
+            if (!File.Exists(dbFile))
+            {
+                this.DialogResult = DialogResult.OK;
+                return;
+            }
+
+            var connection = new SQLiteConnection("Data Source=" + dbFile);
+            connection.Open();
+            SQLiteCommand cmd = new SQLiteCommand();
+            SQLiteDataReader sr = null;
+            try
+            {
+                cmd.Connection = connection;
+                string sql = @"SELECT * FROM user WHERE tel_num like '{0}' and password like '{1}' ";
+                sql = string.Format(sql, this.textBoxTelNum.Text.Trim(), this.textBoxVerifyCode.Text.Trim() );
+                cmd.CommandText = sql;
+                sr = cmd.ExecuteReader();
+                if (sr.HasRows)
+                {
+                    while (sr.Read())
+                    {
+                        Program.currentUser.TelNum = sr.GetString(0);
+                        Program.currentUser.Role = sr.GetString(2);
+                        this.DialogResult = DialogResult.OK;
+                        return;
+                    }
+                }
+                this.DialogResult = DialogResult.Cancel;
+                return;
+            }
+            catch (Exception e )
+            {
+                MessageBox.Show("读取本地用户出错，出错原因" + e.Message);
+            }
+            finally
+            {
+                //datareader 必须要先关闭，否则 commandText 不能赋值
+                sr.Close();
+                connection.Close();
+            }
+        }
+
+        private void LoginOnline()
+        {
             var requestPost = new RestRequest("web/api/UserService/loginWithVerifyCode", Method.POST);
 
             requestPost.AddQueryParameter("teleNum", this.textBoxTelNum.Text.Trim());
@@ -168,24 +232,36 @@ namespace BspUniform1
             }
             var jsonReturnRoot = JsonConvert.DeserializeObject<JsonReturnRoot<Datum>>(response.Content);
 
-            if(jsonReturnRoot.success .Equals("false"))
+            if (jsonReturnRoot.success.Equals("false"))
             {
                 MessageBox.Show("验证错误！");
                 return;
             }
 
             bool isRoleDoctor = jsonReturnRoot.data[0].role.Equals("doctor");
-            bool success  = Boolean.Parse(jsonReturnRoot.success);
+            bool success = Boolean.Parse(jsonReturnRoot.success);
             if (success && isRoleDoctor)
             {
                 this.DialogResult = DialogResult.OK;
-                this.Dispose();
+                Program.currentUser.TelNum = this.textBoxTelNum.Text.Trim(); ;
+                Program.currentUser.Role = jsonReturnRoot.data[0].role.Trim();
                 this.Close();
             }
             else
             {
                 MessageBox.Show("验证错误！");
             }
+        }
+
+        private void isLocalLogin_CheckedChanged(object sender, EventArgs e)
+        {
+            CheckBox checkBox = (CheckBox)sender;
+            this.textBoxVerifyCode.PasswordChar = checkBox.Checked ? '*':(char)0;
+        }
+
+        private void LoginForm_Load(object sender, EventArgs e)
+        {
+            this.textBoxVerifyCode.PasswordChar = this.isLocalLogin.Checked ? '*' : (char)0;
         }
     }
 

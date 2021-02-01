@@ -8,6 +8,8 @@ namespace BspUniform1
 {
     static class Program
     {
+
+        public static User currentUser = new User();
         /// <summary>
         ///  The main entry point for the application.
         /// </summary>

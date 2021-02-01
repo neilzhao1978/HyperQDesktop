@@ -75,7 +75,4 @@ namespace BspUniform1
         public int capacity { get; set; }
         public string relatedChannel { get; set; }
     }
-
-
-
 }
