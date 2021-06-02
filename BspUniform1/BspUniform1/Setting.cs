@@ -56,33 +56,41 @@ namespace BspUniform1
         private void EdanPath_Click(object sender, EventArgs e)
         {
             string edanPath = SelectFile();
-            this.textBoxEdanPath.Text = edanPath;
-            cfg.AppSettings.Settings["EdanPath"].Value = edanPath;
-
+            if(edanPath.Length>0)
+            {
+                this.textBoxEdanPath.Text = edanPath;
+                cfg.AppSettings.Settings["EdanPath"].Value = edanPath;
+            }
         }
 
         private void HyperQPath_Click(object sender, EventArgs e)
         {
             string hyperQPath = SelectFile();
-            this.textBoxHyperQPath.Text = hyperQPath;
-            cfg.AppSettings.Settings["HyperQPath"].Value = hyperQPath;
-
+            if(hyperQPath.Length > 0)
+            {
+                this.textBoxHyperQPath.Text = hyperQPath;
+                cfg.AppSettings.Settings["HyperQPath"].Value = hyperQPath;
+            }
         }
 
         private void filePathSetting_Click(object sender, EventArgs e)
         {
             string filePath = SelectPath();
-            this.textBoxFilePath.Text = filePath;
-            cfg.AppSettings.Settings["FilePath"].Value = filePath;
-
+            if(filePath.Length > 0)
+            {
+                this.textBoxFilePath.Text = filePath;
+                cfg.AppSettings.Settings["FilePath"].Value = filePath;
+            }
         }
 
         private void userDb_Click(object sender, EventArgs e)
         {
             string filePath = SelectPath();
-            this.userDbPath.Text = filePath;
-            cfg.AppSettings.Settings["UserDb"].Value = filePath;
-
+            if(filePath.Length > 0 )
+            {
+                this.userDbPath.Text = filePath;
+                cfg.AppSettings.Settings["UserDb"].Value = filePath;
+            }
         }
 
         private string SelectPath() //弹出一个选择目录的对话框
@@ -126,7 +134,7 @@ namespace BspUniform1
 
             SQLiteCommand cmd = new SQLiteCommand();
             cmd.Connection = cn;
-            cmd.CommandText = "CREATE TABLE user(tel_num varchar(16) primary key,password varchar(16), rol varchar(16) )";
+            cmd.CommandText = "CREATE TABLE user(用户名 varchar(16) primary key,密码 varchar(16), 角色 varchar(16) )";
             cmd.ExecuteNonQuery();
 
             cn.Close();
@@ -149,6 +157,14 @@ namespace BspUniform1
         {
             UserEditor userEditor = new UserEditor();
             userEditor.Show();
+        }
+
+        private void defaultValue_Click(object sender, EventArgs e)
+        {
+            this.textBoxEdanPath.Text = @"C:\SE-1515\ECG Workstation.exe";
+            this.textBoxHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\HyperQAnalysis.exe";
+            this.textBoxFilePath.Text = @"C:\SE-1515\Export";
+            this.userDbPath.Text = @"C:\BspUniform";
         }
     }
 }

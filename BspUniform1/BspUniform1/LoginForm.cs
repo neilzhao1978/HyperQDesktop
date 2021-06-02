@@ -48,7 +48,7 @@ namespace BspUniform1
             this.button1.BackColor = System.Drawing.SystemColors.Highlight;
             this.button1.Location = new System.Drawing.Point(222, 189);
             this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(342, 35);
+            this.button1.Size = new System.Drawing.Size(256, 35);
             this.button1.TabIndex = 0;
             this.button1.Text = "登录";
             this.button1.UseVisualStyleBackColor = false;
@@ -89,25 +89,29 @@ namespace BspUniform1
             this.buttonGetVerifyCode.TabIndex = 5;
             this.buttonGetVerifyCode.Text = "获取验证码";
             this.buttonGetVerifyCode.UseVisualStyleBackColor = true;
+            this.buttonGetVerifyCode.Visible = false;
             this.buttonGetVerifyCode.Click += new System.EventHandler(this.button2_Click);
             // 
             // textBoxTelNum
             // 
             this.textBoxTelNum.Location = new System.Drawing.Point(222, 75);
             this.textBoxTelNum.Name = "textBoxTelNum";
-            this.textBoxTelNum.PlaceholderText = "请输入手机号码";
+            this.textBoxTelNum.PlaceholderText = "请输入用户名";
             this.textBoxTelNum.Size = new System.Drawing.Size(256, 23);
             this.textBoxTelNum.TabIndex = 3;
             // 
             // isLocalLogin
             // 
             this.isLocalLogin.AutoSize = true;
+            this.isLocalLogin.Checked = true;
+            this.isLocalLogin.CheckState = System.Windows.Forms.CheckState.Checked;
             this.isLocalLogin.Location = new System.Drawing.Point(485, 75);
             this.isLocalLogin.Name = "isLocalLogin";
             this.isLocalLogin.Size = new System.Drawing.Size(75, 21);
             this.isLocalLogin.TabIndex = 6;
             this.isLocalLogin.Text = "本地登录";
             this.isLocalLogin.UseVisualStyleBackColor = true;
+            this.isLocalLogin.Visible = false;
             this.isLocalLogin.CheckedChanged += new System.EventHandler(this.isLocalLogin_CheckedChanged);
             // 
             // LoginForm
@@ -167,7 +171,6 @@ namespace BspUniform1
             {
                 LoginOnline();
             }
-
         }
 
         private void LoginOffline()
@@ -176,7 +179,8 @@ namespace BspUniform1
             string dbFile = userDbPath + Setting.DB_FILE_NAME;
             if (!File.Exists(dbFile))
             {
-                this.DialogResult = DialogResult.OK;
+                MessageBox.Show("数据库不存在，请联系系统管理员！");
+                this.DialogResult = DialogResult.Abort;
                 return;
             }
 
@@ -187,7 +191,7 @@ namespace BspUniform1
             try
             {
                 cmd.Connection = connection;
-                string sql = @"SELECT * FROM user WHERE tel_num like '{0}' and password like '{1}' ";
+                string sql = @"SELECT * FROM user WHERE 用户名 like '{0}' and 密码 like '{1}' ";
                 sql = string.Format(sql, this.textBoxTelNum.Text.Trim(), this.textBoxVerifyCode.Text.Trim() );
                 cmd.CommandText = sql;
                 sr = cmd.ExecuteReader();
@@ -201,8 +205,10 @@ namespace BspUniform1
                         return;
                     }
                 }
-                this.DialogResult = DialogResult.Cancel;
-                return;
+                else
+                {
+                    MessageBox.Show("验证错误！");
+                }
             }
             catch (Exception e )
             {

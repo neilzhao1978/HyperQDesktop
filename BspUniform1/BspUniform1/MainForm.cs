@@ -24,7 +24,7 @@ namespace BspUniform1
 
         private string BoyingExeFileName = "TeleECGU.exe";
         private string EdanExeFileName = "ECG Workstation.exe";
-        private string hyperqExecFileName = "HyperQAnalysis.exe";
+        private string hyperqExecFileName = "HyperQAnalysis";
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
@@ -59,9 +59,19 @@ namespace BspUniform1
                 MessageBox.Show("没有设置心电工作站路径。");
                 return;
             }
+
+            bool exeFileExists = File.Exists(exeFile);
+            if (!exeFileExists)
+            {
+                MessageBox.Show("指定的心电工作站执行文件路径错误，找不到可执行文件。");
+                return;
+            }
+
             string workpath = Path.GetDirectoryName(exeFile); 
 
             Process pro = new Process();//打开程序B
+            pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.Verb = "runas";
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = exeFile; //启动的程序路径
             pro.Start();
@@ -70,10 +80,18 @@ namespace BspUniform1
         private void startHyperQ_Click(object sender, EventArgs e)
         {
             string hyperqExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
+ 
             bool hasHyperqKey = hyperqExePath != null;
-            if (!hasHyperqKey)
+            if (!hasHyperqKey )
             {
                 MessageBox.Show("没有设置HyperQ执行文件路径。");
+                return;
+            }
+
+            bool exeFileExists = File.Exists(hyperqExePath);
+            if (!exeFileExists)
+            {
+                MessageBox.Show("指定的HyperQ执行文件路径错误，找不到可执行文件。");
                 return;
             }
 
@@ -81,31 +99,53 @@ namespace BspUniform1
             bool hasFilePath = this.cfg.AppSettings.Settings["FilePath"] != null;
             if (!hasFilePath)
             {
-                MessageBox.Show("没有设置处理文件路径。");
+                MessageBox.Show("没有设置数据文件路径。");
+                return;
+            }
+
+            bool hasHyperQProccess = hasProccess(hyperqExecFileName);
+            if(hasHyperQProccess)
+            {
+                MessageBox.Show("只可以启动一个心电分析软件。");
                 return;
             }
 
             string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
             string latestFile = searchLatestFile(filePath);
+            if(latestFile.Length == 0)
+            {
+                MessageBox.Show("没有在指定的文件夹下找到心电文件，请联系系统管理员。");
+                return;
+            }
 
-            bool isEdan = getExeFileName().Contains(EdanExeFileName);
+            bool isEdan = getExeFileName().Contains("edan");
             if(isEdan)
             {
-                UpdateNode(latestFile);
+                // UpdateNode(latestFile);
                 // UploadFile(latestFile);
             }
 
             Process pro = new Process();//打开程序B
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = hyperqExePath; //启动的程序路径
+            pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = (isEdan ? " -edan " :  " -bio ") + latestFile;
             pro.Start();
-           // pro.WaitForExit();
-           // int Result = pro.ExitCode;//程序B退出回传值
-          //  if (Result == 1)//接收到程序B退出代码"1"
-          //  {
-          //      MessageBox.Show("退出程序");
-          //  }
+        }
+
+        private Boolean hasProccess(string proccessName)
+        {
+            Process[] pro = Process.GetProcesses();
+            foreach(var item in pro)
+            {
+                Boolean hasProcess = item.ProcessName.Contains(proccessName);
+                if(hasProcess)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void UpdateNode(string latestFile)
@@ -162,8 +202,8 @@ namespace BspUniform1
         private void UploadFile(string latestFile)
         {
             MessageBox.Show("开始上传文件", "文件上传", MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1);
-           Thread.Sleep(5000);
-           // HttpUploadFile("","");
+            Thread.Sleep(5000);
+            // HttpUploadFile("","");
             MessageBox.Show("上传文件成功", "文件上传", MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1);
 
         }
@@ -177,6 +217,12 @@ namespace BspUniform1
         private string searchLatestFile(string path)
         {
             DirectoryInfo info = new DirectoryInfo(path);
+            bool hasFile = info.GetFiles().Length != 0;
+            
+            if (!hasFile || !info.Exists)
+            {
+                return "";
+            }
             List<FileInfo> files = info.GetFiles().Where(x => x.Extension.ToLower().Contains("xml")).ToList();
             FileInfo newestFile = files.OrderBy(n => n.LastWriteTime).Last();
             return newestFile.FullName;
@@ -184,7 +230,6 @@ namespace BspUniform1
 
         private const string URL = "https://sub.domain.com/objects.json?api_key=123";
         private const string DATA = @"{""object"":{""name"":""Name""}}";
-
 
         private static void CreateObject()
         {
@@ -254,5 +299,49 @@ namespace BspUniform1
             return content;
         }
 
+        private void MainForm_Load(object sender, EventArgs e)
+        {
+            if(isAdmin(Program.currentUser))
+            {
+                this.startSetting.Enabled = true;
+            }
+            else
+            {
+                this.startSetting.Enabled = false;
+            }
+            this.labelDataPath.Text += this.cfg.AppSettings.Settings["FilePath"].Value;
+        }
+
+        private bool isAdmin(User user)
+        {
+            return user.Role.Equals("admin");
+        }
+
+        private void help_Click(object sender, EventArgs e)
+        {
+            About about = new About();
+            about.ShowDialog();
+        }
+
+        private void dataCollect_Click(object sender, EventArgs e)
+        {
+            DataCollection dataCollection = new DataCollection();
+            dataCollection.Show();
+        }
+
+        private void startBoying_MouseHover(object sender, EventArgs e)
+        {
+            this.textBox1.Text = "启动心电工作站,开始采集心电信号。";
+        }
+
+        private void startHyperQ_MouseHover(object sender, EventArgs e)
+        {
+            this.textBox1.Text = "启动心电分析软件，分析刚获取的心电信号。";
+        }
+
+        private void startSetting_MouseHover(object sender, EventArgs e)
+        {
+            this.textBox1.Text = "设置本统一界面相关配置，仅系统管理员可用。";
+        }
     }
 }
