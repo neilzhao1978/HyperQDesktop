@@ -1,19 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Configuration;
 using System.Data;
 using System.Diagnostics;
-using System.Drawing;
 using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.IO;
 using System.Xml;
-using System.Xml.Linq;
-using System.Net.Http;
-using System.Web;
 using System.Net;
 using System.Threading;
 
@@ -24,7 +18,7 @@ namespace BspUniform1
 
         private string BoyingExeFileName = "TeleECGU.exe";
         private string EdanExeFileName = "ECG Workstation.exe";
-        private string hyperqExecFileName = "HyperQAnalysis";
+
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
@@ -103,10 +97,10 @@ namespace BspUniform1
                 return;
             }
 
-            bool hasHyperQProccess = hasProccess(hyperqExecFileName);
-            if(hasHyperQProccess)
+            int hyperQProcessNum = Program.getProccessNum(Program.hyperqExecFileName);
+            if(hyperQProcessNum == 1)
             {
-                MessageBox.Show("只可以启动一个心电分析软件。");
+                MessageBox.Show("只可以启动一个心电数据分析软件。");
                 return;
             }
 
@@ -117,6 +111,19 @@ namespace BspUniform1
                 MessageBox.Show("没有在指定的文件夹下找到心电文件，请联系系统管理员。");
                 return;
             }
+
+            int loopCount = 0;
+            while (isFileLocked(latestFile))
+            {
+                Thread.Sleep(100);
+                loopCount++;
+                if(loopCount > 100)
+                {
+                    MessageBox.Show("心电文件被锁定，请检查是否被其他程序打开。");
+                    return;
+                }
+            }
+
 
             bool isEdan = getExeFileName().Contains("edan");
             if(isEdan)
@@ -134,16 +141,23 @@ namespace BspUniform1
             pro.Start();
         }
 
-        private Boolean hasProccess(string proccessName)
+        public bool isFileLocked(string pathName)
         {
-            Process[] pro = Process.GetProcesses();
-            foreach(var item in pro)
+            try
             {
-                Boolean hasProcess = item.ProcessName.Contains(proccessName);
-                if(hasProcess)
+                if (!File.Exists(pathName))
                 {
-                    return true;
+                    return false;
                 }
+
+                using (var fs = new FileStream(pathName, FileMode.Open, FileAccess.Read, FileShare.None))
+                {
+                    fs.Close();
+                }
+            }
+            catch
+            {
+                return true;
             }
             return false;
         }
@@ -320,28 +334,67 @@ namespace BspUniform1
         private void help_Click(object sender, EventArgs e)
         {
             About about = new About();
+            about.Enabled = true;
             about.ShowDialog();
         }
 
         private void dataCollect_Click(object sender, EventArgs e)
         {
-            DataCollection dataCollection = new DataCollection();
-            dataCollection.Show();
+            // DataCollection dataCollection = new DataCollection();
+            // dataCollection.Show();
         }
 
         private void startBoying_MouseHover(object sender, EventArgs e)
         {
-            this.textBox1.Text = "启动心电工作站,开始采集心电信号。";
+            this.textBox1.Text = "启动心电工作站,开始采集心电信号数据。";
         }
 
         private void startHyperQ_MouseHover(object sender, EventArgs e)
         {
-            this.textBox1.Text = "启动心电分析软件，分析刚获取的心电信号。";
+            this.textBox1.Text = "启动心电数据分析软件，分析刚获取的心电信号。";
         }
 
         private void startSetting_MouseHover(object sender, EventArgs e)
         {
             this.textBox1.Text = "设置本统一界面相关配置，仅系统管理员可用。";
+        }
+
+        private void help_MouseHover(object sender, EventArgs e)
+        {
+            this.textBox1.Text = "本系统产品信息。";
+        }
+
+        private void startHyperQ_MouseLeave(object sender, EventArgs e)
+        {
+            this.textBox1.Text = "";
+        }
+
+        private void startBoying_MouseLeave(object sender, EventArgs e)
+        {
+            this.textBox1.Text = "";
+        }
+
+        private void startSetting_MouseLeave(object sender, EventArgs e)
+        {
+            this.textBox1.Text = "";
+        }
+
+        private void help_MouseLeave(object sender, EventArgs e)
+        {
+            this.textBox1.Text = "";
+        }
+
+        private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            int hyperQProcessNum = Program.getProccessNum(Program.hyperqExecFileName);
+            int edanSe1515Num = Program.getProccessNum(Program.edanSe1515);
+
+            Boolean canQuit = hyperQProcessNum == 0 && edanSe1515Num == 0;
+            if (!canQuit)
+            {
+                MessageBox.Show("心电工作站或者心电分析软件没有关闭，统一界面不能退出。");
+                e.Cancel = true;
+            }
         }
     }
 }

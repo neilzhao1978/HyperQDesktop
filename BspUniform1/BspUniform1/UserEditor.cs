@@ -16,6 +16,7 @@ namespace BspUniform1
         private Button cancle;
         private Label label1;
         private Label label2;
+        private Label label3;
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
         public UserEditor()
@@ -30,6 +31,7 @@ namespace BspUniform1
             this.cancle = new System.Windows.Forms.Button();
             this.label1 = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
+            this.label3 = new System.Windows.Forms.Label();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.SuspendLayout();
             // 
@@ -41,6 +43,10 @@ namespace BspUniform1
             this.dataGridView1.RowTemplate.Height = 25;
             this.dataGridView1.Size = new System.Drawing.Size(321, 242);
             this.dataGridView1.TabIndex = 0;
+            this.dataGridView1.CellBeginEdit += new System.Windows.Forms.DataGridViewCellCancelEventHandler(this.dataGridView1_CellBeginEdit);
+            this.dataGridView1.CellEndEdit += new System.Windows.Forms.DataGridViewCellEventHandler(this.dataGridView1_CellEndEdit);
+            this.dataGridView1.RowsRemoved += new System.Windows.Forms.DataGridViewRowsRemovedEventHandler(this.dataGridView1_RowsRemoved);
+            this.dataGridView1.KeyDown += new System.Windows.Forms.KeyEventHandler(this.dataGridView1_KeyDown);
             // 
             // Add
             // 
@@ -75,15 +81,27 @@ namespace BspUniform1
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(50, 399);
+            this.label2.Location = new System.Drawing.Point(12, 390);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(236, 17);
+            this.label2.Size = new System.Drawing.Size(251, 20);
             this.label2.TabIndex = 21;
-            this.label2.Text = "提示：点击左侧全选，按delete键实现删除";
+            this.label2.Text = "提示：点击左侧全选，按delete键实现删除。";
+            this.label2.UseCompatibleTextRendering = true;
+            this.label2.Click += new System.EventHandler(this.label2_Click);
+            // 
+            // label3
+            // 
+            this.label3.AutoSize = true;
+            this.label3.Location = new System.Drawing.Point(26, 410);
+            this.label3.Name = "label3";
+            this.label3.Size = new System.Drawing.Size(296, 17);
+            this.label3.TabIndex = 22;
+            this.label3.Text = "双击空白单元，新增用户。双击数据单元，修改内容。";
             // 
             // UserEditor
             // 
             this.ClientSize = new System.Drawing.Size(323, 430);
+            this.Controls.Add(this.label3);
             this.Controls.Add(this.label2);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.cancle);
@@ -106,15 +124,25 @@ namespace BspUniform1
 
         private void UserEditorAdd_Click(object sender, EventArgs e)
         {
+            bool isChanged = mTable.GetChanges() != null;
+
             Button btn = (Button)sender;
             try
             {
-                dataAdapter.Update(mTable.GetChanges());
-                mTable.AcceptChanges();
+                if(isChanged)
+                {
+                    dataAdapter.Update(mTable.GetChanges());
+                    mTable.AcceptChanges();
+                    MessageBox.Show("保存成功。");
+                }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(btn.Text + "操作失败" + ex.Message);
+                MessageBox.Show(btn.Text + "操作失败！" + ex.Message);
+            }
+            finally
+            {
+                // btn.Enabled = false;
             }
         }
 
@@ -149,6 +177,59 @@ namespace BspUniform1
         private void cancle_Click(object sender, EventArgs e)
         {
             this.Close();
+        }
+
+        private void dataGridView1_CellBeginEdit(object sender, DataGridViewCellCancelEventArgs e)
+        {
+            // this.Add.Enabled = true;
+        }
+
+        private void dataGridView1_CellEndEdit(object sender, DataGridViewCellEventArgs e)
+        {
+            bool isChanged = mTable.GetChanges() != null;
+            // this.Add.Enabled = isChanged;
+        }
+
+        private void dataGridView1_RowsRemoved(object sender, DataGridViewRowsRemovedEventArgs e)
+        {
+            
+        }
+
+        private void dataGridView1_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Delete)
+            {
+                bool containAdmin = false;
+                foreach (DataGridViewRow n in dataGridView1.SelectedRows)
+                {
+                    containAdmin = n.Cells[0].Value.ToString().ToLower().Contains("admin");
+                    if (containAdmin)
+                    {
+                        DialogResult result;
+                        result = MessageBox.Show("选择删除了admin账号，确实要这么做吗？", "提示", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                        if (result == DialogResult.Yes)
+                        {
+                            dataGridView1.Rows.Remove(n);
+                        }
+                        else
+                        {
+                            e.Handled = true;
+                        }
+                    }
+                    else
+                    {
+                        dataGridView1.Rows.Remove(n);
+                    }
+
+                }
+
+
+            }
+        }
+
+        private void label2_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

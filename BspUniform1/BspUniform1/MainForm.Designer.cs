@@ -56,6 +56,7 @@ namespace BspUniform1
             this.startBoying.Text = "心电工作站";
             this.startBoying.UseVisualStyleBackColor = true;
             this.startBoying.Click += new System.EventHandler(this.startEdan_Click);
+            this.startBoying.MouseLeave += new System.EventHandler(this.startBoying_MouseLeave);
             this.startBoying.MouseHover += new System.EventHandler(this.startBoying_MouseHover);
             // 
             // startHyperQ
@@ -66,9 +67,10 @@ namespace BspUniform1
             this.startHyperQ.Name = "startHyperQ";
             this.startHyperQ.Size = new System.Drawing.Size(216, 61);
             this.startHyperQ.TabIndex = 1;
-            this.startHyperQ.Text = "心电数据分析";
+            this.startHyperQ.Text = "心电数据分析软件";
             this.startHyperQ.UseVisualStyleBackColor = true;
             this.startHyperQ.Click += new System.EventHandler(this.startHyperQ_Click);
+            this.startHyperQ.MouseLeave += new System.EventHandler(this.startHyperQ_MouseLeave);
             this.startHyperQ.MouseHover += new System.EventHandler(this.startHyperQ_MouseHover);
             // 
             // startSetting
@@ -83,6 +85,7 @@ namespace BspUniform1
             this.startSetting.Text = "设置";
             this.startSetting.UseVisualStyleBackColor = true;
             this.startSetting.Click += new System.EventHandler(this.startSetting_Click);
+            this.startSetting.MouseLeave += new System.EventHandler(this.startSetting_MouseLeave);
             this.startSetting.MouseHover += new System.EventHandler(this.startSetting_MouseHover);
             // 
             // help
@@ -96,6 +99,8 @@ namespace BspUniform1
             this.help.Text = "关于";
             this.help.UseVisualStyleBackColor = true;
             this.help.Click += new System.EventHandler(this.help_Click);
+            this.help.MouseLeave += new System.EventHandler(this.help_MouseLeave);
+            this.help.MouseHover += new System.EventHandler(this.help_MouseHover);
             // 
             // pictureBox1
             // 
@@ -165,6 +170,7 @@ namespace BspUniform1
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "HyperQ-I 运动负荷试验测试系统";
+            this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
             this.Load += new System.EventHandler(this.MainForm_Load);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
             this.panel1.ResumeLayout(false);

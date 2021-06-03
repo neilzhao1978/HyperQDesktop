@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -11,7 +12,9 @@ namespace BspUniform1
     {
 
         public static User currentUser = new User();
-
+        public static string hyperqExecFileName = "HyperQAnalysis";
+        public static string edanSe1515 = "ECG Workstation";
+        public static string bspUniform = "BspUniform1";
         public static StringBuilder allMsg = new StringBuilder();
         /// <summary>
         ///  The main entry point for the application.
@@ -22,6 +25,13 @@ namespace BspUniform1
             Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+
+            if(getProccessNum(bspUniform) >= 2)
+            {
+                MessageBox.Show("一体机界面已启动。");
+                return;
+            }
+
 
             LoginForm loginForm = new LoginForm();
             loginForm.ShowDialog();
@@ -37,6 +47,21 @@ namespace BspUniform1
                 return;
             }
 
+        }
+
+        static public int getProccessNum(string proccessName)
+        {
+            Process[] pro = Process.GetProcesses();
+            int processcount = 0;
+            foreach (var item in pro)
+            {
+                Boolean hasProcess = item.ProcessName.Contains(proccessName);
+                if (hasProcess)
+                {
+                    processcount++;
+                }
+            }
+            return processcount;
         }
     }
 }
