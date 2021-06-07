@@ -323,7 +323,12 @@ namespace BspUniform1
             {
                 this.startSetting.Enabled = false;
             }
-            this.labelDataPath.Text += this.cfg.AppSettings.Settings["FilePath"].Value;
+            setLabelDataPath(this.cfg.AppSettings.Settings["FilePath"].Value);
+        }
+
+        public void setLabelDataPath(string dataPath)
+        {
+            this.labelDataPath.Text = "当前数据路径：" + dataPath;
         }
 
         private bool isAdmin(User user)
@@ -346,42 +351,50 @@ namespace BspUniform1
 
         private void startBoying_MouseHover(object sender, EventArgs e)
         {
-            this.textBox1.Text = "启动心电工作站,开始采集心电信号数据。";
+            this.startBoying.Image = Properties.Resources.bt01_xuanfu;
+            this.label2.Text = "启动心电工作站,采集心电信号数据。";
         }
 
         private void startHyperQ_MouseHover(object sender, EventArgs e)
         {
-            this.textBox1.Text = "启动心电数据分析软件，分析刚获取的心电信号。";
+            this.startHyperQ.Image = Properties.Resources.bt02_xuanfu;
+            this.label2.Text = "启动心电数据分析软件，分析心电信号。";
         }
 
         private void startSetting_MouseHover(object sender, EventArgs e)
         {
-            this.textBox1.Text = "设置本统一界面相关配置，仅系统管理员可用。";
+            this.startSetting.Image = Properties.Resources.bt03_xuanfu;
+            this.label2.Text = "设置相关配置，仅系统管理员可用。";
         }
 
         private void help_MouseHover(object sender, EventArgs e)
         {
-            this.textBox1.Text = "本系统产品信息。";
-        }
-
-        private void startHyperQ_MouseLeave(object sender, EventArgs e)
-        {
-            this.textBox1.Text = "";
+            this.help.Image = Properties.Resources.bt04_xuanfu;
+            this.label2.Text = "本系统产品信息。";
         }
 
         private void startBoying_MouseLeave(object sender, EventArgs e)
         {
-            this.textBox1.Text = "";
+            this.startBoying.Image = Properties.Resources.bt01;
+            this.label2.Text = "";
+        }
+
+        private void startHyperQ_MouseLeave(object sender, EventArgs e)
+        {
+            this.startHyperQ.Image = Properties.Resources.bt02;
+            this.label2.Text = "";
         }
 
         private void startSetting_MouseLeave(object sender, EventArgs e)
         {
-            this.textBox1.Text = "";
+            this.startSetting.Image = Properties.Resources.bt03;
+            this.label2.Text = "";
         }
 
         private void help_MouseLeave(object sender, EventArgs e)
         {
-            this.textBox1.Text = "";
+            this.label2.Text = "";
+            this.help.Image = Properties.Resources.bt04;
         }
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
@@ -392,7 +405,7 @@ namespace BspUniform1
             Boolean canQuit = hyperQProcessNum == 0 && edanSe1515Num == 0;
             if (!canQuit)
             {
-                MessageBox.Show("心电工作站或者心电分析软件没有关闭，统一界面不能退出。");
+                MessageBox.Show("心电工作站或者心电分析软件没有关闭，主界面不能退出。");
                 e.Cancel = true;
             }
         }

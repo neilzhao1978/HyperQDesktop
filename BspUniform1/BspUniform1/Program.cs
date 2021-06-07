@@ -16,6 +16,7 @@ namespace BspUniform1
         public static string edanSe1515 = "ECG Workstation";
         public static string bspUniform = "BspUniform1";
         public static StringBuilder allMsg = new StringBuilder();
+        public static MainForm mainForm = null;
         /// <summary>
         ///  The main entry point for the application.
         /// </summary>
@@ -39,7 +40,8 @@ namespace BspUniform1
             if (loginForm.DialogResult == DialogResult.OK)
             {
                 loginForm.Dispose();
-                Application.Run(new MainForm());
+                mainForm = new MainForm();
+                Application.Run(mainForm);
             }
             else if (loginForm.DialogResult == DialogResult.Cancel)
             {

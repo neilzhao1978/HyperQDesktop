@@ -114,6 +114,7 @@ namespace BspUniform1
             cfg.AppSettings.Settings["FilePath"].Value = this.textBoxFilePath.Text;
             cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
+            Program.mainForm.setLabelDataPath(cfg.AppSettings.Settings["FilePath"].Value);
             this.Close();
         }
 
