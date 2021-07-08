@@ -67,7 +67,7 @@ namespace BspUniform1
             this.button1.BackColor = System.Drawing.Color.Transparent;
             this.button1.FlatAppearance.BorderSize = 0;
             this.button1.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.button1.Image = ((System.Drawing.Image)(resources.GetObject("button1.Image")));
+            this.button1.Image = global::BspUniform1.Properties.Resources.btn;
             this.button1.Location = new System.Drawing.Point(40, 254);
             this.button1.Margin = new System.Windows.Forms.Padding(0);
             this.button1.Name = "button1";
@@ -75,6 +75,7 @@ namespace BspUniform1
             this.button1.TabIndex = 0;
             this.button1.UseVisualStyleBackColor = false;
             this.button1.Click += new System.EventHandler(this.button1_Click);
+            this.button1.MouseLeave += new System.EventHandler(this.button1_MouseLeave);
             this.button1.MouseHover += new System.EventHandler(this.button1_MouseHover);
             // 
             // label1
@@ -400,12 +401,17 @@ namespace BspUniform1
 
         private void button1_MouseHover(object sender, EventArgs e)
         {
-            this.button1.Image = Properties.Resources.button01_xuanfu;
+            this.button1.Image = Properties.Resources.btn_02;
         }
 
         private void button2_MouseHover(object sender, EventArgs e)
         {
             this.button2.Image = Properties.Resources.button02_xuanfu;
+        }
+
+        private void button1_MouseLeave(object sender, EventArgs e)
+        {
+            this.button1.Image = Properties.Resources.btn;
         }
     }
 
