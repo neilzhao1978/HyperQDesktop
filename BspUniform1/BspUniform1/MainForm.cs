@@ -10,6 +10,7 @@ using System.IO;
 using System.Xml;
 using System.Net;
 using System.Threading;
+using Microsoft.Win32;
 
 namespace BspUniform1
 {
@@ -137,8 +138,23 @@ namespace BspUniform1
             pro.StartInfo.FileName = hyperqExePath; //启动的程序路径
             pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (isEdan ? " -edan " :  " -bio ") + latestFile;
+            pro.StartInfo.Arguments = (isEdan ? " -edan -p -h " :  " -bio ") + latestFile;
             pro.Start();
+            pro.WaitForExit();
+
+            /*
+            string latestPdfFile = searchLatestFile(@"C:\Users\12590\Desktop\pdf");
+            string defaultWebBrowserFilePath = GetSystemDefaultBrowser();
+            Process proBrowser = new Process();//打开程序B
+            proBrowser.StartInfo.UseShellExecute = true;
+            proBrowser.StartInfo.Verb = "runas";
+            string workpathForBrowser = Path.GetDirectoryName(defaultWebBrowserFilePath);
+            proBrowser.StartInfo.WorkingDirectory = workpathForBrowser;// 需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
+            proBrowser.StartInfo.FileName = defaultWebBrowserFilePath; // + " --enable-webgl --ignore-gpu-blacklist --allow-file-access-from-files "; //启动的程序路径
+            proBrowser.StartInfo.Arguments = latestPdfFile;
+            //proBrowser.StartInfo.FileName += @"file:///C:/SE-1515/Export/dsar-20200921-132100.pdf/";
+            proBrowser.Start();
+            */
         }
 
         public bool isFileLocked(string pathName)
@@ -237,7 +253,12 @@ namespace BspUniform1
             {
                 return "";
             }
-            List<FileInfo> files = info.GetFiles().Where(x => x.Extension.ToLower().Contains("xml")).ToList();
+            List<FileInfo> files = info.GetFiles().Where(x => x.Extension.ToLower().Contains("xml") || x.Extension.ToLower().Contains("pdf")).ToList();
+
+            if(files == null || files.Count == 0)
+            {
+                return "";
+            }
             FileInfo newestFile = files.OrderBy(n => n.LastWriteTime).Last();
             return newestFile.FullName;
         }
@@ -409,5 +430,64 @@ namespace BspUniform1
                 e.Cancel = true;
             }
         }
+
+        public String GetDefaultWebBrowserFilePath()
+        {
+            string _BrowserKey1 = @"Software\Clients\StartmenuInternet\";
+            string _BrowserKey2 = @"\shell\open\command";
+
+            RegistryKey _RegistryKey = Registry.CurrentUser.OpenSubKey(_BrowserKey1, false);
+            if (_RegistryKey == null)
+                _RegistryKey = Registry.LocalMachine.OpenSubKey(_BrowserKey1, false);
+            String _Result = _RegistryKey.GetValue("").ToString();
+            _RegistryKey.Close();
+
+            _RegistryKey = Registry.LocalMachine.OpenSubKey(_BrowserKey1 + _Result + _BrowserKey2);
+            _Result = _RegistryKey.GetValue("").ToString();
+            _RegistryKey.Close();
+
+            if (_Result.Contains("\""))
+            {
+                _Result = _Result.TrimStart('"');
+                _Result = _Result.Substring(0, _Result.IndexOf('"'));
+            }
+            return _Result;
+        }
+
+        internal string GetSystemDefaultBrowser()
+        {
+            string name = string.Empty;
+            RegistryKey regKey = null;
+
+            try
+            {
+                //set the registry key we want to open
+                regKey = Registry.ClassesRoot.OpenSubKey("HTTP\\shell\\open\\command", false);
+
+                //get rid of the enclosing quotes
+                name = regKey.GetValue(null).ToString().ToLower().Replace("" + (char)34, "");
+
+                //check to see if the value ends with .exe (this way we can remove any command line arguments)
+                if (!name.EndsWith("exe"))
+                    //get rid of all command line arguments (anything after the .exe must go)
+                    name = name.Substring(0, name.LastIndexOf(".exe") + 4);
+
+            }
+            catch (Exception ex)
+            {
+                name = string.Format("ERROR: An exception of type: {0} occurred in method: {1} in the following module: {2}", ex.GetType(), ex.TargetSite, this.GetType());
+            }
+            finally
+            {
+                //check and see if the key is still open, if so
+                //then close it
+                if (regKey != null)
+                    regKey.Close();
+            }
+            //return the value
+            return name;
+
+        }
+
     }
 }
