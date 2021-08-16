@@ -45,11 +45,12 @@ namespace BspUniform1
             // 
             this.startBoying.FlatAppearance.BorderSize = 0;
             this.startBoying.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.startBoying.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.startBoying.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
             this.startBoying.Image = global::BspUniform1.Properties.Resources.bt01;
-            this.startBoying.Location = new System.Drawing.Point(43, 30);
+            this.startBoying.Location = new System.Drawing.Point(26, 2);
+            this.startBoying.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.startBoying.Name = "startBoying";
-            this.startBoying.Size = new System.Drawing.Size(216, 61);
+            this.startBoying.Size = new System.Drawing.Size(211, 67);
             this.startBoying.TabIndex = 0;
             this.startBoying.UseVisualStyleBackColor = true;
             this.startBoying.Click += new System.EventHandler(this.startEdan_Click);
@@ -60,11 +61,12 @@ namespace BspUniform1
             // 
             this.startHyperQ.FlatAppearance.BorderSize = 0;
             this.startHyperQ.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.startHyperQ.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.startHyperQ.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
             this.startHyperQ.Image = global::BspUniform1.Properties.Resources.bt02;
-            this.startHyperQ.Location = new System.Drawing.Point(43, 119);
+            this.startHyperQ.Location = new System.Drawing.Point(26, 65);
+            this.startHyperQ.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.startHyperQ.Name = "startHyperQ";
-            this.startHyperQ.Size = new System.Drawing.Size(216, 61);
+            this.startHyperQ.Size = new System.Drawing.Size(211, 67);
             this.startHyperQ.TabIndex = 1;
             this.startHyperQ.UseVisualStyleBackColor = true;
             this.startHyperQ.Click += new System.EventHandler(this.startHyperQ_Click);
@@ -76,11 +78,12 @@ namespace BspUniform1
             this.startSetting.Enabled = false;
             this.startSetting.FlatAppearance.BorderSize = 0;
             this.startSetting.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.startSetting.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.startSetting.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
             this.startSetting.Image = global::BspUniform1.Properties.Resources.bt03;
-            this.startSetting.Location = new System.Drawing.Point(43, 208);
+            this.startSetting.Location = new System.Drawing.Point(26, 128);
+            this.startSetting.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.startSetting.Name = "startSetting";
-            this.startSetting.Size = new System.Drawing.Size(216, 61);
+            this.startSetting.Size = new System.Drawing.Size(211, 67);
             this.startSetting.TabIndex = 2;
             this.startSetting.UseVisualStyleBackColor = true;
             this.startSetting.Click += new System.EventHandler(this.startSetting_Click);
@@ -91,11 +94,12 @@ namespace BspUniform1
             // 
             this.help.FlatAppearance.BorderSize = 0;
             this.help.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.help.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.help.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
             this.help.Image = global::BspUniform1.Properties.Resources.bt04;
-            this.help.Location = new System.Drawing.Point(43, 297);
+            this.help.Location = new System.Drawing.Point(26, 191);
+            this.help.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.help.Name = "help";
-            this.help.Size = new System.Drawing.Size(216, 61);
+            this.help.Size = new System.Drawing.Size(211, 67);
             this.help.TabIndex = 3;
             this.help.UseVisualStyleBackColor = true;
             this.help.Click += new System.EventHandler(this.help_Click);
@@ -109,18 +113,19 @@ namespace BspUniform1
             this.panel1.Controls.Add(this.startSetting);
             this.panel1.Controls.Add(this.startHyperQ);
             this.panel1.Controls.Add(this.startBoying);
-            this.panel1.Location = new System.Drawing.Point(12, 23);
+            this.panel1.Location = new System.Drawing.Point(10, 16);
+            this.panel1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(308, 391);
+            this.panel1.Size = new System.Drawing.Size(264, 276);
             this.panel1.TabIndex = 5;
             // 
             // label1
             // 
             this.label1.AutoSize = true;
             this.label1.ForeColor = System.Drawing.Color.DarkGray;
-            this.label1.Location = new System.Drawing.Point(471, 447);
+            this.label1.Location = new System.Drawing.Point(404, 316);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(365, 17);
+            this.label1.Size = new System.Drawing.Size(371, 12);
             this.label1.TabIndex = 0;
             this.label1.Text = "Copyright © 2020 毕胜普生物科技有限公司. All rights reserved.";
             // 
@@ -128,17 +133,18 @@ namespace BspUniform1
             // 
             this.labelDataPath.AutoSize = true;
             this.labelDataPath.ForeColor = System.Drawing.Color.DarkGray;
-            this.labelDataPath.Location = new System.Drawing.Point(1, 446);
+            this.labelDataPath.Location = new System.Drawing.Point(1, 315);
             this.labelDataPath.Name = "labelDataPath";
-            this.labelDataPath.Size = new System.Drawing.Size(92, 17);
+            this.labelDataPath.Size = new System.Drawing.Size(89, 12);
             this.labelDataPath.TabIndex = 8;
             this.labelDataPath.Text = "当前数据路径：";
             // 
             // statusStrip1
             // 
-            this.statusStrip1.Location = new System.Drawing.Point(0, 443);
+            this.statusStrip1.Location = new System.Drawing.Point(0, 306);
             this.statusStrip1.Name = "statusStrip1";
-            this.statusStrip1.Size = new System.Drawing.Size(857, 22);
+            this.statusStrip1.Padding = new System.Windows.Forms.Padding(1, 0, 12, 0);
+            this.statusStrip1.Size = new System.Drawing.Size(735, 22);
             this.statusStrip1.TabIndex = 9;
             this.statusStrip1.Text = "statusStrip1";
             // 
@@ -146,23 +152,24 @@ namespace BspUniform1
             // 
             this.label2.AutoSize = true;
             this.label2.ForeColor = System.Drawing.Color.DarkGray;
-            this.label2.Location = new System.Drawing.Point(225, 446);
+            this.label2.Location = new System.Drawing.Point(193, 315);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(0, 17);
+            this.label2.Size = new System.Drawing.Size(0, 12);
             this.label2.TabIndex = 10;
             // 
             // MainForm
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackgroundImage = global::BspUniform1.Properties.Resources.bg;
-            this.ClientSize = new System.Drawing.Size(857, 465);
+            this.ClientSize = new System.Drawing.Size(735, 328);
             this.Controls.Add(this.label2);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.labelDataPath);
             this.Controls.Add(this.panel1);
             this.Controls.Add(this.statusStrip1);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
+            this.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "HyperQ-I 运动负荷试验测试系统";

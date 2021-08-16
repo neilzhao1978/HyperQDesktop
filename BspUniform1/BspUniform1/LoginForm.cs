@@ -97,7 +97,7 @@ namespace BspUniform1
             this.textBoxVerifyCode.Font = new System.Drawing.Font("微软雅黑 Light", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
             this.textBoxVerifyCode.Location = new System.Drawing.Point(31, 10);
             this.textBoxVerifyCode.Name = "textBoxVerifyCode";
-            this.textBoxVerifyCode.PlaceholderText = "手机验证码";
+            // this.textBoxVerifyCode.PlaceholderText = "手机验证码";
             this.textBoxVerifyCode.Size = new System.Drawing.Size(256, 16);
             this.textBoxVerifyCode.TabIndex = 4;
             // 
@@ -119,7 +119,7 @@ namespace BspUniform1
             this.textBoxTelNum.Font = new System.Drawing.Font("微软雅黑 Light", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
             this.textBoxTelNum.Location = new System.Drawing.Point(31, 9);
             this.textBoxTelNum.Name = "textBoxTelNum";
-            this.textBoxTelNum.PlaceholderText = "请输入用户名";
+           // this.textBoxTelNum.PlaceholderText = "请输入用户名";
             this.textBoxTelNum.Size = new System.Drawing.Size(259, 16);
             this.textBoxTelNum.TabIndex = 3;
             // 
@@ -282,7 +282,15 @@ namespace BspUniform1
 
         private void LoginOffline()
         {
-            string userDbPath = cfg.AppSettings.Settings["UserDb"].Value;
+            string userDbPath = "";
+            if (cfg.AppSettings.Settings["UserDb"]==null)
+            {
+                userDbPath = @".\";
+            } 
+            else
+            {
+                userDbPath = cfg.AppSettings.Settings["UserDb"].Value;
+            }
             string dbFile = userDbPath + Setting.DB_FILE_NAME;
             if (!File.Exists(dbFile))
             {
@@ -378,13 +386,13 @@ namespace BspUniform1
             if (localLogin)
             {
                 this.textBoxVerifyCode.PasswordChar = '*';
-                this.textBoxVerifyCode.PlaceholderText = "请输入密码";
+                //this.textBoxVerifyCode.PlaceholderText = "请输入密码";
                 this.buttonGetVerifyCode.Enabled = false;
             }
             else
             {
                 this.textBoxVerifyCode.PasswordChar = (char)0;
-                this.textBoxVerifyCode.PlaceholderText = "请输入验证码";
+                //this.textBoxVerifyCode.PlaceholderText = "请输入验证码";
                 this.buttonGetVerifyCode.Enabled = true;
             }
         }

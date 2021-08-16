@@ -130,7 +130,23 @@ namespace BspUniform1
 
         private static void CreateDbFile(string dbFile)
         {
-            SQLiteConnection cn = new SQLiteConnection("data source=" + dbFile);
+            SQLiteConnection cn = new SQLiteConnection();
+
+            SQLiteConnectionStringBuilder connectionStringBuilder = new SQLiteConnectionStringBuilder();
+
+            string dbString = "data source=" + dbFile ;
+            /*+ ";"
+                + "Version = 3;"
+                + "MaxPoolSize=" + 10 + ";"
+                + "MinPoolSize=" + 5 + ";"
+                + "ConnectTimeout=" + 15 + ";"
+                + "ConnectionLifetime=" + 15 + ";"
+                + "AsynchronousProcessing=" + false + ";";
+            */
+            connectionStringBuilder.DataSource = dbString;
+            connectionStringBuilder.Password = "ZYSW@2021";
+            cn.ConnectionString = connectionStringBuilder.ToString();
+
             cn.Open();
 
             SQLiteCommand cmd = new SQLiteCommand();

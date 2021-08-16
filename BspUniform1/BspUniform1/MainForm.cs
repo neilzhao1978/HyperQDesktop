@@ -45,6 +45,7 @@ namespace BspUniform1
             }
             return "OTHER";
         }
+
         private void startEdan_Click(object sender, EventArgs e)
         {
             string exeFile = this.cfg.AppSettings.Settings["EdanPath"].Value;
@@ -74,10 +75,11 @@ namespace BspUniform1
 
         private void startHyperQ_Click(object sender, EventArgs e)
         {
+
             string hyperqExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
  
             bool hasHyperqKey = hyperqExePath != null;
-            if (!hasHyperqKey )
+            if (!hasHyperqKey)
             {
                 MessageBox.Show("没有设置HyperQ执行文件路径。");
                 return;
@@ -90,7 +92,6 @@ namespace BspUniform1
                 return;
             }
 
-            string workpath = Path.GetDirectoryName(hyperqExePath);
             bool hasFilePath = this.cfg.AppSettings.Settings["FilePath"] != null;
             if (!hasFilePath)
             {
@@ -99,14 +100,15 @@ namespace BspUniform1
             }
 
             int hyperQProcessNum = Program.getProccessNum(Program.hyperqExecFileName);
-            if(hyperQProcessNum == 1)
+            int hyperQRestProcessNum = Program.getProccessNum(Program.hyperqRestExecFileName);
+            if (hyperQProcessNum == 1 || hyperQRestProcessNum == 1)
             {
                 MessageBox.Show("只可以启动一个心电数据分析软件。");
                 return;
             }
 
             string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
-            string latestFile = searchLatestFile(filePath);
+            string latestFile = searchLatestFile(filePath).ToLower();
             if(latestFile.Length == 0)
             {
                 MessageBox.Show("没有在指定的文件夹下找到心电文件，请联系系统管理员。");
@@ -134,13 +136,34 @@ namespace BspUniform1
             }
 
             Process pro = new Process();//打开程序B
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = hyperqExePath; //启动的程序路径
-            pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (isEdan ? " -edan -p -h " :  " -bio ") + latestFile;
-            pro.Start();
-            pro.WaitForExit();
+            string workpath = Path.GetDirectoryName(hyperqExePath);
+            if (hyperqExePath.Contains("HyperQAnalysisRest") )
+            {
+                if(!File.Exists(workpath + "\\edan_boying_hq.exe"))
+                {
+                    MessageBox.Show("请将文件转换器复制到可执行文件目录。");
+                    return;
+                }
+                pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
+                pro.StartInfo.FileName = "edan_boying_hq.exe"; //启动的程序路径
+                pro.StartInfo.UseShellExecute = true;
+                pro.StartInfo.Verb = "runas";
+                pro.StartInfo.Arguments = ("-i ") + latestFile + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe";
+                pro.Start();
+                pro.WaitForExit();
+            }
+            else
+            {
+                pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
+                pro.StartInfo.FileName = hyperqExePath; //启动的程序路径
+                pro.StartInfo.UseShellExecute = true;
+                pro.StartInfo.Verb = "runas";
+                pro.StartInfo.Arguments = (isEdan ? " -edan -p -h " : " -bio ") + latestFile;
+                pro.Start();
+                pro.WaitForExit();
+            }
+
+
 
             /*
             string latestPdfFile = searchLatestFile(@"C:\Users\12590\Desktop\pdf");
@@ -253,7 +276,7 @@ namespace BspUniform1
             {
                 return "";
             }
-            List<FileInfo> files = info.GetFiles().Where(x => x.Extension.ToLower().Contains("xml") || x.Extension.ToLower().Contains("pdf")).ToList();
+            List<FileInfo> files = info.GetFiles().Where(x => (x.Extension.ToLower().Contains("xml") || x.Extension.ToLower().Contains("pdf")) && x.Length > 500*1024 ) .ToList();
 
             if(files == null || files.Count == 0)
             {
@@ -344,7 +367,15 @@ namespace BspUniform1
             {
                 this.startSetting.Enabled = false;
             }
-            setLabelDataPath(this.cfg.AppSettings.Settings["FilePath"].Value);
+            if(this.cfg.AppSettings.Settings["FilePath"] == null )
+            {
+                setLabelDataPath(@"C:\");
+            }
+            else
+            {
+                setLabelDataPath(this.cfg.AppSettings.Settings["FilePath"].Value);
+            }
+
         }
 
         public void setLabelDataPath(string dataPath)

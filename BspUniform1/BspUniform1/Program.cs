@@ -13,6 +13,7 @@ namespace BspUniform1
 
         public static User currentUser = new User();
         public static string hyperqExecFileName = "HyperQAnalysis";
+        public static string hyperqRestExecFileName = "HyperQAnalysisRest";
         public static string edanSe1515 = "ECG Workstation";
         public static string bspUniform = "BspUniform1";
         public static StringBuilder allMsg = new StringBuilder();
@@ -23,7 +24,7 @@ namespace BspUniform1
         [STAThread]
         static void Main()
         {
-            Application.SetHighDpiMode(HighDpiMode.SystemAware);
+            //Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
