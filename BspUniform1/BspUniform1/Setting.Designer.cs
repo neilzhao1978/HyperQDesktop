@@ -41,10 +41,7 @@ namespace BspUniform1
             this.label4 = new System.Windows.Forms.Label();
             this.button1 = new System.Windows.Forms.Button();
             this.button2 = new System.Windows.Forms.Button();
-            this.userSetting = new System.Windows.Forms.Button();
-            this.userDbPath = new System.Windows.Forms.TextBox();
             this.label5 = new System.Windows.Forms.Label();
-            this.button3 = new System.Windows.Forms.Button();
             this.Edit = new System.Windows.Forms.Button();
             this.button4 = new System.Windows.Forms.Button();
             this.SuspendLayout();
@@ -167,49 +164,18 @@ namespace BspUniform1
             this.button2.UseVisualStyleBackColor = true;
             this.button2.Click += new System.EventHandler(this.cancle_Click);
             // 
-            // userSetting
-            // 
-            this.userSetting.Location = new System.Drawing.Point(312, 96);
-            this.userSetting.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.userSetting.Name = "userSetting";
-            this.userSetting.Size = new System.Drawing.Size(46, 21);
-            this.userSetting.TabIndex = 13;
-            this.userSetting.Text = "选择";
-            this.userSetting.UseVisualStyleBackColor = true;
-            this.userSetting.Click += new System.EventHandler(this.userDb_Click);
-            // 
-            // userDbPath
-            // 
-            this.userDbPath.Enabled = false;
-            this.userDbPath.Location = new System.Drawing.Point(108, 96);
-            this.userDbPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.userDbPath.Name = "userDbPath";
-            this.userDbPath.Size = new System.Drawing.Size(196, 21);
-            this.userDbPath.TabIndex = 15;
-            // 
             // label5
             // 
             this.label5.AutoSize = true;
             this.label5.Location = new System.Drawing.Point(31, 100);
             this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(77, 12);
+            this.label5.Size = new System.Drawing.Size(53, 12);
             this.label5.TabIndex = 14;
-            this.label5.Text = "用户库路径：";
-            // 
-            // button3
-            // 
-            this.button3.Location = new System.Drawing.Point(354, 96);
-            this.button3.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.button3.Name = "button3";
-            this.button3.Size = new System.Drawing.Size(46, 21);
-            this.button3.TabIndex = 16;
-            this.button3.Text = "创建";
-            this.button3.UseVisualStyleBackColor = true;
-            this.button3.Click += new System.EventHandler(this.createDbFile_Click);
+            this.label5.Text = "用户库：";
             // 
             // Edit
             // 
-            this.Edit.Location = new System.Drawing.Point(396, 96);
+            this.Edit.Location = new System.Drawing.Point(108, 96);
             this.Edit.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Edit.Name = "Edit";
             this.Edit.Size = new System.Drawing.Size(48, 21);
@@ -236,10 +202,7 @@ namespace BspUniform1
             this.ClientSize = new System.Drawing.Size(445, 175);
             this.Controls.Add(this.button4);
             this.Controls.Add(this.Edit);
-            this.Controls.Add(this.button3);
-            this.Controls.Add(this.userDbPath);
             this.Controls.Add(this.label5);
-            this.Controls.Add(this.userSetting);
             this.Controls.Add(this.button2);
             this.Controls.Add(this.button1);
             this.Controls.Add(this.label4);
@@ -277,10 +240,7 @@ namespace BspUniform1
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Button button1;
         private System.Windows.Forms.Button button2;
-        private System.Windows.Forms.Button userSetting;
-        private System.Windows.Forms.TextBox userDbPath;
         private System.Windows.Forms.Label label5;
-        private System.Windows.Forms.Button button3;
         private System.Windows.Forms.Button Edit;
         private System.Windows.Forms.Button button4;
     }

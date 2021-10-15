@@ -30,6 +30,14 @@ namespace BspUniform1
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
+        static public string DBFile
+        {
+            get
+            {
+                return System.Windows.Forms.Application.StartupPath + @".\user.db";
+            }
+        }
+
         private DbConn() {
             ConnString = GetConnString();
             connectionStringBuilder = new SQLiteConnectionStringBuilder();
@@ -60,7 +68,7 @@ namespace BspUniform1
 
         private string GetConnString()
         {
-            string dbPath = cfg.AppSettings.Settings["UserDb"].Value + "\\" + Setting.DB_FILE_NAME;
+            string dbPath = DbConn.DBFile;
             return "Data Source=" + dbPath + ";"
             + "Version = 3;" 
             + "MaxPoolSize=" + MaxPool + ";"

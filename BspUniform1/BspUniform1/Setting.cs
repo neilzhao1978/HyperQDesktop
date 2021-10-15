@@ -9,7 +9,6 @@ namespace BspUniform1
     public partial class Setting : Form
     {
 
-        static public string DB_FILE_NAME = @"\user.db";
         public Setting()
         {
             InitializeComponent();
@@ -43,13 +42,6 @@ namespace BspUniform1
             string filePath = cfg.AppSettings.Settings["FilePath"].Value;
             this.textBoxFilePath.Text = filePath;
 
-            bool hasUserDb = cfg.AppSettings.Settings["UserDb"] != null;
-            if (!hasUserDb)
-            {
-                cfg.AppSettings.Settings.Add("UserDb", "");
-            }
-            string userDb = cfg.AppSettings.Settings["UserDb"].Value;
-            this.userDbPath.Text = userDb;
 
         }
 
@@ -88,8 +80,8 @@ namespace BspUniform1
             string filePath = SelectPath();
             if(filePath.Length > 0 )
             {
-                this.userDbPath.Text = filePath;
-                cfg.AppSettings.Settings["UserDb"].Value = filePath;
+                // this.userDbPath.Text = filePath;
+                // cfg.AppSettings.Settings["UserDb"].Value = filePath;
             }
         }
 
@@ -112,7 +104,7 @@ namespace BspUniform1
             cfg.AppSettings.Settings["EdanPath"].Value = this.textBoxEdanPath.Text;
             cfg.AppSettings.Settings["HyperQPath"].Value = this.textBoxHyperQPath.Text;
             cfg.AppSettings.Settings["FilePath"].Value = this.textBoxFilePath.Text;
-            cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
+            // cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
             Program.mainForm.setLabelDataPath(cfg.AppSettings.Settings["FilePath"].Value);
             this.Close();
@@ -157,23 +149,12 @@ namespace BspUniform1
             cn.Close();
         }
 
-        private void createDbFile_Click(object sender, EventArgs e)
-        {
-            string dbFile = this.userDbPath.Text + DB_FILE_NAME;
-            if (File.Exists(dbFile))
-            {
-                MessageBox.Show("user.db文件已存在，请勿重复建立数据库！");
-                return;
-            }
-            CreateDbFile(dbFile);
 
-            MessageBox.Show("user.db文件创建成功！");
-        }
 
         private void Edit_Click(object sender, EventArgs e)
         {
             UserEditor userEditor = new UserEditor();
-            userEditor.Show();
+            userEditor.ShowDialog();
         }
 
         private void defaultValue_Click(object sender, EventArgs e)
@@ -181,7 +162,7 @@ namespace BspUniform1
             this.textBoxEdanPath.Text = @"C:\SE-1515\ECG Workstation.exe";
             this.textBoxHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\HyperQAnalysis.exe";
             this.textBoxFilePath.Text = @"C:\SE-1515\Export";
-            this.userDbPath.Text = @"C:\BspUniform";
+           //  this.userDbPath.Text = @"C:\BspUniform";
         }
     }
 }

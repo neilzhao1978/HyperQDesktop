@@ -282,24 +282,8 @@ namespace BspUniform1
 
         private void LoginOffline()
         {
-            string userDbPath = "";
-            if (cfg.AppSettings.Settings["UserDb"]==null)
-            {
-                userDbPath = @".\";
-            } 
-            else
-            {
-                userDbPath = cfg.AppSettings.Settings["UserDb"].Value;
-            }
-            string dbFile = userDbPath + Setting.DB_FILE_NAME;
-            if (!File.Exists(dbFile))
-            {
-                MessageBox.Show("数据库不存在，请联系系统管理员！");
-                this.DialogResult = DialogResult.Abort;
-                return;
-            }
 
-            var connection = new SQLiteConnection("Data Source=" + dbFile);
+            var connection = new SQLiteConnection("Data Source=" + DbConn.DBFile);
             connection.Open();
             SQLiteCommand cmd = new SQLiteCommand();
             SQLiteDataReader sr = null;

@@ -148,7 +148,7 @@ namespace BspUniform1
                 pro.StartInfo.FileName = "edan_boying_hq.exe"; //启动的程序路径
                 pro.StartInfo.UseShellExecute = true;
                 pro.StartInfo.Verb = "runas";
-                pro.StartInfo.Arguments = ("-i ") + latestFile + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe";
+                pro.StartInfo.Arguments = ("-i ") + "\"" + latestFile + "\"" + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe";
                 pro.Start();
                 pro.WaitForExit();
             }
@@ -158,7 +158,7 @@ namespace BspUniform1
                 pro.StartInfo.FileName = hyperqExePath; //启动的程序路径
                 pro.StartInfo.UseShellExecute = true;
                 pro.StartInfo.Verb = "runas";
-                pro.StartInfo.Arguments = (isEdan ? " -edan -p -h " : " -bio ") + latestFile;
+                pro.StartInfo.Arguments = (isEdan ? " -edan -p -h " : " -bio ") + "\"" + latestFile + "\"";
                 pro.Start();
                 pro.WaitForExit();
             }
