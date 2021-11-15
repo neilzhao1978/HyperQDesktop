@@ -4,8 +4,8 @@ using System.Data.SQLite;
 using System.IO;
 using System.Net;
 using System.Windows.Forms;
-using Newtonsoft.Json;
-using RestSharp;
+//using Newtonsoft.Json;
+//using RestSharp;
 
 namespace BspUniform1
 {
@@ -26,6 +26,7 @@ namespace BspUniform1
 
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(About));
             this.btn1 = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
@@ -34,7 +35,7 @@ namespace BspUniform1
             this.btn1.FlatAppearance.BorderSize = 0;
             this.btn1.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btn1.Image = global::BspUniform1.Properties.Resources.btn_about;
-            this.btn1.Location = new System.Drawing.Point(60, 396);
+            this.btn1.Location = new System.Drawing.Point(42, 401);
             this.btn1.Name = "btn1";
             this.btn1.Size = new System.Drawing.Size(122, 37);
             this.btn1.TabIndex = 6;
@@ -44,8 +45,8 @@ namespace BspUniform1
             // About
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
-            this.BackgroundImage = global::BspUniform1.Properties.Resources.aboutus;
-            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
+            this.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("$this.BackgroundImage")));
+            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
             this.ClientSize = new System.Drawing.Size(517, 467);
             this.Controls.Add(this.btn1);
             this.Enabled = false;
@@ -53,6 +54,7 @@ namespace BspUniform1
             this.Name = "About";
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            this.Text = "完整版本：V1.0.0";
             this.Load += new System.EventHandler(this.About_Load);
             this.ResumeLayout(false);
 
@@ -64,6 +66,11 @@ namespace BspUniform1
         }
 
         private void About_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void textBox1_TextChanged(object sender, EventArgs e)
         {
 
         }

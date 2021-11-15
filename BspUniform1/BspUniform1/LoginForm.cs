@@ -5,8 +5,8 @@ using System.Drawing;
 using System.IO;
 using System.Net;
 using System.Windows.Forms;
-using Newtonsoft.Json;
-using RestSharp;
+//using Newtonsoft.Json;
+//using RestSharp;
 
 namespace BspUniform1
 {
@@ -243,27 +243,27 @@ namespace BspUniform1
 
         }
 
-        RestClient client = new RestSharp.RestClient("https://hyperq.xyz:8443/");
+        //RestClient client = new RestSharp.RestClient("https://hyperq.xyz:8443/");
         private void button2_Click(object sender, EventArgs e)
         {
 
-            var requestGet = new RestRequest("web/api/security/sendMobileVerifyCode", Method.GET);
-            requestGet.AddQueryParameter("teleNum", this.textBoxTelNum.Text.Trim()) ;
-            IRestResponse response = client.Execute(requestGet);
-            if (response.StatusCode != HttpStatusCode.OK)
-            {
-                MessageBox.Show("请求失败！");
-                return;
-            }
-            var jsonReturnRoot = JsonConvert.DeserializeObject<JsonReturnRoot<String>>(response.Content);
-            if (jsonReturnRoot.data[0].Equals("success"))
-            {
-                MessageBox.Show("短信发送成功！");
-            }
-            else
-            {
-                MessageBox.Show("短信发送失败！");
-            }
+            //var requestGet = new RestRequest("web/api/security/sendMobileVerifyCode", Method.GET);
+            //requestGet.AddQueryParameter("teleNum", this.textBoxTelNum.Text.Trim()) ;
+            //IRestResponse response = client.Execute(requestGet);
+            //if (response.StatusCode != HttpStatusCode.OK)
+            //{
+            //    MessageBox.Show("请求失败！");
+            //    return;
+           // }
+            //var jsonReturnRoot = JsonConvert.DeserializeObject<JsonReturnRoot<String>>(response.Content);
+            //if (jsonReturnRoot.data[0].Equals("success"))
+            //{
+            //    MessageBox.Show("短信发送成功！");
+            //}
+            //else
+            //{
+            //    MessageBox.Show("短信发送失败！");
+            //}
 
         }
 
@@ -323,39 +323,39 @@ namespace BspUniform1
 
         private void LoginOnline()
         {
-            var requestPost = new RestRequest("web/api/UserService/loginWithVerifyCode", Method.POST);
+            //var requestPost = new RestRequest("web/api/UserService/loginWithVerifyCode", Method.POST);
 
-            requestPost.AddQueryParameter("teleNum", this.textBoxTelNum.Text.Trim());
-            requestPost.AddQueryParameter("verifyCode", this.textBoxVerifyCode.Text.Trim());
+            //requestPost.AddQueryParameter("teleNum", this.textBoxTelNum.Text.Trim());
+            //requestPost.AddQueryParameter("verifyCode", this.textBoxVerifyCode.Text.Trim());
 
-            IRestResponse response = client.Execute(requestPost);
+            //IRestResponse response = client.Execute(requestPost);
 
-            if (response.StatusCode != HttpStatusCode.OK)
-            {
-                MessageBox.Show("请求失败！");
-                return;
-            }
-            var jsonReturnRoot = JsonConvert.DeserializeObject<JsonReturnRoot<Datum>>(response.Content);
+            //if (response.StatusCode != HttpStatusCode.OK)
+            //{
+            //    MessageBox.Show("请求失败！");
+            //    return;
+            //}
+            //var jsonReturnRoot = JsonConvert.DeserializeObject<JsonReturnRoot<Datum>>(response.Content);
 
-            if (jsonReturnRoot.success.Equals("false"))
-            {
-                MessageBox.Show("验证错误！");
-                return;
-            }
+            //if (jsonReturnRoot.success.Equals("false"))
+            //{
+             //   MessageBox.Show("验证错误！");
+             //   return;
+           // }
 
-            bool isRoleDoctor = jsonReturnRoot.data[0].role.Equals("doctor");
-            bool success = Boolean.Parse(jsonReturnRoot.success);
-            if (success && isRoleDoctor)
-            {
-                this.DialogResult = DialogResult.OK;
-                Program.currentUser.TelNum = this.textBoxTelNum.Text.Trim(); ;
-                Program.currentUser.Role = jsonReturnRoot.data[0].role.Trim();
-                this.Close();
-            }
-            else
-            {
-                MessageBox.Show("验证错误！");
-            }
+           //bool isRoleDoctor = jsonReturnRoot.data[0].role.Equals("doctor");
+            //bool success = Boolean.Parse(jsonReturnRoot.success);
+           // if (success && isRoleDoctor)
+           // {
+           //     this.DialogResult = DialogResult.OK;
+           //     Program.currentUser.TelNum = this.textBoxTelNum.Text.Trim(); ;
+           //     Program.currentUser.Role = jsonReturnRoot.data[0].role.Trim();
+           //     this.Close();
+           // }
+            //else
+            //{
+            //    MessageBox.Show("验证错误！");
+          //  }
         }
 
         private void isLocalLogin_CheckedChanged(object sender, EventArgs e)

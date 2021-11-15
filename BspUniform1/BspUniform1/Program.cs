@@ -18,12 +18,15 @@ namespace BspUniform1
         public static string bspUniform = "BspUniform1";
         public static StringBuilder allMsg = new StringBuilder();
         public static MainForm mainForm = null;
+        public static log4net.ILog log = log4net.LogManager.GetLogger("SysRFLogger");
+
         /// <summary>
         ///  The main entry point for the application.
         /// </summary>
         [STAThread]
         static void Main()
         {
+            log4net.Config.XmlConfigurator.Configure();
             //Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);

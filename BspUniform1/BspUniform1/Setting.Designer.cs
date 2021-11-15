@@ -32,7 +32,7 @@ namespace BspUniform1
             this.EdanPath = new System.Windows.Forms.Button();
             this.label1 = new System.Windows.Forms.Label();
             this.textBoxEdanPath = new System.Windows.Forms.TextBox();
-            this.textBoxHyperQPath = new System.Windows.Forms.TextBox();
+            this.textBoxStressHyperQPath = new System.Windows.Forms.TextBox();
             this.label2 = new System.Windows.Forms.Label();
             this.HyperQPath = new System.Windows.Forms.Button();
             this.textBoxFilePath = new System.Windows.Forms.TextBox();
@@ -44,6 +44,9 @@ namespace BspUniform1
             this.label5 = new System.Windows.Forms.Label();
             this.Edit = new System.Windows.Forms.Button();
             this.button4 = new System.Windows.Forms.Button();
+            this.textBoxRestHyperQPath = new System.Windows.Forms.TextBox();
+            this.label6 = new System.Windows.Forms.Label();
+            this.button3 = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // EdanPath
@@ -75,23 +78,23 @@ namespace BspUniform1
             this.textBoxEdanPath.Size = new System.Drawing.Size(196, 21);
             this.textBoxEdanPath.TabIndex = 2;
             // 
-            // textBoxHyperQPath
+            // textBoxStressHyperQPath
             // 
-            this.textBoxHyperQPath.Enabled = false;
-            this.textBoxHyperQPath.Location = new System.Drawing.Point(108, 47);
-            this.textBoxHyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxHyperQPath.Name = "textBoxHyperQPath";
-            this.textBoxHyperQPath.Size = new System.Drawing.Size(196, 21);
-            this.textBoxHyperQPath.TabIndex = 5;
+            this.textBoxStressHyperQPath.Enabled = false;
+            this.textBoxStressHyperQPath.Location = new System.Drawing.Point(108, 47);
+            this.textBoxStressHyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.textBoxStressHyperQPath.Name = "textBoxStressHyperQPath";
+            this.textBoxStressHyperQPath.Size = new System.Drawing.Size(196, 21);
+            this.textBoxStressHyperQPath.TabIndex = 5;
             // 
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(23, 51);
+            this.label2.Location = new System.Drawing.Point(10, 51);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(77, 12);
+            this.label2.Size = new System.Drawing.Size(101, 12);
             this.label2.TabIndex = 4;
-            this.label2.Text = "HyperQ路径：";
+            this.label2.Text = "运动HyperQ路径：";
             // 
             // HyperQPath
             // 
@@ -107,7 +110,7 @@ namespace BspUniform1
             // textBoxFilePath
             // 
             this.textBoxFilePath.Enabled = false;
-            this.textBoxFilePath.Location = new System.Drawing.Point(108, 71);
+            this.textBoxFilePath.Location = new System.Drawing.Point(109, 99);
             this.textBoxFilePath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxFilePath.Name = "textBoxFilePath";
             this.textBoxFilePath.Size = new System.Drawing.Size(196, 21);
@@ -116,7 +119,7 @@ namespace BspUniform1
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(21, 76);
+            this.label3.Location = new System.Drawing.Point(22, 104);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(89, 12);
             this.label3.TabIndex = 7;
@@ -124,7 +127,7 @@ namespace BspUniform1
             // 
             // filePathSetting
             // 
-            this.filePathSetting.Location = new System.Drawing.Point(311, 71);
+            this.filePathSetting.Location = new System.Drawing.Point(312, 99);
             this.filePathSetting.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.filePathSetting.Name = "filePathSetting";
             this.filePathSetting.Size = new System.Drawing.Size(133, 21);
@@ -136,7 +139,7 @@ namespace BspUniform1
             // label4
             // 
             this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(271, 155);
+            this.label4.Location = new System.Drawing.Point(267, 188);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(173, 12);
             this.label4.TabIndex = 9;
@@ -144,7 +147,7 @@ namespace BspUniform1
             // 
             // button1
             // 
-            this.button1.Location = new System.Drawing.Point(73, 129);
+            this.button1.Location = new System.Drawing.Point(69, 162);
             this.button1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button1.Name = "button1";
             this.button1.Size = new System.Drawing.Size(101, 24);
@@ -155,7 +158,7 @@ namespace BspUniform1
             // 
             // button2
             // 
-            this.button2.Location = new System.Drawing.Point(180, 129);
+            this.button2.Location = new System.Drawing.Point(176, 162);
             this.button2.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button2.Name = "button2";
             this.button2.Size = new System.Drawing.Size(99, 24);
@@ -167,7 +170,7 @@ namespace BspUniform1
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(31, 100);
+            this.label5.Location = new System.Drawing.Point(31, 134);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(53, 12);
             this.label5.TabIndex = 14;
@@ -175,7 +178,7 @@ namespace BspUniform1
             // 
             // Edit
             // 
-            this.Edit.Location = new System.Drawing.Point(108, 96);
+            this.Edit.Location = new System.Drawing.Point(108, 130);
             this.Edit.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Edit.Name = "Edit";
             this.Edit.Size = new System.Drawing.Size(48, 21);
@@ -186,7 +189,7 @@ namespace BspUniform1
             // 
             // button4
             // 
-            this.button4.Location = new System.Drawing.Point(285, 129);
+            this.button4.Location = new System.Drawing.Point(281, 162);
             this.button4.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button4.Name = "button4";
             this.button4.Size = new System.Drawing.Size(102, 24);
@@ -195,11 +198,43 @@ namespace BspUniform1
             this.button4.UseVisualStyleBackColor = true;
             this.button4.Click += new System.EventHandler(this.defaultValue_Click);
             // 
+            // restHyperqPath
+            // 
+            this.textBoxRestHyperQPath.Enabled = false;
+            this.textBoxRestHyperQPath.Location = new System.Drawing.Point(108, 72);
+            this.textBoxRestHyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.textBoxRestHyperQPath.Name = "restHyperqPath";
+            this.textBoxRestHyperQPath.Size = new System.Drawing.Size(196, 21);
+            this.textBoxRestHyperQPath.TabIndex = 21;
+            // 
+            // label6
+            // 
+            this.label6.AutoSize = true;
+            this.label6.Location = new System.Drawing.Point(10, 76);
+            this.label6.Name = "label6";
+            this.label6.Size = new System.Drawing.Size(101, 12);
+            this.label6.TabIndex = 20;
+            this.label6.Text = "静息HyperQ路径：";
+            // 
+            // button3
+            // 
+            this.button3.Location = new System.Drawing.Point(311, 72);
+            this.button3.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.button3.Name = "button3";
+            this.button3.Size = new System.Drawing.Size(133, 20);
+            this.button3.TabIndex = 19;
+            this.button3.Text = "设置";
+            this.button3.UseVisualStyleBackColor = true;
+            this.button3.Click += new System.EventHandler(this.restPathSetting);
+            // 
             // Setting
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(445, 175);
+            this.ClientSize = new System.Drawing.Size(450, 213);
+            this.Controls.Add(this.textBoxRestHyperQPath);
+            this.Controls.Add(this.label6);
+            this.Controls.Add(this.button3);
             this.Controls.Add(this.button4);
             this.Controls.Add(this.Edit);
             this.Controls.Add(this.label5);
@@ -209,7 +244,7 @@ namespace BspUniform1
             this.Controls.Add(this.textBoxFilePath);
             this.Controls.Add(this.label3);
             this.Controls.Add(this.filePathSetting);
-            this.Controls.Add(this.textBoxHyperQPath);
+            this.Controls.Add(this.textBoxStressHyperQPath);
             this.Controls.Add(this.label2);
             this.Controls.Add(this.HyperQPath);
             this.Controls.Add(this.textBoxEdanPath);
@@ -231,7 +266,7 @@ namespace BspUniform1
         private System.Windows.Forms.Button EdanPath;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.TextBox textBoxEdanPath;
-        private System.Windows.Forms.TextBox textBoxHyperQPath;
+        private System.Windows.Forms.TextBox textBoxStressHyperQPath;
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Button HyperQPath;
         private System.Windows.Forms.TextBox textBoxFilePath;
@@ -243,6 +278,9 @@ namespace BspUniform1
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.Button Edit;
         private System.Windows.Forms.Button button4;
+        private System.Windows.Forms.TextBox textBoxRestHyperQPath;
+        private System.Windows.Forms.Label label6;
+        private System.Windows.Forms.Button button3;
     }
 }
 

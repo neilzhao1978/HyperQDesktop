@@ -29,15 +29,21 @@ namespace BspUniform1
         /// </summary>
         private void InitializeComponent()
         {
+            this.components = new System.ComponentModel.Container();
             this.startBoying = new System.Windows.Forms.Button();
             this.startHyperQ = new System.Windows.Forms.Button();
+            this.contextMenuStrip1 = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.toolStripMenuItem2 = new System.Windows.Forms.ToolStripMenuItem();
+            this.toolStripMenuItem3 = new System.Windows.Forms.ToolStripMenuItem();
+            this.分析恢复期高频ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.startSetting = new System.Windows.Forms.Button();
             this.help = new System.Windows.Forms.Button();
             this.panel1 = new System.Windows.Forms.Panel();
             this.label1 = new System.Windows.Forms.Label();
             this.labelDataPath = new System.Windows.Forms.Label();
-            this.statusStrip1 = new System.Windows.Forms.StatusStrip();
             this.label2 = new System.Windows.Forms.Label();
+            this.statusStrip1 = new System.Windows.Forms.StatusStrip();
+            this.contextMenuStrip1.SuspendLayout();
             this.panel1.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -59,6 +65,7 @@ namespace BspUniform1
             // 
             // startHyperQ
             // 
+            this.startHyperQ.ContextMenuStrip = this.contextMenuStrip1;
             this.startHyperQ.FlatAppearance.BorderSize = 0;
             this.startHyperQ.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.startHyperQ.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
@@ -70,8 +77,39 @@ namespace BspUniform1
             this.startHyperQ.TabIndex = 1;
             this.startHyperQ.UseVisualStyleBackColor = true;
             this.startHyperQ.Click += new System.EventHandler(this.startHyperQ_Click);
+            this.startHyperQ.MouseClick += new System.Windows.Forms.MouseEventHandler(this.startHyperQ_MouseClick);
             this.startHyperQ.MouseLeave += new System.EventHandler(this.startHyperQ_MouseLeave);
             this.startHyperQ.MouseHover += new System.EventHandler(this.startHyperQ_MouseHover);
+            // 
+            // contextMenuStrip1
+            // 
+            this.contextMenuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.toolStripMenuItem2,
+            this.toolStripMenuItem3,
+            this.分析恢复期高频ToolStripMenuItem});
+            this.contextMenuStrip1.Name = "contextMenuStrip1";
+            this.contextMenuStrip1.Size = new System.Drawing.Size(161, 70);
+            // 
+            // toolStripMenuItem2
+            // 
+            this.toolStripMenuItem2.Name = "toolStripMenuItem2";
+            this.toolStripMenuItem2.Size = new System.Drawing.Size(160, 22);
+            this.toolStripMenuItem2.Text = "分析静息期高频";
+            this.toolStripMenuItem2.Click += new System.EventHandler(this.toolStripMenuItem2_Click);
+            // 
+            // toolStripMenuItem3
+            // 
+            this.toolStripMenuItem3.Name = "toolStripMenuItem3";
+            this.toolStripMenuItem3.Size = new System.Drawing.Size(160, 22);
+            this.toolStripMenuItem3.Text = "分析运动期高频";
+            this.toolStripMenuItem3.Click += new System.EventHandler(this.toolStripMenuItem3_Click);
+            // 
+            // 分析恢复期高频ToolStripMenuItem
+            // 
+            this.分析恢复期高频ToolStripMenuItem.Name = "分析恢复期高频ToolStripMenuItem";
+            this.分析恢复期高频ToolStripMenuItem.Size = new System.Drawing.Size(160, 22);
+            this.分析恢复期高频ToolStripMenuItem.Text = "分析恢复期高频";
+            this.分析恢复期高频ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem4_Click);
             // 
             // startSetting
             // 
@@ -139,15 +177,6 @@ namespace BspUniform1
             this.labelDataPath.TabIndex = 8;
             this.labelDataPath.Text = "当前数据路径：";
             // 
-            // statusStrip1
-            // 
-            this.statusStrip1.Location = new System.Drawing.Point(0, 306);
-            this.statusStrip1.Name = "statusStrip1";
-            this.statusStrip1.Padding = new System.Windows.Forms.Padding(1, 0, 12, 0);
-            this.statusStrip1.Size = new System.Drawing.Size(735, 22);
-            this.statusStrip1.TabIndex = 9;
-            this.statusStrip1.Text = "statusStrip1";
-            // 
             // label2
             // 
             this.label2.AutoSize = true;
@@ -156,6 +185,15 @@ namespace BspUniform1
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(0, 12);
             this.label2.TabIndex = 10;
+            // 
+            // statusStrip1
+            // 
+            this.statusStrip1.Location = new System.Drawing.Point(0, 306);
+            this.statusStrip1.Name = "statusStrip1";
+            this.statusStrip1.Padding = new System.Windows.Forms.Padding(1, 0, 12, 0);
+            this.statusStrip1.Size = new System.Drawing.Size(735, 22);
+            this.statusStrip1.TabIndex = 9;
+            this.statusStrip1.Text = "statusStrip1";
             // 
             // MainForm
             // 
@@ -175,6 +213,7 @@ namespace BspUniform1
             this.Text = "HyperQ-I 运动负荷试验测试系统";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
             this.Load += new System.EventHandler(this.MainForm_Load);
+            this.contextMenuStrip1.ResumeLayout(false);
             this.panel1.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
@@ -190,8 +229,12 @@ namespace BspUniform1
         private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.Label labelDataPath;
-        private System.Windows.Forms.StatusStrip statusStrip1;
         private System.Windows.Forms.Label label2;
+        private System.Windows.Forms.StatusStrip statusStrip1;
+        private System.Windows.Forms.ContextMenuStrip contextMenuStrip1;
+        private System.Windows.Forms.ToolStripMenuItem toolStripMenuItem2;
+        private System.Windows.Forms.ToolStripMenuItem toolStripMenuItem3;
+        private System.Windows.Forms.ToolStripMenuItem 分析恢复期高频ToolStripMenuItem;
     }
 }
 

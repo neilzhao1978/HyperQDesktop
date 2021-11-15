@@ -32,7 +32,15 @@ namespace BspUniform1
                 cfg.AppSettings.Settings.Add("HyperQPath", "");
             }
             string hyperQPath = cfg.AppSettings.Settings["HyperQPath"].Value;
-            this.textBoxHyperQPath.Text = hyperQPath;
+            this.textBoxStressHyperQPath.Text = hyperQPath;
+
+            bool hasHyperQRestKey = cfg.AppSettings.Settings["HyperQRestPath"] != null;
+            if (!hasHyperQRestKey)
+            {
+                cfg.AppSettings.Settings.Add("HyperQRestPath", "");
+            }
+            string HyperQRestPath = cfg.AppSettings.Settings["HyperQRestPath"].Value;
+            this.textBoxRestHyperQPath.Text = HyperQRestPath;
 
             bool hasFilePathKey = cfg.AppSettings.Settings["FilePath"] != null;
             if (!hasFilePathKey)
@@ -60,7 +68,7 @@ namespace BspUniform1
             string hyperQPath = SelectFile();
             if(hyperQPath.Length > 0)
             {
-                this.textBoxHyperQPath.Text = hyperQPath;
+                this.textBoxStressHyperQPath.Text = hyperQPath;
                 cfg.AppSettings.Settings["HyperQPath"].Value = hyperQPath;
             }
         }
@@ -102,8 +110,9 @@ namespace BspUniform1
         private void save_Click(object sender, EventArgs e)
         {
             cfg.AppSettings.Settings["EdanPath"].Value = this.textBoxEdanPath.Text;
-            cfg.AppSettings.Settings["HyperQPath"].Value = this.textBoxHyperQPath.Text;
+            cfg.AppSettings.Settings["HyperQPath"].Value = this.textBoxStressHyperQPath.Text;
             cfg.AppSettings.Settings["FilePath"].Value = this.textBoxFilePath.Text;
+            cfg.AppSettings.Settings["HyperQRestPath"].Value = this.textBoxRestHyperQPath.Text;
             // cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
             Program.mainForm.setLabelDataPath(cfg.AppSettings.Settings["FilePath"].Value);
@@ -127,14 +136,7 @@ namespace BspUniform1
             SQLiteConnectionStringBuilder connectionStringBuilder = new SQLiteConnectionStringBuilder();
 
             string dbString = "data source=" + dbFile ;
-            /*+ ";"
-                + "Version = 3;"
-                + "MaxPoolSize=" + 10 + ";"
-                + "MinPoolSize=" + 5 + ";"
-                + "ConnectTimeout=" + 15 + ";"
-                + "ConnectionLifetime=" + 15 + ";"
-                + "AsynchronousProcessing=" + false + ";";
-            */
+
             connectionStringBuilder.DataSource = dbString;
             connectionStringBuilder.Password = "ZYSW@2021";
             cn.ConnectionString = connectionStringBuilder.ToString();
@@ -160,9 +162,19 @@ namespace BspUniform1
         private void defaultValue_Click(object sender, EventArgs e)
         {
             this.textBoxEdanPath.Text = @"C:\SE-1515\ECG Workstation.exe";
-            this.textBoxHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\HyperQAnalysis.exe";
+            this.textBoxStressHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\HyperQAnalysis.exe";
             this.textBoxFilePath.Text = @"C:\SE-1515\Export";
-           //  this.userDbPath.Text = @"C:\BspUniform";
+            this.textBoxRestHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\HyperQAnalysisRest.exe";
+        }
+
+        private void restPathSetting(object sender, EventArgs e)
+        {
+            string hyperQPath = SelectFile();
+            if (hyperQPath.Length > 0)
+            {
+                this.textBoxRestHyperQPath.Text = hyperQPath;
+                cfg.AppSettings.Settings["HyperQRestPath"].Value = hyperQPath;
+            }
         }
     }
 }
