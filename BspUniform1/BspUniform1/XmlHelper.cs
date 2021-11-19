@@ -85,7 +85,20 @@ namespace Helper
                 return null;
             }
         }
-
+        public XmlNode GetXmlNode(string xPath)
+        {
+            try
+            {
+                XmlElement root = xmldocument.DocumentElement;
+                XmlNode xmlnode = root.SelectSingleNode(xPath);
+                return xmlnode;
+            }
+            catch (Exception e)
+            {
+                string x = e.Message;
+                return null;
+            }
+        }
         /// <summary>
         /// 获取指定路径节点下孩子节点列表
         /// </summary>

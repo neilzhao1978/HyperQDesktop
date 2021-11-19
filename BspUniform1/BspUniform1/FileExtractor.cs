@@ -18,10 +18,11 @@ namespace BspUniform1
 
         private const string XML_NAME_SPACE_URI = "urn:hl7-org:v3";
         private const string NAME_SPACE_PREFIX = "d";
-        private const string EXERCISE_RANG_PATH = "/AnnotatedECG/effectiveTime/exerciseTime";
+        private const string EXERCISE_RANG_PATH = "/AnnotatedECG/effectiveTime";
         private const string EXERCISE_ECG_DIGITS_PATH = "/AnnotatedECG/component/series/component/sequenceSet/component/sequence/value/digits";
         private const string PATIENT_NAME_PATH = "/AnnotatedECG/componentOf/timepointEvent/componentOf/subjectAssignment/subject/trialSubject/subjectDemographicPerson/name";
 
+        private const string EDAN_ID_PATH = "/AnnotatedECG/component/series/author/seriesAuthor/manufacturerOrganization/id";
 
         private const int THRESHOLD_OF_EXERCISE_FILE_SIZE = 15 * 1024 * 1024;
         private const int SAMPLE_RATE = 1000;
@@ -58,12 +59,28 @@ namespace BspUniform1
             nsmgr.AddNamespace(NAME_SPACE_PREFIX, XML_NAME_SPACE_URI);
         }
 
+        public bool isEdanFile()
+        {
+            string xPathOfExerciseWithNamespace = addNamespageIntoPath(NAME_SPACE_PREFIX, EDAN_ID_PATH);
+            XmlNode xmlNode = XmlHelper.GetInstance.GetXmlNode(xPathOfExerciseWithNamespace, nsmgr);
+            if (xmlNode == null)
+            {
+                return false;
+            }
+            XmlAttribute xmlAttribute = xmlNode.Attributes["root"];
+            return xmlAttribute.InnerText.Contains("1.3.6.1.4.1.34556");
+        }
+
         public Tuple<int,int> getExerciseRange()
         {
+
+
             string xPathOfExerciseWithNamespace = addNamespageIntoPath(NAME_SPACE_PREFIX, EXERCISE_RANG_PATH);
             XmlNode xmlNode = XmlHelper.GetInstance.GetXmlNode(xPathOfExerciseWithNamespace, nsmgr);
 
-            XmlAttribute xmlAttribute = xmlNode.Attributes["value"];
+
+            XmlAttribute xmlAttribute = xmlNode.LastChild.Attributes["value"];
+           //  XmlAttribute xmlAttribute = xmlNode.Attributes["value"];
             
             string innerText = xmlAttribute.InnerText;
             string[] exerciserange = innerText.Split(' ');
@@ -76,22 +93,22 @@ namespace BspUniform1
 
         public string duplicateXmlFile(string sourceXmlFile, string suffix)
         {
-            FileInfo f = new FileInfo(sourceXmlFile);
-
+            FileInfo sourceFileInfo = new FileInfo(sourceXmlFile);
+            if (!sourceFileInfo.Exists)
+            {
+                throw new Exception("Source file doesn't exist.");
+            }
             string md5 = GetMD5HashFromFile(sourceXmlFile);
 
-            string path = f.DirectoryName + "/" + md5 + "/";
+            string path = sourceFileInfo.DirectoryName + "/" + md5 + "/";
             if (!Directory.Exists(path))
             {
                 Directory.CreateDirectory(path);
             }
 
-            string destinationFileName = path + f.Name.Replace(".", suffix+".");
-            if(!f.Exists)
-            {
-                throw new Exception("Source file doesn't exist.");
-            }
-            f.CopyTo(destinationFileName, true);
+            string destinationFileName = path + sourceFileInfo.Name.Replace(".", suffix+".");
+
+            sourceFileInfo.CopyTo(destinationFileName, true);
             return destinationFileName;
         }
 
@@ -137,7 +154,6 @@ namespace BspUniform1
             FileInfo sourceFileInfo = new FileInfo(sourceXmlFile);
             if (!sourceFileInfo.Exists)
             {
-
                 throw new Exception("File doesn't exists " + sourceXmlFile + " Make sure it was generated successfully.");
             }
 
@@ -156,7 +172,7 @@ namespace BspUniform1
             } 
             else if (FileExtractor.EXERCISE_SUFFIX.Equals(suffix))
             {
-                extraNeedEcgData(sourceXmlFile, exerciseEnd - SAMPLE_NUM_OF_THREE_MIN, exerciseEnd);
+                extraNeedEcgData(sourceXmlFile, exerciseEnd - MainForm.EXE_RANGE*1000, exerciseEnd);
             } 
             else if (FileExtractor.RECOVER_SUFFIX.Equals(suffix))
             {
@@ -197,6 +213,7 @@ namespace BspUniform1
 
         private static string addNamespageIntoPath(string nspace, string path) 
         {
+            if (nspace.Length == 0) return path;
             return path.Replace("/", "/" + nspace + ":");
         }
 

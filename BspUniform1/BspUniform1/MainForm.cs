@@ -24,6 +24,8 @@ namespace BspUniform1
         private const int THRESHOLD_OF_REST_ECG_FILE_SIZE = 3 * 1024 * 1024;
         private const int THRESHOLD_OF_EXE_ECG_FILE_SIZE = 30 * 1024 * 1024;
 
+        public static int EXE_RANGE = 180;
+
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
         public MainForm()
@@ -386,19 +388,28 @@ namespace BspUniform1
             {
                 return;
             }
-            partialAnalyze(FileExtractor.REST_SUFFIX);
+            partialAnalyze(FileExtractor.REST_SUFFIX,false);
 
         }
 
         private void toolStripMenuItem3_Click(object sender, EventArgs e)
         {
-            DialogResult result = MessageBox.Show("程序将从最近采集的运动心电图中提取运动阶段的心电图，并展示其高频部分，耗时一分钟左右。你确定要开始吗？", "提示", MessageBoxButtons.OKCancel);
+            //DialogResult result = MessageBox.Show("程序将从最近采集的运动心电图中提取运动阶段的心电图，并展示其高频部分，耗时一分钟左右。你确定要开始吗？", "提示", MessageBoxButtons.OKCancel);
 
-            if (DialogResult.Cancel == result)
+            RangeSetting rangeSetting = new RangeSetting();
+            rangeSetting.numericUpDown1.Value = EXE_RANGE;
+            rangeSetting.ShowDialog(this);
+
+            if (DialogResult.Cancel == rangeSetting.DialogResult)
             {
                 return;
             }
-            partialAnalyze(FileExtractor.EXERCISE_SUFFIX);
+            EXE_RANGE = (int)rangeSetting.numericUpDown1.Value;
+            Boolean needOverwrite = rangeSetting.isChanged;
+            rangeSetting.Dispose();
+
+
+            partialAnalyze(FileExtractor.EXERCISE_SUFFIX, needOverwrite);
 
         }
 
@@ -410,12 +421,13 @@ namespace BspUniform1
             {
                 return;
             }
-            partialAnalyze(FileExtractor.RECOVER_SUFFIX);
+            partialAnalyze(FileExtractor.RECOVER_SUFFIX, false);
 
         }
 
-        private void partialAnalyze(string suffix)
+        private void partialAnalyze(string suffix, Boolean overwrite)
         {
+
             string latestFile = getLatestEcgFile(ECG_TYPE.EXERCISE);
             if (latestFile.Length == 0)
             {
@@ -428,22 +440,66 @@ namespace BspUniform1
                 return;
             }
 
-            string recoverPeriodFileName = getPeroidFile(latestFile, suffix);
+            string recoverPeriodFileName = getPeroidFile(latestFile, suffix, overwrite);
             string hyperQRestPath = this.cfg.AppSettings.Settings["HyperQRestPath"].Value;
             startRestAnalyze(hyperQRestPath, recoverPeriodFileName);
         }
 
-        private string getPeroidFile(string sourceFile, string suffix)
+        private string getPeroidFile(string sourceFile, string suffix, Boolean overwrite)
         {
             FileExtractor.GetInstance.openFile(sourceFile);
+
+            if (!FileExtractor.GetInstance.isEdanFile())
+            {
+                MessageBox.Show("不支持的文件格式，请联系系统管理员。");
+                return "";
+            }
+
             FileExtractor.GetInstance.getExerciseRange();
+
+            string targetFileName = getTargetFileNameIfExists(sourceFile, suffix);
+            bool alreadyHasFile = targetFileName.Length != 0;
+            if (alreadyHasFile)
+            {
+                if(overwrite)
+                {
+                    FileInfo f = new FileInfo(targetFileName);
+                    f.Delete();
+                }else
+                {
+                    return targetFileName;
+                }
+
+            }
+
             string recoverPeriodFileName = FileExtractor.GetInstance.duplicateXmlFile(sourceFile, suffix);
             FileExtractor.GetInstance.clearRedundantInfo(recoverPeriodFileName, suffix);
             FileExtractor.GetInstance.addPatientNameWithSuffix(recoverPeriodFileName, suffix);
             return recoverPeriodFileName;
         }
 
+        private static string getTargetFileNameIfExists(string sourceFile, string suffix)
+        {
+            string md5 = FileExtractor.GetMD5HashFromFile(sourceFile);
 
+            FileInfo sourceFileInfo = new FileInfo(sourceFile);
+            string path = sourceFileInfo.DirectoryName + "/" + md5 + "/";
+            if (!Directory.Exists(path))
+            {
+                return "";
+            }
+
+            string destinationFileName = path + sourceFileInfo.Name.Replace(".", suffix + ".");
+            FileInfo destinationFileNameFileInfo = new FileInfo(destinationFileName);
+            if (destinationFileNameFileInfo.Exists)
+            {
+                return destinationFileName;
+            }
+            else
+            {
+                return "";
+            }
+        }
 
         public String GetDefaultWebBrowserFilePath()
         {
