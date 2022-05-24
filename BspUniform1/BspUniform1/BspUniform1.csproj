@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net40</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <StartupObject>BspUniform1.Program</StartupObject>
   </PropertyGroup>
@@ -18,9 +18,19 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Resources\template.xlsx" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\template.xlsx" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="log4net" Version="2.0.13" />
+    <PackageReference Include="NPOI" Version="2.4.1" />
     <PackageReference Include="System.Data.SQLite" Version="1.0.114.4" />
     <PackageReference Include="System.Data.SQLite.Core" Version="1.0.114.3" />
+    <PackageReference Include="System.Xml.ReaderWriter" Version="4.3.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -62,5 +72,9 @@
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
   </ItemGroup>
+
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+    <Exec Command="powershell copy -Force C:\Users\12590\Documents\BSP\Uniform\BspUniform1.exe.Config C:\Users\12590\source\repos\neilzhao1978\BspUniform1\BspUniform1\bin\Debug\net48\BspUniform1.exe.Config" />
+  </Target>
 
 </Project>

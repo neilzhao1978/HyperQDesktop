@@ -11,6 +11,10 @@ using System.Xml;
 using System.Net;
 using System.Threading;
 using Microsoft.Win32;
+using System.Reflection;
+using System.Xml.Serialization;
+using BspUniform1.bspFileFormat;
+using NPOI.SS.UserModel;
 
 namespace BspUniform1
 {
@@ -687,6 +691,377 @@ namespace BspUniform1
             }
 
             xmldoc.Save(latestFile);
+        }
+
+        private void contextMenuStrip1_Opening(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+
+        }
+
+        private void ExportAllDataToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            bool hasFilePath = path != null && path.Length > 0;
+            if (!hasFilePath)
+            {
+                MessageBox.Show("没有设置数据文件路径。");
+                return;
+            }
+            string targetExcelFileName = "export.xlsx";
+            bool hasBackLash = path.EndsWith("\\");
+            DialogResult result = MessageBox.Show("数据将导出到路径:"+path+ ( hasBackLash ? "":"\\") + targetExcelFileName + ",如有此文件，将被覆盖。", "提示", MessageBoxButtons.OKCancel);
+
+            if (DialogResult.Cancel == result)
+            {
+                return;
+            }
+
+            DirectoryInfo info = new DirectoryInfo(path);
+            bool hasFile = info.GetFiles().Length != 0;
+
+            List<FileInfo> bspFiles = null;
+            if (hasFile)
+            {
+                bspFiles = info.GetFiles()
+                    .Where(x => (x.FullName.ToLower().Contains("bsp")))
+                    .ToList();
+            }
+            else
+            {
+                MessageBox.Show("没有数据文件,请确认路径是否正确。");
+                return;
+            }
+
+            bool hasBspFile = bspFiles != null && bspFiles.Count > 0;
+            if (hasBspFile)
+            {
+                List<ExportExcelItem> excelItems = new List<ExportExcelItem>(128);
+                for(int i = 0; i < bspFiles.Count; i ++)
+                {
+                    FileInfo fi = bspFiles[i];
+                    ExportExcelItem exportExcelItem  = parseBspfile(fi.FullName);
+                    excelItems.Add(exportExcelItem);
+                }
+                WriteItems2File(excelItems, targetExcelFileName);
+                MessageBox.Show(String.Format("导出完毕，共导出{0}条数据。", excelItems.Count));
+            }
+        }
+
+        private void WriteItems2File(List<ExportExcelItem> excelItems, string targetExcelFileName)
+        {
+
+            Assembly assm = this.GetType().Assembly;
+            using (Stream fsRead = assm.GetManifestResourceStream("BspUniform1.Resources.template.xlsx"))
+            {
+                IWorkbook workbook = WorkbookFactory.Create(fsRead);
+                ISheet sheet = workbook.GetSheetAt(0);
+                for(int i = 0; i< excelItems.Count; i++ )
+                {
+                    // IRow row = (IRow)sheet.GetRow(2+i);
+                    IRow row = sheet.CreateRow(2 + i);
+                    row.CreateCell(0).SetCellValue(excelItems[i].Name);
+                    row.CreateCell(1).SetCellValue(excelItems[i].Gender);
+                    row.CreateCell(2).SetCellValue(excelItems[i].Age);
+                    row.CreateCell(3).SetCellValue(excelItems[i].Height);
+                    row.CreateCell(4).SetCellValue(excelItems[i].Weight);
+                    row.CreateCell(5).SetCellValue(excelItems[i].MaxHeartRate);
+                    row.CreateCell(6).SetCellValue(excelItems[i].MaxHeartRatePercentage);
+                    row.CreateCell(7).SetCellValue(excelItems[i].QrsDuration);
+                    row.CreateCell(1 + 7).SetCellValue(excelItems[i].PostpeakRecoveryHeartRate);
+                    row.CreateCell(1 + 8).SetCellValue(excelItems[i].NumberOfPositives);
+                    row.CreateCell(1 + 9).SetCellValue(excelItems[i].PositiveLeads);
+                    row.CreateCell(1 + 10).SetCellValue(excelItems[i].HyperQConclusions);
+                    row.CreateCell(1 + 11).SetCellValue(excelItems[i].IRelativeDeclineValue);
+                    row.CreateCell(1 + 12).SetCellValue(excelItems[i].IAbsoluteDeclineValue);
+                    row.CreateCell(1 + 13).SetCellValue(excelItems[i].IInitialVoltage);
+                    row.CreateCell(1 + 14).SetCellValue(excelItems[i].IMaxVoltage);
+                    row.CreateCell(1 + 15).SetCellValue(excelItems[i].IMaxVoltageTime);
+                    row.CreateCell(1 + 16).SetCellValue(excelItems[i].IMinimumVoltage);
+                    row.CreateCell(1 + 17).SetCellValue(excelItems[i].IMinimumVoltageTime);
+                    row.CreateCell(1 + 18).SetCellValue(excelItems[i].IAverageVoltage);
+                    row.CreateCell(1 + 19).SetCellValue(excelItems[i].IiRelativeDeclineValue);
+                    row.CreateCell(1 + 20).SetCellValue(excelItems[i].IiAbsoluteDeclineValue);
+                    row.CreateCell(1 + 21).SetCellValue(excelItems[i].IiInitialVoltage);
+                    row.CreateCell(1 + 22).SetCellValue(excelItems[i].IiMaxVoltage);
+                    row.CreateCell(1 + 23).SetCellValue(excelItems[i].IiMaxVoltageTime);
+                    row.CreateCell(1 + 24).SetCellValue(excelItems[i].IiMinimumVoltage);
+                    row.CreateCell(1 + 25).SetCellValue(excelItems[i].IiMinimumVoltageTime);
+                    row.CreateCell(1 + 26).SetCellValue(excelItems[i].IiAverageVoltage);
+                    row.CreateCell(1 + 27).SetCellValue(excelItems[i].IiiRelativeDeclineValue);
+                    row.CreateCell(1 + 28).SetCellValue(excelItems[i].IiiAbsoluteDeclineValue);
+                    row.CreateCell(1 + 29).SetCellValue(excelItems[i].IiiInitialVoltage);
+                    row.CreateCell(1 + 30).SetCellValue(excelItems[i].IiiMaxVoltage);
+                    row.CreateCell(1 + 31).SetCellValue(excelItems[i].IiiMaxVoltageTime);
+                    row.CreateCell(1 + 32).SetCellValue(excelItems[i].IiiMinimumVoltage);
+                    row.CreateCell(1 + 33).SetCellValue(excelItems[i].IiiMinimumVoltageTime);
+                    row.CreateCell(1 + 34).SetCellValue(excelItems[i].IiiAverageVoltage);
+                    row.CreateCell(1 + 35).SetCellValue(excelItems[i].AvlRelativeDeclineValue);
+                    row.CreateCell(1 + 36).SetCellValue(excelItems[i].AvlAbsoluteDeclineValue);
+                    row.CreateCell(1 + 37).SetCellValue(excelItems[i].AvlInitialVoltage);
+                    row.CreateCell(1 + 38).SetCellValue(excelItems[i].AvlMaxVoltage);
+                    row.CreateCell(1 + 39).SetCellValue(excelItems[i].AvlMaxVoltageTime);
+                    row.CreateCell(1 + 40).SetCellValue(excelItems[i].AvlMinimumVoltage);
+                    row.CreateCell(1 + 41).SetCellValue(excelItems[i].AvlMinimumVoltageTime);
+                    row.CreateCell(1 + 42).SetCellValue(excelItems[i].AvlAverageVoltage);
+                    row.CreateCell(1 + 43).SetCellValue(excelItems[i].AvrRelativeDeclineValue);
+                    row.CreateCell(1 + 44).SetCellValue(excelItems[i].AvrAbsoluteDeclineValue);
+                    row.CreateCell(1 + 45).SetCellValue(excelItems[i].AvrInitialVoltage);
+                    row.CreateCell(1 + 46).SetCellValue(excelItems[i].AvrMaxVoltage);
+                    row.CreateCell(1 + 47).SetCellValue(excelItems[i].AvrMaxVoltageTime);
+                    row.CreateCell(1 + 48).SetCellValue(excelItems[i].AvrMinimumVoltage);
+                    row.CreateCell(1 + 49).SetCellValue(excelItems[i].AvrMinimumVoltageTime);
+                    row.CreateCell(1 + 50).SetCellValue(excelItems[i].AvrAverageVoltage);
+                    row.CreateCell(1 + 51).SetCellValue(excelItems[i].AvfRelativeDeclineValue);
+                    row.CreateCell(1 + 52).SetCellValue(excelItems[i].AvfAbsoluteDeclineValue);
+                    row.CreateCell(1 + 53).SetCellValue(excelItems[i].AvfInitialVoltage);
+                    row.CreateCell(1 + 54).SetCellValue(excelItems[i].AvfMaxVoltage);
+                    row.CreateCell(1 + 55).SetCellValue(excelItems[i].AvfMaxVoltageTime);
+                    row.CreateCell(1 + 56).SetCellValue(excelItems[i].AvfMinimumVoltage);
+                    row.CreateCell(1 + 57).SetCellValue(excelItems[i].AvfMinimumVoltageTime);
+                    row.CreateCell(1 + 58).SetCellValue(excelItems[i].AvfAverageVoltage);
+                    row.CreateCell(1 + 59).SetCellValue(excelItems[i].V1RelativeDeclineValue);
+                    row.CreateCell(1 + 60).SetCellValue(excelItems[i].V1AbsoluteDeclineValue);
+                    row.CreateCell(1 + 61).SetCellValue(excelItems[i].V1InitialVoltage);
+                    row.CreateCell(1 + 62).SetCellValue(excelItems[i].V1MaxVoltage);
+                    row.CreateCell(1 + 63).SetCellValue(excelItems[i].V1MaxVoltageTime);
+                    row.CreateCell(1 + 64).SetCellValue(excelItems[i].V1MinimumVoltage);
+                    row.CreateCell(1 + 65).SetCellValue(excelItems[i].V1MinimumVoltageTime);
+                    row.CreateCell(1 + 66).SetCellValue(excelItems[i].V1AverageVoltage);
+                    row.CreateCell(1 + 67).SetCellValue(excelItems[i].V2RelativeDeclineValue);
+                    row.CreateCell(1 + 68).SetCellValue(excelItems[i].V2AbsoluteDeclineValue);
+                    row.CreateCell(1 + 69).SetCellValue(excelItems[i].V2InitialVoltage);
+                    row.CreateCell(1 + 70).SetCellValue(excelItems[i].V2MaxVoltage);
+                    row.CreateCell(1 + 71).SetCellValue(excelItems[i].V2MaxVoltageTime);
+                    row.CreateCell(1 + 72).SetCellValue(excelItems[i].V2MinimumVoltage);
+                    row.CreateCell(1 + 73).SetCellValue(excelItems[i].V2MinimumVoltageTime);
+                    row.CreateCell(1 + 74).SetCellValue(excelItems[i].V2AverageVoltage);
+                    row.CreateCell(1 + 75).SetCellValue(excelItems[i].V3RelativeDeclineValue);
+                    row.CreateCell(1 + 76).SetCellValue(excelItems[i].V3AbsoluteDeclineValue);
+                    row.CreateCell(1 + 77).SetCellValue(excelItems[i].V3InitialVoltage);
+                    row.CreateCell(1 + 78).SetCellValue(excelItems[i].V3MaxVoltage);
+                    row.CreateCell(1 + 79).SetCellValue(excelItems[i].V3MaxVoltageTime);
+                    row.CreateCell(1 + 80).SetCellValue(excelItems[i].V3MinimumVoltage);
+                    row.CreateCell(1 + 81).SetCellValue(excelItems[i].V3MinimumVoltageTime);
+                    row.CreateCell(1 + 82).SetCellValue(excelItems[i].V3AverageVoltage);
+                    row.CreateCell(1 + 83).SetCellValue(excelItems[i].V4RelativeDeclineValue);
+                    row.CreateCell(1 + 84).SetCellValue(excelItems[i].V4AbsoluteDeclineValue);
+                    row.CreateCell(1 + 85).SetCellValue(excelItems[i].V4InitialVoltage);
+                    row.CreateCell(1 + 86).SetCellValue(excelItems[i].V4MaxVoltage);
+                    row.CreateCell(1 + 87).SetCellValue(excelItems[i].V4MaxVoltageTime);
+                    row.CreateCell(1 + 88).SetCellValue(excelItems[i].V4MinimumVoltage);
+                    row.CreateCell(1 + 89).SetCellValue(excelItems[i].V4MinimumVoltageTime);
+                    row.CreateCell(1 + 90).SetCellValue(excelItems[i].V4AverageVoltage);
+                    row.CreateCell(1 + 91).SetCellValue(excelItems[i].V5RelativeDeclineValue);
+                    row.CreateCell(1 + 92).SetCellValue(excelItems[i].V5AbsoluteDeclineValue);
+                    row.CreateCell(1 + 93).SetCellValue(excelItems[i].V5InitialVoltage);
+                    row.CreateCell(1 + 94).SetCellValue(excelItems[i].V5MaxVoltage);
+                    row.CreateCell(1 + 95).SetCellValue(excelItems[i].V5MaxVoltageTime);
+                    row.CreateCell(1 + 96).SetCellValue(excelItems[i].V5MinimumVoltage);
+                    row.CreateCell(1 + 97).SetCellValue(excelItems[i].V5MinimumVoltageTime);
+                    row.CreateCell(1 + 98).SetCellValue(excelItems[i].V5AverageVoltage);
+                    row.CreateCell(1 + 99).SetCellValue(excelItems[i].V6RelativeDeclineValue);
+                    row.CreateCell(1 + 100).SetCellValue(excelItems[i].V6AbsoluteDeclineValue);
+                    row.CreateCell(1 + 101).SetCellValue(excelItems[i].V6InitialVoltage);
+                    row.CreateCell(1 + 102).SetCellValue(excelItems[i].V6MaxVoltage);
+                    row.CreateCell(1 + 103).SetCellValue(excelItems[i].V6MaxVoltageTime);
+                    row.CreateCell(1 + 104).SetCellValue(excelItems[i].V6MinimumVoltage);
+                    row.CreateCell(1 + 105).SetCellValue(excelItems[i].V6MinimumVoltageTime);
+                    row.CreateCell(1 + 106).SetCellValue(excelItems[i].V6AverageVoltage);
+                }
+                String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+                DirectoryInfo info = new DirectoryInfo(path);
+                
+                string fullFilePath = info.ToString() + "\\" + targetExcelFileName;
+                try
+                {
+                    using (FileStream fs = new FileStream(fullFilePath, FileMode.Create, FileAccess.ReadWrite))
+                    {
+                        workbook.Write(fs);
+                    }
+                }catch(Exception e)
+                {
+                    MessageBox.Show("我异常了，你是不是打开了目标excel文件?");
+                }
+
+            }
+        }
+
+        private ExportExcelItem parseBspfile(string fullName)
+        {
+            ExportExcelItem exportExcelItem = new ExportExcelItem();
+            string contents = File.ReadAllText(fullName);
+            contents = contents.Replace("NaN", "0");
+            HyperQTest hyperQTest = DeSerializer<HyperQTest>(contents);
+            exportExcelItem.Name = hyperQTest.PatientInfos.PatientInfo.FirstName.val;
+            exportExcelItem.Gender = hyperQTest.PatientInfos.PatientInfo.IsMale.val.Contains("True") ? "男" : "女";
+            DateTime dt = DateTime.Parse(hyperQTest.PatientInfos.PatientInfo.BirthDate.val);
+            string age = PublicClass.CalculationDate.calculationDate(dt, DateTime.Now);
+            exportExcelItem.Age = age;
+
+            exportExcelItem.Height = hyperQTest.PatientInfos.PatientInfo.Height.val.ToString();
+            exportExcelItem.Weight = hyperQTest.PatientInfos.PatientInfo.Weight.val.ToString();
+            exportExcelItem.MaxHeartRate = hyperQTest.getMaxHeartRate();
+            exportExcelItem.MaxHeartRatePercentage = hyperQTest.getMaxHeartRatePercentage(int.Parse(age));
+            exportExcelItem.PostpeakRecoveryHeartRate = hyperQTest.getPostpeakRecoveryHeartRate();
+            exportExcelItem.QrsDuration = hyperQTest.getQrsDuration();
+            exportExcelItem.NumberOfPositives = hyperQTest.getNumberOfPositives();
+            exportExcelItem.PositiveLeads = hyperQTest.getPositiveLeads();
+            exportExcelItem.HyperQConclusions = hyperQTest.getHyperQConclusions();
+
+            exportExcelItem.IRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.I);
+            exportExcelItem.IAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.I);
+            exportExcelItem.IInitialVoltage = hyperQTest.getInitialVoltage(LeadName.I);
+            exportExcelItem.IMaxVoltage = hyperQTest.getMaxVoltage(LeadName.I);
+            exportExcelItem.IMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.I);
+            exportExcelItem.IMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.I);
+            exportExcelItem.IMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.I);
+            exportExcelItem.IAverageVoltage = hyperQTest.getAverageVoltage(LeadName.I);
+
+            exportExcelItem.IiRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.II);
+            exportExcelItem.IiAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.II);
+            exportExcelItem.IiInitialVoltage = hyperQTest.getInitialVoltage(LeadName.II);
+            exportExcelItem.IiMaxVoltage = hyperQTest.getMaxVoltage(LeadName.II);
+            exportExcelItem.IiMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.II);
+            exportExcelItem.IiMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.II);
+            exportExcelItem.IiMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.II);
+            exportExcelItem.IiAverageVoltage = hyperQTest.getAverageVoltage(LeadName.II);
+
+            exportExcelItem.IiiRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.III);
+            exportExcelItem.IiiAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.III);
+            exportExcelItem.IiiInitialVoltage = hyperQTest.getInitialVoltage(LeadName.III);
+            exportExcelItem.IiiMaxVoltage = hyperQTest.getMaxVoltage(LeadName.III);
+            exportExcelItem.IiiMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.III);
+            exportExcelItem.IiiMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.III);
+            exportExcelItem.IiiMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.III);
+            exportExcelItem.IiiAverageVoltage = hyperQTest.getAverageVoltage(LeadName.III);
+
+            exportExcelItem.AvlRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.aVL);
+            exportExcelItem.AvlAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.aVL);
+            exportExcelItem.AvlInitialVoltage = hyperQTest.getInitialVoltage(LeadName.aVL);
+            exportExcelItem.AvlMaxVoltage = hyperQTest.getMaxVoltage(LeadName.aVL);
+            exportExcelItem.AvlMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.aVL);
+            exportExcelItem.AvlMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.aVL);
+            exportExcelItem.AvlMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.aVL);
+            exportExcelItem.AvlAverageVoltage = hyperQTest.getAverageVoltage(LeadName.aVL);
+
+            exportExcelItem.AvrRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.aVR);
+            exportExcelItem.AvrAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.aVR);
+            exportExcelItem.AvrInitialVoltage = hyperQTest.getInitialVoltage(LeadName.aVR);
+            exportExcelItem.AvrMaxVoltage = hyperQTest.getMaxVoltage(LeadName.aVR);
+            exportExcelItem.AvrMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.aVR);
+            exportExcelItem.AvrMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.aVR);
+            exportExcelItem.AvrMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.aVR);
+            exportExcelItem.AvrAverageVoltage = hyperQTest.getAverageVoltage(LeadName.aVR);
+
+            exportExcelItem.AvfRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.aVF);
+            exportExcelItem.AvfAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.aVF);
+            exportExcelItem.AvfInitialVoltage = hyperQTest.getInitialVoltage(LeadName.aVF);
+            exportExcelItem.AvfMaxVoltage = hyperQTest.getMaxVoltage(LeadName.aVF);
+            exportExcelItem.AvfMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.aVF);
+            exportExcelItem.AvfMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.aVF);
+            exportExcelItem.AvfMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.aVF);
+            exportExcelItem.AvfAverageVoltage = hyperQTest.getAverageVoltage(LeadName.aVF);
+
+            exportExcelItem.V1RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V1);
+            exportExcelItem.V1AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V1);
+            exportExcelItem.V1InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V1);
+            exportExcelItem.V1MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V1);
+            exportExcelItem.V1MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V1);
+            exportExcelItem.V1MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V1);
+            exportExcelItem.V1MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V1);
+            exportExcelItem.V1AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V1);
+
+            exportExcelItem.V2RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V2);
+            exportExcelItem.V2AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V2);
+            exportExcelItem.V2InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V2);
+            exportExcelItem.V2MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V2);
+            exportExcelItem.V2MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V2);
+            exportExcelItem.V2MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V2);
+            exportExcelItem.V2MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V2);
+            exportExcelItem.V2AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V2);
+
+            exportExcelItem.V3RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V3);
+            exportExcelItem.V3AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V3);
+            exportExcelItem.V3InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V3);
+            exportExcelItem.V3MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V3);
+            exportExcelItem.V3MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V3);
+            exportExcelItem.V3MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V3);
+            exportExcelItem.V3MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V3);
+            exportExcelItem.V3AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V3);
+
+            exportExcelItem.V4RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V4);
+            exportExcelItem.V4AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V4);
+            exportExcelItem.V4InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V4);
+            exportExcelItem.V4MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V4);
+            exportExcelItem.V4MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V4);
+            exportExcelItem.V4MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V4);
+            exportExcelItem.V4MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V4);
+            exportExcelItem.V4AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V4);
+
+            exportExcelItem.V5RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V5);
+            exportExcelItem.V5AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V5);
+            exportExcelItem.V5InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V5);
+            exportExcelItem.V5MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V5);
+            exportExcelItem.V5MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V5);
+            exportExcelItem.V5MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V5);
+            exportExcelItem.V5MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V5);
+            exportExcelItem.V5AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V5);
+
+            exportExcelItem.V6RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V6);
+            exportExcelItem.V6AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V6);
+            exportExcelItem.V6InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V6);
+            exportExcelItem.V6MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V6);
+            exportExcelItem.V6MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V6);
+            exportExcelItem.V6MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V6);
+            exportExcelItem.V6MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V6);
+            exportExcelItem.V6AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V6);
+
+            return exportExcelItem;
+        }
+
+        /// <summary>
+        /// 将XML转换成实体对象
+        /// </summary>
+        /// <typeparam name="T">实体类型</typeparam>
+        /// <param name="strXML">XML</param>
+        private  T DeSerializer<T>(string strXML) where T : class
+        {
+            try
+            {
+                using (StringReader sr = new StringReader(strXML))
+                {
+                    XmlSerializer serializer = new XmlSerializer(typeof(T));
+                    return serializer.Deserialize(sr) as T;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("将XML转换成实体对象异常", ex);
+            }
+        }
+    
+
+        private void CopyResource2File(string target)
+        {
+            Assembly assm = this.GetType().Assembly;
+            using (Stream fsRead = assm.GetManifestResourceStream("BspUniform1.Resources.template.xlsx"))
+            {
+                using (FileStream fdWrite = new FileStream(target, FileMode.Create, FileAccess.Write))
+                {
+                    byte[] buffer = new byte[1024 * 1024 * 1];
+                    int bytesRead = 0;
+                    do
+                    {
+                        bytesRead = fsRead.Read(buffer, 0, buffer.Length);
+                        fdWrite.Write(buffer, 0, bytesRead);
+                    } while (bytesRead > 0);
+                }
+            }
+        }
+
+        private void clearExportedXlxsFile()
+        {
+
         }
     }
 }

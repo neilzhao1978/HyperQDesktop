@@ -1,0 +1,72 @@
+﻿using System;
+using System.Configuration;
+using System.Data.SQLite;
+using System.IO;
+using System.Net;
+using System.Windows.Forms;
+using Newtonsoft.Json;
+using RestSharp;
+
+namespace BspUniform1
+{
+    public partial class About : Form
+    {
+        public About()
+        {
+            InitializeComponent();
+        }
+
+        public string strDataBaseName = "";
+        public string strDataTableName = "";
+        public string strUName = "";
+        private Button btn1;
+        public string strUPassWord = "";
+
+
+
+        private void InitializeComponent()
+        {
+            this.btn1 = new System.Windows.Forms.Button();
+            this.SuspendLayout();
+            // 
+            // btn1
+            // 
+            this.btn1.FlatAppearance.BorderSize = 0;
+            this.btn1.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btn1.Image = global::BspUniform1.Properties.Resources.btn_about;
+            this.btn1.Location = new System.Drawing.Point(60, 396);
+            this.btn1.Name = "btn1";
+            this.btn1.Size = new System.Drawing.Size(122, 37);
+            this.btn1.TabIndex = 6;
+            this.btn1.UseVisualStyleBackColor = true;
+            this.btn1.Click += new System.EventHandler(this.btn1_Click);
+            // 
+            // About
+            // 
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
+            this.BackgroundImage = global::BspUniform1.Properties.Resources.aboutus;
+            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
+            this.ClientSize = new System.Drawing.Size(517, 467);
+            this.Controls.Add(this.btn1);
+            this.Enabled = false;
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
+            this.Name = "About";
+            this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            this.Load += new System.EventHandler(this.About_Load);
+            this.ResumeLayout(false);
+
+        }
+
+        private void btn1_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+
+        private void About_Load(object sender, EventArgs e)
+        {
+
+        }
+    }
+
+}

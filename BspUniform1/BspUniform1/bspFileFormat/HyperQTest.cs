@@ -1,0 +1,5575 @@
+﻿using BspUniform1.bspFileFormat;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.IO;
+using NPOI;
+using NPOI.SS.UserModel;
+namespace BspUniform1
+{
+    // 注意: 生成的代码可能至少需要 .NET Framework 4.5 或 .NET Core/Standard 2.0。
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    [System.Xml.Serialization.XmlRootAttribute(Namespace = "", IsNullable = false)]
+    public partial class HyperQTest
+    {
+
+        private HyperQTestAnalysisTestInfos analysisTestInfosField;
+
+        private HyperQTestPatientInfos patientInfosField;
+
+        private HyperQTestClinicInfos clinicInfosField;
+
+        private HyperQTestHQTrends hQTrendsField;
+
+        private HyperQTestHRTrends hRTrendsField;
+
+        private HyperQTestLongAveECGDatas longAveECGDatasField;
+
+        private HyperQTestStressTestHistorys stressTestHistorysField;
+
+        private HyperQTestLeadResult[] leadResultsField;
+
+        private HyperQTestExerciseEcgs exerciseEcgsField;
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfos AnalysisTestInfos
+        {
+            get
+            {
+                return this.analysisTestInfosField;
+            }
+            set
+            {
+                this.analysisTestInfosField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestPatientInfos PatientInfos
+        {
+            get
+            {
+                return this.patientInfosField;
+            }
+            set
+            {
+                this.patientInfosField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestClinicInfos ClinicInfos
+        {
+            get
+            {
+                return this.clinicInfosField;
+            }
+            set
+            {
+                this.clinicInfosField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrends HQTrends
+        {
+            get
+            {
+                return this.hQTrendsField;
+            }
+            set
+            {
+                this.hQTrendsField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHRTrends HRTrends
+        {
+            get
+            {
+                return this.hRTrendsField;
+            }
+            set
+            {
+                this.hRTrendsField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLongAveECGDatas LongAveECGDatas
+        {
+            get
+            {
+                return this.longAveECGDatasField;
+            }
+            set
+            {
+                this.longAveECGDatasField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorys StressTestHistorys
+        {
+            get
+            {
+                return this.stressTestHistorysField;
+            }
+            set
+            {
+                this.stressTestHistorysField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlArrayItemAttribute("LeadResult", IsNullable = false)]
+        public HyperQTestLeadResult[] LeadResults
+        {
+            get
+            {
+                return this.leadResultsField;
+            }
+            set
+            {
+                this.leadResultsField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestExerciseEcgs ExerciseEcgs
+        {
+            get
+            {
+                return this.exerciseEcgsField;
+            }
+            set
+            {
+                this.exerciseEcgsField = value;
+            }
+        }
+
+        public string getMaxHeartRate() 
+        {
+            List<float> floats = longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
+            floats.Sort();
+            float maxValue = floats[floats.Count - 1]; 
+            return maxValue.ToString(); 
+        }
+        public string getMaxHeartRatePercentage(int age)
+        {
+            List<float> hrFloats = longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
+            hrFloats.Sort();
+            float maxValue = hrFloats[hrFloats.Count - 1];
+            int percentage = (int)(maxValue / getTargetHr(age) * 100.0); 
+            return percentage.ToString() + "%";
+        }
+        public string getQrsDuration()
+        {
+            
+            int qrsDuration = this.analysisTestInfosField.AnalysisTestInfo.QRSPos2.val- this.analysisTestInfosField.AnalysisTestInfo.QRSPos1.val;
+            return qrsDuration.ToString();
+        }
+        public string getPostpeakRecoveryHeartRate()
+        {
+            ushort startRecoveryPoint = this.analysisTestInfosField.AnalysisTestInfo.StartRecovery.val;
+            ushort arrayPoint = (ushort)(startRecoveryPoint / 10);
+            List<float> hrFloats = longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
+            hrFloats.RemoveRange(0, arrayPoint - 1);
+            hrFloats.Sort();
+            float maxValue = hrFloats[hrFloats.Count - 1];
+            return maxValue.ToString();
+        }
+        public string getNumberOfPositives()
+        {
+            int length = this.leadResultsField.Length;
+            int number = 0;
+            for(int i=0;i <length; i++)
+            {
+                if (isPositiveLead(this.leadResultsField[i]))
+                {
+                    number ++;
+                }
+            }
+            return number.ToString();
+        }
+
+        private byte getAbsReductionThr()
+        {
+            return this.stressTestHistorysField.StressTestHistory.AbsReductionThr.val;
+        }
+
+        private byte getRelReductionThr()
+        {
+            return this.stressTestHistorysField.StressTestHistory.RelReductionThr.val;
+        }
+
+        private bool isPositiveLead(HyperQTestLeadResult hyperQTestLeadResult)
+        {
+            bool goodSignal = decimal.ToDouble(hyperQTestLeadResult.SignalQuality.val) > 0.5;
+            if (!goodSignal)
+            {
+                return false;
+            }
+
+            byte absReductionThr = getAbsReductionThr();
+            byte relReductionThr = getRelReductionThr();
+            bool ispositive = decimal.ToDouble(hyperQTestLeadResult.AbsDecrease.val) > absReductionThr && decimal.ToDouble(hyperQTestLeadResult.RelDecrease.val) > relReductionThr;
+            return ispositive;
+        }
+
+        public string getPositiveLeads()
+        {
+            int length = this.leadResultsField.Length;
+            string leadsName = "";
+            for (int i = 0; i < length; i++)
+            {
+                leadsName += isPositiveLead(this.leadResultsField[i]) ? this.leadResultsField[i].Name.val+ " " : "";
+            }
+            return leadsName;
+        }
+        public string getHyperQConclusions()
+        {
+            return this.stressTestHistorysField.StressTestHistory.HQSummary.title;
+        }
+        public string getRelativeDeclineValue(LeadName leadName)
+        {
+            int number = (int)leadName;
+            return this.leadResultsField[number].RelDecrease.val.ToString();
+        }
+        public string getAbsoluteDeclineValue(LeadName leadName) 
+        {
+            int number = (int)leadName;
+            return this.leadResultsField[number].AbsDecrease.val.ToString();
+        }
+
+        private const double NEAR_ZERO = 0.001;
+
+        public string getInitialVoltage(LeadName leadName) 
+        {
+            List<float> curve = getCurve(leadName);
+            for(int i = 0; i < curve.Count; i++)
+            {
+                if(curve[i] < NEAR_ZERO)
+                {
+                    continue;
+                }
+                return curve[i].ToString();
+            }
+            return ""; 
+        }
+
+        private const int SAMPLE_RATE = 75;
+        private const int NUMBER_LEAD = 12;
+        private float[][] _rmsVals = new float[NUMBER_LEAD][];
+        private float[][] _rmsNoiseVals = new float[NUMBER_LEAD][];
+        private float[][] _total = new float[NUMBER_LEAD][];
+
+        public List<float> getCurve(LeadName leadName)
+        {
+            List<float> rawCurveData = getHQTrendData(leadName);
+            return rawCurveData;
+        }
+
+        public List<float> getCurveMax(LeadName leadName)
+        {
+            List<float> rawCurveData = getHQTrendData(leadName);
+            List<float> max = new List<float>();
+            for (int i = 0; i < rawCurveData.Count / SAMPLE_RATE; i++)
+            {
+                List<float> sub = rawCurveData.GetRange(i * SAMPLE_RATE, SAMPLE_RATE);
+                max.Add(sub.Max());
+            }
+            return max;
+
+        }
+
+        private List<float> getHQTrendData(LeadName leadName)
+        {
+            string raw = this.hQTrendsField.HQTrend.ValData.val;
+            string[] splitted = raw.Split(' ');
+
+            List<float> trendData = new List<float>(splitted.Length/12 + 10);
+            for (int i = 0; i < splitted.Length ; i++)
+            {
+                int leadPosition = (int)leadName;
+                bool matched = i % 12 == leadPosition;
+                if(matched)
+                {
+                    string temp = splitted[i];
+                    float f = float.Parse(temp);
+                    trendData.Add(f);
+                }
+
+            }
+
+            return trendData;
+        }
+
+        public string getMaxVoltage(LeadName leadName) 
+        {
+            List<float> curve = getCurve(leadName);
+
+            return curve.Max().ToString();
+        }
+
+        private const int TIME_OF_ONE_POINT_S = 10;
+
+        public string getMaxVoltageTime(LeadName leadName) 
+        {
+            List<float> curveAverage = getCurve(leadName);
+            float max = curveAverage.Max();
+            int index = curveAverage.FindIndex(delegate (float p) { return Math.Abs(p - max) < NEAR_ZERO; });
+             
+            return (index * TIME_OF_ONE_POINT_S).ToString()+"s";
+        }
+        public string getMinimumVoltage(LeadName leadName) 
+        {
+            List<float> curveAverage = getCurve(leadName);
+            List<float> newCurve = new List<float>(curveAverage.Count);
+            for(int i = 0; i < curveAverage.Count; i ++)
+            {
+                if(curveAverage[i] > NEAR_ZERO)
+                {
+                    newCurve.Add(curveAverage[i]);
+                }
+            }
+            if (newCurve.Count == 0)
+            {
+                return "0.0";
+            }
+            return newCurve.Min().ToString();
+
+
+        }
+        public string getMinimumVoltageTime(LeadName leadName) 
+        {
+            List<float> curveAverage = getCurve(leadName);
+            List<float> newCurve = new List<float>(curveAverage.Count);
+            for (int i = 0; i < curveAverage.Count; i++)
+            {
+                if (curveAverage[i] > NEAR_ZERO)
+                {
+                    newCurve.Add(curveAverage[i]);
+                }
+            }
+            if(newCurve.Count == 0)
+            {
+                return "0s";
+            }
+            float min = newCurve.Min();
+            int index = curveAverage.FindIndex(delegate (float p) { return Math.Abs(p - min) < NEAR_ZERO; });
+
+            return (index * TIME_OF_ONE_POINT_S).ToString() + "s";
+        }
+        public string getAverageVoltage(LeadName leadName) 
+        {
+            List<float> curveAverage = getHQTrendData(leadName);
+            List<float> newCurve = new List<float>(curveAverage.Count);
+            for (int i = 0; i< curveAverage.Count; i++)
+            {
+                if (curveAverage[i] > NEAR_ZERO)
+                {
+                    newCurve.Add(curveAverage[i]);
+                }
+            }
+            if (newCurve.Count == 0)
+            {
+                return "0s";
+            }
+            return newCurve.Average().ToString();
+        }
+
+        private List<float> longString2Floats(string s, char spliter = ' ')
+        {
+            List<float> floats = new List<float>();
+            string[] allDatas = s.Trim().Split(spliter);
+            for(int i = 0; i < allDatas.Length; i++)
+            {
+                if(allDatas[i].Contains("0"))
+                {
+                    floats.Add(0.0f);
+                }
+                try
+                {
+                    float val = float.Parse(allDatas[i].Trim());
+                    floats.Add(val);
+                } catch (Exception e)
+                {
+                    continue;
+                }
+            }
+            return floats;
+        }
+
+        private const int HR_LIMIT = 220;
+        private float getTargetHr(int age)
+        {
+            return HR_LIMIT - age;
+        }
+
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfos
+    {
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfo analysisTestInfoField;
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfo AnalysisTestInfo
+        {
+            get
+            {
+                return this.analysisTestInfoField;
+            }
+            set
+            {
+                this.analysisTestInfoField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfo
+    {
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoUniqueId uniqueIdField;
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoCreated createdField;
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoModified modifiedField;
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoProtocol protocolField;
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoStartTime startTimeField;
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoEndTime endTimeField;
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoStartStress startStressField;
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoStartRecovery startRecoveryField;
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoQRSPos1 qRSPos1Field;
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoQRSPos2 qRSPos2Field;
+
+        private HyperQTestAnalysisTestInfosAnalysisTestInfoTestType testTypeField;
+
+        private string typeField;
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoUniqueId UniqueId
+        {
+            get
+            {
+                return this.uniqueIdField;
+            }
+            set
+            {
+                this.uniqueIdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoCreated Created
+        {
+            get
+            {
+                return this.createdField;
+            }
+            set
+            {
+                this.createdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoModified Modified
+        {
+            get
+            {
+                return this.modifiedField;
+            }
+            set
+            {
+                this.modifiedField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoProtocol Protocol
+        {
+            get
+            {
+                return this.protocolField;
+            }
+            set
+            {
+                this.protocolField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoStartTime StartTime
+        {
+            get
+            {
+                return this.startTimeField;
+            }
+            set
+            {
+                this.startTimeField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoEndTime EndTime
+        {
+            get
+            {
+                return this.endTimeField;
+            }
+            set
+            {
+                this.endTimeField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoStartStress StartStress
+        {
+            get
+            {
+                return this.startStressField;
+            }
+            set
+            {
+                this.startStressField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoStartRecovery StartRecovery
+        {
+            get
+            {
+                return this.startRecoveryField;
+            }
+            set
+            {
+                this.startRecoveryField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoQRSPos1 QRSPos1
+        {
+            get
+            {
+                return this.qRSPos1Field;
+            }
+            set
+            {
+                this.qRSPos1Field = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoQRSPos2 QRSPos2
+        {
+            get
+            {
+                return this.qRSPos2Field;
+            }
+            set
+            {
+                this.qRSPos2Field = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestAnalysisTestInfosAnalysisTestInfoTestType TestType
+        {
+            get
+            {
+                return this.testTypeField;
+            }
+            set
+            {
+                this.testTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoUniqueId
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoCreated
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoModified
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoProtocol
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoStartTime
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoEndTime
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoStartStress
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoStartRecovery
+    {
+
+        private string typeField;
+
+        private ushort valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public ushort val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoQRSPos1
+    {
+
+        private string typeField;
+
+        private sbyte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public sbyte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoQRSPos2
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestAnalysisTestInfosAnalysisTestInfoTestType
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfos
+    {
+
+        private HyperQTestPatientInfosPatientInfo patientInfoField;
+
+        /// <remarks/>
+        public HyperQTestPatientInfosPatientInfo PatientInfo
+        {
+            get
+            {
+                return this.patientInfoField;
+            }
+            set
+            {
+                this.patientInfoField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfosPatientInfo
+    {
+
+        private HyperQTestPatientInfosPatientInfoUniqueId uniqueIdField;
+
+        private HyperQTestPatientInfosPatientInfoCreated createdField;
+
+        private HyperQTestPatientInfosPatientInfoModified modifiedField;
+
+        private HyperQTestPatientInfosPatientInfoID idField;
+
+        private HyperQTestPatientInfosPatientInfoFirstName firstNameField;
+
+        private HyperQTestPatientInfosPatientInfoBirthDate birthDateField;
+
+        private HyperQTestPatientInfosPatientInfoIsMale isMaleField;
+
+        private HyperQTestPatientInfosPatientInfoWeight weightField;
+
+        private HyperQTestPatientInfosPatientInfoHeight heightField;
+
+        private string typeField;
+
+        /// <remarks/>
+        public HyperQTestPatientInfosPatientInfoUniqueId UniqueId
+        {
+            get
+            {
+                return this.uniqueIdField;
+            }
+            set
+            {
+                this.uniqueIdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestPatientInfosPatientInfoCreated Created
+        {
+            get
+            {
+                return this.createdField;
+            }
+            set
+            {
+                this.createdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestPatientInfosPatientInfoModified Modified
+        {
+            get
+            {
+                return this.modifiedField;
+            }
+            set
+            {
+                this.modifiedField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestPatientInfosPatientInfoID Id
+        {
+            get
+            {
+                return this.idField;
+            }
+            set
+            {
+                this.idField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestPatientInfosPatientInfoFirstName FirstName
+        {
+            get
+            {
+                return this.firstNameField;
+            }
+            set
+            {
+                this.firstNameField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestPatientInfosPatientInfoBirthDate BirthDate
+        {
+            get
+            {
+                return this.birthDateField;
+            }
+            set
+            {
+                this.birthDateField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestPatientInfosPatientInfoIsMale IsMale
+        {
+            get
+            {
+                return this.isMaleField;
+            }
+            set
+            {
+                this.isMaleField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestPatientInfosPatientInfoWeight Weight
+        {
+            get
+            {
+                return this.weightField;
+            }
+            set
+            {
+                this.weightField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestPatientInfosPatientInfoHeight Height
+        {
+            get
+            {
+                return this.heightField;
+            }
+            set
+            {
+                this.heightField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfosPatientInfoUniqueId
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfosPatientInfoCreated
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfosPatientInfoModified
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfosPatientInfoID
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfosPatientInfoFirstName
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfosPatientInfoBirthDate
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfosPatientInfoIsMale
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfosPatientInfoWeight
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestPatientInfosPatientInfoHeight
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestClinicInfos
+    {
+
+        private HyperQTestClinicInfosClinicInfo clinicInfoField;
+
+        /// <remarks/>
+        public HyperQTestClinicInfosClinicInfo ClinicInfo
+        {
+            get
+            {
+                return this.clinicInfoField;
+            }
+            set
+            {
+                this.clinicInfoField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestClinicInfosClinicInfo
+    {
+
+        private HyperQTestClinicInfosClinicInfoUniqueId uniqueIdField;
+
+        private HyperQTestClinicInfosClinicInfoCreated createdField;
+
+        private HyperQTestClinicInfosClinicInfoModified modifiedField;
+
+        private string typeField;
+
+        /// <remarks/>
+        public HyperQTestClinicInfosClinicInfoUniqueId UniqueId
+        {
+            get
+            {
+                return this.uniqueIdField;
+            }
+            set
+            {
+                this.uniqueIdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestClinicInfosClinicInfoCreated Created
+        {
+            get
+            {
+                return this.createdField;
+            }
+            set
+            {
+                this.createdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestClinicInfosClinicInfoModified Modified
+        {
+            get
+            {
+                return this.modifiedField;
+            }
+            set
+            {
+                this.modifiedField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestClinicInfosClinicInfoUniqueId
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestClinicInfosClinicInfoCreated
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestClinicInfosClinicInfoModified
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrends
+    {
+
+        private HyperQTestHQTrendsHQTrend hQTrendField;
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrend HQTrend
+        {
+            get
+            {
+                return this.hQTrendField;
+            }
+            set
+            {
+                this.hQTrendField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrend
+    {
+
+        private HyperQTestHQTrendsHQTrendUniqueId uniqueIdField;
+
+        private HyperQTestHQTrendsHQTrendCreated createdField;
+
+        private HyperQTestHQTrendsHQTrendModified modifiedField;
+
+        private HyperQTestHQTrendsHQTrendValData valDataField;
+
+        private HyperQTestHQTrendsHQTrendNoiseLevelData noiseLevelDataField;
+
+        private HyperQTestHQTrendsHQTrendNumOfSamples numOfSamplesField;
+
+        private HyperQTestHQTrendsHQTrendMapDataI mapDataIField;
+
+        private HyperQTestHQTrendsHQTrendMapDataII mapDataIIField;
+
+        private HyperQTestHQTrendsHQTrendMapDataIII mapDataIIIField;
+
+        private HyperQTestHQTrendsHQTrendMapDataaVR mapDataaVRField;
+
+        private HyperQTestHQTrendsHQTrendMapDataaVL mapDataaVLField;
+
+        private HyperQTestHQTrendsHQTrendMapDataaVF mapDataaVFField;
+
+        private HyperQTestHQTrendsHQTrendMapDataV1 mapDataV1Field;
+
+        private HyperQTestHQTrendsHQTrendMapDataV2 mapDataV2Field;
+
+        private HyperQTestHQTrendsHQTrendMapDataV3 mapDataV3Field;
+
+        private HyperQTestHQTrendsHQTrendMapDataV4 mapDataV4Field;
+
+        private HyperQTestHQTrendsHQTrendMapDataV5 mapDataV5Field;
+
+        private HyperQTestHQTrendsHQTrendMapDataV6 mapDataV6Field;
+
+        private HyperQTestHQTrendsHQTrendMapDataNumSamples mapDataNumSamplesField;
+
+        private string typeField;
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendUniqueId UniqueId
+        {
+            get
+            {
+                return this.uniqueIdField;
+            }
+            set
+            {
+                this.uniqueIdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendCreated Created
+        {
+            get
+            {
+                return this.createdField;
+            }
+            set
+            {
+                this.createdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendModified Modified
+        {
+            get
+            {
+                return this.modifiedField;
+            }
+            set
+            {
+                this.modifiedField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendValData ValData
+        {
+            get
+            {
+                return this.valDataField;
+            }
+            set
+            {
+                this.valDataField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendNoiseLevelData NoiseLevelData
+        {
+            get
+            {
+                return this.noiseLevelDataField;
+            }
+            set
+            {
+                this.noiseLevelDataField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendNumOfSamples NumOfSamples
+        {
+            get
+            {
+                return this.numOfSamplesField;
+            }
+            set
+            {
+                this.numOfSamplesField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataI MapDataI
+        {
+            get
+            {
+                return this.mapDataIField;
+            }
+            set
+            {
+                this.mapDataIField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataII MapDataII
+        {
+            get
+            {
+                return this.mapDataIIField;
+            }
+            set
+            {
+                this.mapDataIIField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataIII MapDataIII
+        {
+            get
+            {
+                return this.mapDataIIIField;
+            }
+            set
+            {
+                this.mapDataIIIField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataaVR MapDataaVR
+        {
+            get
+            {
+                return this.mapDataaVRField;
+            }
+            set
+            {
+                this.mapDataaVRField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataaVL MapDataaVL
+        {
+            get
+            {
+                return this.mapDataaVLField;
+            }
+            set
+            {
+                this.mapDataaVLField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataaVF MapDataaVF
+        {
+            get
+            {
+                return this.mapDataaVFField;
+            }
+            set
+            {
+                this.mapDataaVFField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataV1 MapDataV1
+        {
+            get
+            {
+                return this.mapDataV1Field;
+            }
+            set
+            {
+                this.mapDataV1Field = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataV2 MapDataV2
+        {
+            get
+            {
+                return this.mapDataV2Field;
+            }
+            set
+            {
+                this.mapDataV2Field = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataV3 MapDataV3
+        {
+            get
+            {
+                return this.mapDataV3Field;
+            }
+            set
+            {
+                this.mapDataV3Field = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataV4 MapDataV4
+        {
+            get
+            {
+                return this.mapDataV4Field;
+            }
+            set
+            {
+                this.mapDataV4Field = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataV5 MapDataV5
+        {
+            get
+            {
+                return this.mapDataV5Field;
+            }
+            set
+            {
+                this.mapDataV5Field = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataV6 MapDataV6
+        {
+            get
+            {
+                return this.mapDataV6Field;
+            }
+            set
+            {
+                this.mapDataV6Field = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHQTrendsHQTrendMapDataNumSamples MapDataNumSamples
+        {
+            get
+            {
+                return this.mapDataNumSamplesField;
+            }
+            set
+            {
+                this.mapDataNumSamplesField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendUniqueId
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendCreated
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendModified
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendValData
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendNoiseLevelData
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendNumOfSamples
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataI
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataII
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataIII
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataaVR
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataaVL
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataaVF
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataV1
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataV2
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataV3
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataV4
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataV5
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataV6
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHQTrendsHQTrendMapDataNumSamples
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHRTrends
+    {
+
+        private HyperQTestHRTrendsHRTrend hRTrendField;
+
+        /// <remarks/>
+        public HyperQTestHRTrendsHRTrend HRTrend
+        {
+            get
+            {
+                return this.hRTrendField;
+            }
+            set
+            {
+                this.hRTrendField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHRTrendsHRTrend
+    {
+
+        private HyperQTestHRTrendsHRTrendUniqueId uniqueIdField;
+
+        private HyperQTestHRTrendsHRTrendCreated createdField;
+
+        private HyperQTestHRTrendsHRTrendModified modifiedField;
+
+        private HyperQTestHRTrendsHRTrendNumOfSamples numOfSamplesField;
+
+        private HyperQTestHRTrendsHRTrendValData valDataField;
+
+        private HyperQTestHRTrendsHRTrendNoisyData noisyDataField;
+
+        private string typeField;
+
+        /// <remarks/>
+        public HyperQTestHRTrendsHRTrendUniqueId UniqueId
+        {
+            get
+            {
+                return this.uniqueIdField;
+            }
+            set
+            {
+                this.uniqueIdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHRTrendsHRTrendCreated Created
+        {
+            get
+            {
+                return this.createdField;
+            }
+            set
+            {
+                this.createdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHRTrendsHRTrendModified Modified
+        {
+            get
+            {
+                return this.modifiedField;
+            }
+            set
+            {
+                this.modifiedField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHRTrendsHRTrendNumOfSamples NumOfSamples
+        {
+            get
+            {
+                return this.numOfSamplesField;
+            }
+            set
+            {
+                this.numOfSamplesField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHRTrendsHRTrendValData ValData
+        {
+            get
+            {
+                return this.valDataField;
+            }
+            set
+            {
+                this.valDataField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestHRTrendsHRTrendNoisyData NoisyData
+        {
+            get
+            {
+                return this.noisyDataField;
+            }
+            set
+            {
+                this.noisyDataField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHRTrendsHRTrendUniqueId
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHRTrendsHRTrendCreated
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHRTrendsHRTrendModified
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHRTrendsHRTrendNumOfSamples
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHRTrendsHRTrendValData
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestHRTrendsHRTrendNoisyData
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLongAveECGDatas
+    {
+
+        private HyperQTestLongAveECGDatasLongAveECGData longAveECGDataField;
+
+        /// <remarks/>
+        public HyperQTestLongAveECGDatasLongAveECGData LongAveECGData
+        {
+            get
+            {
+                return this.longAveECGDataField;
+            }
+            set
+            {
+                this.longAveECGDataField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLongAveECGDatasLongAveECGData
+    {
+
+        private HyperQTestLongAveECGDatasLongAveECGDataUniqueId uniqueIdField;
+
+        private HyperQTestLongAveECGDatasLongAveECGDataCreated createdField;
+
+        private HyperQTestLongAveECGDatasLongAveECGDataModified modifiedField;
+
+        private HyperQTestLongAveECGDatasLongAveECGDataSegment segmentField;
+
+        private HyperQTestLongAveECGDatasLongAveECGDataData dataField;
+
+        private string typeField;
+
+        /// <remarks/>
+        public HyperQTestLongAveECGDatasLongAveECGDataUniqueId UniqueId
+        {
+            get
+            {
+                return this.uniqueIdField;
+            }
+            set
+            {
+                this.uniqueIdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLongAveECGDatasLongAveECGDataCreated Created
+        {
+            get
+            {
+                return this.createdField;
+            }
+            set
+            {
+                this.createdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLongAveECGDatasLongAveECGDataModified Modified
+        {
+            get
+            {
+                return this.modifiedField;
+            }
+            set
+            {
+                this.modifiedField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLongAveECGDatasLongAveECGDataSegment Segment
+        {
+            get
+            {
+                return this.segmentField;
+            }
+            set
+            {
+                this.segmentField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLongAveECGDatasLongAveECGDataData Data
+        {
+            get
+            {
+                return this.dataField;
+            }
+            set
+            {
+                this.dataField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLongAveECGDatasLongAveECGDataUniqueId
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLongAveECGDatasLongAveECGDataCreated
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLongAveECGDatasLongAveECGDataModified
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLongAveECGDatasLongAveECGDataSegment
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLongAveECGDatasLongAveECGDataData
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorys
+    {
+
+        private HyperQTestStressTestHistorysStressTestHistory stressTestHistoryField;
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistory StressTestHistory
+        {
+            get
+            {
+                return this.stressTestHistoryField;
+            }
+            set
+            {
+                this.stressTestHistoryField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistory
+    {
+
+        private HyperQTestStressTestHistorysStressTestHistoryUniqueId uniqueIdField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryCreated createdField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryModified modifiedField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryIndex indexField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryAbsReduction absReductionField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryRelReduction relReductionField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryMaxQRS maxQRSField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryMinPosLeads minPosLeadsField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryMinValidLeads minValidLeadsField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryOnSet onSetField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryOffSet offSetField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryPowerLineFilter powerLineFilterField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryRelReductionThr relReductionThrField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryAbsReductionThr absReductionThrField;
+
+        private HyperQTestStressTestHistorysStressTestHistoryHQSummary hQSummaryField;
+
+        private string typeField;
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryUniqueId UniqueId
+        {
+            get
+            {
+                return this.uniqueIdField;
+            }
+            set
+            {
+                this.uniqueIdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryCreated Created
+        {
+            get
+            {
+                return this.createdField;
+            }
+            set
+            {
+                this.createdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryModified Modified
+        {
+            get
+            {
+                return this.modifiedField;
+            }
+            set
+            {
+                this.modifiedField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryIndex Index
+        {
+            get
+            {
+                return this.indexField;
+            }
+            set
+            {
+                this.indexField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryAbsReduction AbsReduction
+        {
+            get
+            {
+                return this.absReductionField;
+            }
+            set
+            {
+                this.absReductionField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryRelReduction RelReduction
+        {
+            get
+            {
+                return this.relReductionField;
+            }
+            set
+            {
+                this.relReductionField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryMaxQRS MaxQRS
+        {
+            get
+            {
+                return this.maxQRSField;
+            }
+            set
+            {
+                this.maxQRSField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryMinPosLeads MinPosLeads
+        {
+            get
+            {
+                return this.minPosLeadsField;
+            }
+            set
+            {
+                this.minPosLeadsField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryMinValidLeads MinValidLeads
+        {
+            get
+            {
+                return this.minValidLeadsField;
+            }
+            set
+            {
+                this.minValidLeadsField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryOnSet OnSet
+        {
+            get
+            {
+                return this.onSetField;
+            }
+            set
+            {
+                this.onSetField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryOffSet OffSet
+        {
+            get
+            {
+                return this.offSetField;
+            }
+            set
+            {
+                this.offSetField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryPowerLineFilter PowerLineFilter
+        {
+            get
+            {
+                return this.powerLineFilterField;
+            }
+            set
+            {
+                this.powerLineFilterField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryRelReductionThr RelReductionThr
+        {
+            get
+            {
+                return this.relReductionThrField;
+            }
+            set
+            {
+                this.relReductionThrField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryAbsReductionThr AbsReductionThr
+        {
+            get
+            {
+                return this.absReductionThrField;
+            }
+            set
+            {
+                this.absReductionThrField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestStressTestHistorysStressTestHistoryHQSummary HQSummary
+        {
+            get
+            {
+                return this.hQSummaryField;
+            }
+            set
+            {
+                this.hQSummaryField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryUniqueId
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryCreated
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryModified
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryIndex
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryAbsReduction
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryRelReduction
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryMaxQRS
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryMinPosLeads
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryMinValidLeads
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryOnSet
+    {
+
+        private string typeField;
+
+        private sbyte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public sbyte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryOffSet
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryPowerLineFilter
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryRelReductionThr
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryAbsReductionThr
+    {
+
+        private string typeField;
+
+        private byte valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public byte val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestStressTestHistorysStressTestHistoryHQSummary
+    {
+
+        private string titleField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string title
+        {
+            get
+            {
+                return this.titleField;
+            }
+            set
+            {
+                this.titleField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLeadResult
+    {
+
+        private HyperQTestLeadResultUniqueId uniqueIdField;
+
+        private HyperQTestLeadResultCreated createdField;
+
+        private HyperQTestLeadResultModified modifiedField;
+
+        private HyperQTestLeadResultName nameField;
+
+        private HyperQTestLeadResultSignalQuality signalQualityField;
+
+        private HyperQTestLeadResultAbsDecrease absDecreaseField;
+
+        private HyperQTestLeadResultRelDecrease relDecreaseField;
+
+        private string typeField;
+
+        /// <remarks/>
+        public HyperQTestLeadResultUniqueId UniqueId
+        {
+            get
+            {
+                return this.uniqueIdField;
+            }
+            set
+            {
+                this.uniqueIdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLeadResultCreated Created
+        {
+            get
+            {
+                return this.createdField;
+            }
+            set
+            {
+                this.createdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLeadResultModified Modified
+        {
+            get
+            {
+                return this.modifiedField;
+            }
+            set
+            {
+                this.modifiedField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLeadResultName Name
+        {
+            get
+            {
+                return this.nameField;
+            }
+            set
+            {
+                this.nameField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLeadResultSignalQuality SignalQuality
+        {
+            get
+            {
+                return this.signalQualityField;
+            }
+            set
+            {
+                this.signalQualityField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLeadResultAbsDecrease AbsDecrease
+        {
+            get
+            {
+                return this.absDecreaseField;
+            }
+            set
+            {
+                this.absDecreaseField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestLeadResultRelDecrease RelDecrease
+        {
+            get
+            {
+                return this.relDecreaseField;
+            }
+            set
+            {
+                this.relDecreaseField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLeadResultUniqueId
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLeadResultCreated
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLeadResultModified
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLeadResultName
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLeadResultSignalQuality
+    {
+
+        private string typeField;
+
+        private decimal valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public decimal val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLeadResultAbsDecrease
+    {
+
+        private string typeField;
+
+        private decimal valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public decimal val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestLeadResultRelDecrease
+    {
+
+        private string typeField;
+
+        private decimal valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public decimal val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestExerciseEcgs
+    {
+
+        private HyperQTestExerciseEcgsExerciseEcg exerciseEcgField;
+
+        /// <remarks/>
+        public HyperQTestExerciseEcgsExerciseEcg ExerciseEcg
+        {
+            get
+            {
+                return this.exerciseEcgField;
+            }
+            set
+            {
+                this.exerciseEcgField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestExerciseEcgsExerciseEcg
+    {
+
+        private HyperQTestExerciseEcgsExerciseEcgUniqueId uniqueIdField;
+
+        private HyperQTestExerciseEcgsExerciseEcgCreated createdField;
+
+        private HyperQTestExerciseEcgsExerciseEcgModified modifiedField;
+
+        private HyperQTestExerciseEcgsExerciseEcgPreExerciseEcg preExerciseEcgField;
+
+        private HyperQTestExerciseEcgsExerciseEcgIntraExerciseEcg intraExerciseEcgField;
+
+        private HyperQTestExerciseEcgsExerciseEcgPostExerciseEcg postExerciseEcgField;
+
+        private string typeField;
+
+        /// <remarks/>
+        public HyperQTestExerciseEcgsExerciseEcgUniqueId UniqueId
+        {
+            get
+            {
+                return this.uniqueIdField;
+            }
+            set
+            {
+                this.uniqueIdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestExerciseEcgsExerciseEcgCreated Created
+        {
+            get
+            {
+                return this.createdField;
+            }
+            set
+            {
+                this.createdField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestExerciseEcgsExerciseEcgModified Modified
+        {
+            get
+            {
+                return this.modifiedField;
+            }
+            set
+            {
+                this.modifiedField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestExerciseEcgsExerciseEcgPreExerciseEcg preExerciseEcg
+        {
+            get
+            {
+                return this.preExerciseEcgField;
+            }
+            set
+            {
+                this.preExerciseEcgField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestExerciseEcgsExerciseEcgIntraExerciseEcg intraExerciseEcg
+        {
+            get
+            {
+                return this.intraExerciseEcgField;
+            }
+            set
+            {
+                this.intraExerciseEcgField = value;
+            }
+        }
+
+        /// <remarks/>
+        public HyperQTestExerciseEcgsExerciseEcgPostExerciseEcg postExerciseEcg
+        {
+            get
+            {
+                return this.postExerciseEcgField;
+            }
+            set
+            {
+                this.postExerciseEcgField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestExerciseEcgsExerciseEcgUniqueId
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestExerciseEcgsExerciseEcgCreated
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestExerciseEcgsExerciseEcgModified
+    {
+
+        private string typeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestExerciseEcgsExerciseEcgPreExerciseEcg
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestExerciseEcgsExerciseEcgIntraExerciseEcg
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+    /// <remarks/>
+    [System.SerializableAttribute()]
+    [System.ComponentModel.DesignerCategoryAttribute("code")]
+    [System.Xml.Serialization.XmlTypeAttribute(AnonymousType = true)]
+    public partial class HyperQTestExerciseEcgsExerciseEcgPostExerciseEcg
+    {
+
+        private string typeField;
+
+        private string arrTypeField;
+
+        private string valField;
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string type
+        {
+            get
+            {
+                return this.typeField;
+            }
+            set
+            {
+                this.typeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string arrType
+        {
+            get
+            {
+                return this.arrTypeField;
+            }
+            set
+            {
+                this.arrTypeField = value;
+            }
+        }
+
+        /// <remarks/>
+        [System.Xml.Serialization.XmlAttributeAttribute()]
+        public string val
+        {
+            get
+            {
+                return this.valField;
+            }
+            set
+            {
+                this.valField = value;
+            }
+        }
+    }
+
+}
