@@ -14,6 +14,7 @@ namespace BspUniform1
         private string maxHeartRate;
         private string maxHeartRatePercentage;
         private string qrsDuration;
+        private string maxPower;
         private string postpeakRecoveryHeartRate;
         private string numberOfPositives;
         private string positiveLeads;
@@ -141,6 +142,7 @@ namespace BspUniform1
         public string MaxHeartRatePercentage { get => maxHeartRatePercentage; set => maxHeartRatePercentage = value; }
         public string PostpeakRecoveryHeartRate { get => postpeakRecoveryHeartRate; set => postpeakRecoveryHeartRate = value; }
         public string QrsDuration { get => qrsDuration; set => qrsDuration = value; }
+        public string MaxPower { get => maxPower; set => maxPower = value; }
         public string NumberOfPositives { get => numberOfPositives; set => numberOfPositives = value; }
         public string PositiveLeads { get => positiveLeads; set => positiveLeads = value; }
         public string HyperQConclusions { get => hyperQConclusions; set => hyperQConclusions = value; }

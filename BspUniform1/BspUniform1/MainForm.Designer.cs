@@ -36,6 +36,7 @@ namespace BspUniform1
             this.toolStripMenuItem2 = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItem3 = new System.Windows.Forms.ToolStripMenuItem();
             this.分析恢复期高频ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.startSetting = new System.Windows.Forms.Button();
             this.help = new System.Windows.Forms.Button();
             this.panel1 = new System.Windows.Forms.Panel();
@@ -43,7 +44,6 @@ namespace BspUniform1
             this.labelDataPath = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.statusStrip1 = new System.Windows.Forms.StatusStrip();
-            this.数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.contextMenuStrip1.SuspendLayout();
             this.panel1.SuspendLayout();
             this.SuspendLayout();
@@ -113,6 +113,13 @@ namespace BspUniform1
             this.分析恢复期高频ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.分析恢复期高频ToolStripMenuItem.Text = "分析恢复期高频";
             this.分析恢复期高频ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem4_Click);
+            // 
+            // 数据批量导出ToolStripMenuItem
+            // 
+            this.数据批量导出ToolStripMenuItem.Name = "数据批量导出ToolStripMenuItem";
+            this.数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.数据批量导出ToolStripMenuItem.Text = "数据批量导出";
+            this.数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllDataToolStripMenuItem_Click);
             // 
             // startSetting
             // 
@@ -197,13 +204,6 @@ namespace BspUniform1
             this.statusStrip1.Size = new System.Drawing.Size(735, 22);
             this.statusStrip1.TabIndex = 9;
             this.statusStrip1.Text = "statusStrip1";
-            // 
-            // 数据批量导出ToolStripMenuItem
-            // 
-            this.数据批量导出ToolStripMenuItem.Name = "数据批量导出ToolStripMenuItem";
-            this.数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.数据批量导出ToolStripMenuItem.Text = "数据批量导出";
-            this.数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllDataToolStripMenuItem_Click);
             // 
             // MainForm
             // 

@@ -152,12 +152,22 @@ namespace BspUniform1
             }
         }
 
+        private string intString(float f, int deci = 0 )
+        {
+            if(deci == 0)
+            {
+                f = (float)Math.Round(f);
+                return string.Format("{0:f0}", f);
+
+            }
+            return string.Format("{0:f2}", f);
+        }
         public string getMaxHeartRate() 
         {
             List<float> floats = longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
             floats.Sort();
             float maxValue = floats[floats.Count - 1]; 
-            return maxValue.ToString(); 
+            return intString(maxValue); 
         }
         public string getMaxHeartRatePercentage(int age)
         {
@@ -165,7 +175,7 @@ namespace BspUniform1
             hrFloats.Sort();
             float maxValue = hrFloats[hrFloats.Count - 1];
             int percentage = (int)(maxValue / getTargetHr(age) * 100.0); 
-            return percentage.ToString() + "%";
+            return intString(percentage,2) + "%";
         }
         public string getQrsDuration()
         {
@@ -181,7 +191,7 @@ namespace BspUniform1
             hrFloats.RemoveRange(0, arrayPoint - 1);
             hrFloats.Sort();
             float maxValue = hrFloats[hrFloats.Count - 1];
-            return maxValue.ToString();
+            return intString(maxValue);
         }
         public string getNumberOfPositives()
         {
@@ -197,12 +207,12 @@ namespace BspUniform1
             return number.ToString();
         }
 
-        private byte getAbsReductionThr()
+        private int getAbsReductionThr()
         {
             return this.stressTestHistorysField.StressTestHistory.AbsReductionThr.val;
         }
 
-        private byte getRelReductionThr()
+        private int getRelReductionThr()
         {
             return this.stressTestHistorysField.StressTestHistory.RelReductionThr.val;
         }
@@ -215,8 +225,8 @@ namespace BspUniform1
                 return false;
             }
 
-            byte absReductionThr = getAbsReductionThr();
-            byte relReductionThr = getRelReductionThr();
+            int absReductionThr = getAbsReductionThr();
+            int relReductionThr = getRelReductionThr();
             bool ispositive = decimal.ToDouble(hyperQTestLeadResult.AbsDecrease.val) > absReductionThr && decimal.ToDouble(hyperQTestLeadResult.RelDecrease.val) > relReductionThr;
             return ispositive;
         }
@@ -233,33 +243,59 @@ namespace BspUniform1
         }
         public string getHyperQConclusions()
         {
-            return this.stressTestHistorysField.StressTestHistory.HQSummary.title;
+            try
+            {
+                return this.stressTestHistorysField.StressTestHistory.HQSummary == null ? "": this.stressTestHistorysField.StressTestHistory.HQSummary.title;
+            }
+            catch(Exception ex)
+            {
+                return "";
+            }
         }
         public string getRelativeDeclineValue(LeadName leadName)
         {
-            int number = (int)leadName;
-            return this.leadResultsField[number].RelDecrease.val.ToString();
+
+            try
+            {
+                int number = (int)leadName;
+                return intString((float)this.leadResultsField[number].RelDecrease.val, 2);
+            }
+            catch (Exception ex)
+            {
+                return "";
+            }
+
+
         }
         public string getAbsoluteDeclineValue(LeadName leadName) 
         {
             int number = (int)leadName;
-            return this.leadResultsField[number].AbsDecrease.val.ToString();
+            try
+            {
+                return intString((float)this.leadResultsField[number].AbsDecrease.val, 2);
+            }catch (Exception ex)
+            {
+                return "";
+            }
         }
 
         private const double NEAR_ZERO = 0.001;
 
         public string getInitialVoltage(LeadName leadName) 
         {
+            int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            int startPoint = startStressTime / 10;
             List<float> curve = getCurve(leadName);
-            for(int i = 0; i < curve.Count; i++)
+            List<float> restCurve =  curve.GetRange(0, startPoint);
+
+            restCurve.RemoveAll(r => r < NEAR_ZERO);
+            if(restCurve .Count <= 0)
             {
-                if(curve[i] < NEAR_ZERO)
-                {
-                    continue;
-                }
-                return curve[i].ToString();
-            }
-            return ""; 
+                return "nan";
+            } 
+
+            float initialVoltage = restCurve.Average();
+            return intString(initialVoltage,2);
         }
 
         private const int SAMPLE_RATE = 75;
@@ -313,7 +349,7 @@ namespace BspUniform1
         {
             List<float> curve = getCurve(leadName);
 
-            return curve.Max().ToString();
+            return intString(curve.Max(),2);
         }
 
         private const int TIME_OF_ONE_POINT_S = 10;
@@ -341,7 +377,7 @@ namespace BspUniform1
             {
                 return "0.0";
             }
-            return newCurve.Min().ToString();
+            return intString(newCurve.Min(), 2);
 
 
         }
@@ -380,7 +416,7 @@ namespace BspUniform1
             {
                 return "0s";
             }
-            return newCurve.Average().ToString();
+            return intString(newCurve.Average());
         }
 
         private List<float> longString2Floats(string s, char spliter = ' ')
@@ -411,6 +447,32 @@ namespace BspUniform1
             return HR_LIMIT - age;
         }
 
+        internal string getMaxPower()
+        {
+            List<float> allMaxVoltag = new List<float>(NUMBER_LEAD);
+            for(int i = 0; i < NUMBER_LEAD; i++)
+            {
+                LeadName leadName = (LeadName) (Enum.ToObject(typeof(LeadName), i));
+                List<float> curve = getCurve(leadName);
+                float leadMax = curve.Max();
+                allMaxVoltag.Add(leadMax);
+            }
+            float maxOfAllLeadMax = allMaxVoltag.Max();
+
+            int celling = 0;
+            if(maxOfAllLeadMax > 0)
+            {
+                celling = (int)Math.Ceiling(maxOfAllLeadMax);
+                if (celling % 2 == 1)
+                {
+                    celling++;
+                }
+                return celling + "";
+            } else
+            {
+                return "0";
+            }
+        }
     }
 
     /// <remarks/>
@@ -874,7 +936,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -892,7 +954,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -994,7 +1056,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -1012,7 +1074,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -1536,7 +1598,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -1554,7 +1616,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -1576,7 +1638,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -1594,7 +1656,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -2392,7 +2454,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -2410,7 +2472,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -3104,7 +3166,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -3122,7 +3184,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -3401,7 +3463,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -3419,7 +3481,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -3795,7 +3857,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -3813,7 +3875,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -4283,7 +4345,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -4301,7 +4363,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -4323,7 +4385,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -4341,7 +4403,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -4363,7 +4425,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -4381,7 +4443,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -4403,7 +4465,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -4421,7 +4483,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -4443,7 +4505,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -4461,7 +4523,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -4483,7 +4545,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -4501,7 +4563,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -4563,7 +4625,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -4581,7 +4643,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -4603,7 +4665,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -4621,7 +4683,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -4643,7 +4705,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -4661,7 +4723,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -4683,7 +4745,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -4701,7 +4763,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {

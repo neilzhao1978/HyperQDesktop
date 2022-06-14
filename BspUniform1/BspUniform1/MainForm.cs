@@ -143,7 +143,7 @@ namespace BspUniform1
             pro.StartInfo.FileName = "edan_boying_hq.exe"; //启动的程序路径
             pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = ("-i ") + "\"" + targetFile + "\"" + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe";
+            pro.StartInfo.Arguments = (" -i ")  + targetFile + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe ";
             killProcess("HyperQAnalysisRest.exe");
             pro.Start();
             pro.WaitForExit();
@@ -738,9 +738,18 @@ namespace BspUniform1
                 List<ExportExcelItem> excelItems = new List<ExportExcelItem>(128);
                 for(int i = 0; i < bspFiles.Count; i ++)
                 {
-                    FileInfo fi = bspFiles[i];
-                    ExportExcelItem exportExcelItem  = parseBspfile(fi.FullName);
-                    excelItems.Add(exportExcelItem);
+                    FileInfo fi = null;
+                    try
+                    {
+                        fi = bspFiles[i];
+                        ExportExcelItem exportExcelItem = parseBspfile(fi.FullName);
+                        excelItems.Add(exportExcelItem);
+                    }catch (Exception err)
+                    {
+                        MessageBox.Show("文件："+ fi.FullName+"存在问题。未能导出，确定后继续。错误消息：" 
+                            + err.Message + "innerException:" + err.InnerException.Message);
+                    }
+
                 }
                 WriteItems2File(excelItems, targetExcelFileName);
                 MessageBox.Show(String.Format("导出完毕，共导出{0}条数据。", excelItems.Count));
@@ -767,106 +776,107 @@ namespace BspUniform1
                     row.CreateCell(5).SetCellValue(excelItems[i].MaxHeartRate);
                     row.CreateCell(6).SetCellValue(excelItems[i].MaxHeartRatePercentage);
                     row.CreateCell(7).SetCellValue(excelItems[i].QrsDuration);
-                    row.CreateCell(1 + 7).SetCellValue(excelItems[i].PostpeakRecoveryHeartRate);
-                    row.CreateCell(1 + 8).SetCellValue(excelItems[i].NumberOfPositives);
-                    row.CreateCell(1 + 9).SetCellValue(excelItems[i].PositiveLeads);
-                    row.CreateCell(1 + 10).SetCellValue(excelItems[i].HyperQConclusions);
-                    row.CreateCell(1 + 11).SetCellValue(excelItems[i].IRelativeDeclineValue);
-                    row.CreateCell(1 + 12).SetCellValue(excelItems[i].IAbsoluteDeclineValue);
-                    row.CreateCell(1 + 13).SetCellValue(excelItems[i].IInitialVoltage);
-                    row.CreateCell(1 + 14).SetCellValue(excelItems[i].IMaxVoltage);
-                    row.CreateCell(1 + 15).SetCellValue(excelItems[i].IMaxVoltageTime);
-                    row.CreateCell(1 + 16).SetCellValue(excelItems[i].IMinimumVoltage);
-                    row.CreateCell(1 + 17).SetCellValue(excelItems[i].IMinimumVoltageTime);
-                    row.CreateCell(1 + 18).SetCellValue(excelItems[i].IAverageVoltage);
-                    row.CreateCell(1 + 19).SetCellValue(excelItems[i].IiRelativeDeclineValue);
-                    row.CreateCell(1 + 20).SetCellValue(excelItems[i].IiAbsoluteDeclineValue);
-                    row.CreateCell(1 + 21).SetCellValue(excelItems[i].IiInitialVoltage);
-                    row.CreateCell(1 + 22).SetCellValue(excelItems[i].IiMaxVoltage);
-                    row.CreateCell(1 + 23).SetCellValue(excelItems[i].IiMaxVoltageTime);
-                    row.CreateCell(1 + 24).SetCellValue(excelItems[i].IiMinimumVoltage);
-                    row.CreateCell(1 + 25).SetCellValue(excelItems[i].IiMinimumVoltageTime);
-                    row.CreateCell(1 + 26).SetCellValue(excelItems[i].IiAverageVoltage);
-                    row.CreateCell(1 + 27).SetCellValue(excelItems[i].IiiRelativeDeclineValue);
-                    row.CreateCell(1 + 28).SetCellValue(excelItems[i].IiiAbsoluteDeclineValue);
-                    row.CreateCell(1 + 29).SetCellValue(excelItems[i].IiiInitialVoltage);
-                    row.CreateCell(1 + 30).SetCellValue(excelItems[i].IiiMaxVoltage);
-                    row.CreateCell(1 + 31).SetCellValue(excelItems[i].IiiMaxVoltageTime);
-                    row.CreateCell(1 + 32).SetCellValue(excelItems[i].IiiMinimumVoltage);
-                    row.CreateCell(1 + 33).SetCellValue(excelItems[i].IiiMinimumVoltageTime);
-                    row.CreateCell(1 + 34).SetCellValue(excelItems[i].IiiAverageVoltage);
-                    row.CreateCell(1 + 35).SetCellValue(excelItems[i].AvlRelativeDeclineValue);
-                    row.CreateCell(1 + 36).SetCellValue(excelItems[i].AvlAbsoluteDeclineValue);
-                    row.CreateCell(1 + 37).SetCellValue(excelItems[i].AvlInitialVoltage);
-                    row.CreateCell(1 + 38).SetCellValue(excelItems[i].AvlMaxVoltage);
-                    row.CreateCell(1 + 39).SetCellValue(excelItems[i].AvlMaxVoltageTime);
-                    row.CreateCell(1 + 40).SetCellValue(excelItems[i].AvlMinimumVoltage);
-                    row.CreateCell(1 + 41).SetCellValue(excelItems[i].AvlMinimumVoltageTime);
-                    row.CreateCell(1 + 42).SetCellValue(excelItems[i].AvlAverageVoltage);
-                    row.CreateCell(1 + 43).SetCellValue(excelItems[i].AvrRelativeDeclineValue);
-                    row.CreateCell(1 + 44).SetCellValue(excelItems[i].AvrAbsoluteDeclineValue);
-                    row.CreateCell(1 + 45).SetCellValue(excelItems[i].AvrInitialVoltage);
-                    row.CreateCell(1 + 46).SetCellValue(excelItems[i].AvrMaxVoltage);
-                    row.CreateCell(1 + 47).SetCellValue(excelItems[i].AvrMaxVoltageTime);
-                    row.CreateCell(1 + 48).SetCellValue(excelItems[i].AvrMinimumVoltage);
-                    row.CreateCell(1 + 49).SetCellValue(excelItems[i].AvrMinimumVoltageTime);
-                    row.CreateCell(1 + 50).SetCellValue(excelItems[i].AvrAverageVoltage);
-                    row.CreateCell(1 + 51).SetCellValue(excelItems[i].AvfRelativeDeclineValue);
-                    row.CreateCell(1 + 52).SetCellValue(excelItems[i].AvfAbsoluteDeclineValue);
-                    row.CreateCell(1 + 53).SetCellValue(excelItems[i].AvfInitialVoltage);
-                    row.CreateCell(1 + 54).SetCellValue(excelItems[i].AvfMaxVoltage);
-                    row.CreateCell(1 + 55).SetCellValue(excelItems[i].AvfMaxVoltageTime);
-                    row.CreateCell(1 + 56).SetCellValue(excelItems[i].AvfMinimumVoltage);
-                    row.CreateCell(1 + 57).SetCellValue(excelItems[i].AvfMinimumVoltageTime);
-                    row.CreateCell(1 + 58).SetCellValue(excelItems[i].AvfAverageVoltage);
-                    row.CreateCell(1 + 59).SetCellValue(excelItems[i].V1RelativeDeclineValue);
-                    row.CreateCell(1 + 60).SetCellValue(excelItems[i].V1AbsoluteDeclineValue);
-                    row.CreateCell(1 + 61).SetCellValue(excelItems[i].V1InitialVoltage);
-                    row.CreateCell(1 + 62).SetCellValue(excelItems[i].V1MaxVoltage);
-                    row.CreateCell(1 + 63).SetCellValue(excelItems[i].V1MaxVoltageTime);
-                    row.CreateCell(1 + 64).SetCellValue(excelItems[i].V1MinimumVoltage);
-                    row.CreateCell(1 + 65).SetCellValue(excelItems[i].V1MinimumVoltageTime);
-                    row.CreateCell(1 + 66).SetCellValue(excelItems[i].V1AverageVoltage);
-                    row.CreateCell(1 + 67).SetCellValue(excelItems[i].V2RelativeDeclineValue);
-                    row.CreateCell(1 + 68).SetCellValue(excelItems[i].V2AbsoluteDeclineValue);
-                    row.CreateCell(1 + 69).SetCellValue(excelItems[i].V2InitialVoltage);
-                    row.CreateCell(1 + 70).SetCellValue(excelItems[i].V2MaxVoltage);
-                    row.CreateCell(1 + 71).SetCellValue(excelItems[i].V2MaxVoltageTime);
-                    row.CreateCell(1 + 72).SetCellValue(excelItems[i].V2MinimumVoltage);
-                    row.CreateCell(1 + 73).SetCellValue(excelItems[i].V2MinimumVoltageTime);
-                    row.CreateCell(1 + 74).SetCellValue(excelItems[i].V2AverageVoltage);
-                    row.CreateCell(1 + 75).SetCellValue(excelItems[i].V3RelativeDeclineValue);
-                    row.CreateCell(1 + 76).SetCellValue(excelItems[i].V3AbsoluteDeclineValue);
-                    row.CreateCell(1 + 77).SetCellValue(excelItems[i].V3InitialVoltage);
-                    row.CreateCell(1 + 78).SetCellValue(excelItems[i].V3MaxVoltage);
-                    row.CreateCell(1 + 79).SetCellValue(excelItems[i].V3MaxVoltageTime);
-                    row.CreateCell(1 + 80).SetCellValue(excelItems[i].V3MinimumVoltage);
-                    row.CreateCell(1 + 81).SetCellValue(excelItems[i].V3MinimumVoltageTime);
-                    row.CreateCell(1 + 82).SetCellValue(excelItems[i].V3AverageVoltage);
-                    row.CreateCell(1 + 83).SetCellValue(excelItems[i].V4RelativeDeclineValue);
-                    row.CreateCell(1 + 84).SetCellValue(excelItems[i].V4AbsoluteDeclineValue);
-                    row.CreateCell(1 + 85).SetCellValue(excelItems[i].V4InitialVoltage);
-                    row.CreateCell(1 + 86).SetCellValue(excelItems[i].V4MaxVoltage);
-                    row.CreateCell(1 + 87).SetCellValue(excelItems[i].V4MaxVoltageTime);
-                    row.CreateCell(1 + 88).SetCellValue(excelItems[i].V4MinimumVoltage);
-                    row.CreateCell(1 + 89).SetCellValue(excelItems[i].V4MinimumVoltageTime);
-                    row.CreateCell(1 + 90).SetCellValue(excelItems[i].V4AverageVoltage);
-                    row.CreateCell(1 + 91).SetCellValue(excelItems[i].V5RelativeDeclineValue);
-                    row.CreateCell(1 + 92).SetCellValue(excelItems[i].V5AbsoluteDeclineValue);
-                    row.CreateCell(1 + 93).SetCellValue(excelItems[i].V5InitialVoltage);
-                    row.CreateCell(1 + 94).SetCellValue(excelItems[i].V5MaxVoltage);
-                    row.CreateCell(1 + 95).SetCellValue(excelItems[i].V5MaxVoltageTime);
-                    row.CreateCell(1 + 96).SetCellValue(excelItems[i].V5MinimumVoltage);
-                    row.CreateCell(1 + 97).SetCellValue(excelItems[i].V5MinimumVoltageTime);
-                    row.CreateCell(1 + 98).SetCellValue(excelItems[i].V5AverageVoltage);
-                    row.CreateCell(1 + 99).SetCellValue(excelItems[i].V6RelativeDeclineValue);
-                    row.CreateCell(1 + 100).SetCellValue(excelItems[i].V6AbsoluteDeclineValue);
-                    row.CreateCell(1 + 101).SetCellValue(excelItems[i].V6InitialVoltage);
-                    row.CreateCell(1 + 102).SetCellValue(excelItems[i].V6MaxVoltage);
-                    row.CreateCell(1 + 103).SetCellValue(excelItems[i].V6MaxVoltageTime);
-                    row.CreateCell(1 + 104).SetCellValue(excelItems[i].V6MinimumVoltage);
-                    row.CreateCell(1 + 105).SetCellValue(excelItems[i].V6MinimumVoltageTime);
-                    row.CreateCell(1 + 106).SetCellValue(excelItems[i].V6AverageVoltage);
+                    row.CreateCell(8).SetCellValue(excelItems[i].MaxPower); 
+                    row.CreateCell(2 + 7).SetCellValue(excelItems[i].PostpeakRecoveryHeartRate);
+                    row.CreateCell(2 + 8).SetCellValue(excelItems[i].NumberOfPositives);
+                    row.CreateCell(2 + 9).SetCellValue(excelItems[i].PositiveLeads);
+                    row.CreateCell(2 + 10).SetCellValue(excelItems[i].HyperQConclusions);
+                    row.CreateCell(2 + 11).SetCellValue(excelItems[i].IRelativeDeclineValue);
+                    row.CreateCell(2 + 12).SetCellValue(excelItems[i].IAbsoluteDeclineValue);
+                    row.CreateCell(2 + 13).SetCellValue(excelItems[i].IInitialVoltage);
+                    row.CreateCell(2 + 14).SetCellValue(excelItems[i].IMaxVoltage);
+                    row.CreateCell(2 + 15).SetCellValue(excelItems[i].IMaxVoltageTime);
+                    row.CreateCell(2 + 16).SetCellValue(excelItems[i].IMinimumVoltage);
+                    row.CreateCell(2 + 17).SetCellValue(excelItems[i].IMinimumVoltageTime);
+                    row.CreateCell(2 + 18).SetCellValue(excelItems[i].IAverageVoltage);
+                    row.CreateCell(2 + 19).SetCellValue(excelItems[i].IiRelativeDeclineValue);
+                    row.CreateCell(2 + 20).SetCellValue(excelItems[i].IiAbsoluteDeclineValue);
+                    row.CreateCell(2 + 21).SetCellValue(excelItems[i].IiInitialVoltage);
+                    row.CreateCell(2 + 22).SetCellValue(excelItems[i].IiMaxVoltage);
+                    row.CreateCell(2 + 23).SetCellValue(excelItems[i].IiMaxVoltageTime);
+                    row.CreateCell(2 + 24).SetCellValue(excelItems[i].IiMinimumVoltage);
+                    row.CreateCell(2 + 25).SetCellValue(excelItems[i].IiMinimumVoltageTime);
+                    row.CreateCell(2 + 26).SetCellValue(excelItems[i].IiAverageVoltage);
+                    row.CreateCell(2 + 27).SetCellValue(excelItems[i].IiiRelativeDeclineValue);
+                    row.CreateCell(2 + 28).SetCellValue(excelItems[i].IiiAbsoluteDeclineValue);
+                    row.CreateCell(2 + 29).SetCellValue(excelItems[i].IiiInitialVoltage);
+                    row.CreateCell(2 + 30).SetCellValue(excelItems[i].IiiMaxVoltage);
+                    row.CreateCell(2 + 31).SetCellValue(excelItems[i].IiiMaxVoltageTime);
+                    row.CreateCell(2 + 32).SetCellValue(excelItems[i].IiiMinimumVoltage);
+                    row.CreateCell(2 + 33).SetCellValue(excelItems[i].IiiMinimumVoltageTime);
+                    row.CreateCell(2 + 34).SetCellValue(excelItems[i].IiiAverageVoltage);
+                    row.CreateCell(2 + 35).SetCellValue(excelItems[i].AvrRelativeDeclineValue);
+                    row.CreateCell(2 + 36).SetCellValue(excelItems[i].AvrAbsoluteDeclineValue);
+                    row.CreateCell(2 + 37).SetCellValue(excelItems[i].AvrInitialVoltage);
+                    row.CreateCell(2 + 38).SetCellValue(excelItems[i].AvrMaxVoltage);
+                    row.CreateCell(2 + 39).SetCellValue(excelItems[i].AvrMaxVoltageTime);
+                    row.CreateCell(2 + 40).SetCellValue(excelItems[i].AvrMinimumVoltage);
+                    row.CreateCell(2 + 41).SetCellValue(excelItems[i].AvrMinimumVoltageTime);
+                    row.CreateCell(2 + 42).SetCellValue(excelItems[i].AvrAverageVoltage);
+                    row.CreateCell(2 + 43).SetCellValue(excelItems[i].AvlRelativeDeclineValue);
+                    row.CreateCell(2 + 44).SetCellValue(excelItems[i].AvlAbsoluteDeclineValue);
+                    row.CreateCell(2 + 45).SetCellValue(excelItems[i].AvlInitialVoltage);
+                    row.CreateCell(2 + 46).SetCellValue(excelItems[i].AvlMaxVoltage);
+                    row.CreateCell(2 + 47).SetCellValue(excelItems[i].AvlMaxVoltageTime);
+                    row.CreateCell(2 + 48).SetCellValue(excelItems[i].AvlMinimumVoltage);
+                    row.CreateCell(2 + 49).SetCellValue(excelItems[i].AvlMinimumVoltageTime);
+                    row.CreateCell(2 + 50).SetCellValue(excelItems[i].AvlAverageVoltage);
+                    row.CreateCell(2 + 51).SetCellValue(excelItems[i].AvfRelativeDeclineValue);
+                    row.CreateCell(2 + 52).SetCellValue(excelItems[i].AvfAbsoluteDeclineValue);
+                    row.CreateCell(2 + 53).SetCellValue(excelItems[i].AvfInitialVoltage);
+                    row.CreateCell(2 + 54).SetCellValue(excelItems[i].AvfMaxVoltage);
+                    row.CreateCell(2 + 55).SetCellValue(excelItems[i].AvfMaxVoltageTime);
+                    row.CreateCell(2 + 56).SetCellValue(excelItems[i].AvfMinimumVoltage);
+                    row.CreateCell(2 + 57).SetCellValue(excelItems[i].AvfMinimumVoltageTime);
+                    row.CreateCell(2 + 58).SetCellValue(excelItems[i].AvfAverageVoltage);
+                    row.CreateCell(2 + 59).SetCellValue(excelItems[i].V1RelativeDeclineValue);
+                    row.CreateCell(2 + 60).SetCellValue(excelItems[i].V1AbsoluteDeclineValue);
+                    row.CreateCell(2 + 61).SetCellValue(excelItems[i].V1InitialVoltage);
+                    row.CreateCell(2 + 62).SetCellValue(excelItems[i].V1MaxVoltage);
+                    row.CreateCell(2 + 63).SetCellValue(excelItems[i].V1MaxVoltageTime);
+                    row.CreateCell(2 + 64).SetCellValue(excelItems[i].V1MinimumVoltage);
+                    row.CreateCell(2 + 65).SetCellValue(excelItems[i].V1MinimumVoltageTime);
+                    row.CreateCell(2 + 66).SetCellValue(excelItems[i].V1AverageVoltage);
+                    row.CreateCell(2 + 67).SetCellValue(excelItems[i].V2RelativeDeclineValue);
+                    row.CreateCell(2 + 68).SetCellValue(excelItems[i].V2AbsoluteDeclineValue);
+                    row.CreateCell(2 + 69).SetCellValue(excelItems[i].V2InitialVoltage);
+                    row.CreateCell(2 + 70).SetCellValue(excelItems[i].V2MaxVoltage);
+                    row.CreateCell(2 + 71).SetCellValue(excelItems[i].V2MaxVoltageTime);
+                    row.CreateCell(2 + 72).SetCellValue(excelItems[i].V2MinimumVoltage);
+                    row.CreateCell(2 + 73).SetCellValue(excelItems[i].V2MinimumVoltageTime);
+                    row.CreateCell(2 + 74).SetCellValue(excelItems[i].V2AverageVoltage);
+                    row.CreateCell(2 + 75).SetCellValue(excelItems[i].V3RelativeDeclineValue);
+                    row.CreateCell(2 + 76).SetCellValue(excelItems[i].V3AbsoluteDeclineValue);
+                    row.CreateCell(2 + 77).SetCellValue(excelItems[i].V3InitialVoltage);
+                    row.CreateCell(2 + 78).SetCellValue(excelItems[i].V3MaxVoltage);
+                    row.CreateCell(2 + 79).SetCellValue(excelItems[i].V3MaxVoltageTime);
+                    row.CreateCell(2 + 80).SetCellValue(excelItems[i].V3MinimumVoltage);
+                    row.CreateCell(2 + 81).SetCellValue(excelItems[i].V3MinimumVoltageTime);
+                    row.CreateCell(2 + 82).SetCellValue(excelItems[i].V3AverageVoltage);
+                    row.CreateCell(2 + 83).SetCellValue(excelItems[i].V4RelativeDeclineValue);
+                    row.CreateCell(2 + 84).SetCellValue(excelItems[i].V4AbsoluteDeclineValue);
+                    row.CreateCell(2 + 85).SetCellValue(excelItems[i].V4InitialVoltage);
+                    row.CreateCell(2 + 86).SetCellValue(excelItems[i].V4MaxVoltage);
+                    row.CreateCell(2 + 87).SetCellValue(excelItems[i].V4MaxVoltageTime);
+                    row.CreateCell(2 + 88).SetCellValue(excelItems[i].V4MinimumVoltage);
+                    row.CreateCell(2 + 89).SetCellValue(excelItems[i].V4MinimumVoltageTime);
+                    row.CreateCell(2 + 90).SetCellValue(excelItems[i].V4AverageVoltage);
+                    row.CreateCell(2 + 91).SetCellValue(excelItems[i].V5RelativeDeclineValue);
+                    row.CreateCell(2 + 92).SetCellValue(excelItems[i].V5AbsoluteDeclineValue);
+                    row.CreateCell(2 + 93).SetCellValue(excelItems[i].V5InitialVoltage);
+                    row.CreateCell(2 + 94).SetCellValue(excelItems[i].V5MaxVoltage);
+                    row.CreateCell(2 + 95).SetCellValue(excelItems[i].V5MaxVoltageTime);
+                    row.CreateCell(2 + 96).SetCellValue(excelItems[i].V5MinimumVoltage);
+                    row.CreateCell(2 + 97).SetCellValue(excelItems[i].V5MinimumVoltageTime);
+                    row.CreateCell(2 + 98).SetCellValue(excelItems[i].V5AverageVoltage);
+                    row.CreateCell(2 + 99).SetCellValue(excelItems[i].V6RelativeDeclineValue);
+                    row.CreateCell(2 + 100).SetCellValue(excelItems[i].V6AbsoluteDeclineValue);
+                    row.CreateCell(2 + 101).SetCellValue(excelItems[i].V6InitialVoltage);
+                    row.CreateCell(2 + 102).SetCellValue(excelItems[i].V6MaxVoltage);
+                    row.CreateCell(2 + 103).SetCellValue(excelItems[i].V6MaxVoltageTime);
+                    row.CreateCell(2 + 104).SetCellValue(excelItems[i].V6MinimumVoltage);
+                    row.CreateCell(2 + 105).SetCellValue(excelItems[i].V6MinimumVoltageTime);
+                    row.CreateCell(2 + 106).SetCellValue(excelItems[i].V6AverageVoltage);
                 }
                 String path = this.cfg.AppSettings.Settings["FilePath"].Value;
                 DirectoryInfo info = new DirectoryInfo(path);
@@ -904,6 +914,7 @@ namespace BspUniform1
             exportExcelItem.MaxHeartRatePercentage = hyperQTest.getMaxHeartRatePercentage(int.Parse(age));
             exportExcelItem.PostpeakRecoveryHeartRate = hyperQTest.getPostpeakRecoveryHeartRate();
             exportExcelItem.QrsDuration = hyperQTest.getQrsDuration();
+            exportExcelItem.MaxPower = hyperQTest.getMaxPower();
             exportExcelItem.NumberOfPositives = hyperQTest.getNumberOfPositives();
             exportExcelItem.PositiveLeads = hyperQTest.getPositiveLeads();
             exportExcelItem.HyperQConclusions = hyperQTest.getHyperQConclusions();
@@ -1061,6 +1072,55 @@ namespace BspUniform1
 
         private void clearExportedXlxsFile()
         {
+
+        }
+
+        private void listDirectory(string path)
+        {
+            DirectoryInfo theFolder = new DirectoryInfo(@path);
+            foreach (FileInfo NextFile in theFolder.GetFiles())
+            {
+                try
+                {
+                    NextFile.CopyTo(@"D:\bsp_backup\cover\"+ NextFile.Name);
+                }catch (Exception e)
+                {
+                    continue;
+                }
+            }
+
+            foreach (DirectoryInfo NextFolder in theFolder.GetDirectories())
+            {
+                listDirectory(NextFolder.FullName);
+            }
+        }
+
+        private void 批量分析静息ToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+
+
+            DialogResult result = MessageBox.Show("程序将从最近采集的运动心电图中提取静息阶段的心电图，并展示其高频部分，耗时N分钟左右。你确定要开始吗？", "提示", MessageBoxButtons.OKCancel);
+            if (DialogResult.Cancel == result)
+            {
+                return;
+            }
+            partialAnalyzeBat(FileExtractor.REST_SUFFIX, false);
+        }
+
+        private void partialAnalyzeBat(string suffix, Boolean overwrite)
+        {
+            string path = @"D:\exe2Rest";
+
+            DirectoryInfo dirInfo = new DirectoryInfo(path);
+            FileInfo[] files = dirInfo.GetFiles();
+
+            for(int i=0 ;i<files.Length; i++)
+            {
+                string recoverPeriodFileName = getPeroidFile(files[i].FullName, suffix, overwrite);
+                string hyperQRestPath = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\HyperQAnalysisRest.exe";
+                startRestAnalyze(hyperQRestPath, recoverPeriodFileName);
+            }
+
 
         }
     }
