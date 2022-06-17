@@ -227,7 +227,7 @@ namespace BspUniform1
 
             int absReductionThr = getAbsReductionThr();
             int relReductionThr = getRelReductionThr();
-            bool ispositive = decimal.ToDouble(hyperQTestLeadResult.AbsDecrease.val) > absReductionThr && decimal.ToDouble(hyperQTestLeadResult.RelDecrease.val) > relReductionThr;
+            bool ispositive = hyperQTestLeadResult.AbsDecrease.val > absReductionThr && hyperQTestLeadResult.RelDecrease.val > relReductionThr;
             return ispositive;
         }
 
@@ -5138,7 +5138,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private decimal valField;
+        private double valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -5156,7 +5156,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public decimal val
+        public double val
         {
             get
             {
@@ -5178,7 +5178,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private decimal valField;
+        private double valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -5196,7 +5196,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public decimal val
+        public double val
         {
             get
             {
