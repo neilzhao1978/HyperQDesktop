@@ -747,7 +747,7 @@ namespace BspUniform1
                     }catch (Exception err)
                     {
                         MessageBox.Show("文件："+ fi.FullName+"存在问题。未能导出，确定后继续。错误消息：" 
-                            + err.Message + "innerException:" + err.InnerException.Message);
+                            + err.Message + "innerException:" + err.InnerException == null ? "": err.InnerException.Message);
                     }
 
                 }
@@ -1121,6 +1121,13 @@ namespace BspUniform1
                 startRestAnalyze(hyperQRestPath, recoverPeriodFileName);
             }
 
+
+        }
+
+        private void batchAnalyseToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            BatchAnalyzer batchAnalyzer = new BatchAnalyzer();
+            batchAnalyzer.ShowDialog();
 
         }
     }

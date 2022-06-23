@@ -183,9 +183,14 @@ namespace BspUniform1
             int qrsDuration = this.analysisTestInfosField.AnalysisTestInfo.QRSPos2.val- this.analysisTestInfosField.AnalysisTestInfo.QRSPos1.val;
             return qrsDuration.ToString();
         }
+        private int DEFAULT_START_RECOVERY_TIME = 60 * 9;
         public string getPostpeakRecoveryHeartRate()
         {
-            ushort startRecoveryPoint = this.analysisTestInfosField.AnalysisTestInfo.StartRecovery.val;
+            int startRecoveryPoint = this.analysisTestInfosField.AnalysisTestInfo.StartRecovery.val;
+            if(startRecoveryPoint <=0)
+            {
+                startRecoveryPoint = DEFAULT_START_RECOVERY_TIME;
+            }
             ushort arrayPoint = (ushort)(startRecoveryPoint / 10);
             List<float> hrFloats = longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
             hrFloats.RemoveRange(0, arrayPoint - 1);
@@ -281,9 +286,14 @@ namespace BspUniform1
 
         private const double NEAR_ZERO = 0.001;
 
+        private int DEFAULT_START_STRESS_TIME = 180;
         public string getInitialVoltage(LeadName leadName) 
         {
             int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            if(startStressTime <=0)
+            {
+                startStressTime = DEFAULT_START_STRESS_TIME;
+            }
             int startPoint = startStressTime / 10;
             List<float> curve = getCurve(leadName);
             List<float> restCurve =  curve.GetRange(0, startPoint);
@@ -976,7 +986,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private ushort valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -994,7 +1004,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public ushort val
+        public int val
         {
             get
             {
