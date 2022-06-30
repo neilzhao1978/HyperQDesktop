@@ -11,6 +11,7 @@ namespace BspUniform1
         private string age;
         private string height;
         private string weight;
+        private string exerciseTime;
         private string maxHeartRate;
         private string maxHeartRatePercentage;
         private string qrsDuration;
@@ -138,6 +139,7 @@ namespace BspUniform1
         public string Age { get => age; set => age = value; }
         public string Height { get => height; set => height = value; }
         public string Weight { get => weight; set => weight = value; }
+        public string ExerciseTime { get => exerciseTime; set => exerciseTime = value; }
         public string MaxHeartRate { get => maxHeartRate; set => maxHeartRate = value; }
         public string MaxHeartRatePercentage { get => maxHeartRatePercentage; set => maxHeartRatePercentage = value; }
         public string PostpeakRecoveryHeartRate { get => postpeakRecoveryHeartRate; set => postpeakRecoveryHeartRate = value; }

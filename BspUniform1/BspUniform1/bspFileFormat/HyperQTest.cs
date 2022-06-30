@@ -483,6 +483,24 @@ namespace BspUniform1
                 return "0";
             }
         }
+
+        internal string getExerciseTime()
+        {
+            try
+            {
+                int startStress = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+                int startRecovery = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+                int exerciseTime = startRecovery - startStress;
+                int min = exerciseTime / 60;
+                int second = exerciseTime % 60;
+                return min + "分" + second + "秒";
+            }
+            catch (Exception err)
+            {
+                return "未知";
+            }
+
+        }
     }
 
     /// <remarks/>

@@ -128,6 +128,7 @@ namespace BspUniform1
             this.数据批量分析ToolStripMenuItem.Name = "数据批量分析ToolStripMenuItem";
             this.数据批量分析ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.数据批量分析ToolStripMenuItem.Text = "运动数据批量分析";
+            this.数据批量分析ToolStripMenuItem.Visible = false;
             this.数据批量分析ToolStripMenuItem.Click += new System.EventHandler(this.batchAnalyseToolStripMenuItem_Click);
             // 
             // startSetting
