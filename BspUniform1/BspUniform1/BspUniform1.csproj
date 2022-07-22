@@ -19,14 +19,19 @@
 
   <ItemGroup>
     <None Remove="Resources\template.xlsx" />
+	<None Remove="Resources\template_rest.xlsx" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\template.xlsx" />
+	<EmbeddedResource Include="Resources\template_rest.xlsx" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="alglib.net" Version="3.18.2" />
+    <PackageReference Include="Enums.NET" Version="4.0.0" />
     <PackageReference Include="log4net" Version="2.0.13" />
+    <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
     <PackageReference Include="NPOI" Version="2.4.1" />
     <PackageReference Include="System.Data.SQLite" Version="1.0.114.4" />
     <PackageReference Include="System.Data.SQLite.Core" Version="1.0.114.3" />

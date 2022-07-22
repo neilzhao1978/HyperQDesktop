@@ -38,6 +38,7 @@ namespace BspUniform1
             this.分析恢复期高频ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.数据批量分析ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.静息数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.startSetting = new System.Windows.Forms.Button();
             this.help = new System.Windows.Forms.Button();
             this.panel1 = new System.Windows.Forms.Panel();
@@ -90,9 +91,10 @@ namespace BspUniform1
             this.toolStripMenuItem3,
             this.分析恢复期高频ToolStripMenuItem,
             this.数据批量导出ToolStripMenuItem,
-            this.数据批量分析ToolStripMenuItem});
+            this.数据批量分析ToolStripMenuItem,
+            this.静息数据批量导出ToolStripMenuItem});
             this.contextMenuStrip1.Name = "contextMenuStrip1";
-            this.contextMenuStrip1.Size = new System.Drawing.Size(181, 136);
+            this.contextMenuStrip1.Size = new System.Drawing.Size(181, 158);
             this.contextMenuStrip1.Opening += new System.ComponentModel.CancelEventHandler(this.contextMenuStrip1_Opening);
             // 
             // toolStripMenuItem2
@@ -120,16 +122,22 @@ namespace BspUniform1
             // 
             this.数据批量导出ToolStripMenuItem.Name = "数据批量导出ToolStripMenuItem";
             this.数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.数据批量导出ToolStripMenuItem.Text = "数据批量导出";
-            this.数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllDataToolStripMenuItem_Click);
+            this.数据批量导出ToolStripMenuItem.Text = "运动数据批量导出";
+            this.数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllStressDataToolStripMenuItem_Click);
             // 
             // 数据批量分析ToolStripMenuItem
             // 
             this.数据批量分析ToolStripMenuItem.Name = "数据批量分析ToolStripMenuItem";
             this.数据批量分析ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.数据批量分析ToolStripMenuItem.Text = "运动数据批量分析";
-            this.数据批量分析ToolStripMenuItem.Visible = false;
             this.数据批量分析ToolStripMenuItem.Click += new System.EventHandler(this.batchAnalyseToolStripMenuItem_Click);
+            // 
+            // 静息数据批量导出ToolStripMenuItem
+            // 
+            this.静息数据批量导出ToolStripMenuItem.Name = "静息数据批量导出ToolStripMenuItem";
+            this.静息数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.静息数据批量导出ToolStripMenuItem.Text = "静息数据批量导出";
+            this.静息数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllRestDataToolStripMenuItem_Click);
             // 
             // startSetting
             // 
@@ -257,6 +265,7 @@ namespace BspUniform1
         private System.Windows.Forms.ToolStripMenuItem 分析恢复期高频ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 数据批量导出ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 数据批量分析ToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem 静息数据批量导出ToolStripMenuItem;
     }
 }
 

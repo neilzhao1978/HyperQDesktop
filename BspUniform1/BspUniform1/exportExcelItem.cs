@@ -129,7 +129,6 @@ namespace BspUniform1
         private string v6MinimumVoltageTime;
         private string v6AverageVoltage;
 
-
         public ExportExcelItem()
         {
         }
