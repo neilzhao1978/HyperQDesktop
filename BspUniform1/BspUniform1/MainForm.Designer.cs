@@ -46,6 +46,7 @@ namespace BspUniform1
             this.labelDataPath = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.statusStrip1 = new System.Windows.Forms.StatusStrip();
+            this.静息数据重分析ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.contextMenuStrip1.SuspendLayout();
             this.panel1.SuspendLayout();
             this.SuspendLayout();
@@ -92,9 +93,10 @@ namespace BspUniform1
             this.分析恢复期高频ToolStripMenuItem,
             this.数据批量导出ToolStripMenuItem,
             this.数据批量分析ToolStripMenuItem,
-            this.静息数据批量导出ToolStripMenuItem});
+            this.静息数据批量导出ToolStripMenuItem,
+            this.静息数据重分析ToolStripMenuItem});
             this.contextMenuStrip1.Name = "contextMenuStrip1";
-            this.contextMenuStrip1.Size = new System.Drawing.Size(181, 158);
+            this.contextMenuStrip1.Size = new System.Drawing.Size(181, 180);
             this.contextMenuStrip1.Opening += new System.ComponentModel.CancelEventHandler(this.contextMenuStrip1_Opening);
             // 
             // toolStripMenuItem2
@@ -223,6 +225,13 @@ namespace BspUniform1
             this.statusStrip1.TabIndex = 9;
             this.statusStrip1.Text = "statusStrip1";
             // 
+            // 静息数据重分析ToolStripMenuItem
+            // 
+            this.静息数据重分析ToolStripMenuItem.Name = "静息数据重分析ToolStripMenuItem";
+            this.静息数据重分析ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.静息数据重分析ToolStripMenuItem.Text = "静息数据重分析";
+            this.静息数据重分析ToolStripMenuItem.Click += new System.EventHandler(this.RestDataReAnalyzeToolStripMenuItem_Click);
+            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
@@ -266,6 +275,7 @@ namespace BspUniform1
         private System.Windows.Forms.ToolStripMenuItem 数据批量导出ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 数据批量分析ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 静息数据批量导出ToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem 静息数据重分析ToolStripMenuItem;
     }
 }
 

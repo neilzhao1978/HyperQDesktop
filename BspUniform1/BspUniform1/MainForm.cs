@@ -26,7 +26,7 @@ namespace BspUniform1
         private string EdanExeFileName = "ECG Workstation.exe";
 
 
-        private const int THRESHOLD_OF_REST_ECG_FILE_SIZE = 3 * 1024 * 1024;
+        public const int THRESHOLD_OF_REST_ECG_FILE_SIZE = 3 * 1024 * 1024;
         private const int THRESHOLD_OF_EXE_ECG_FILE_SIZE = 30 * 1024 * 1024;
 
         public static int EXE_RANGE = 180;
@@ -784,7 +784,7 @@ namespace BspUniform1
                 catch (Exception err)
                 {
                     MessageBox.Show("文件：" + fi.FullName + "存在问题。未能导出，确定后继续。错误消息："
-                        + err.Message + "innerException:" + err.InnerException == null ? "" : err.InnerException.Message);
+                        + err.Message + "innerException:" + (err.InnerException == null ? "" : err.InnerException.Message));
                 }
 
             }
@@ -1604,6 +1604,13 @@ namespace BspUniform1
             BatchAnalyzer batchAnalyzer = new BatchAnalyzer();
             batchAnalyzer.ShowDialog();
 
+        }
+
+        private void RestDataReAnalyzeToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            //MessageBox.Show("Hi");
+            RestReAnalyzer restReAnalyzer = new RestReAnalyzer();
+            restReAnalyzer.ShowDialog();
         }
     }
 }

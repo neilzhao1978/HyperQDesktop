@@ -36,6 +36,8 @@ namespace BspUniform1.bspFileFormat
         private const float LARGE_RAZ_THREASHOLD = 15.0f;
         private const float SMALL_RAZ_THREASHOLD = 8.0f;
         private const int LENGTH_OF_ONE_LEAN = 500;
+        private const int TWO_POINT = 2;
+        private const int THREE_POINT = 3;
 
         internal string getDuration()
         {
@@ -116,6 +118,10 @@ namespace BspUniform1.bspFileFormat
                 {
                     rtn.Add(float.Parse(splitted[i]));
                 }
+            }
+            if(rtn.Count == 0)
+            {
+                rtn.Add(0.0f);
             }
             return rtn;
         }
@@ -330,8 +336,16 @@ namespace BspUniform1.bspFileFormat
 
         internal List<int> getExtreamPoint(LeadName leadName, out List<int> extreamMax, out List<int> extreamMin)
         {
+            List<int> extreamPoint = new List<int>(128);
             List<float> curve = getCurve(leadName);
             List<double> curveInDouble = toDoubles(curve);
+            extreamMax = new List<int>();
+            extreamMin = new List<int>();
+            if (curveInDouble.Count < 16)
+            {
+                extreamPoint.Add(0);
+                return extreamPoint;
+            }
 
             Dictionary<double, double> inputPoints = new Dictionary<double, double>(500);
             Dictionary<double, double> outputFirtPoints = new Dictionary<double, double>(500);
@@ -346,10 +360,8 @@ namespace BspUniform1.bspFileFormat
             double[] fristDeviatiative = outputFirtPoints.Values.ToArray();
             double[] secondDeviatiative = outputSecondPoints.Values.ToArray();
 
-            extreamMax = new List<int>();
-            extreamMin = new List<int>();
 
-            List<int> extreamPoint = new List<int>(128);
+
             for (int i = 1; i < fristDeviatiative.Length; i++)
             {
                 bool isTurnPoint = fristDeviatiative[i] * fristDeviatiative[i - 1] < 0;
@@ -439,6 +451,11 @@ namespace BspUniform1.bspFileFormat
                 extreamMinDic.Add(point, curveInDouble[point]);
             }
 
+            if(extreamMinDic.Count == 0)
+            {
+                return null;
+            }
+
             int skip = extreamMinDic.Count > 2 ? extreamMinDic.Count - 2 : 0;
             var extreamMinDicSorted = extreamMinDic.OrderBy(x => x.Value).Skip(skip).Reverse().ToDictionary(p => p.Key, o => o.Value).OrderBy(x => x.Key).ToDictionary(p => p.Key, o => o.Value); ;
 
@@ -470,6 +487,10 @@ namespace BspUniform1.bspFileFormat
         internal string getFirstValleyVoltage(LeadName leadName)
         {
             Dictionary<int, double> extreamMinDicSorted = getOrderedExtreamMin(leadName);
+            if(extreamMinDicSorted == null)
+            {
+                return "";
+            }
             var firtPair = extreamMinDicSorted.ElementAt(0);
             if (extreamMinDicSorted.Count == 0)
             {
@@ -481,6 +502,10 @@ namespace BspUniform1.bspFileFormat
         internal string getFirstValleyVoltageTime(LeadName leadName)
         {
             Dictionary<int, double> extreamMinDicSorted = getOrderedExtreamMin(leadName);
+            if (extreamMinDicSorted == null)
+            {
+                return "";
+            }
             if (extreamMinDicSorted.Count == 0)
             {
                 return "";
@@ -492,7 +517,8 @@ namespace BspUniform1.bspFileFormat
         internal string getSecondPeakVoltag(LeadName leadName)
         {
             Dictionary<int, double> extreamMaxDicSorted = getOrderedExtreamMax(leadName);
-            if (extreamMaxDicSorted.Count < 1)
+            bool hasSecodePick = extreamMaxDicSorted.Count >= TWO_POINT;
+            if (!hasSecodePick)
             {
                 return "";
             }
@@ -503,7 +529,8 @@ namespace BspUniform1.bspFileFormat
         internal string getSecondPeakVoltageTime(LeadName leadName)
         {
             Dictionary<int, double> extreamMaxDicSorted = getOrderedExtreamMax(leadName);
-            if (extreamMaxDicSorted.Count < 1)
+            bool hasSecodePick = extreamMaxDicSorted.Count >= TWO_POINT;
+            if (!hasSecodePick)
             {
                 return "";
             }
@@ -514,7 +541,12 @@ namespace BspUniform1.bspFileFormat
         internal string getSecondValleyVoltage(LeadName leadName)
         {
             Dictionary<int, double> extreamMinDicSorted = getOrderedExtreamMin(leadName);
-            if (extreamMinDicSorted.Count < 1)
+            if (extreamMinDicSorted == null)
+            {
+                return "";
+            }
+            bool hasTwoValley = extreamMinDicSorted.Count >= 2; 
+            if (!hasTwoValley)
             {
                 return "";
             }
@@ -525,7 +557,12 @@ namespace BspUniform1.bspFileFormat
         internal string getSecondValleyVoltageTime(LeadName leadName)
         {
             Dictionary<int, double> extreamMinDicSorted = getOrderedExtreamMin(leadName);
-            if (extreamMinDicSorted.Count < 1)
+            if (extreamMinDicSorted == null)
+            {
+                return "";
+            }
+            bool hasTwoValley = extreamMinDicSorted.Count >= 2;
+            if (!hasTwoValley)
             {
                 return "";
             }
@@ -536,7 +573,8 @@ namespace BspUniform1.bspFileFormat
         internal string getThirdPeakVoltage(LeadName leadName)
         {
             Dictionary<int, double> extreamMaxDicSorted = getOrderedExtreamMax(leadName);
-            if (extreamMaxDicSorted.Count < 2)
+            bool hasThreePeak = extreamMaxDicSorted.Count >= THREE_POINT;
+            if (!hasThreePeak)
             {
                 return "";
             }
@@ -547,7 +585,8 @@ namespace BspUniform1.bspFileFormat
         internal string getThirdPeakVoltageTime(LeadName leadName)
         {
             Dictionary<int, double> extreamMaxDicSorted = getOrderedExtreamMax(leadName);
-            if (extreamMaxDicSorted.Count < 2)
+            bool hasThreePeak = extreamMaxDicSorted.Count >= THREE_POINT;
+            if (!hasThreePeak)
             {
                 return "";
             }

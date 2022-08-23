@@ -28,6 +28,13 @@ namespace BspUniform1
 
         private void button1_Click(object sender, EventArgs e)
         {
+            DialogResult result = MessageBox.Show("此功能仅对内部测试人员和真土豪开放，确定不是点错了吗？", "提示", MessageBoxButtons.OKCancel);
+
+            if (DialogResult.Cancel == result)
+            {
+                return;
+            }
+
             bool hasHyperQKey = cfg.AppSettings.Settings["HyperQPath"] != null;
             if (!hasHyperQKey)
             {
