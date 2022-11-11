@@ -1,21 +1,19 @@
-﻿using System;
+﻿using BspUniform1.bspFileFormat;
+using Microsoft.Win32;
+using NPOI.SS.UserModel;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
-using System.Data;
 using System.Diagnostics;
-using System.Linq;
-using System.Text;
-using System.Windows.Forms;
 using System.IO;
-using System.Xml;
+using System.Linq;
 using System.Net;
-using System.Threading;
-using Microsoft.Win32;
 using System.Reflection;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+using System.Xml;
 using System.Xml.Serialization;
-using BspUniform1.bspFileFormat;
-using NPOI.SS.UserModel;
-using BspUniform1.HyperQRest;
 
 namespace BspUniform1
 {
@@ -24,7 +22,7 @@ namespace BspUniform1
 
         private string BoyingExeFileName = "TeleECGU.exe";
         private string EdanExeFileName = "ECG Workstation.exe";
-
+        private string AcdAnalysisExeFileName = "bsp.exe";
 
         public const int THRESHOLD_OF_REST_ECG_FILE_SIZE = 3 * 1024 * 1024;
         private const int THRESHOLD_OF_EXE_ECG_FILE_SIZE = 30 * 1024 * 1024;
@@ -73,7 +71,7 @@ namespace BspUniform1
                 return;
             }
 
-            string workpath = Path.GetDirectoryName(exeFile); 
+            string workpath = Path.GetDirectoryName(exeFile);
 
             Process pro = new Process();//打开程序B
             pro.StartInfo.UseShellExecute = true;
@@ -82,6 +80,8 @@ namespace BspUniform1
             pro.StartInfo.FileName = exeFile; //启动的程序路径
             pro.Start();
         }
+
+        private const int TimeLimitation = 120;
 
         private void startHyperQ_Click(object sender, EventArgs e)
         {
@@ -105,9 +105,20 @@ namespace BspUniform1
             {
                 startRestAnalyze(hyperQRestPath, latestFile);
             }
-            else if(ecgType == ECG_TYPE.EXERCISE)
+            else if (ecgType == ECG_TYPE.EXERCISE)
             {
-                startStressAnalyze(hyperqExePath, latestFile);
+                startThread(hyperqExePath, latestFile);
+                if(AcdPathConfiged())
+                {
+                    string acdPath = this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
+                    string bspFilname = changeInputFilenameSuffix(latestFile, "_bsp");
+                    string jsonFileName = changeInputFilenameSuffix(latestFile, ".json");
+                    waitForFileReadyWithTimeLimitation(bspFilname, TimeLimitation);
+                    startThread(acdPath, bspFilname, jsonFileName);
+                    waitForFileReadyWithTimeLimitation(jsonFileName, TimeLimitation);
+                    ExportExcelItem exportExcelItem = parseBspfile(bspFilname);
+                    showAcdResultFormOfFile(jsonFileName, exportExcelItem);
+                }
             }
             else
             {
@@ -115,6 +126,61 @@ namespace BspUniform1
             }
 
         }
+
+        private void waitForFileReadyWithTimeLimitation(string filePath, int timeLimitation)
+        {
+            int time = 0;
+            while (time < timeLimitation)
+            {
+                if (File.Exists(filePath))
+                {
+                    break;
+                }
+                Thread.Sleep(1000);
+                time++;
+            }
+        }
+        private void startThread(string exePath, string latestFile)
+        {
+            Thread thread = new Thread(() => startStressAnalyze(exePath, latestFile));
+            thread.Start();
+        }
+
+        private void startThread(string exePath, string bspFilname, string jsonFileName)
+        {
+            Thread thread = new Thread(() => startAcdAnalysis(exePath, bspFilname, jsonFileName));
+            thread.Start();
+        }
+
+        private void showAcdResultFormOfFile(string jsonFileName, ExportExcelItem exportExcelItem)
+        {
+            AcdResultForm acdResultForm = new AcdResultForm();
+            acdResultForm.setJsonFileName(jsonFileName);
+            acdResultForm.setExportExcelItem(exportExcelItem);
+            acdResultForm.TopMost = true;
+            acdResultForm.Show();
+        }
+
+        private bool AcdPathConfiged()
+        {
+            if (this.cfg.AppSettings.Settings["AcdAnalysisPath"] == null) return false;
+            string acdPath = this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
+            return acdPath != null && acdPath.Length > 0;
+        }
+
+        private string changeInputFilenameSuffix(string inputfileName, string newSuffix)
+        {
+            string suffix = getFileNameSuffix(inputfileName);
+            string outputFileName = inputfileName.ToLower().Replace(suffix, newSuffix);
+            return outputFileName;
+        }
+
+        private string getFileNameSuffix(string inputfileName)
+        {
+            string suffix = inputfileName.Substring(inputfileName.LastIndexOf("."));
+            return suffix;
+        }
+
         private void startStressAnalyze(string hyperQStressPath, string targetFile)
         {
             bool isEdan = getExeFileName().Contains("edan");
@@ -124,10 +190,30 @@ namespace BspUniform1
             pro.StartInfo.FileName = hyperQStressPath; //启动的程序路径
             pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (isEdan ? " -edan -p -h " : " -bio ") + "\"" + targetFile + "\"";
+            pro.StartInfo.Arguments = (isEdan ? " -edan " : " -bio ") + "\"" + targetFile + "\"";
             killProcess("HyperQAnalysis.exe");
             pro.Start();
             pro.WaitForExit();
+            
+        }
+
+        private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
+
+        {
+            Process pro = new Process();//打开程序B
+            string workpath = Path.GetDirectoryName(acdAnalysisPath);
+            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
+            pro.StartInfo.FileName = acdAnalysisPath; //启动的程序路径
+            pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.Verb = "runas";
+            pro.StartInfo.Arguments = createExeArguments(inputfile, output);
+            pro.Start();
+            pro.WaitForExit();
+        }
+
+        private string createExeArguments(string input, string output)
+        {
+            return string.Format(" -i {0} -o {1}", input, output);
         }
 
         private void startRestAnalyze(string hyperQRestPath, string targetFile)
@@ -140,11 +226,16 @@ namespace BspUniform1
                 MessageBox.Show("请将文件转换器复制到可执行文件目录。");
                 return;
             }
+            if (targetFile.Contains(" "))
+            {
+                MessageBox.Show("文件名中存在空格。");
+                return;
+            }
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = "edan_boying_hq.exe"; //启动的程序路径
             pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (" -i ")  + targetFile + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe ";
+            pro.StartInfo.Arguments = (" -i ") + targetFile + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe ";
             killProcess("HyperQAnalysisRest.exe");
             pro.Start();
             pro.WaitForExit();
@@ -162,18 +253,18 @@ namespace BspUniform1
         private ECG_TYPE getFileType(string latestFile)
         {
             FileInfo fileInfo = new FileInfo(latestFile);
-            if(!fileInfo.Exists)
+            if (!fileInfo.Exists)
             {
                 MessageBox.Show("The file doesn't exist. Please check it.");
                 return ECG_TYPE.ALL;
             }
 
-            if(fileInfo.Length > THRESHOLD_OF_EXE_ECG_FILE_SIZE)
+            if (fileInfo.Length > THRESHOLD_OF_EXE_ECG_FILE_SIZE)
             {
                 return ECG_TYPE.EXERCISE;
             }
 
-            if(fileInfo.Length < THRESHOLD_OF_EXE_ECG_FILE_SIZE && fileInfo.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE)
+            if (fileInfo.Length < THRESHOLD_OF_EXE_ECG_FILE_SIZE && fileInfo.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE)
             {
                 return ECG_TYPE.REST;
             }
@@ -241,20 +332,20 @@ namespace BspUniform1
         {
             DirectoryInfo info = new DirectoryInfo(path);
             bool hasFile = info.GetFiles().Length != 0;
-            
+
             if (!hasFile || !info.Exists)
             {
                 return "";
             }
 
             List<FileInfo> files = null;
-            if(type == ECG_TYPE.EXERCISE)
+            if (type == ECG_TYPE.EXERCISE)
             {
                 files = info.GetFiles()
                     .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > THRESHOLD_OF_EXE_ECG_FILE_SIZE)
                     .ToList();
-            } 
-            else if(type == ECG_TYPE.REST)
+            }
+            else if (type == ECG_TYPE.REST)
             {
                 files = info.GetFiles()
                     .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE && x.Length <= THRESHOLD_OF_EXE_ECG_FILE_SIZE)
@@ -268,7 +359,7 @@ namespace BspUniform1
             }
 
 
-            if(files == null || files.Count == 0)
+            if (files == null || files.Count == 0)
             {
                 return "";
             }
@@ -278,7 +369,7 @@ namespace BspUniform1
 
         private void MainForm_Load(object sender, EventArgs e)
         {
-            if(isAdmin(Program.currentUser))
+            if (isAdmin(Program.currentUser))
             {
                 this.startSetting.Enabled = true;
             }
@@ -286,7 +377,7 @@ namespace BspUniform1
             {
                 this.startSetting.Enabled = false;
             }
-            if(this.cfg.AppSettings.Settings["FilePath"] == null )
+            if (this.cfg.AppSettings.Settings["FilePath"] == null)
             {
                 setLabelDataPath(@"C:\");
             }
@@ -393,7 +484,7 @@ namespace BspUniform1
             {
                 return;
             }
-            partialAnalyze(FileExtractor.REST_SUFFIX,false);
+            partialAnalyze(FileExtractor.REST_SUFFIX, false);
 
         }
 
@@ -466,11 +557,12 @@ namespace BspUniform1
             bool alreadyHasFile = targetFileName.Length != 0;
             if (alreadyHasFile)
             {
-                if(overwrite)
+                if (overwrite)
                 {
                     FileInfo f = new FileInfo(targetFileName);
                     f.Delete();
-                }else
+                }
+                else
                 {
                     return targetFileName;
                 }
@@ -718,7 +810,7 @@ namespace BspUniform1
                 MessageBox.Show("没有设置数据文件路径。");
                 return;
             }
-            string targetExcelFileName = ecgType == ECG_TYPE.EXERCISE  ? "export.xlsx":"exportRest.xlsx";
+            string targetExcelFileName = ecgType == ECG_TYPE.EXERCISE ? "export.xlsx" : "exportRest.xlsx";
             bool hasBackLash = path.EndsWith("\\");
             DialogResult result = MessageBox.Show("数据将导出到路径:" + path + (hasBackLash ? "" : "\\") + targetExcelFileName + ",如有此文件，将被覆盖。", "提示", MessageBoxButtons.OKCancel);
 
@@ -733,13 +825,14 @@ namespace BspUniform1
             List<FileInfo> bspFiles = null;
             if (hasFile)
             {
-                if(ecgType == ECG_TYPE.EXERCISE)
+                if (ecgType == ECG_TYPE.EXERCISE)
                 {
                     bspFiles = info.GetFiles()
                     .Where(x => (x.FullName.ToLower().Contains("bsp")))
-                    .Where(x => ( x.Length >= BSP_EXERCISE_FILE_SIZE_THRESHOLD))
+                    .Where(x => (x.Length >= BSP_EXERCISE_FILE_SIZE_THRESHOLD))
                     .ToList();
-                } else if (ecgType == ECG_TYPE.REST)
+                }
+                else if (ecgType == ECG_TYPE.REST)
                 {
                     bspFiles = info.GetFiles()
                     .Where(x => (x.FullName.ToLower().Contains("bsp")))
@@ -760,10 +853,11 @@ namespace BspUniform1
             {
                 return;
             }
-            if(ecgType == ECG_TYPE.EXERCISE)
+            if (ecgType == ECG_TYPE.EXERCISE)
             {
                 exportStressBsp(targetExcelFileName, bspFiles);
-            } else if(ecgType == ECG_TYPE.REST)
+            }
+            else if (ecgType == ECG_TYPE.REST)
             {
                 exportRestBsp(targetExcelFileName, bspFiles);
             }
@@ -796,7 +890,7 @@ namespace BspUniform1
         private static int LEAD_DATA_COUNT = 13;
         private void WriteItems2File(List<ExportExcelItemRest> excelItems, string targetExcelFileName)
         {
-            
+
             Assembly assm = this.GetType().Assembly;
             using (Stream fsRead = assm.GetManifestResourceStream("BspUniform1.Resources.template_rest.xlsx"))
             {
@@ -1041,7 +1135,7 @@ namespace BspUniform1
             {
                 IWorkbook workbook = WorkbookFactory.Create(fsRead);
                 ISheet sheet = workbook.GetSheetAt(0);
-                for(int i = 0; i< excelItems.Count; i++ )
+                for (int i = 0; i < excelItems.Count; i++)
                 {
                     // IRow row = (IRow)sheet.GetRow(2+i);
                     IRow row = sheet.CreateRow(2 + i);
@@ -1054,7 +1148,7 @@ namespace BspUniform1
                     row.CreateCell(6).SetCellValue(excelItems[i].MaxHeartRate);
                     row.CreateCell(7).SetCellValue(excelItems[i].MaxHeartRatePercentage);
                     row.CreateCell(8).SetCellValue(excelItems[i].QrsDuration);
-                    row.CreateCell(9).SetCellValue(excelItems[i].MaxPower); 
+                    row.CreateCell(9).SetCellValue(excelItems[i].MaxPower);
                     row.CreateCell(3 + 7).SetCellValue(excelItems[i].PostpeakRecoveryHeartRate);
                     row.CreateCell(3 + 8).SetCellValue(excelItems[i].NumberOfPositives);
                     row.CreateCell(3 + 9).SetCellValue(excelItems[i].PositiveLeads);
@@ -1158,7 +1252,7 @@ namespace BspUniform1
                 }
                 String path = this.cfg.AppSettings.Settings["FilePath"].Value;
                 DirectoryInfo info = new DirectoryInfo(path);
-                
+
                 string fullFilePath = info.ToString() + "\\" + targetExcelFileName;
                 try
                 {
@@ -1166,7 +1260,8 @@ namespace BspUniform1
                     {
                         workbook.Write(fs);
                     }
-                }catch(Exception e)
+                }
+                catch (Exception e)
                 {
                     MessageBox.Show("我异常了，你是不是打开了目标excel文件?");
                 }
@@ -1510,7 +1605,7 @@ namespace BspUniform1
         /// </summary>
         /// <typeparam name="T">实体类型</typeparam>
         /// <param name="strXML">XML</param>
-        private  T DeSerializer<T>(string strXML) where T : class
+        private T DeSerializer<T>(string strXML) where T : class
         {
             try
             {
@@ -1525,7 +1620,7 @@ namespace BspUniform1
                 throw new Exception("将XML转换成实体对象异常", ex);
             }
         }
-    
+
 
         private void CopyResource2File(string target)
         {
@@ -1557,8 +1652,9 @@ namespace BspUniform1
             {
                 try
                 {
-                    NextFile.CopyTo(@"D:\bsp_backup\cover\"+ NextFile.Name);
-                }catch (Exception e)
+                    NextFile.CopyTo(@"D:\bsp_backup\cover\" + NextFile.Name);
+                }
+                catch (Exception e)
                 {
                     continue;
                 }
@@ -1589,7 +1685,7 @@ namespace BspUniform1
             DirectoryInfo dirInfo = new DirectoryInfo(path);
             FileInfo[] files = dirInfo.GetFiles();
 
-            for(int i=0 ;i<files.Length; i++)
+            for (int i = 0; i < files.Length; i++)
             {
                 string recoverPeriodFileName = getPeroidFile(files[i].FullName, suffix, overwrite);
                 string hyperQRestPath = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\HyperQAnalysisRest.exe";

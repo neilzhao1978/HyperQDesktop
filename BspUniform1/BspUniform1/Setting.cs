@@ -50,7 +50,13 @@ namespace BspUniform1
             string filePath = cfg.AppSettings.Settings["FilePath"].Value;
             this.textBoxFilePath.Text = filePath;
 
-
+            bool hasAcdAnalysisPathKey = cfg.AppSettings.Settings["AcdAnalysisPath"] != null;
+            if (!hasAcdAnalysisPathKey)
+            {
+                cfg.AppSettings.Settings.Add("AcdAnalysisPath", "");
+            }
+            string AcdAnalysisPath = cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
+            this.textBoxAcdPath.Text = AcdAnalysisPath;
         }
 
         private void EdanPath_Click(object sender, EventArgs e)
@@ -113,6 +119,7 @@ namespace BspUniform1
             cfg.AppSettings.Settings["HyperQPath"].Value = this.textBoxStressHyperQPath.Text;
             cfg.AppSettings.Settings["FilePath"].Value = this.textBoxFilePath.Text;
             cfg.AppSettings.Settings["HyperQRestPath"].Value = this.textBoxRestHyperQPath.Text;
+            cfg.AppSettings.Settings["AcdAnalysisPath"].Value = this.textBoxAcdPath.Text;
             // cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
             Program.mainForm.setLabelDataPath(cfg.AppSettings.Settings["FilePath"].Value);
@@ -165,6 +172,7 @@ namespace BspUniform1
             this.textBoxStressHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\HyperQAnalysis.exe";
             this.textBoxFilePath.Text = @"C:\SE-1515\Export";
             this.textBoxRestHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\HyperQAnalysisRest.exe";
+            this.textBoxAcdPath.Text = @".\bsp.exe";
         }
 
         private void restPathSetting(object sender, EventArgs e)
@@ -174,6 +182,16 @@ namespace BspUniform1
             {
                 this.textBoxRestHyperQPath.Text = hyperQPath;
                 cfg.AppSettings.Settings["HyperQRestPath"].Value = hyperQPath;
+            }
+        }
+
+        private void button5_Click(object sender, EventArgs e)
+        {
+            string AcdAnalysiserPath = SelectFile();
+            if (AcdAnalysiserPath.Length > 0)
+            {
+                this.textBoxAcdPath.Text = AcdAnalysiserPath;
+                cfg.AppSettings.Settings["AcdAnalysisPath"].Value = AcdAnalysiserPath;
             }
         }
     }

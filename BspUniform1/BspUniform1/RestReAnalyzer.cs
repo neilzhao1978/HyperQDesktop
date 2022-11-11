@@ -101,6 +101,11 @@ namespace BspUniform1
                 MessageBox.Show("请将文件转换器复制到可执行文件目录。");
                 return;
             }
+            if (targetFile.Contains(" "))
+            {
+                MessageBox.Show("文件名中存在空格。");
+                return;
+            }
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = "edan_boying_hq.exe"; //启动的程序路径
             pro.StartInfo.UseShellExecute = true;
