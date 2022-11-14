@@ -3550,7 +3550,7 @@ namespace BspUniform1.bspFileFormat
 
         private string typeField;
 
-        private byte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -3568,7 +3568,7 @@ namespace BspUniform1.bspFileFormat
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {

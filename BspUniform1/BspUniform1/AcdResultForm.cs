@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -18,7 +19,8 @@ namespace BspUniform1
         private ExportExcelItem exportExcelItem;
         private string jsonFileName;
         private AcdResult result;
-
+        private Timer timer;
+        private bool hyperQWindowsShown = false;
         public AcdResultForm()
         {
             InitializeComponent();
@@ -38,6 +40,8 @@ namespace BspUniform1
         private void button1_Click(object sender, EventArgs e)
         {
             this.Close();
+            this.timer.Stop();
+            this.timer.Dispose();
         }
 
 
@@ -83,8 +87,47 @@ namespace BspUniform1
             int maxPercentage = getMaxPercentageInStringList(percentages);
             setProgressBarForecolorBasedOnPercentage(maxPercentage);
             this.progressBar1.Value = maxPercentage;
+            createTimer();
+
+        }
+        
+        private void createTimer()
+        {
+           this.timer = new Timer();
+            timer.Interval = 100;
+            timer.Tick += new EventHandler(timerEventHandler);
+            timer.Start();
         }
 
+        private void timerEventHandler(object sender, EventArgs e)
+        {
+            if (processExists())
+            {
+                hyperQWindowsShown = true;
+            }
+
+            if (hyperQWindowsShown)
+            {
+                if (!processExists()) {
+                    closeCurrentForm();
+                }
+            }
+        }
+
+        private void closeCurrentForm()
+        {
+            this.Close();
+            this.timer.Stop();
+            this.timer.Dispose();
+        }
+
+        private bool processExists()
+        {
+            string processName = "HyperQAnalysis";
+            Process[] processes = Process.GetProcessesByName(processName);
+            return processes.Length > 0;
+        }
+        
         private void setProgressBarForecolorBasedOnPercentage(int percentage)
         {
             if (percentage < 50)

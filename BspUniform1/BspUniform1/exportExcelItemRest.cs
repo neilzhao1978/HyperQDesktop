@@ -7,6 +7,7 @@ namespace BspUniform1
     class ExportExcelItemRest
     {
         private string name;
+        private string startTime;
         private string gender;
         private string age;
         private string height;
@@ -417,6 +418,7 @@ namespace BspUniform1
         public string AverageOfAllLeadsMaxVoltage { get => averageOfAllLeadsMaxVoltage; set => averageOfAllLeadsMaxVoltage = value; }
         public string SumOfAllLeadMax { get => sumOfAllLeadMax; set => sumOfAllLeadMax = value; }
         public string MaximumVoltageDifference { get => maximumVoltageDifference; set => maximumVoltageDifference = value; }
+        public string StartTime { get => startTime; set => startTime = value; }
 
         public override int GetHashCode()
         {

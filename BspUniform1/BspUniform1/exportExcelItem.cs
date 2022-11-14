@@ -7,11 +7,11 @@ namespace BspUniform1
     class ExportExcelItem
     {
         private string name;
+        private string startTime;
         private string gender;
         private string age;
         private string height;
         private string weight;
-        private string exerciseTime;
         private string maxHeartRate;
         private string maxHeartRatePercentage;
         private string qrsDuration;
@@ -138,7 +138,7 @@ namespace BspUniform1
         public string Age { get => age; set => age = value; }
         public string Height { get => height; set => height = value; }
         public string Weight { get => weight; set => weight = value; }
-        public string ExerciseTime { get => exerciseTime; set => exerciseTime = value; }
+        public string ExerciseTime { get; set; }
         public string MaxHeartRate { get => maxHeartRate; set => maxHeartRate = value; }
         public string MaxHeartRatePercentage { get => maxHeartRatePercentage; set => maxHeartRatePercentage = value; }
         public string PostpeakRecoveryHeartRate { get => postpeakRecoveryHeartRate; set => postpeakRecoveryHeartRate = value; }
@@ -243,6 +243,7 @@ namespace BspUniform1
         public string V6MinimumVoltage { get => v6MinimumVoltage; set => v6MinimumVoltage = value; }
         public string V6MinimumVoltageTime { get => v6MinimumVoltageTime; set => v6MinimumVoltageTime = value; }
         public string V6AverageVoltage { get => v6AverageVoltage; set => v6AverageVoltage = value; }
+        public string StartTime { get => startTime; set => startTime = value; }
 
         public override int GetHashCode()
         {
