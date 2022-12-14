@@ -41,7 +41,7 @@ namespace BspUniform1
             string exeFile = this.cfg.AppSettings.Settings["EdanPath"].Value;
             if (exeFile == null || exeFile.Length == 0)
             {
-                return "NONE";
+                return "edan";
             }
             if (exeFile.Contains(BoyingExeFileName))
             {
@@ -78,8 +78,6 @@ namespace BspUniform1
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
             pro.StartInfo.ErrorDialog = false;
             pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
-
 
             // pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
@@ -119,9 +117,14 @@ namespace BspUniform1
                     this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + AcdAnalysisExeFileName;
                 string bspFilname = changeInputFilenameSuffix(latestFile, "_bsp");
                 string jsonFileName = changeInputFilenameSuffix(latestFile, ".json");
-                waitForFileReadyWithTimeLimitation(bspFilname, TimeLimitation);
-                startAcdThread(acdPath, bspFilname, jsonFileName);
-                waitForFileReadyWithTimeLimitation(jsonFileName, TimeLimitation);
+                // if json file exists, delete it
+                if (!File.Exists(jsonFileName))
+                {
+                    waitForFileReadyWithTimeLimitation(bspFilname, TimeLimitation);
+                    startAcdThread(acdPath, bspFilname, jsonFileName);
+                    waitForFileReadyWithTimeLimitation(jsonFileName, TimeLimitation);
+                }
+                Thread.Sleep(10000);
                 ExportExcelItem exportExcelItem = parseBspfile(bspFilname);
                 showAcdResultFormOfFile(jsonFileName, exportExcelItem);
             }
@@ -156,6 +159,14 @@ namespace BspUniform1
             thread.Start();
         }
 
+        public void startStressThreadForPrint()
+        {
+            string hyperqExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
+            string latestFile = getLatestEcgFile(ECG_TYPE.EXERCISE);
+            Thread thread = new Thread(() => startStressAnalyze(hyperqExePath, latestFile,true));
+            thread.Start();
+        }
+
         private void startAcdThread(string exePath, string bspFilname, string jsonFileName)
         {
             Thread thread = new Thread(() => startAcdAnalysis(exePath, bspFilname, jsonFileName));
@@ -168,16 +179,15 @@ namespace BspUniform1
             acdResultForm.setJsonFileName(jsonFileName);
             acdResultForm.setExportExcelItem(exportExcelItem);
             acdResultForm.TopMost = true;
+            acdResultForm.MyParentForm = this;
             acdResultForm.Show();
         }
-
         private bool AcdPathConfiged()
         {
             if (this.cfg.AppSettings.Settings["AcdAnalysisPath"] == null) return false;
             string acdPath = this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
             return acdPath != null && acdPath.Length > 0;
         }
-
         private string changeInputFilenameSuffix(string inputfileName, string newSuffix)
         {
             string suffix = getFileNameSuffix(inputfileName);
@@ -191,7 +201,7 @@ namespace BspUniform1
             return suffix;
         }
 
-        private void startStressAnalyze(string hyperQStressPath, string targetFile)
+        public void startStressAnalyze(string hyperQStressPath, string targetFile, bool forPrint=false)
         {
             bool isEdan = getExeFileName().Contains("edan");
             Process pro = new Process();//打开程序B
@@ -202,14 +212,15 @@ namespace BspUniform1
             pro.StartInfo.ErrorDialog = false;
             pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
 
-
-
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = hyperQStressPath; //启动的程序路径
             //pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (isEdan ? " -edan " : " -bio ") + "\"" + targetFile + "\"";
-            killProcess("HyperQAnalysis");
+            pro.StartInfo.Arguments = (isEdan ? " -edan " : " -bio ") + (forPrint?" -p -h ":"") +"\"" + targetFile + "\"";
+            if(!forPrint)
+            {
+                killProcess("HyperQAnalysis");
+            }
             pro.Start();
             pro.WaitForExit();
             
@@ -317,7 +328,7 @@ namespace BspUniform1
                 }
             }
         }
-
+        
         private string getLatestEcgFile(ECG_TYPE type)
         {
             string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;

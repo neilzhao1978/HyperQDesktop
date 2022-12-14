@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -20,7 +21,19 @@ namespace BspUniform1
         private string jsonFileName;
         private AcdResult result;
         private Timer timer;
+        private MainForm myParentForm;
+
         private bool hyperQWindowsShown = false;
+
+        private string hyperqExePath = "";
+
+        
+        private string latestFile = "";
+
+        public string HyperqExePath { get => hyperqExePath; set => hyperqExePath = value; }
+        public string LatestFile { get => latestFile; set => latestFile = value; }
+        public MainForm MyParentForm { get => myParentForm; set => myParentForm = value; }
+
         public AcdResultForm()
         {
             InitializeComponent();
@@ -89,6 +102,27 @@ namespace BspUniform1
             this.progressBar1.Value = maxPercentage;
             createTimer();
 
+            // add all components to the panel
+
+            this.panel1.Controls.Add(this.textBox2);
+            this.panel1.Controls.Add(this.textBox3);
+            this.panel1.Controls.Add(this.textBox4);
+            this.panel1.Controls.Add(this.textBox5);
+            this.panel1.Controls.Add(this.textBox6);
+            
+            this.panel1.Controls.Add(this.label2);
+            this.panel1.Controls.Add(this.label3);
+            this.panel1.Controls.Add(this.label4);
+            this.panel1.Controls.Add(this.label5);
+            this.panel1.Controls.Add(this.label8);
+            this.panel1.Controls.Add(this.label9);
+            this.panel1.Controls.Add(this.label6);
+            this.panel1.Controls.Add(this.dataGridView1);
+
+            this.panel1.Visible = true;
+
+            this.dataGridView1.DataSource = this.result.items;
+
         }
         
         private void createTimer()
@@ -141,6 +175,40 @@ namespace BspUniform1
             else
             {
                 this.progressBar1.ForeColor = Color.Red;
+            }
+        }
+
+        private void button2_Click(object sender, EventArgs e)
+        {
+            this.MyParentForm.startStressThreadForPrint();
+        }
+
+        private void button4_Click(object sender, EventArgs e)
+        {
+            this.panel1.Visible = false;
+            this.panel2.Visible = true;
+            this.button4.Visible = false;
+            this.button3.Visible = true;
+        }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+            this.panel1.Visible = true;
+            this.panel2.Visible = false;
+            this.button4.Visible = true;
+            this.button3.Visible = false;
+        }
+
+        private void button6_Click(object sender, EventArgs e)
+        {
+            string jsonResult = JsonConvert.SerializeObject(this.result);
+            string filePath = this.jsonFileName;
+            using (FileStream fs = new FileStream(filePath, FileMode.Create))
+            {
+                using (StreamWriter sw = new StreamWriter(fs, Encoding.UTF8))
+                {
+                    sw.Write(jsonResult);
+                }
             }
         }
     }
