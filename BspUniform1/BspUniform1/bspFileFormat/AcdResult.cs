@@ -18,6 +18,7 @@ namespace BspUniform1.bspFileFormat
         private string v1Value;
         private string v2Value;
         private string v3Value;
+        private string v4Value;
         private string v5Value;
         private string v6Value;
 
@@ -31,6 +32,7 @@ namespace BspUniform1.bspFileFormat
         public string V1Value { get => v1Value; set => v1Value = value; }
         public string V2Value { get => v2Value; set => v2Value = value; }
         public string V3Value { get => v3Value; set => v3Value = value; }
+        public string V4Value { get => v5Value; set => v5Value = value; }
         public string V5Value { get => v5Value; set => v5Value = value; }
         public string V6Value { get => v6Value; set => v6Value = value; }
     }

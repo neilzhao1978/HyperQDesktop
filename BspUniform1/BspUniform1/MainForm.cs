@@ -176,8 +176,8 @@ namespace BspUniform1
         private void showAcdResultFormOfFile(string jsonFileName, ExportExcelItem exportExcelItem)
         {
             AcdResultForm acdResultForm = new AcdResultForm();
-            acdResultForm.setJsonFileName(jsonFileName);
             acdResultForm.setExportExcelItem(exportExcelItem);
+            acdResultForm.setJsonFileName(jsonFileName);
             acdResultForm.TopMost = true;
             acdResultForm.MyParentForm = this;
             acdResultForm.Show();
@@ -227,8 +227,9 @@ namespace BspUniform1
         }
 
         private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
-
         {
+
+            
             Process pro = new Process();//打开程序B
             string workpath = Path.GetDirectoryName(acdAnalysisPath);
 
@@ -1510,7 +1511,7 @@ namespace BspUniform1
             return exportExcelItemRest;
         }
 
-        private ExportExcelItem parseBspfile(string fullName)
+        public ExportExcelItem parseBspfile(string fullName)
         {
             ExportExcelItem exportExcelItem = new ExportExcelItem();
             string contents = File.ReadAllText(fullName);
@@ -1532,6 +1533,10 @@ namespace BspUniform1
             exportExcelItem.MaxPower = hyperQTest.getMaxPower();
             exportExcelItem.NumberOfPositives = hyperQTest.getNumberOfPositives();
             exportExcelItem.PositiveLeads = hyperQTest.getPositiveLeads();
+
+            exportExcelItem.BorderLeads = hyperQTest.getBorderLeads();
+            exportExcelItem.NoiseLeads = hyperQTest.getNoiseLeads();
+
             exportExcelItem.HyperQConclusions = hyperQTest.getHyperQConclusions();
 
             exportExcelItem.IRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.I);

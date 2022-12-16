@@ -246,6 +246,48 @@ namespace BspUniform1
             }
             return leadsName;
         }
+
+        private bool isBorderLead(HyperQTestLeadResult hyperQTestLeadResult)
+        {
+            bool goodSignal = decimal.ToDouble(hyperQTestLeadResult.SignalQuality.val)> 0.5;
+            if (!goodSignal)
+            {
+                return false;
+            }
+
+            int absReductionThr = getAbsReductionThr();
+            int relReductionThr = (int)(getRelReductionThr() * 0.9); // 相对减少阈值的90%
+            bool ispositive = hyperQTestLeadResult.AbsDecrease.val > absReductionThr && hyperQTestLeadResult.RelDecrease.val > relReductionThr && hyperQTestLeadResult.RelDecrease.val < getRelReductionThr();
+            return ispositive;
+        }
+
+        public string getBorderLeads()
+        {
+            int length = this.leadResultsField.Length;
+            string leadsName = "";
+            for (int i = 0; i < length; i++)
+            {
+                leadsName += isBorderLead(this.leadResultsField[i]) ? this.leadResultsField[i].Name.val + " " : "";
+            }
+            return leadsName;
+        }
+
+        private bool isNoiseLead(HyperQTestLeadResult hyperQTestLeadResult)
+        {
+            return decimal.ToDouble(hyperQTestLeadResult.SignalQuality.val) < 0.5;
+        }
+
+        public string getNoiseLeads()
+        {
+            int length = this.leadResultsField.Length;
+            string leadsName = "";
+            for (int i = 0; i < length; i++)
+            {
+                leadsName += isNoiseLead(this.leadResultsField[i]) ? this.leadResultsField[i].Name.val + " " : "";
+            }
+            return leadsName;
+        }
+
         public string getHyperQConclusions()
         {
             try
