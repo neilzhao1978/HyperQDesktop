@@ -18,11 +18,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Resources\printTemplate.xlsx" />
     <None Remove="Resources\template.xlsx" />
 	<None Remove="Resources\template_rest.xlsx" />
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Resources\printTemplate.xlsx" />
     <EmbeddedResource Include="Resources\template.xlsx" />
 	<EmbeddedResource Include="Resources\template_rest.xlsx" />
   </ItemGroup>
@@ -30,10 +32,13 @@
   <ItemGroup>
     <PackageReference Include="alglib.net" Version="3.18.2" />
     <PackageReference Include="Enums.NET" Version="4.0.0" />
+    <PackageReference Include="FreeSpire.PDF" Version="8.6.0" />
+    <PackageReference Include="FreeSpire.XLS" Version="12.7.0" />
     <PackageReference Include="log4net" Version="2.0.13" />
     <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
     <PackageReference Include="Newtonsoft.Json.Bson" Version="1.0.2" />
     <PackageReference Include="NPOI" Version="2.4.1" />
+    <PackageReference Include="System.Collections.Immutable" Version="7.0.0" />
     <PackageReference Include="System.Data.SQLite" Version="1.0.114.4" />
     <PackageReference Include="System.Data.SQLite.Core" Version="1.0.114.3" />
     <PackageReference Include="System.Xml.ReaderWriter" Version="4.3.1" />

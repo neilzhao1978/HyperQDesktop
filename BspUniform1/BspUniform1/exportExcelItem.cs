@@ -4,7 +4,7 @@ using System.Text;
 
 namespace BspUniform1
 {
-    class ExportExcelItem
+    public class ExportExcelItem
     {
         private string name;
         private string startTime;
@@ -19,6 +19,8 @@ namespace BspUniform1
         private string postpeakRecoveryHeartRate;
         private string numberOfPositives;
         private string positiveLeads;
+        private string borderLeads;
+        private string noiseLeads;
         private string hyperQConclusions;
 
         private string iRelativeDeclineValue;
@@ -146,6 +148,8 @@ namespace BspUniform1
         public string MaxPower { get => maxPower; set => maxPower = value; }
         public string NumberOfPositives { get => numberOfPositives; set => numberOfPositives = value; }
         public string PositiveLeads { get => positiveLeads; set => positiveLeads = value; }
+        public string BorderLeads { get => borderLeads; set => borderLeads = value; }
+        public string NoiseLeads { get => noiseLeads; set => noiseLeads = value; }
         public string HyperQConclusions { get => hyperQConclusions; set => hyperQConclusions = value; }
         public string IRelativeDeclineValue { get => iRelativeDeclineValue; set => iRelativeDeclineValue = value; }
         public string IAbsoluteDeclineValue { get => iAbsoluteDeclineValue; set => iAbsoluteDeclineValue = value; }

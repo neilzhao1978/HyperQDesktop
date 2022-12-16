@@ -30,9 +30,9 @@
         {
             this.progressBar1 = new System.Windows.Forms.ProgressBar();
             this.label1 = new System.Windows.Forms.Label();
-            this.textBox1 = new System.Windows.Forms.TextBox();
+            this.textBoxName = new System.Windows.Forms.TextBox();
             this.label2 = new System.Windows.Forms.Label();
-            this.textBox2 = new System.Windows.Forms.TextBox();
+            this.textBoxDiagnosis = new System.Windows.Forms.TextBox();
             this.label3 = new System.Windows.Forms.Label();
             this.button1 = new System.Windows.Forms.Button();
             this.button2 = new System.Windows.Forms.Button();
@@ -40,27 +40,14 @@
             this.label9 = new System.Windows.Forms.Label();
             this.label6 = new System.Windows.Forms.Label();
             this.panel1 = new System.Windows.Forms.Panel();
+            this.textBoxConclution = new System.Windows.Forms.TextBox();
+            this.label10 = new System.Windows.Forms.Label();
             this.label8 = new System.Windows.Forms.Label();
             this.label5 = new System.Windows.Forms.Label();
-            this.textBox6 = new System.Windows.Forms.TextBox();
-            this.textBox5 = new System.Windows.Forms.TextBox();
-            this.textBox4 = new System.Windows.Forms.TextBox();
-            this.textBox3 = new System.Windows.Forms.TextBox();
-            this.panel2 = new System.Windows.Forms.Panel();
-            this.label14 = new System.Windows.Forms.Label();
-            this.label13 = new System.Windows.Forms.Label();
-            this.label12 = new System.Windows.Forms.Label();
-            this.label11 = new System.Windows.Forms.Label();
-            this.label7 = new System.Windows.Forms.Label();
-            this.textBox11 = new System.Windows.Forms.TextBox();
-            this.textBox10 = new System.Windows.Forms.TextBox();
-            this.textBox9 = new System.Windows.Forms.TextBox();
-            this.textBox8 = new System.Windows.Forms.TextBox();
-            this.textBox7 = new System.Windows.Forms.TextBox();
-            this.button3 = new System.Windows.Forms.Button();
-            this.button4 = new System.Windows.Forms.Button();
-            this.button5 = new System.Windows.Forms.Button();
-            this.button6 = new System.Windows.Forms.Button();
+            this.textBoxQRSDuration = new System.Windows.Forms.TextBox();
+            this.textBoxExerciseDuration = new System.Windows.Forms.TextBox();
+            this.textBoxMaxOutputPower = new System.Windows.Forms.TextBox();
+            this.textBoxTargetHr = new System.Windows.Forms.TextBox();
             this.dataGridView1 = new System.Windows.Forms.DataGridView();
             this.指标 = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.I = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -75,9 +62,24 @@
             this.V4 = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.V5 = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.V6 = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.panel2 = new System.Windows.Forms.Panel();
+            this.label14 = new System.Windows.Forms.Label();
+            this.label13 = new System.Windows.Forms.Label();
+            this.label12 = new System.Windows.Forms.Label();
+            this.label11 = new System.Windows.Forms.Label();
+            this.label7 = new System.Windows.Forms.Label();
+            this.textBoxMyocardialIschemiaLeveal = new System.Windows.Forms.TextBox();
+            this.textBoxmyocardialIschemiaPositionLeveal = new System.Windows.Forms.TextBox();
+            this.textBoxCoronaryStenosis = new System.Windows.Forms.TextBox();
+            this.textBoxExerciseHeartConclution = new System.Windows.Forms.TextBox();
+            this.textBoxPastHeartConclution = new System.Windows.Forms.TextBox();
+            this.button3 = new System.Windows.Forms.Button();
+            this.button4 = new System.Windows.Forms.Button();
+            this.button5 = new System.Windows.Forms.Button();
+            this.button6 = new System.Windows.Forms.Button();
             this.panel1.SuspendLayout();
-            this.panel2.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
+            this.panel2.SuspendLayout();
             this.SuspendLayout();
             // 
             // progressBar1
@@ -97,42 +99,42 @@
             this.label1.TabIndex = 1;
             this.label1.Text = "姓名：";
             // 
-            // textBox1
+            // textBoxName
             // 
-            this.textBox1.Location = new System.Drawing.Point(67, 21);
-            this.textBox1.Name = "textBox1";
-            this.textBox1.Size = new System.Drawing.Size(260, 21);
-            this.textBox1.TabIndex = 2;
+            this.textBoxName.Location = new System.Drawing.Point(67, 21);
+            this.textBoxName.Name = "textBoxName";
+            this.textBoxName.Size = new System.Drawing.Size(260, 21);
+            this.textBoxName.TabIndex = 2;
             // 
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(56, 391);
+            this.label2.Location = new System.Drawing.Point(12, 391);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(89, 12);
+            this.label2.Size = new System.Drawing.Size(137, 12);
             this.label2.TabIndex = 3;
-            this.label2.Text = "血管堵塞程度：";
+            this.label2.Text = "血管堵塞程度(AI估算)：";
             // 
-            // textBox2
+            // textBoxDiagnosis
             // 
-            this.textBox2.Location = new System.Drawing.Point(151, 409);
-            this.textBox2.Multiline = true;
-            this.textBox2.Name = "textBox2";
-            this.textBox2.Size = new System.Drawing.Size(465, 80);
-            this.textBox2.TabIndex = 5;
+            this.textBoxDiagnosis.Location = new System.Drawing.Point(154, 409);
+            this.textBoxDiagnosis.Multiline = true;
+            this.textBoxDiagnosis.Name = "textBoxDiagnosis";
+            this.textBoxDiagnosis.Size = new System.Drawing.Size(462, 52);
+            this.textBoxDiagnosis.TabIndex = 5;
             // 
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(32, 423);
+            this.label3.Location = new System.Drawing.Point(14, 434);
             this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(113, 12);
+            this.label3.Size = new System.Drawing.Size(125, 12);
             this.label3.TabIndex = 4;
-            this.label3.Text = "冠脉狭窄诊断结果：";
+            this.label3.Text = "冠脉狭窄AI诊断结果：";
             // 
             // button1
             // 
-            this.button1.Location = new System.Drawing.Point(541, 601);
+            this.button1.Location = new System.Drawing.Point(519, 620);
             this.button1.Name = "button1";
             this.button1.Size = new System.Drawing.Size(75, 23);
             this.button1.TabIndex = 6;
@@ -142,7 +144,7 @@
             // 
             // button2
             // 
-            this.button2.Location = new System.Drawing.Point(28, 587);
+            this.button2.Location = new System.Drawing.Point(22, 607);
             this.button2.Name = "button2";
             this.button2.Size = new System.Drawing.Size(109, 23);
             this.button2.TabIndex = 7;
@@ -153,20 +155,20 @@
             // label4
             // 
             this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(56, 22);
+            this.label4.Location = new System.Drawing.Point(38, 25);
             this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(65, 12);
+            this.label4.Size = new System.Drawing.Size(83, 12);
             this.label4.TabIndex = 9;
-            this.label4.Text = "目标心率：";
+            this.label4.Text = "最大心率(%)：";
             // 
             // label9
             // 
             this.label9.AutoSize = true;
-            this.label9.Location = new System.Drawing.Point(322, 25);
+            this.label9.Location = new System.Drawing.Point(292, 25);
             this.label9.Name = "label9";
-            this.label9.Size = new System.Drawing.Size(65, 12);
+            this.label9.Size = new System.Drawing.Size(95, 12);
             this.label9.TabIndex = 21;
-            this.label9.Text = "运动时长：";
+            this.label9.Text = "运动时长(min)：";
             // 
             // label6
             // 
@@ -179,70 +181,217 @@
             // 
             // panel1
             // 
+            this.panel1.Controls.Add(this.textBoxConclution);
+            this.panel1.Controls.Add(this.label10);
             this.panel1.Controls.Add(this.label8);
             this.panel1.Controls.Add(this.label5);
-            this.panel1.Controls.Add(this.textBox6);
-            this.panel1.Controls.Add(this.textBox5);
+            this.panel1.Controls.Add(this.textBoxQRSDuration);
+            this.panel1.Controls.Add(this.textBoxExerciseDuration);
             this.panel1.Controls.Add(this.label6);
-            this.panel1.Controls.Add(this.textBox4);
-            this.panel1.Controls.Add(this.textBox3);
-            this.panel1.Controls.Add(this.textBox2);
+            this.panel1.Controls.Add(this.textBoxMaxOutputPower);
+            this.panel1.Controls.Add(this.textBoxTargetHr);
+            this.panel1.Controls.Add(this.textBoxDiagnosis);
             this.panel1.Controls.Add(this.label9);
             this.panel1.Controls.Add(this.label4);
             this.panel1.Controls.Add(this.label2);
             this.panel1.Controls.Add(this.progressBar1);
             this.panel1.Controls.Add(this.dataGridView1);
             this.panel1.Controls.Add(this.label3);
-            this.panel1.Location = new System.Drawing.Point(0, 59);
+            this.panel1.Location = new System.Drawing.Point(0, 51);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(627, 522);
+            this.panel1.Size = new System.Drawing.Size(627, 524);
             this.panel1.TabIndex = 26;
+            // 
+            // textBoxConclution
+            // 
+            this.textBoxConclution.Location = new System.Drawing.Point(154, 469);
+            this.textBoxConclution.Multiline = true;
+            this.textBoxConclution.Name = "textBoxConclution";
+            this.textBoxConclution.Size = new System.Drawing.Size(462, 52);
+            this.textBoxConclution.TabIndex = 34;
+            // 
+            // label10
+            // 
+            this.label10.AutoSize = true;
+            this.label10.Location = new System.Drawing.Point(96, 485);
+            this.label10.Name = "label10";
+            this.label10.Size = new System.Drawing.Size(41, 12);
+            this.label10.TabIndex = 33;
+            this.label10.Text = "结论：";
             // 
             // label8
             // 
             this.label8.AutoSize = true;
-            this.label8.Location = new System.Drawing.Point(304, 57);
+            this.label8.Location = new System.Drawing.Point(280, 57);
             this.label8.Name = "label8";
-            this.label8.Size = new System.Drawing.Size(83, 12);
+            this.label8.Size = new System.Drawing.Size(107, 12);
             this.label8.TabIndex = 32;
-            this.label8.Text = "QRS持续时间：";
+            this.label8.Text = "QRS持续时间(ms)：";
             // 
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(36, 57);
+            this.label5.Location = new System.Drawing.Point(32, 57);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(89, 12);
             this.label5.TabIndex = 31;
-            this.label5.Text = "最大输出功率：";
+            this.label5.Text = "最大电压(uV)：";
             // 
-            // textBox6
+            // textBoxQRSDuration
             // 
-            this.textBox6.Location = new System.Drawing.Point(393, 54);
-            this.textBox6.Name = "textBox6";
-            this.textBox6.Size = new System.Drawing.Size(134, 21);
-            this.textBox6.TabIndex = 30;
+            this.textBoxQRSDuration.Location = new System.Drawing.Point(393, 54);
+            this.textBoxQRSDuration.Name = "textBoxQRSDuration";
+            this.textBoxQRSDuration.Size = new System.Drawing.Size(134, 21);
+            this.textBoxQRSDuration.TabIndex = 30;
             // 
-            // textBox5
+            // textBoxExerciseDuration
             // 
-            this.textBox5.Location = new System.Drawing.Point(393, 22);
-            this.textBox5.Name = "textBox5";
-            this.textBox5.Size = new System.Drawing.Size(134, 21);
-            this.textBox5.TabIndex = 29;
+            this.textBoxExerciseDuration.Location = new System.Drawing.Point(393, 22);
+            this.textBoxExerciseDuration.Name = "textBoxExerciseDuration";
+            this.textBoxExerciseDuration.Size = new System.Drawing.Size(134, 21);
+            this.textBoxExerciseDuration.TabIndex = 29;
             // 
-            // textBox4
+            // textBoxMaxOutputPower
             // 
-            this.textBox4.Location = new System.Drawing.Point(127, 54);
-            this.textBox4.Name = "textBox4";
-            this.textBox4.Size = new System.Drawing.Size(142, 21);
-            this.textBox4.TabIndex = 28;
+            this.textBoxMaxOutputPower.Location = new System.Drawing.Point(127, 54);
+            this.textBoxMaxOutputPower.Name = "textBoxMaxOutputPower";
+            this.textBoxMaxOutputPower.Size = new System.Drawing.Size(142, 21);
+            this.textBoxMaxOutputPower.TabIndex = 28;
             // 
-            // textBox3
+            // textBoxTargetHr
             // 
-            this.textBox3.Location = new System.Drawing.Point(127, 22);
-            this.textBox3.Name = "textBox3";
-            this.textBox3.Size = new System.Drawing.Size(142, 21);
-            this.textBox3.TabIndex = 27;
+            this.textBoxTargetHr.Location = new System.Drawing.Point(127, 22);
+            this.textBoxTargetHr.Name = "textBoxTargetHr";
+            this.textBoxTargetHr.Size = new System.Drawing.Size(142, 21);
+            this.textBoxTargetHr.TabIndex = 27;
+            // 
+            // dataGridView1
+            // 
+            this.dataGridView1.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.dataGridView1.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.指标,
+            this.I,
+            this.II,
+            this.III,
+            this.aVR,
+            this.aVL,
+            this.aVF,
+            this.V1,
+            this.V2,
+            this.V3,
+            this.V4,
+            this.V5,
+            this.V6});
+            this.dataGridView1.Location = new System.Drawing.Point(5, 117);
+            this.dataGridView1.Name = "dataGridView1";
+            this.dataGridView1.ReadOnly = true;
+            this.dataGridView1.RowTemplate.Height = 23;
+            this.dataGridView1.Size = new System.Drawing.Size(622, 234);
+            this.dataGridView1.TabIndex = 8;
+            this.dataGridView1.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dataGridView1_CellClick);
+            // 
+            // 指标
+            // 
+            this.指标.DataPropertyName = "name";
+            this.指标.HeaderText = "指标";
+            this.指标.Name = "指标";
+            this.指标.ReadOnly = true;
+            // 
+            // I
+            // 
+            this.I.DataPropertyName = "IValue";
+            this.I.HeaderText = "I";
+            this.I.Name = "I";
+            this.I.ReadOnly = true;
+            this.I.Width = 40;
+            // 
+            // II
+            // 
+            this.II.DataPropertyName = "IiValue";
+            this.II.HeaderText = "II";
+            this.II.Name = "II";
+            this.II.ReadOnly = true;
+            this.II.Width = 40;
+            // 
+            // III
+            // 
+            this.III.DataPropertyName = "IiiValue";
+            this.III.HeaderText = "III";
+            this.III.Name = "III";
+            this.III.ReadOnly = true;
+            this.III.Width = 40;
+            // 
+            // aVR
+            // 
+            this.aVR.DataPropertyName = "AvrValue";
+            this.aVR.HeaderText = "aVR";
+            this.aVR.Name = "aVR";
+            this.aVR.ReadOnly = true;
+            this.aVR.Width = 40;
+            // 
+            // aVL
+            // 
+            this.aVL.DataPropertyName = "AvlValue";
+            this.aVL.HeaderText = "aVL";
+            this.aVL.Name = "aVL";
+            this.aVL.ReadOnly = true;
+            this.aVL.Width = 40;
+            // 
+            // aVF
+            // 
+            this.aVF.DataPropertyName = "AvfValue";
+            this.aVF.HeaderText = "aVF";
+            this.aVF.Name = "aVF";
+            this.aVF.ReadOnly = true;
+            this.aVF.Width = 40;
+            // 
+            // V1
+            // 
+            this.V1.DataPropertyName = "V1Value";
+            this.V1.HeaderText = "V1";
+            this.V1.Name = "V1";
+            this.V1.ReadOnly = true;
+            this.V1.Width = 40;
+            // 
+            // V2
+            // 
+            this.V2.DataPropertyName = "V2Value";
+            this.V2.HeaderText = "V2";
+            this.V2.Name = "V2";
+            this.V2.ReadOnly = true;
+            this.V2.Width = 40;
+            // 
+            // V3
+            // 
+            this.V3.DataPropertyName = "V3Value";
+            this.V3.HeaderText = "V3";
+            this.V3.Name = "V3";
+            this.V3.ReadOnly = true;
+            this.V3.Width = 40;
+            // 
+            // V4
+            // 
+            this.V4.DataPropertyName = "V4Value";
+            this.V4.HeaderText = "V4";
+            this.V4.Name = "V4";
+            this.V4.ReadOnly = true;
+            this.V4.Width = 40;
+            // 
+            // V5
+            // 
+            this.V5.DataPropertyName = "V5Value";
+            this.V5.HeaderText = "V5";
+            this.V5.Name = "V5";
+            this.V5.ReadOnly = true;
+            this.V5.Width = 40;
+            // 
+            // V6
+            // 
+            this.V6.DataPropertyName = "V6Value";
+            this.V6.HeaderText = "V6";
+            this.V6.Name = "V6";
+            this.V6.ReadOnly = true;
+            this.V6.Width = 40;
             // 
             // panel2
             // 
@@ -251,14 +400,14 @@
             this.panel2.Controls.Add(this.label12);
             this.panel2.Controls.Add(this.label11);
             this.panel2.Controls.Add(this.label7);
-            this.panel2.Controls.Add(this.textBox11);
-            this.panel2.Controls.Add(this.textBox10);
-            this.panel2.Controls.Add(this.textBox9);
-            this.panel2.Controls.Add(this.textBox8);
-            this.panel2.Controls.Add(this.textBox7);
-            this.panel2.Location = new System.Drawing.Point(0, 59);
+            this.panel2.Controls.Add(this.textBoxMyocardialIschemiaLeveal);
+            this.panel2.Controls.Add(this.textBoxmyocardialIschemiaPositionLeveal);
+            this.panel2.Controls.Add(this.textBoxCoronaryStenosis);
+            this.panel2.Controls.Add(this.textBoxExerciseHeartConclution);
+            this.panel2.Controls.Add(this.textBoxPastHeartConclution);
+            this.panel2.Location = new System.Drawing.Point(0, 51);
             this.panel2.Name = "panel2";
-            this.panel2.Size = new System.Drawing.Size(572, 509);
+            this.panel2.Size = new System.Drawing.Size(627, 524);
             this.panel2.TabIndex = 31;
             this.panel2.Visible = false;
             // 
@@ -307,49 +456,49 @@
             this.label7.TabIndex = 10;
             this.label7.Text = "运动负荷状态下(ST段)心脏缺血数据：";
             // 
-            // textBox11
+            // textBoxMyocardialIschemiaLeveal
             // 
-            this.textBox11.Location = new System.Drawing.Point(34, 282);
-            this.textBox11.Multiline = true;
-            this.textBox11.Name = "textBox11";
-            this.textBox11.Size = new System.Drawing.Size(482, 51);
-            this.textBox11.TabIndex = 9;
+            this.textBoxMyocardialIschemiaLeveal.Location = new System.Drawing.Point(34, 282);
+            this.textBoxMyocardialIschemiaLeveal.Multiline = true;
+            this.textBoxMyocardialIschemiaLeveal.Name = "textBoxMyocardialIschemiaLeveal";
+            this.textBoxMyocardialIschemiaLeveal.Size = new System.Drawing.Size(482, 51);
+            this.textBoxMyocardialIschemiaLeveal.TabIndex = 9;
             // 
-            // textBox10
+            // textBoxmyocardialIschemiaPositionLeveal
             // 
-            this.textBox10.Location = new System.Drawing.Point(34, 369);
-            this.textBox10.Multiline = true;
-            this.textBox10.Name = "textBox10";
-            this.textBox10.Size = new System.Drawing.Size(482, 51);
-            this.textBox10.TabIndex = 8;
+            this.textBoxmyocardialIschemiaPositionLeveal.Location = new System.Drawing.Point(34, 369);
+            this.textBoxmyocardialIschemiaPositionLeveal.Multiline = true;
+            this.textBoxmyocardialIschemiaPositionLeveal.Name = "textBoxmyocardialIschemiaPositionLeveal";
+            this.textBoxmyocardialIschemiaPositionLeveal.Size = new System.Drawing.Size(482, 51);
+            this.textBoxmyocardialIschemiaPositionLeveal.TabIndex = 8;
             // 
-            // textBox9
+            // textBoxCoronaryStenosis
             // 
-            this.textBox9.Location = new System.Drawing.Point(34, 198);
-            this.textBox9.Multiline = true;
-            this.textBox9.Name = "textBox9";
-            this.textBox9.Size = new System.Drawing.Size(482, 51);
-            this.textBox9.TabIndex = 7;
+            this.textBoxCoronaryStenosis.Location = new System.Drawing.Point(34, 198);
+            this.textBoxCoronaryStenosis.Multiline = true;
+            this.textBoxCoronaryStenosis.Name = "textBoxCoronaryStenosis";
+            this.textBoxCoronaryStenosis.Size = new System.Drawing.Size(482, 51);
+            this.textBoxCoronaryStenosis.TabIndex = 7;
             // 
-            // textBox8
+            // textBoxExerciseHeartConclution
             // 
-            this.textBox8.Location = new System.Drawing.Point(34, 108);
-            this.textBox8.Multiline = true;
-            this.textBox8.Name = "textBox8";
-            this.textBox8.Size = new System.Drawing.Size(482, 51);
-            this.textBox8.TabIndex = 6;
+            this.textBoxExerciseHeartConclution.Location = new System.Drawing.Point(34, 108);
+            this.textBoxExerciseHeartConclution.Multiline = true;
+            this.textBoxExerciseHeartConclution.Name = "textBoxExerciseHeartConclution";
+            this.textBoxExerciseHeartConclution.Size = new System.Drawing.Size(482, 51);
+            this.textBoxExerciseHeartConclution.TabIndex = 6;
             // 
-            // textBox7
+            // textBoxPastHeartConclution
             // 
-            this.textBox7.Location = new System.Drawing.Point(34, 30);
-            this.textBox7.Multiline = true;
-            this.textBox7.Name = "textBox7";
-            this.textBox7.Size = new System.Drawing.Size(482, 51);
-            this.textBox7.TabIndex = 5;
+            this.textBoxPastHeartConclution.Location = new System.Drawing.Point(34, 30);
+            this.textBoxPastHeartConclution.Multiline = true;
+            this.textBoxPastHeartConclution.Name = "textBoxPastHeartConclution";
+            this.textBoxPastHeartConclution.Size = new System.Drawing.Size(482, 51);
+            this.textBoxPastHeartConclution.TabIndex = 5;
             // 
             // button3
             // 
-            this.button3.Location = new System.Drawing.Point(209, 601);
+            this.button3.Location = new System.Drawing.Point(199, 620);
             this.button3.Name = "button3";
             this.button3.Size = new System.Drawing.Size(70, 23);
             this.button3.TabIndex = 27;
@@ -360,7 +509,7 @@
             // 
             // button4
             // 
-            this.button4.Location = new System.Drawing.Point(306, 601);
+            this.button4.Location = new System.Drawing.Point(275, 620);
             this.button4.Name = "button4";
             this.button4.Size = new System.Drawing.Size(66, 23);
             this.button4.TabIndex = 28;
@@ -370,123 +519,23 @@
             // 
             // button5
             // 
-            this.button5.Location = new System.Drawing.Point(28, 616);
+            this.button5.Location = new System.Drawing.Point(22, 636);
             this.button5.Name = "button5";
             this.button5.Size = new System.Drawing.Size(109, 23);
             this.button5.TabIndex = 32;
             this.button5.Text = "打印诊断结果";
             this.button5.UseVisualStyleBackColor = true;
+            this.button5.Click += new System.EventHandler(this.button5_Click);
             // 
             // button6
             // 
-            this.button6.Location = new System.Drawing.Point(441, 601);
+            this.button6.Location = new System.Drawing.Point(425, 620);
             this.button6.Name = "button6";
             this.button6.Size = new System.Drawing.Size(75, 23);
             this.button6.TabIndex = 33;
             this.button6.Text = "保存";
             this.button6.UseVisualStyleBackColor = true;
             this.button6.Click += new System.EventHandler(this.button6_Click);
-            // 
-            // dataGridView1
-            // 
-            this.dataGridView1.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dataGridView1.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
-            this.指标,
-            this.I,
-            this.II,
-            this.III,
-            this.aVR,
-            this.aVL,
-            this.aVF,
-            this.V1,
-            this.V2,
-            this.V3,
-            this.V4,
-            this.V5,
-            this.V6});
-            this.dataGridView1.Location = new System.Drawing.Point(5, 117);
-            this.dataGridView1.Name = "dataGridView1";
-            this.dataGridView1.RowTemplate.Height = 23;
-            this.dataGridView1.Size = new System.Drawing.Size(622, 257);
-            this.dataGridView1.TabIndex = 8;
-            // 
-            // 指标
-            // 
-            this.指标.DataPropertyName = "name";
-            this.指标.HeaderText = "指标";
-            this.指标.Name = "指标";
-            // 
-            // I
-            // 
-            this.I.HeaderText = "I";
-            this.I.Name = "I";
-            this.I.Width = 40;
-            // 
-            // II
-            // 
-            this.II.HeaderText = "II";
-            this.II.Name = "II";
-            this.II.Width = 40;
-            // 
-            // III
-            // 
-            this.III.HeaderText = "III";
-            this.III.Name = "III";
-            this.III.Width = 40;
-            // 
-            // aVR
-            // 
-            this.aVR.HeaderText = "aVR";
-            this.aVR.Name = "aVR";
-            this.aVR.Width = 40;
-            // 
-            // aVL
-            // 
-            this.aVL.HeaderText = "aVL";
-            this.aVL.Name = "aVL";
-            this.aVL.Width = 40;
-            // 
-            // aVF
-            // 
-            this.aVF.HeaderText = "aVF";
-            this.aVF.Name = "aVF";
-            this.aVF.Width = 40;
-            // 
-            // V1
-            // 
-            this.V1.HeaderText = "V1";
-            this.V1.Name = "V1";
-            this.V1.Width = 40;
-            // 
-            // V2
-            // 
-            this.V2.HeaderText = "V2";
-            this.V2.Name = "V2";
-            this.V2.Width = 40;
-            // 
-            // V3
-            // 
-            this.V3.HeaderText = "V3";
-            this.V3.Name = "V3";
-            this.V3.Width = 40;
-            // 
-            // V4
-            // 
-            this.V4.HeaderText = "V4";
-            this.V4.Name = "V4";
-            this.V4.Width = 40;
-            // 
-            // V5
-            // 
-            this.V5.HeaderText = "V5";
-            this.V5.Name = "V5";
-            this.V5.Width = 40;
-            // 
-            // V6
-            // 
-            this.V6.HeaderText = "V6";
-            this.V6.Name = "V6";
-            this.V6.Width = 40;
             // 
             // AcdResultForm
             // 
@@ -500,7 +549,7 @@
             this.Controls.Add(this.button3);
             this.Controls.Add(this.button2);
             this.Controls.Add(this.button1);
-            this.Controls.Add(this.textBox1);
+            this.Controls.Add(this.textBoxName);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.panel1);
             this.Controls.Add(this.panel2);
@@ -512,9 +561,9 @@
             this.Load += new System.EventHandler(this.AcdResultForm_Load);
             this.panel1.ResumeLayout(false);
             this.panel1.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
             this.panel2.ResumeLayout(false);
             this.panel2.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -524,9 +573,9 @@
 
         private System.Windows.Forms.ProgressBar progressBar1;
         private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.TextBox textBox1;
+        private System.Windows.Forms.TextBox textBoxName;
         private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.TextBox textBox2;
+        private System.Windows.Forms.TextBox textBoxDiagnosis;
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.Button button1;
         private System.Windows.Forms.Button button2;
@@ -534,21 +583,21 @@
         private System.Windows.Forms.Label label9;
         private System.Windows.Forms.Label label6;
         private System.Windows.Forms.Panel panel1;
-        private System.Windows.Forms.TextBox textBox6;
-        private System.Windows.Forms.TextBox textBox5;
-        private System.Windows.Forms.TextBox textBox4;
-        private System.Windows.Forms.TextBox textBox3;
+        private System.Windows.Forms.TextBox textBoxQRSDuration;
+        private System.Windows.Forms.TextBox textBoxExerciseDuration;
+        private System.Windows.Forms.TextBox textBoxMaxOutputPower;
+        private System.Windows.Forms.TextBox textBoxTargetHr;
         private System.Windows.Forms.Panel panel2;
         private System.Windows.Forms.Button button3;
         private System.Windows.Forms.Button button4;
         private System.Windows.Forms.Label label12;
         private System.Windows.Forms.Label label11;
         private System.Windows.Forms.Label label7;
-        private System.Windows.Forms.TextBox textBox11;
-        private System.Windows.Forms.TextBox textBox10;
-        private System.Windows.Forms.TextBox textBox9;
-        private System.Windows.Forms.TextBox textBox8;
-        private System.Windows.Forms.TextBox textBox7;
+        private System.Windows.Forms.TextBox textBoxMyocardialIschemiaLeveal;
+        private System.Windows.Forms.TextBox textBoxmyocardialIschemiaPositionLeveal;
+        private System.Windows.Forms.TextBox textBoxCoronaryStenosis;
+        private System.Windows.Forms.TextBox textBoxExerciseHeartConclution;
+        private System.Windows.Forms.TextBox textBoxPastHeartConclution;
         private System.Windows.Forms.Label label14;
         private System.Windows.Forms.Label label13;
         private System.Windows.Forms.Label label5;
@@ -557,6 +606,8 @@
         private System.Windows.Forms.Button button6;
         private System.Windows.Forms.DataGridView dataGridView1;
         private System.Windows.Forms.DataGridViewTextBoxColumn tableDataGridViewTextBoxColumn;
+        private System.Windows.Forms.TextBox textBoxConclution;
+        private System.Windows.Forms.Label label10;
         private System.Windows.Forms.DataGridViewTextBoxColumn 指标;
         private System.Windows.Forms.DataGridViewTextBoxColumn I;
         private System.Windows.Forms.DataGridViewTextBoxColumn II;

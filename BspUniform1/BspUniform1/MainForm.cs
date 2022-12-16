@@ -31,6 +31,8 @@ namespace BspUniform1
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
+        public AcdResultForm acdResultForm = null;
+
         public MainForm()
         {
             InitializeComponent();
@@ -175,12 +177,15 @@ namespace BspUniform1
 
         private void showAcdResultFormOfFile(string jsonFileName, ExportExcelItem exportExcelItem)
         {
-            AcdResultForm acdResultForm = new AcdResultForm();
-            acdResultForm.setJsonFileName(jsonFileName);
+            this.acdResultForm = new AcdResultForm();
             acdResultForm.setExportExcelItem(exportExcelItem);
+            acdResultForm.setJsonFileName(jsonFileName);
             acdResultForm.TopMost = true;
             acdResultForm.MyParentForm = this;
-            acdResultForm.Show();
+            if (this.showToolbox.Checked)
+            {
+                acdResultForm.Show();
+            }
         }
         private bool AcdPathConfiged()
         {
@@ -227,8 +232,9 @@ namespace BspUniform1
         }
 
         private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
-
         {
+
+            
             Process pro = new Process();//打开程序B
             string workpath = Path.GetDirectoryName(acdAnalysisPath);
 
@@ -1143,7 +1149,6 @@ namespace BspUniform1
                 {
                     MessageBox.Show("我异常了，你是不是打开了目标excel文件?");
                 }
-
             }
         }
 
@@ -1309,7 +1314,6 @@ namespace BspUniform1
                 {
                     MessageBox.Show("我异常了，你是不是打开了目标excel文件?");
                 }
-
             }
         }
 
@@ -1510,7 +1514,7 @@ namespace BspUniform1
             return exportExcelItemRest;
         }
 
-        private ExportExcelItem parseBspfile(string fullName)
+        public ExportExcelItem parseBspfile(string fullName)
         {
             ExportExcelItem exportExcelItem = new ExportExcelItem();
             string contents = File.ReadAllText(fullName);
@@ -1532,6 +1536,10 @@ namespace BspUniform1
             exportExcelItem.MaxPower = hyperQTest.getMaxPower();
             exportExcelItem.NumberOfPositives = hyperQTest.getNumberOfPositives();
             exportExcelItem.PositiveLeads = hyperQTest.getPositiveLeads();
+
+            exportExcelItem.BorderLeads = hyperQTest.getBorderLeads();
+            exportExcelItem.NoiseLeads = hyperQTest.getNoiseLeads();
+
             exportExcelItem.HyperQConclusions = hyperQTest.getHyperQConclusions();
 
             exportExcelItem.IRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.I);
@@ -1752,6 +1760,24 @@ namespace BspUniform1
             //MessageBox.Show("Hi");
             RestReAnalyzer restReAnalyzer = new RestReAnalyzer();
             restReAnalyzer.ShowDialog();
+        }
+
+        private void showToolbox_CheckedChanged(object sender, EventArgs e)
+        {
+            if(this.acdResultForm == null)
+            {
+                return;
+            }
+            // convert sender to checkbox
+            CheckBox cb = sender as CheckBox;
+            if (cb.Checked)
+            {
+                this.acdResultForm.Show();
+            }
+            else
+            {
+                this.acdResultForm.Hide();
+            }
         }
     }
 }

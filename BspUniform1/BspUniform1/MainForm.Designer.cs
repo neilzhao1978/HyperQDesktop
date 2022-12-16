@@ -39,6 +39,7 @@ namespace BspUniform1
             this.数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.数据批量分析ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.静息数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.静息数据重分析ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.startSetting = new System.Windows.Forms.Button();
             this.help = new System.Windows.Forms.Button();
             this.panel1 = new System.Windows.Forms.Panel();
@@ -46,7 +47,7 @@ namespace BspUniform1
             this.labelDataPath = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.statusStrip1 = new System.Windows.Forms.StatusStrip();
-            this.静息数据重分析ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.showToolbox = new System.Windows.Forms.CheckBox();
             this.contextMenuStrip1.SuspendLayout();
             this.panel1.SuspendLayout();
             this.SuspendLayout();
@@ -96,50 +97,57 @@ namespace BspUniform1
             this.静息数据批量导出ToolStripMenuItem,
             this.静息数据重分析ToolStripMenuItem});
             this.contextMenuStrip1.Name = "contextMenuStrip1";
-            this.contextMenuStrip1.Size = new System.Drawing.Size(181, 180);
+            this.contextMenuStrip1.Size = new System.Drawing.Size(173, 158);
             this.contextMenuStrip1.Opening += new System.ComponentModel.CancelEventHandler(this.contextMenuStrip1_Opening);
             // 
             // toolStripMenuItem2
             // 
             this.toolStripMenuItem2.Name = "toolStripMenuItem2";
-            this.toolStripMenuItem2.Size = new System.Drawing.Size(180, 22);
+            this.toolStripMenuItem2.Size = new System.Drawing.Size(172, 22);
             this.toolStripMenuItem2.Text = "分析静息期高频";
             this.toolStripMenuItem2.Click += new System.EventHandler(this.toolStripMenuItem2_Click);
             // 
             // toolStripMenuItem3
             // 
             this.toolStripMenuItem3.Name = "toolStripMenuItem3";
-            this.toolStripMenuItem3.Size = new System.Drawing.Size(180, 22);
+            this.toolStripMenuItem3.Size = new System.Drawing.Size(172, 22);
             this.toolStripMenuItem3.Text = "分析运动期高频";
             this.toolStripMenuItem3.Click += new System.EventHandler(this.toolStripMenuItem3_Click);
             // 
             // 分析恢复期高频ToolStripMenuItem
             // 
             this.分析恢复期高频ToolStripMenuItem.Name = "分析恢复期高频ToolStripMenuItem";
-            this.分析恢复期高频ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.分析恢复期高频ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
             this.分析恢复期高频ToolStripMenuItem.Text = "分析恢复期高频";
             this.分析恢复期高频ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem4_Click);
             // 
             // 数据批量导出ToolStripMenuItem
             // 
             this.数据批量导出ToolStripMenuItem.Name = "数据批量导出ToolStripMenuItem";
-            this.数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
             this.数据批量导出ToolStripMenuItem.Text = "运动数据批量导出";
             this.数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllStressDataToolStripMenuItem_Click);
             // 
             // 数据批量分析ToolStripMenuItem
             // 
             this.数据批量分析ToolStripMenuItem.Name = "数据批量分析ToolStripMenuItem";
-            this.数据批量分析ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.数据批量分析ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
             this.数据批量分析ToolStripMenuItem.Text = "运动数据批量分析";
             this.数据批量分析ToolStripMenuItem.Click += new System.EventHandler(this.batchAnalyseToolStripMenuItem_Click);
             // 
             // 静息数据批量导出ToolStripMenuItem
             // 
             this.静息数据批量导出ToolStripMenuItem.Name = "静息数据批量导出ToolStripMenuItem";
-            this.静息数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.静息数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
             this.静息数据批量导出ToolStripMenuItem.Text = "静息数据批量导出";
             this.静息数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllRestDataToolStripMenuItem_Click);
+            // 
+            // 静息数据重分析ToolStripMenuItem
+            // 
+            this.静息数据重分析ToolStripMenuItem.Name = "静息数据重分析ToolStripMenuItem";
+            this.静息数据重分析ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.静息数据重分析ToolStripMenuItem.Text = "静息数据重分析";
+            this.静息数据重分析ToolStripMenuItem.Click += new System.EventHandler(this.RestDataReAnalyzeToolStripMenuItem_Click);
             // 
             // startSetting
             // 
@@ -225,12 +233,18 @@ namespace BspUniform1
             this.statusStrip1.TabIndex = 9;
             this.statusStrip1.Text = "statusStrip1";
             // 
-            // 静息数据重分析ToolStripMenuItem
+            // showToolbox
             // 
-            this.静息数据重分析ToolStripMenuItem.Name = "静息数据重分析ToolStripMenuItem";
-            this.静息数据重分析ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.静息数据重分析ToolStripMenuItem.Text = "静息数据重分析";
-            this.静息数据重分析ToolStripMenuItem.Click += new System.EventHandler(this.RestDataReAnalyzeToolStripMenuItem_Click);
+            this.showToolbox.AutoSize = true;
+            this.showToolbox.Checked = true;
+            this.showToolbox.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.showToolbox.Location = new System.Drawing.Point(296, 111);
+            this.showToolbox.Name = "showToolbox";
+            this.showToolbox.Size = new System.Drawing.Size(96, 16);
+            this.showToolbox.TabIndex = 11;
+            this.showToolbox.Text = "显示工具窗口";
+            this.showToolbox.UseVisualStyleBackColor = true;
+            this.showToolbox.CheckedChanged += new System.EventHandler(this.showToolbox_CheckedChanged);
             // 
             // MainForm
             // 
@@ -238,6 +252,7 @@ namespace BspUniform1
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackgroundImage = global::BspUniform1.Properties.Resources.bg;
             this.ClientSize = new System.Drawing.Size(735, 328);
+            this.Controls.Add(this.showToolbox);
             this.Controls.Add(this.label2);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.labelDataPath);
@@ -276,6 +291,7 @@ namespace BspUniform1
         private System.Windows.Forms.ToolStripMenuItem 数据批量分析ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 静息数据批量导出ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 静息数据重分析ToolStripMenuItem;
+        private System.Windows.Forms.CheckBox showToolbox;
     }
 }
 
