@@ -58,9 +58,10 @@ namespace BspUniform1
 
         private void button1_Click(object sender, EventArgs e)
         {
-            this.Close();
-            this.timer.Stop();
-            this.timer.Dispose();
+            this.Hide();
+            this.myParentForm.toggleShowToolBox(false);
+            //this.timer.Stop();
+            //this.timer.Dispose();
         }
 
 
@@ -570,7 +571,7 @@ namespace BspUniform1
                         sheet0[increaseChar('D', i) + (14)].Text = getResultItemValueByNameAndLeadName("噪声导联", LeadName.I + i);
                     }
 
-                    sheet0["A16"].Text = this.result.conclution;
+                    sheet0["A16"].Text = this.result.conclution == null ? "" : this.result.conclution;
 
                     sheet0.PageSetup.Orientation = PageOrientationType.Landscape;
                     sheet0.PageSetup.IsFitToPage = true;
@@ -656,6 +657,12 @@ namespace BspUniform1
         {
             string targetExcelFileName = this.jsonFileName.Replace(".json", ".xlsx");
             WriteResult2Excel(targetExcelFileName);
+        }
+
+        private void AcdResultForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            this.Hide();
+            e.Cancel = true;
         }
     }  
 }

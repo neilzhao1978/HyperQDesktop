@@ -558,6 +558,7 @@
             this.Name = "AcdResultForm";
             this.ShowIcon = false;
             this.Text = "工具";
+            this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.AcdResultForm_FormClosing);
             this.Load += new System.EventHandler(this.AcdResultForm_Load);
             this.panel1.ResumeLayout(false);
             this.panel1.PerformLayout();

@@ -145,13 +145,14 @@ namespace BspUniform1
         private void waitForFileReadyWithTimeLimitation(string filePath, int timeLimitation)
         {
             int time = 0;
-            while (time < timeLimitation)
+            while (time < timeLimitation*10)
             {
                 if (File.Exists(filePath))
                 {
                     break;
                 }
-                Thread.Sleep(1000);
+                Application.DoEvents();
+                Thread.Sleep(100);
                 time++;
             }
         }
@@ -1760,6 +1761,11 @@ namespace BspUniform1
             //MessageBox.Show("Hi");
             RestReAnalyzer restReAnalyzer = new RestReAnalyzer();
             restReAnalyzer.ShowDialog();
+        }
+
+        public void toggleShowToolBox(bool show)
+        {
+            this.showToolbox.Checked = show;
         }
 
         private void showToolbox_CheckedChanged(object sender, EventArgs e)
