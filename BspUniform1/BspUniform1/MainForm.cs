@@ -1,6 +1,10 @@
 ﻿using BspUniform1.bspFileFormat;
 using Microsoft.Win32;
+using NPOI.OpenXml4Net.OPC;
+using NPOI.SS.Formula;
 using NPOI.SS.UserModel;
+using NPOI.XSSF.UserModel;
+using Spire.Xls;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -29,9 +33,9 @@ namespace BspUniform1
 
         public static int EXE_RANGE = 180;
 
-        private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
+        private System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
-        public AcdResultForm acdResultForm = null;
+        public AcdResultForm acdResultForm = new AcdResultForm();
 
         public MainForm()
         {
@@ -106,38 +110,61 @@ namespace BspUniform1
             string latestFile = getLatestEcgFile(ECG_TYPE.ALL);
 
             waitWhenFileLocked(latestFile);
-
+            string bspFilename = changeInputFilenameSuffix(latestFile, "_bsp");
+            
             ECG_TYPE ecgType = getFileType(latestFile);
+
+            acdResultForm.Hide();
+
+            string acdPath = AcdPathConfiged() ?
+                this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + AcdAnalysisExeFileName;
+            string jsonFileName = changeInputFilenameSuffix(latestFile, ".json");
+
+            if (File.Exists(jsonFileName))
+            {
+                File.Delete(jsonFileName);
+            }
+
             if (ecgType == ECG_TYPE.REST)
             {
-                startRestAnalyze(hyperQRestPath, latestFile);
+                startRestThread(hyperQRestPath, latestFile);
+                // get file name of path 
+                string pureFileName = Path.GetFileName(latestFile);
+                // remove suffix
+                string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
+
+                string newFileName = "new_" + pureFileNameWithoutSuffix;
+
+                bspFilename = bspFilename.Replace(pureFileNameWithoutSuffix, newFileName);
+
+                waitForFileReadyWithTimeLimitation(bspFilename, TimeLimitation);
+                IExportExcelItem exportRestExcelItemRest = parseRestBspfile(bspFilename);
+                createAnEmptyJsonFile(jsonFileName);
+
+                showAcdResultFormOfFile(jsonFileName, exportRestExcelItemRest);
             }
             else if (ecgType == ECG_TYPE.EXERCISE)
             {
                 startStressThread(hyperqExePath, latestFile);
-                string acdPath = AcdPathConfiged() ? 
-                    this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + AcdAnalysisExeFileName;
-                string bspFilname = changeInputFilenameSuffix(latestFile, "_bsp");
-                string jsonFileName = changeInputFilenameSuffix(latestFile, ".json");
-                // if json file exists, delete it
-                if (!File.Exists(jsonFileName))
-                {
-                    waitForFileReadyWithTimeLimitation(bspFilname, TimeLimitation);
-                    startAcdThread(acdPath, bspFilname, jsonFileName);
-                    waitForFileReadyWithTimeLimitation(jsonFileName, TimeLimitation);
-                }
-                Thread.Sleep(10000);
-                ExportExcelItem exportExcelItem = parseBspfile(bspFilname);
+                waitForFileReadyWithTimeLimitation(bspFilename, TimeLimitation);
+                Thread thread = startAcdThread(acdPath, bspFilename, jsonFileName);
+
+                IExportExcelItem exportExcelItem = parseBspfile(bspFilename);
+                thread.Join();
                 showAcdResultFormOfFile(jsonFileName, exportExcelItem);
             }
             else
             {
                 MessageBox.Show("Something is wrong if you see me.");
             }
-
         }
 
-        private string getCurrentExeFilePath()
+        private void createAnEmptyJsonFile(string jsonFileName)
+        {
+            File.WriteAllText(jsonFileName, "{}");
+        }
+
+            public string getCurrentExeFilePath()
         {
             return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) + "\\";
         }
@@ -147,7 +174,7 @@ namespace BspUniform1
             int time = 0;
             while (time < timeLimitation*10)
             {
-                if (File.Exists(filePath))
+                if (File.Exists(filePath) && !isFileLocked(filePath))
                 {
                     break;
                 }
@@ -162,23 +189,71 @@ namespace BspUniform1
             thread.Start();
         }
 
+        private void startRestThread(string exePath, string latestFile)
+        {
+            Thread thread = new Thread(() => startRestAnalyze(exePath, latestFile));
+            thread.Start();
+        }
+
         public void startStressThreadForPrint()
         {
             string hyperqExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
             string latestFile = getLatestEcgFile(ECG_TYPE.EXERCISE);
-            Thread thread = new Thread(() => startStressAnalyze(hyperqExePath, latestFile,true));
+            Thread thread = new Thread(() => startStressAnalyze(hyperqExePath, latestFile, true));
             thread.Start();
         }
 
-        private void startAcdThread(string exePath, string bspFilname, string jsonFileName)
+        public void startRestThreadForPrint ()
+        {
+            string hyperqRestExePath = this.cfg.AppSettings.Settings["HyperQRestPath"].Value;
+            string latestFile = getLatestEcgFile(ECG_TYPE.REST);
+            Thread thread = new Thread(() => startRestPrint(hyperqRestExePath, latestFile, true));
+            thread.Start();
+        }
+
+
+        public void startRestPrint(string hyperQRestPath, string targetFile, bool forPrint = false)
+        {
+            Process pro = new Process();
+            string workpath = Path.GetDirectoryName(hyperQRestPath);
+
+            pro.StartInfo.UseShellExecute = true; 
+            pro.StartInfo.CreateNoWindow = true; 
+            pro.StartInfo.ErrorDialog = false;
+            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+
+            pro.StartInfo.WorkingDirectory = workpath;
+            pro.StartInfo.FileName = hyperQRestPath; 
+            // pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.Verb = "runas";
+
+            string pureFileName = Path.GetFileName(targetFile);
+            // remove suffix
+            string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
+
+            string newXmlFileName = "new_" + pureFileNameWithoutSuffix + ".xml";
+            string newFullFileName = "new_" + pureFileNameWithoutSuffix + ".ful";
+
+            newXmlFileName = targetFile.Replace(pureFileName, newXmlFileName);
+            newFullFileName = targetFile.Replace(pureFileName, newFullFileName);
+
+            pro.StartInfo.Arguments = newXmlFileName + " " + newFullFileName + " -h -p ";
+
+            pro.Start();
+            pro.WaitForExit();
+
+        }
+
+        private Thread startAcdThread(string exePath, string bspFilname, string jsonFileName)
         {
             Thread thread = new Thread(() => startAcdAnalysis(exePath, bspFilname, jsonFileName));
             thread.Start();
+            return thread;
         }
 
-        private void showAcdResultFormOfFile(string jsonFileName, ExportExcelItem exportExcelItem)
+        private void showAcdResultFormOfFile(string jsonFileName, IExportExcelItem exportExcelItem)
         {
-            this.acdResultForm = new AcdResultForm();
+
             acdResultForm.setExportExcelItem(exportExcelItem);
             acdResultForm.setJsonFileName(jsonFileName);
             acdResultForm.TopMost = true;
@@ -188,13 +263,14 @@ namespace BspUniform1
                 acdResultForm.Show();
             }
         }
-        private bool AcdPathConfiged()
+
+        public bool AcdPathConfiged()
         {
             if (this.cfg.AppSettings.Settings["AcdAnalysisPath"] == null) return false;
             string acdPath = this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
             return acdPath != null && acdPath.Length > 0;
         }
-        private string changeInputFilenameSuffix(string inputfileName, string newSuffix)
+        public string changeInputFilenameSuffix(string inputfileName, string newSuffix)
         {
             string suffix = getFileNameSuffix(inputfileName);
             string outputFileName = inputfileName.ToLower().Replace(suffix, newSuffix);
@@ -234,8 +310,6 @@ namespace BspUniform1
 
         private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
         {
-
-            
             Process pro = new Process();//打开程序B
             string workpath = Path.GetDirectoryName(acdAnalysisPath);
 
@@ -243,7 +317,6 @@ namespace BspUniform1
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
             pro.StartInfo.ErrorDialog = false;
             pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
 
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = acdAnalysisPath; //启动的程序路径
@@ -299,7 +372,7 @@ namespace BspUniform1
             }
         }
 
-        private ECG_TYPE getFileType(string latestFile)
+        public ECG_TYPE getFileType(string latestFile)
         {
             FileInfo fileInfo = new FileInfo(latestFile);
             if (!fileInfo.Exists)
@@ -336,7 +409,7 @@ namespace BspUniform1
             }
         }
         
-        private string getLatestEcgFile(ECG_TYPE type)
+        public string getLatestEcgFile(ECG_TYPE type)
         {
             string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
             string latestFile = searchLatestFile(filePath, type).ToLower();
@@ -345,7 +418,6 @@ namespace BspUniform1
                 MessageBox.Show("没有在指定的文件夹下找到心电文件，请联系系统管理员。");
                 return "";
             }
-
             return latestFile;
         }
 
@@ -375,7 +447,6 @@ namespace BspUniform1
             Setting formSetting = new Setting();
             formSetting.ShowDialog();
         }
-
 
         private string searchLatestFile(string path, ECG_TYPE type)
         {
@@ -1339,6 +1410,7 @@ namespace BspUniform1
             exportExcelItemRest.PositiveLeads = hyperQRestTest.getPostiveLeadsName();
             exportExcelItemRest.NumberOfBorderLine = hyperQRestTest.getNumberOfBorderLine().ToString();
             exportExcelItemRest.BorderLineLeads = hyperQRestTest.getBorderLineLeads();
+            exportExcelItemRest.NoiseLeads = hyperQRestTest.getNoiseLeads();
             exportExcelItemRest.HyperQConclusions = hyperQRestTest.getHyperQConclusions();
             exportExcelItemRest.AverageOfAllLeadsMaxVoltage = hyperQRestTest.getAverageOfAllLeadsMaxVoltage();
             exportExcelItemRest.SumOfAllLeadMax = hyperQRestTest.getAccumulationOfAllLeadMax();

@@ -4,7 +4,7 @@ using System.Text;
 
 namespace BspUniform1
 {
-    class ExportExcelItemRest
+    class ExportExcelItemRest : IExportExcelItem
     {
         private string name;
         private string startTime;
@@ -20,6 +20,7 @@ namespace BspUniform1
         private string positiveLeads;
         private string numberOfBorderLine;
         private string borderLineLeads;
+        private string noiseLeads;
         private string hyperQConclusions;
         private string averageOfAllLeadsMaxVoltage;
         private string sumOfAllLeadMax;
@@ -27,7 +28,7 @@ namespace BspUniform1
 
         private string iHfmi;
         private string iWaveform;
-        private string iVoltage;//TODO 
+        private string iMaxVoltage;//TODO 
         private string iFirstPeakVoltage;
         private string iFirstPeakVoltageTime;
         private string iFirstValleyVoltage;
@@ -43,7 +44,7 @@ namespace BspUniform1
 
         private string iiHfmi;
         private string iiWaveform;
-        private string iiVoltage;//TODO 
+        private string iiMaxVoltage;//TODO 
         private string iiFirstPeakVoltage;
         private string iiFirstPeakVoltageTime;
         private string iiFirstValleyVoltage;
@@ -59,7 +60,7 @@ namespace BspUniform1
 
         private string iiiHfmi;
         private string iiiWaveform;
-        private string iiiVoltage;//TODO 
+        private string iiiMaxVoltage;//TODO 
         private string iiiFirstPeakVoltage;
         private string iiiFirstPeakVoltageTime;
         private string iiiFirstValleyVoltage;
@@ -75,7 +76,7 @@ namespace BspUniform1
 
         private string avrHfmi;
         private string avrWaveform;
-        private string avrVoltage;//TODO 
+        private string avrMaxVoltage;//TODO 
         private string avrFirstPeakVoltage;
         private string avrFirstPeakVoltageTime;
         private string avrFirstValleyVoltage;
@@ -91,7 +92,7 @@ namespace BspUniform1
 
         private string avlHfmi;
         private string avlWaveform;
-        private string avlVoltage;//TODO 
+        private string avlMaxVoltage;//TODO 
         private string avlFirstPeakVoltage;
         private string avlFirstPeakVoltageTime;
         private string avlFirstValleyVoltage;
@@ -107,7 +108,7 @@ namespace BspUniform1
 
         private string avfHfmi;
         private string avfWaveform;
-        private string avfVoltage;//TODO 
+        private string avfMaxVoltage;//TODO 
         private string avfFirstPeakVoltage;
         private string avfFirstPeakVoltageTime;
         private string avfFirstValleyVoltage;
@@ -123,7 +124,7 @@ namespace BspUniform1
 
         private string v1Hfmi;
         private string v1Waveform;
-        private string v1Voltage;//TODO 
+        private string v1MaxVoltage;//TODO 
         private string v1FirstPeakVoltage;
         private string v1FirstPeakVoltageTime;
         private string v1FirstValleyVoltage;
@@ -139,7 +140,7 @@ namespace BspUniform1
 
         private string v2Hfmi;
         private string v2Waveform;
-        private string v2Voltage;//TODO 
+        private string v2MaxVoltage;//TODO 
         private string v2FirstPeakVoltage;
         private string v2FirstPeakVoltageTime;
         private string v2FirstValleyVoltage;
@@ -155,7 +156,7 @@ namespace BspUniform1
 
         private string v3Hfmi;
         private string v3Waveform;
-        private string v3Voltage;//TODO 
+        private string v3MaxVoltage;//TODO 
         private string v3FirstPeakVoltage;
         private string v3FirstPeakVoltageTime;
         private string v3FirstValleyVoltage;
@@ -171,7 +172,7 @@ namespace BspUniform1
 
         private string v4Hfmi;
         private string v4Waveform;
-        private string v4Voltage;//TODO 
+        private string v4MaxVoltage;//TODO 
         private string v4FirstPeakVoltage;
         private string v4FirstPeakVoltageTime;
         private string v4FirstValleyVoltage;
@@ -187,7 +188,7 @@ namespace BspUniform1
 
         private string v5Hfmi;
         private string v5Waveform;
-        private string v5Voltage;//TODO 
+        private string v5MaxVoltage;//TODO 
         private string v5FirstPeakVoltage;
         private string v5FirstPeakVoltageTime;
         private string v5FirstValleyVoltage;
@@ -203,7 +204,7 @@ namespace BspUniform1
 
         private string v6Hfmi;
         private string v6Waveform;
-        private string v6Voltage;//TODO 
+        private string v6MaxVoltage;//TODO 
         private string v6FirstPeakVoltage;
         private string v6FirstPeakVoltageTime;
         private string v6FirstValleyVoltage;
@@ -234,10 +235,11 @@ namespace BspUniform1
         public string PositiveLeads { get => positiveLeads; set => positiveLeads = value; }
         public string NumberOfBorderLine { get => numberOfBorderLine; set => numberOfBorderLine = value; }
         public string BorderLineLeads { get => borderLineLeads; set => borderLineLeads = value; }
+        public string NoiseLeads { get => noiseLeads; set => noiseLeads = value; }
         public string HyperQConclusions { get => hyperQConclusions; set => hyperQConclusions = value; }
         public string IHfmi { get => iHfmi; set => iHfmi = value; }
         public string IWaveform { get => iWaveform; set => iWaveform = value; }
-        public string IVoltage { get => iVoltage; set => iVoltage = value; }
+        public string IVoltage { get => iMaxVoltage; set => iMaxVoltage = value; }
         public string IFirstPeakVoltage { get => iFirstPeakVoltage; set => iFirstPeakVoltage = value; }
         public string IFirstPeakVoltageTime { get => iFirstPeakVoltageTime; set => iFirstPeakVoltageTime = value; }
         public string IFirstValleyVoltage { get => iFirstValleyVoltage; set => iFirstValleyVoltage = value; }
@@ -252,7 +254,7 @@ namespace BspUniform1
         public string IThirdValleyVoltageTime { get => iThirdValleyVoltageTime; set => iThirdValleyVoltageTime = value; }
         public string IiHfmi { get => iiHfmi; set => iiHfmi = value; }
         public string IiWaveform { get => iiWaveform; set => iiWaveform = value; }
-        public string IiVoltage { get => iiVoltage; set => iiVoltage = value; }
+        public string IiVoltage { get => iiMaxVoltage; set => iiMaxVoltage = value; }
         public string IiFirstPeakVoltage { get => iiFirstPeakVoltage; set => iiFirstPeakVoltage = value; }
         public string IiFirstPeakVoltageTime { get => iiFirstPeakVoltageTime; set => iiFirstPeakVoltageTime = value; }
         public string IiFirstValleyVoltage { get => iiFirstValleyVoltage; set => iiFirstValleyVoltage = value; }
@@ -267,7 +269,7 @@ namespace BspUniform1
         public string IiThirdValleyVoltageTime { get => iiThirdValleyVoltageTime; set => iiThirdValleyVoltageTime = value; }
         public string IiiHfmi { get => iiiHfmi; set => iiiHfmi = value; }
         public string IiiWaveform { get => iiiWaveform; set => iiiWaveform = value; }
-        public string IiiVoltage { get => iiiVoltage; set => iiiVoltage = value; }
+        public string IiiVoltage { get => iiiMaxVoltage; set => iiiMaxVoltage = value; }
         public string IiiFirstPeakVoltage { get => iiiFirstPeakVoltage; set => iiiFirstPeakVoltage = value; }
         public string IiiFirstPeakVoltageTime { get => iiiFirstPeakVoltageTime; set => iiiFirstPeakVoltageTime = value; }
         public string IiiFirstValleyVoltage { get => iiiFirstValleyVoltage; set => iiiFirstValleyVoltage = value; }
@@ -282,7 +284,7 @@ namespace BspUniform1
         public string IiiThirdValleyVoltageTime { get => iiiThirdValleyVoltageTime; set => iiiThirdValleyVoltageTime = value; }
         public string AvrHfmi { get => avrHfmi; set => avrHfmi = value; }
         public string AvrWaveform { get => avrWaveform; set => avrWaveform = value; }
-        public string AvrVoltage { get => avrVoltage; set => avrVoltage = value; }
+        public string AvrVoltage { get => avrMaxVoltage; set => avrMaxVoltage = value; }
         public string AvrFirstPeakVoltage { get => avrFirstPeakVoltage; set => avrFirstPeakVoltage = value; }
         public string AvrFirstPeakVoltageTime { get => avrFirstPeakVoltageTime; set => avrFirstPeakVoltageTime = value; }
         public string AvrFirstValleyVoltage { get => avrFirstValleyVoltage; set => avrFirstValleyVoltage = value; }
@@ -297,7 +299,7 @@ namespace BspUniform1
         public string AvrThirdValleyVoltageTime { get => avrThirdValleyVoltageTime; set => avrThirdValleyVoltageTime = value; }
         public string AvlHfmi { get => avlHfmi; set => avlHfmi = value; }
         public string AvlWaveform { get => avlWaveform; set => avlWaveform = value; }
-        public string AvlVoltage { get => avlVoltage; set => avlVoltage = value; }
+        public string AvlVoltage { get => avlMaxVoltage; set => avlMaxVoltage = value; }
         public string AvlFirstPeakVoltage { get => avlFirstPeakVoltage; set => avlFirstPeakVoltage = value; }
         public string AvlFirstPeakVoltageTime { get => avlFirstPeakVoltageTime; set => avlFirstPeakVoltageTime = value; }
         public string AvlFirstValleyVoltage { get => avlFirstValleyVoltage; set => avlFirstValleyVoltage = value; }
@@ -312,7 +314,7 @@ namespace BspUniform1
         public string AvlThirdValleyVoltageTime { get => avlThirdValleyVoltageTime; set => avlThirdValleyVoltageTime = value; }
         public string AvfHfmi { get => avfHfmi; set => avfHfmi = value; }
         public string AvfWaveform { get => avfWaveform; set => avfWaveform = value; }
-        public string AvfVoltage { get => avfVoltage; set => avfVoltage = value; }
+        public string AvfVoltage { get => avfMaxVoltage; set => avfMaxVoltage = value; }
         public string AvfFirstPeakVoltage { get => avfFirstPeakVoltage; set => avfFirstPeakVoltage = value; }
         public string AvfFirstPeakVoltageTime { get => avfFirstPeakVoltageTime; set => avfFirstPeakVoltageTime = value; }
         public string AvfFirstValleyVoltage { get => avfFirstValleyVoltage; set => avfFirstValleyVoltage = value; }
@@ -327,7 +329,7 @@ namespace BspUniform1
         public string AvfThirdValleyVoltageTime { get => avfThirdValleyVoltageTime; set => avfThirdValleyVoltageTime = value; }
         public string V1Hfmi { get => v1Hfmi; set => v1Hfmi = value; }
         public string V1Waveform { get => v1Waveform; set => v1Waveform = value; }
-        public string V1Voltage { get => v1Voltage; set => v1Voltage = value; }
+        public string V1Voltage { get => v1MaxVoltage; set => v1MaxVoltage = value; }
         public string V1FirstPeakVoltage { get => v1FirstPeakVoltage; set => v1FirstPeakVoltage = value; }
         public string V1FirstPeakVoltageTime { get => v1FirstPeakVoltageTime; set => v1FirstPeakVoltageTime = value; }
         public string V1FirstValleyVoltage { get => v1FirstValleyVoltage; set => v1FirstValleyVoltage = value; }
@@ -342,7 +344,7 @@ namespace BspUniform1
         public string V1ThirdValleyVoltageTime { get => v1ThirdValleyVoltageTime; set => v1ThirdValleyVoltageTime = value; }
         public string V2Hfmi { get => v2Hfmi; set => v2Hfmi = value; }
         public string V2Waveform { get => v2Waveform; set => v2Waveform = value; }
-        public string V2Voltage { get => v2Voltage; set => v2Voltage = value; }
+        public string V2Voltage { get => v2MaxVoltage; set => v2MaxVoltage = value; }
         public string V2FirstPeakVoltage { get => v2FirstPeakVoltage; set => v2FirstPeakVoltage = value; }
         public string V2FirstPeakVoltageTime { get => v2FirstPeakVoltageTime; set => v2FirstPeakVoltageTime = value; }
         public string V2FirstValleyVoltage { get => v2FirstValleyVoltage; set => v2FirstValleyVoltage = value; }
@@ -357,7 +359,7 @@ namespace BspUniform1
         public string V2ThirdValleyVoltageTime { get => v2ThirdValleyVoltageTime; set => v2ThirdValleyVoltageTime = value; }
         public string V3Hfmi { get => v3Hfmi; set => v3Hfmi = value; }
         public string V3Waveform { get => v3Waveform; set => v3Waveform = value; }
-        public string V3Voltage { get => v3Voltage; set => v3Voltage = value; }
+        public string V3Voltage { get => v3MaxVoltage; set => v3MaxVoltage = value; }
         public string V3FirstPeakVoltage { get => v3FirstPeakVoltage; set => v3FirstPeakVoltage = value; }
         public string V3FirstPeakVoltageTime { get => v3FirstPeakVoltageTime; set => v3FirstPeakVoltageTime = value; }
         public string V3FirstValleyVoltage { get => v3FirstValleyVoltage; set => v3FirstValleyVoltage = value; }
@@ -372,7 +374,7 @@ namespace BspUniform1
         public string V3ThirdValleyVoltageTime { get => v3ThirdValleyVoltageTime; set => v3ThirdValleyVoltageTime = value; }
         public string V4Hfmi { get => v4Hfmi; set => v4Hfmi = value; }
         public string V4Waveform { get => v4Waveform; set => v4Waveform = value; }
-        public string V4Voltage { get => v4Voltage; set => v4Voltage = value; }
+        public string V4Voltage { get => v4MaxVoltage; set => v4MaxVoltage = value; }
         public string V4FirstPeakVoltage { get => v4FirstPeakVoltage; set => v4FirstPeakVoltage = value; }
         public string V4FirstPeakVoltageTime { get => v4FirstPeakVoltageTime; set => v4FirstPeakVoltageTime = value; }
         public string V4FirstValleyVoltage { get => v4FirstValleyVoltage; set => v4FirstValleyVoltage = value; }
@@ -387,7 +389,7 @@ namespace BspUniform1
         public string V4ThirdValleyVoltageTime { get => v4ThirdValleyVoltageTime; set => v4ThirdValleyVoltageTime = value; }
         public string V5Hfmi { get => v5Hfmi; set => v5Hfmi = value; }
         public string V5Waveform { get => v5Waveform; set => v5Waveform = value; }
-        public string V5Voltage { get => v5Voltage; set => v5Voltage = value; }
+        public string V5Voltage { get => v5MaxVoltage; set => v5MaxVoltage = value; }
         public string V5FirstPeakVoltage { get => v5FirstPeakVoltage; set => v5FirstPeakVoltage = value; }
         public string V5FirstPeakVoltageTime { get => v5FirstPeakVoltageTime; set => v5FirstPeakVoltageTime = value; }
         public string V5FirstValleyVoltage { get => v5FirstValleyVoltage; set => v5FirstValleyVoltage = value; }
@@ -402,7 +404,7 @@ namespace BspUniform1
         public string V5ThirdValleyVoltageTime { get => v5ThirdValleyVoltageTime; set => v5ThirdValleyVoltageTime = value; }
         public string V6Hfmi { get => v6Hfmi; set => v6Hfmi = value; }
         public string V6Waveform { get => v6Waveform; set => v6Waveform = value; }
-        public string V6Voltage { get => v6Voltage; set => v6Voltage = value; }
+        public string V6Voltage { get => v6MaxVoltage; set => v6MaxVoltage = value; }
         public string V6FirstPeakVoltage { get => v6FirstPeakVoltage; set => v6FirstPeakVoltage = value; }
         public string V6FirstPeakVoltageTime { get => v6FirstPeakVoltageTime; set => v6FirstPeakVoltageTime = value; }
         public string V6FirstValleyVoltage { get => v6FirstValleyVoltage; set => v6FirstValleyVoltage = value; }
@@ -420,9 +422,50 @@ namespace BspUniform1
         public string MaximumVoltageDifference { get => maximumVoltageDifference; set => maximumVoltageDifference = value; }
         public string StartTime { get => startTime; set => startTime = value; }
 
+        public ECG_TYPE getEcgType()
+        {
+            return ECG_TYPE.REST;
+        }
+
         public override int GetHashCode()
         {
             return base.GetHashCode();
+        }
+
+        public string getAverageOfMaxVoltageOfAllLeads() { return averageOfAllLeadsMaxVoltage; }
+
+        public string getAverageOfMaxVoltageOfLimbLeads()
+        {
+            double temp = parseStringtoDoubleMuteErrors(this.iMaxVoltage) +
+            parseStringtoDoubleMuteErrors(this.iiMaxVoltage) +
+            parseStringtoDoubleMuteErrors(this.iiiMaxVoltage) +
+            parseStringtoDoubleMuteErrors(this.avfMaxVoltage) +
+            parseStringtoDoubleMuteErrors(this.avrMaxVoltage) +
+            parseStringtoDoubleMuteErrors(this.avlMaxVoltage);
+            return temp / 6 + "";
+        }
+
+        public string getAverageOfMaxVoltageOfChestLeads()
+        {
+            double temp = parseStringtoDoubleMuteErrors(this.v1MaxVoltage) +
+            parseStringtoDoubleMuteErrors(this.v2MaxVoltage) +
+            parseStringtoDoubleMuteErrors(this.v3MaxVoltage) +
+            parseStringtoDoubleMuteErrors(this.v4MaxVoltage) +
+            parseStringtoDoubleMuteErrors(this.v5MaxVoltage) +
+            parseStringtoDoubleMuteErrors(this.v6MaxVoltage);
+            return temp / 6 + "";
+        }
+
+        private double parseStringtoDoubleMuteErrors(string value)
+        {
+            try
+            {
+                return Double.Parse(value);
+            }
+            catch (Exception e)
+            {
+                return 0;
+            }
         }
     }
 }

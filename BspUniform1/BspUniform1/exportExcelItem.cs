@@ -4,7 +4,13 @@ using System.Text;
 
 namespace BspUniform1
 {
-    public class ExportExcelItem
+    // Create an Interface for the exportExcelItem class
+    public interface IExportExcelItem
+    {
+        ECG_TYPE getEcgType();
+    }
+
+    public class ExportExcelItem : IExportExcelItem
     {
         private string name;
         private string startTime;
@@ -130,7 +136,7 @@ namespace BspUniform1
         private string v6MinimumVoltage;
         private string v6MinimumVoltageTime;
         private string v6AverageVoltage;
-
+        
         public ExportExcelItem()
         {
         }
@@ -248,6 +254,11 @@ namespace BspUniform1
         public string V6MinimumVoltageTime { get => v6MinimumVoltageTime; set => v6MinimumVoltageTime = value; }
         public string V6AverageVoltage { get => v6AverageVoltage; set => v6AverageVoltage = value; }
         public string StartTime { get => startTime; set => startTime = value; }
+
+        public ECG_TYPE getEcgType()
+        {
+            return ECG_TYPE.EXERCISE;
+        }
 
         public override int GetHashCode()
         {

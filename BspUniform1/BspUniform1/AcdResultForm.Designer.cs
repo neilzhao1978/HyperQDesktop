@@ -31,19 +31,28 @@
             this.progressBar1 = new System.Windows.Forms.ProgressBar();
             this.label1 = new System.Windows.Forms.Label();
             this.textBoxName = new System.Windows.Forms.TextBox();
-            this.label2 = new System.Windows.Forms.Label();
+            this.labelPercentageOfBlock = new System.Windows.Forms.Label();
             this.textBoxDiagnosis = new System.Windows.Forms.TextBox();
-            this.label3 = new System.Windows.Forms.Label();
+            this.labelAiResult = new System.Windows.Forms.Label();
             this.button1 = new System.Windows.Forms.Button();
             this.button2 = new System.Windows.Forms.Button();
-            this.label4 = new System.Windows.Forms.Label();
-            this.label9 = new System.Windows.Forms.Label();
-            this.label6 = new System.Windows.Forms.Label();
+            this.labelMaxHr = new System.Windows.Forms.Label();
+            this.labelExerciseTime = new System.Windows.Forms.Label();
+            this.labelLeadSituation = new System.Windows.Forms.Label();
             this.panel1 = new System.Windows.Forms.Panel();
+            this.labelRestDifferOf12Leads = new System.Windows.Forms.Label();
+            this.labelRestAverageOfChest = new System.Windows.Forms.Label();
+            this.restAverageOf12Leads = new System.Windows.Forms.TextBox();
+            this.restAverageOfLimb = new System.Windows.Forms.TextBox();
+            this.restAverageOfChest = new System.Windows.Forms.TextBox();
+            this.restDifferOf12Leads = new System.Windows.Forms.TextBox();
+            this.labelRestAverageOfLimb = new System.Windows.Forms.Label();
+            this.labelRestAverageOf12Leads = new System.Windows.Forms.Label();
+            this.button7 = new System.Windows.Forms.Button();
             this.textBoxConclution = new System.Windows.Forms.TextBox();
             this.label10 = new System.Windows.Forms.Label();
-            this.label8 = new System.Windows.Forms.Label();
-            this.label5 = new System.Windows.Forms.Label();
+            this.labelQrsTime = new System.Windows.Forms.Label();
+            this.labelMaxVoltage = new System.Windows.Forms.Label();
             this.textBoxQRSDuration = new System.Windows.Forms.TextBox();
             this.textBoxExerciseDuration = new System.Windows.Forms.TextBox();
             this.textBoxMaxOutputPower = new System.Windows.Forms.TextBox();
@@ -73,10 +82,11 @@
             this.textBoxCoronaryStenosis = new System.Windows.Forms.TextBox();
             this.textBoxExerciseHeartConclution = new System.Windows.Forms.TextBox();
             this.textBoxPastHeartConclution = new System.Windows.Forms.TextBox();
-            this.button3 = new System.Windows.Forms.Button();
-            this.button4 = new System.Windows.Forms.Button();
+            this.buttonPreStep = new System.Windows.Forms.Button();
+            this.buttonNextStep = new System.Windows.Forms.Button();
             this.button5 = new System.Windows.Forms.Button();
             this.button6 = new System.Windows.Forms.Button();
+            this.checkBox1 = new System.Windows.Forms.CheckBox();
             this.panel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.panel2.SuspendLayout();
@@ -87,8 +97,9 @@
             this.progressBar1.ForeColor = System.Drawing.SystemColors.GradientActiveCaption;
             this.progressBar1.Location = new System.Drawing.Point(154, 380);
             this.progressBar1.Name = "progressBar1";
-            this.progressBar1.Size = new System.Drawing.Size(462, 23);
+            this.progressBar1.Size = new System.Drawing.Size(346, 23);
             this.progressBar1.TabIndex = 0;
+            this.progressBar1.Visible = false;
             // 
             // label1
             // 
@@ -106,14 +117,15 @@
             this.textBoxName.Size = new System.Drawing.Size(260, 21);
             this.textBoxName.TabIndex = 2;
             // 
-            // label2
+            // labelPercentageOfBlock
             // 
-            this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(12, 391);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(137, 12);
-            this.label2.TabIndex = 3;
-            this.label2.Text = "血管堵塞程度(AI估算)：";
+            this.labelPercentageOfBlock.AutoSize = true;
+            this.labelPercentageOfBlock.Location = new System.Drawing.Point(12, 391);
+            this.labelPercentageOfBlock.Name = "labelPercentageOfBlock";
+            this.labelPercentageOfBlock.Size = new System.Drawing.Size(137, 12);
+            this.labelPercentageOfBlock.TabIndex = 3;
+            this.labelPercentageOfBlock.Text = "血管堵塞程度(AI估算)：";
+            this.labelPercentageOfBlock.Visible = false;
             // 
             // textBoxDiagnosis
             // 
@@ -122,15 +134,17 @@
             this.textBoxDiagnosis.Name = "textBoxDiagnosis";
             this.textBoxDiagnosis.Size = new System.Drawing.Size(462, 52);
             this.textBoxDiagnosis.TabIndex = 5;
+            this.textBoxDiagnosis.Visible = false;
             // 
-            // label3
+            // labelAiResult
             // 
-            this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(14, 434);
-            this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(125, 12);
-            this.label3.TabIndex = 4;
-            this.label3.Text = "冠脉狭窄AI诊断结果：";
+            this.labelAiResult.AutoSize = true;
+            this.labelAiResult.Location = new System.Drawing.Point(14, 434);
+            this.labelAiResult.Name = "labelAiResult";
+            this.labelAiResult.Size = new System.Drawing.Size(125, 12);
+            this.labelAiResult.TabIndex = 4;
+            this.labelAiResult.Text = "冠脉狭窄AI诊断结果：";
+            this.labelAiResult.Visible = false;
             // 
             // button1
             // 
@@ -144,63 +158,156 @@
             // 
             // button2
             // 
-            this.button2.Location = new System.Drawing.Point(22, 607);
+            this.button2.Location = new System.Drawing.Point(16, 591);
             this.button2.Name = "button2";
             this.button2.Size = new System.Drawing.Size(109, 23);
             this.button2.TabIndex = 7;
             this.button2.Text = "打印HyperQ趋势图";
             this.button2.UseVisualStyleBackColor = true;
+            this.button2.Visible = false;
             this.button2.Click += new System.EventHandler(this.button2_Click);
             // 
-            // label4
+            // labelMaxHr
             // 
-            this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(38, 25);
-            this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(83, 12);
-            this.label4.TabIndex = 9;
-            this.label4.Text = "最大心率(%)：";
+            this.labelMaxHr.AutoSize = true;
+            this.labelMaxHr.Location = new System.Drawing.Point(38, 25);
+            this.labelMaxHr.Name = "labelMaxHr";
+            this.labelMaxHr.Size = new System.Drawing.Size(83, 12);
+            this.labelMaxHr.TabIndex = 9;
+            this.labelMaxHr.Text = "最大心率(%)：";
             // 
-            // label9
+            // labelExerciseTime
             // 
-            this.label9.AutoSize = true;
-            this.label9.Location = new System.Drawing.Point(292, 25);
-            this.label9.Name = "label9";
-            this.label9.Size = new System.Drawing.Size(95, 12);
-            this.label9.TabIndex = 21;
-            this.label9.Text = "运动时长(min)：";
+            this.labelExerciseTime.AutoSize = true;
+            this.labelExerciseTime.Location = new System.Drawing.Point(292, 25);
+            this.labelExerciseTime.Name = "labelExerciseTime";
+            this.labelExerciseTime.Size = new System.Drawing.Size(95, 12);
+            this.labelExerciseTime.TabIndex = 21;
+            this.labelExerciseTime.Text = "运动时长(min)：";
             // 
-            // label6
+            // labelLeadSituation
             // 
-            this.label6.AutoSize = true;
-            this.label6.Location = new System.Drawing.Point(36, 102);
-            this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(65, 12);
-            this.label6.TabIndex = 25;
-            this.label6.Text = "导联情况：";
+            this.labelLeadSituation.AutoSize = true;
+            this.labelLeadSituation.Location = new System.Drawing.Point(36, 102);
+            this.labelLeadSituation.Name = "labelLeadSituation";
+            this.labelLeadSituation.Size = new System.Drawing.Size(65, 12);
+            this.labelLeadSituation.TabIndex = 25;
+            this.labelLeadSituation.Text = "导联情况：";
             // 
             // panel1
             // 
+            this.panel1.Controls.Add(this.labelRestDifferOf12Leads);
+            this.panel1.Controls.Add(this.labelRestAverageOfChest);
+            this.panel1.Controls.Add(this.restAverageOf12Leads);
+            this.panel1.Controls.Add(this.restAverageOfLimb);
+            this.panel1.Controls.Add(this.restAverageOfChest);
+            this.panel1.Controls.Add(this.restDifferOf12Leads);
+            this.panel1.Controls.Add(this.labelRestAverageOfLimb);
+            this.panel1.Controls.Add(this.labelRestAverageOf12Leads);
+            this.panel1.Controls.Add(this.button7);
             this.panel1.Controls.Add(this.textBoxConclution);
             this.panel1.Controls.Add(this.label10);
-            this.panel1.Controls.Add(this.label8);
-            this.panel1.Controls.Add(this.label5);
+            this.panel1.Controls.Add(this.labelQrsTime);
+            this.panel1.Controls.Add(this.labelMaxVoltage);
             this.panel1.Controls.Add(this.textBoxQRSDuration);
             this.panel1.Controls.Add(this.textBoxExerciseDuration);
-            this.panel1.Controls.Add(this.label6);
+            this.panel1.Controls.Add(this.labelLeadSituation);
             this.panel1.Controls.Add(this.textBoxMaxOutputPower);
             this.panel1.Controls.Add(this.textBoxTargetHr);
             this.panel1.Controls.Add(this.textBoxDiagnosis);
-            this.panel1.Controls.Add(this.label9);
-            this.panel1.Controls.Add(this.label4);
-            this.panel1.Controls.Add(this.label2);
+            this.panel1.Controls.Add(this.labelExerciseTime);
+            this.panel1.Controls.Add(this.labelMaxHr);
+            this.panel1.Controls.Add(this.labelPercentageOfBlock);
             this.panel1.Controls.Add(this.progressBar1);
             this.panel1.Controls.Add(this.dataGridView1);
-            this.panel1.Controls.Add(this.label3);
+            this.panel1.Controls.Add(this.labelAiResult);
             this.panel1.Location = new System.Drawing.Point(0, 51);
             this.panel1.Name = "panel1";
             this.panel1.Size = new System.Drawing.Size(627, 524);
             this.panel1.TabIndex = 26;
+            // 
+            // labelRestDifferOf12Leads
+            // 
+            this.labelRestDifferOf12Leads.AutoSize = true;
+            this.labelRestDifferOf12Leads.Location = new System.Drawing.Point(380, 423);
+            this.labelRestDifferOf12Leads.Name = "labelRestDifferOf12Leads";
+            this.labelRestDifferOf12Leads.Size = new System.Drawing.Size(71, 12);
+            this.labelRestDifferOf12Leads.TabIndex = 43;
+            this.labelRestDifferOf12Leads.Text = "12导电压差:";
+            this.labelRestDifferOf12Leads.Visible = false;
+            // 
+            // labelRestAverageOfChest
+            // 
+            this.labelRestAverageOfChest.AutoSize = true;
+            this.labelRestAverageOfChest.Location = new System.Drawing.Point(65, 420);
+            this.labelRestAverageOfChest.Name = "labelRestAverageOfChest";
+            this.labelRestAverageOfChest.Size = new System.Drawing.Size(71, 12);
+            this.labelRestAverageOfChest.TabIndex = 42;
+            this.labelRestAverageOfChest.Text = "胸导平均值:";
+            this.labelRestAverageOfChest.Visible = false;
+            // 
+            // restAverageOf12Leads
+            // 
+            this.restAverageOf12Leads.Location = new System.Drawing.Point(155, 388);
+            this.restAverageOf12Leads.Name = "restAverageOf12Leads";
+            this.restAverageOf12Leads.Size = new System.Drawing.Size(141, 21);
+            this.restAverageOf12Leads.TabIndex = 41;
+            this.restAverageOf12Leads.Visible = false;
+            // 
+            // restAverageOfLimb
+            // 
+            this.restAverageOfLimb.Location = new System.Drawing.Point(481, 388);
+            this.restAverageOfLimb.Name = "restAverageOfLimb";
+            this.restAverageOfLimb.Size = new System.Drawing.Size(134, 21);
+            this.restAverageOfLimb.TabIndex = 40;
+            this.restAverageOfLimb.Visible = false;
+            // 
+            // restAverageOfChest
+            // 
+            this.restAverageOfChest.Location = new System.Drawing.Point(154, 420);
+            this.restAverageOfChest.Name = "restAverageOfChest";
+            this.restAverageOfChest.Size = new System.Drawing.Size(142, 21);
+            this.restAverageOfChest.TabIndex = 39;
+            this.restAverageOfChest.Visible = false;
+            // 
+            // restDifferOf12Leads
+            // 
+            this.restDifferOf12Leads.Location = new System.Drawing.Point(481, 420);
+            this.restDifferOf12Leads.Name = "restDifferOf12Leads";
+            this.restDifferOf12Leads.Size = new System.Drawing.Size(134, 21);
+            this.restDifferOf12Leads.TabIndex = 38;
+            this.restDifferOf12Leads.Visible = false;
+            // 
+            // labelRestAverageOfLimb
+            // 
+            this.labelRestAverageOfLimb.AutoSize = true;
+            this.labelRestAverageOfLimb.Location = new System.Drawing.Point(380, 391);
+            this.labelRestAverageOfLimb.Name = "labelRestAverageOfLimb";
+            this.labelRestAverageOfLimb.Size = new System.Drawing.Size(71, 12);
+            this.labelRestAverageOfLimb.TabIndex = 37;
+            this.labelRestAverageOfLimb.Text = "肢体平均值:";
+            this.labelRestAverageOfLimb.Visible = false;
+            // 
+            // labelRestAverageOf12Leads
+            // 
+            this.labelRestAverageOf12Leads.AutoSize = true;
+            this.labelRestAverageOf12Leads.Location = new System.Drawing.Point(65, 391);
+            this.labelRestAverageOf12Leads.Name = "labelRestAverageOf12Leads";
+            this.labelRestAverageOf12Leads.Size = new System.Drawing.Size(71, 12);
+            this.labelRestAverageOf12Leads.TabIndex = 36;
+            this.labelRestAverageOf12Leads.Text = "12导平均值:";
+            this.labelRestAverageOf12Leads.Visible = false;
+            // 
+            // button7
+            // 
+            this.button7.Location = new System.Drawing.Point(507, 380);
+            this.button7.Name = "button7";
+            this.button7.Size = new System.Drawing.Size(109, 23);
+            this.button7.TabIndex = 35;
+            this.button7.Text = "ANN校正";
+            this.button7.UseVisualStyleBackColor = true;
+            this.button7.Visible = false;
+            this.button7.Click += new System.EventHandler(this.annCorect_Click);
             // 
             // textBoxConclution
             // 
@@ -209,6 +316,7 @@
             this.textBoxConclution.Name = "textBoxConclution";
             this.textBoxConclution.Size = new System.Drawing.Size(462, 52);
             this.textBoxConclution.TabIndex = 34;
+            this.textBoxConclution.Text = "1、心脏既往情况：\r\n2、心肌细胞活力状态：\r\n3、心肌缺血程度：            ";
             // 
             // label10
             // 
@@ -219,23 +327,23 @@
             this.label10.TabIndex = 33;
             this.label10.Text = "结论：";
             // 
-            // label8
+            // labelQrsTime
             // 
-            this.label8.AutoSize = true;
-            this.label8.Location = new System.Drawing.Point(280, 57);
-            this.label8.Name = "label8";
-            this.label8.Size = new System.Drawing.Size(107, 12);
-            this.label8.TabIndex = 32;
-            this.label8.Text = "QRS持续时间(ms)：";
+            this.labelQrsTime.AutoSize = true;
+            this.labelQrsTime.Location = new System.Drawing.Point(280, 57);
+            this.labelQrsTime.Name = "labelQrsTime";
+            this.labelQrsTime.Size = new System.Drawing.Size(107, 12);
+            this.labelQrsTime.TabIndex = 32;
+            this.labelQrsTime.Text = "QRS持续时间(ms)：";
             // 
-            // label5
+            // labelMaxVoltage
             // 
-            this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(32, 57);
-            this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(89, 12);
-            this.label5.TabIndex = 31;
-            this.label5.Text = "最大电压(uV)：";
+            this.labelMaxVoltage.AutoSize = true;
+            this.labelMaxVoltage.Location = new System.Drawing.Point(32, 57);
+            this.labelMaxVoltage.Name = "labelMaxVoltage";
+            this.labelMaxVoltage.Size = new System.Drawing.Size(89, 12);
+            this.labelMaxVoltage.TabIndex = 31;
+            this.labelMaxVoltage.Text = "最大电压(uV)：";
             // 
             // textBoxQRSDuration
             // 
@@ -414,7 +522,7 @@
             // label14
             // 
             this.label14.AutoSize = true;
-            this.label14.Location = new System.Drawing.Point(12, 354);
+            this.label14.Location = new System.Drawing.Point(12, 374);
             this.label14.Name = "label14";
             this.label14.Size = new System.Drawing.Size(209, 12);
             this.label14.TabIndex = 14;
@@ -423,7 +531,7 @@
             // label13
             // 
             this.label13.AutoSize = true;
-            this.label13.Location = new System.Drawing.Point(12, 267);
+            this.label13.Location = new System.Drawing.Point(12, 286);
             this.label13.Name = "label13";
             this.label13.Size = new System.Drawing.Size(257, 12);
             this.label13.TabIndex = 13;
@@ -432,7 +540,7 @@
             // label12
             // 
             this.label12.AutoSize = true;
-            this.label12.Location = new System.Drawing.Point(12, 183);
+            this.label12.Location = new System.Drawing.Point(12, 201);
             this.label12.Name = "label12";
             this.label12.Size = new System.Drawing.Size(125, 12);
             this.label12.TabIndex = 12;
@@ -441,7 +549,7 @@
             // label11
             // 
             this.label11.AutoSize = true;
-            this.label11.Location = new System.Drawing.Point(12, 15);
+            this.label11.Location = new System.Drawing.Point(12, 27);
             this.label11.Name = "label11";
             this.label11.Size = new System.Drawing.Size(89, 12);
             this.label11.TabIndex = 11;
@@ -450,82 +558,88 @@
             // label7
             // 
             this.label7.AutoSize = true;
-            this.label7.Location = new System.Drawing.Point(3, 93);
+            this.label7.Location = new System.Drawing.Point(3, 111);
             this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(209, 12);
+            this.label7.Size = new System.Drawing.Size(359, 12);
             this.label7.TabIndex = 10;
-            this.label7.Text = "运动负荷状态下(ST段)心脏缺血数据：";
+            this.label7.Text = "运动负荷状态下(ST段)心脏缺血数据：（键入1,2,3选择自动结论）\r\n";
             // 
             // textBoxMyocardialIschemiaLeveal
             // 
-            this.textBoxMyocardialIschemiaLeveal.Location = new System.Drawing.Point(34, 282);
+            this.textBoxMyocardialIschemiaLeveal.Location = new System.Drawing.Point(34, 305);
             this.textBoxMyocardialIschemiaLeveal.Multiline = true;
             this.textBoxMyocardialIschemiaLeveal.Name = "textBoxMyocardialIschemiaLeveal";
-            this.textBoxMyocardialIschemiaLeveal.Size = new System.Drawing.Size(482, 51);
+            this.textBoxMyocardialIschemiaLeveal.Size = new System.Drawing.Size(582, 51);
             this.textBoxMyocardialIschemiaLeveal.TabIndex = 9;
             // 
             // textBoxmyocardialIschemiaPositionLeveal
             // 
-            this.textBoxmyocardialIschemiaPositionLeveal.Location = new System.Drawing.Point(34, 369);
+            this.textBoxmyocardialIschemiaPositionLeveal.Location = new System.Drawing.Point(34, 393);
             this.textBoxmyocardialIschemiaPositionLeveal.Multiline = true;
             this.textBoxmyocardialIschemiaPositionLeveal.Name = "textBoxmyocardialIschemiaPositionLeveal";
-            this.textBoxmyocardialIschemiaPositionLeveal.Size = new System.Drawing.Size(482, 51);
+            this.textBoxmyocardialIschemiaPositionLeveal.Size = new System.Drawing.Size(582, 51);
             this.textBoxmyocardialIschemiaPositionLeveal.TabIndex = 8;
             // 
             // textBoxCoronaryStenosis
             // 
-            this.textBoxCoronaryStenosis.Location = new System.Drawing.Point(34, 198);
+            this.textBoxCoronaryStenosis.Location = new System.Drawing.Point(34, 219);
             this.textBoxCoronaryStenosis.Multiline = true;
             this.textBoxCoronaryStenosis.Name = "textBoxCoronaryStenosis";
-            this.textBoxCoronaryStenosis.Size = new System.Drawing.Size(482, 51);
+            this.textBoxCoronaryStenosis.Size = new System.Drawing.Size(582, 51);
             this.textBoxCoronaryStenosis.TabIndex = 7;
             // 
             // textBoxExerciseHeartConclution
             // 
-            this.textBoxExerciseHeartConclution.Location = new System.Drawing.Point(34, 108);
+            this.textBoxExerciseHeartConclution.AutoCompleteCustomSource.AddRange(new string[] {
+            "1. 阴性",
+            "2. 阳性",
+            "3. 疑似阳性"});
+            this.textBoxExerciseHeartConclution.AutoCompleteMode = System.Windows.Forms.AutoCompleteMode.SuggestAppend;
+            this.textBoxExerciseHeartConclution.Location = new System.Drawing.Point(34, 130);
             this.textBoxExerciseHeartConclution.Multiline = true;
             this.textBoxExerciseHeartConclution.Name = "textBoxExerciseHeartConclution";
-            this.textBoxExerciseHeartConclution.Size = new System.Drawing.Size(482, 51);
+            this.textBoxExerciseHeartConclution.Size = new System.Drawing.Size(582, 51);
             this.textBoxExerciseHeartConclution.TabIndex = 6;
+            this.textBoxExerciseHeartConclution.KeyDown += new System.Windows.Forms.KeyEventHandler(this.textBoxExerciseHeartConclution_KeyDown);
             // 
             // textBoxPastHeartConclution
             // 
-            this.textBoxPastHeartConclution.Location = new System.Drawing.Point(34, 30);
+            this.textBoxPastHeartConclution.Location = new System.Drawing.Point(34, 42);
             this.textBoxPastHeartConclution.Multiline = true;
             this.textBoxPastHeartConclution.Name = "textBoxPastHeartConclution";
-            this.textBoxPastHeartConclution.Size = new System.Drawing.Size(482, 51);
+            this.textBoxPastHeartConclution.Size = new System.Drawing.Size(582, 51);
             this.textBoxPastHeartConclution.TabIndex = 5;
             // 
-            // button3
+            // buttonPreStep
             // 
-            this.button3.Location = new System.Drawing.Point(199, 620);
-            this.button3.Name = "button3";
-            this.button3.Size = new System.Drawing.Size(70, 23);
-            this.button3.TabIndex = 27;
-            this.button3.Text = "上一步";
-            this.button3.UseVisualStyleBackColor = true;
-            this.button3.Visible = false;
-            this.button3.Click += new System.EventHandler(this.button3_Click);
+            this.buttonPreStep.Location = new System.Drawing.Point(199, 620);
+            this.buttonPreStep.Name = "buttonPreStep";
+            this.buttonPreStep.Size = new System.Drawing.Size(70, 23);
+            this.buttonPreStep.TabIndex = 27;
+            this.buttonPreStep.Text = "上一步";
+            this.buttonPreStep.UseVisualStyleBackColor = true;
+            this.buttonPreStep.Visible = false;
+            this.buttonPreStep.Click += new System.EventHandler(this.button3_Click);
             // 
-            // button4
+            // buttonNextStep
             // 
-            this.button4.Location = new System.Drawing.Point(275, 620);
-            this.button4.Name = "button4";
-            this.button4.Size = new System.Drawing.Size(66, 23);
-            this.button4.TabIndex = 28;
-            this.button4.Text = "下一步";
-            this.button4.UseVisualStyleBackColor = true;
-            this.button4.Click += new System.EventHandler(this.button4_Click);
+            this.buttonNextStep.Location = new System.Drawing.Point(275, 620);
+            this.buttonNextStep.Name = "buttonNextStep";
+            this.buttonNextStep.Size = new System.Drawing.Size(66, 23);
+            this.buttonNextStep.TabIndex = 28;
+            this.buttonNextStep.Text = "下一步";
+            this.buttonNextStep.UseVisualStyleBackColor = true;
+            this.buttonNextStep.Click += new System.EventHandler(this.button4_Click);
             // 
             // button5
             // 
-            this.button5.Location = new System.Drawing.Point(22, 636);
+            this.button5.Location = new System.Drawing.Point(14, 620);
             this.button5.Name = "button5";
             this.button5.Size = new System.Drawing.Size(109, 23);
             this.button5.TabIndex = 32;
             this.button5.Text = "打印诊断结果";
             this.button5.UseVisualStyleBackColor = true;
-            this.button5.Click += new System.EventHandler(this.button5_Click);
+            this.button5.Click += new System.EventHandler(this.buttonPrint_Click);
             // 
             // button6
             // 
@@ -537,16 +651,29 @@
             this.button6.UseVisualStyleBackColor = true;
             this.button6.Click += new System.EventHandler(this.button6_Click);
             // 
+            // checkBox1
+            // 
+            this.checkBox1.AutoSize = true;
+            this.checkBox1.Checked = true;
+            this.checkBox1.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.checkBox1.Location = new System.Drawing.Point(13, 650);
+            this.checkBox1.Name = "checkBox1";
+            this.checkBox1.Size = new System.Drawing.Size(120, 16);
+            this.checkBox1.TabIndex = 34;
+            this.checkBox1.Text = "打印HyperQ趋势图";
+            this.checkBox1.UseVisualStyleBackColor = true;
+            // 
             // AcdResultForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoScroll = true;
             this.ClientSize = new System.Drawing.Size(628, 671);
+            this.Controls.Add(this.checkBox1);
             this.Controls.Add(this.button6);
             this.Controls.Add(this.button5);
-            this.Controls.Add(this.button4);
-            this.Controls.Add(this.button3);
+            this.Controls.Add(this.buttonNextStep);
+            this.Controls.Add(this.buttonPreStep);
             this.Controls.Add(this.button2);
             this.Controls.Add(this.button1);
             this.Controls.Add(this.textBoxName);
@@ -554,12 +681,13 @@
             this.Controls.Add(this.panel1);
             this.Controls.Add(this.panel2);
             this.MaximizeBox = false;
-            this.MinimizeBox = false;
             this.Name = "AcdResultForm";
             this.ShowIcon = false;
             this.Text = "工具";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.AcdResultForm_FormClosing);
             this.Load += new System.EventHandler(this.AcdResultForm_Load);
+            this.Shown += new System.EventHandler(this.AcdResultForm_Shown);
+            this.VisibleChanged += new System.EventHandler(this.AcdResultForm_VisibleChanged);
             this.panel1.ResumeLayout(false);
             this.panel1.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
@@ -575,22 +703,22 @@
         private System.Windows.Forms.ProgressBar progressBar1;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.TextBox textBoxName;
-        private System.Windows.Forms.Label label2;
+        private System.Windows.Forms.Label labelPercentageOfBlock;
         private System.Windows.Forms.TextBox textBoxDiagnosis;
-        private System.Windows.Forms.Label label3;
+        private System.Windows.Forms.Label labelAiResult;
         private System.Windows.Forms.Button button1;
         private System.Windows.Forms.Button button2;
-        private System.Windows.Forms.Label label4;
-        private System.Windows.Forms.Label label9;
-        private System.Windows.Forms.Label label6;
+        private System.Windows.Forms.Label labelMaxHr;
+        private System.Windows.Forms.Label labelExerciseTime;
+        private System.Windows.Forms.Label labelLeadSituation;
         private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.TextBox textBoxQRSDuration;
         private System.Windows.Forms.TextBox textBoxExerciseDuration;
         private System.Windows.Forms.TextBox textBoxMaxOutputPower;
         private System.Windows.Forms.TextBox textBoxTargetHr;
         private System.Windows.Forms.Panel panel2;
-        private System.Windows.Forms.Button button3;
-        private System.Windows.Forms.Button button4;
+        private System.Windows.Forms.Button buttonPreStep;
+        private System.Windows.Forms.Button buttonNextStep;
         private System.Windows.Forms.Label label12;
         private System.Windows.Forms.Label label11;
         private System.Windows.Forms.Label label7;
@@ -601,8 +729,8 @@
         private System.Windows.Forms.TextBox textBoxPastHeartConclution;
         private System.Windows.Forms.Label label14;
         private System.Windows.Forms.Label label13;
-        private System.Windows.Forms.Label label5;
-        private System.Windows.Forms.Label label8;
+        private System.Windows.Forms.Label labelMaxVoltage;
+        private System.Windows.Forms.Label labelQrsTime;
         private System.Windows.Forms.Button button5;
         private System.Windows.Forms.Button button6;
         private System.Windows.Forms.DataGridView dataGridView1;
@@ -622,5 +750,15 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn V4;
         private System.Windows.Forms.DataGridViewTextBoxColumn V5;
         private System.Windows.Forms.DataGridViewTextBoxColumn V6;
+        private System.Windows.Forms.Button button7;
+        private System.Windows.Forms.CheckBox checkBox1;
+        private System.Windows.Forms.Label labelRestDifferOf12Leads;
+        private System.Windows.Forms.Label labelRestAverageOfChest;
+        private System.Windows.Forms.TextBox restAverageOf12Leads;
+        private System.Windows.Forms.TextBox restAverageOfLimb;
+        private System.Windows.Forms.TextBox restAverageOfChest;
+        private System.Windows.Forms.TextBox restDifferOf12Leads;
+        private System.Windows.Forms.Label labelRestAverageOfLimb;
+        private System.Windows.Forms.Label labelRestAverageOf12Leads;
     }
 }

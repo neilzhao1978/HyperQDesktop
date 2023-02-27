@@ -32,7 +32,7 @@ namespace BspUniform1.bspFileFormat
         public string V1Value { get => v1Value; set => v1Value = value; }
         public string V2Value { get => v2Value; set => v2Value = value; }
         public string V3Value { get => v3Value; set => v3Value = value; }
-        public string V4Value { get => v5Value; set => v5Value = value; }
+        public string V4Value { get => v4Value; set => v4Value = value; }
         public string V5Value { get => v5Value; set => v5Value = value; }
         public string V6Value { get => v6Value; set => v6Value = value; }
     }
@@ -144,5 +144,13 @@ namespace BspUniform1.bspFileFormat
         /// 
         /// </summary>
         public string myocardialIschemiaPositionLeveal { get; set; }
+
+        public string restDifferOf12Leads { get; set; }
+
+        public string restAverageOfChest { get; set; }
+
+        public string restAverageOfLimb { get; set; }
+
+        public string restAverageOf12Leads { get; set; }
     }
 }

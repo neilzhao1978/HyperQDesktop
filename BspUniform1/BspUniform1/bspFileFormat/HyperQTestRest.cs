@@ -32,7 +32,7 @@ namespace BspUniform1.bspFileFormat
 
         private const int NUMBER_LEAD = 12;
         private const float NOISE_LEVEL = 0.5f;
-        private const int AGE_THRESHOLD = 40;
+        private const int AGE_THRESHOLD = 50;
         private const float LARGE_RAZ_THREASHOLD = 15.0f;
         private const float SMALL_RAZ_THREASHOLD = 8.0f;
         private const int LENGTH_OF_ONE_LEAN = 500;
@@ -60,9 +60,8 @@ namespace BspUniform1.bspFileFormat
             {
                 return "未知";
             }
-
         }
-
+        
         internal string getMaxPower()
         {
             List<float> allMaxVoltag = new List<float>(NUMBER_LEAD);
@@ -90,6 +89,7 @@ namespace BspUniform1.bspFileFormat
                 return "0";
             }
         }
+        
         private string[] SplitArray(string[] Source, int StartIndex, int EndIndex)
         {
             try
@@ -257,6 +257,21 @@ namespace BspUniform1.bspFileFormat
             return numberOfBorderLines.TrimEnd(',');
         }
 
+        internal string getNoiseLeads()
+        {
+            string numberOfBorderLines = "";
+            foreach (var temp in Enums.GetMembers<LeadName>())
+            {
+                LeadName leadName = temp.Value;
+                bool isPositive = getLeadResult(leadName) == Conclution.NOISY;
+                if (isPositive)
+                {
+                    numberOfBorderLines += leadName.ToString() + ",";
+                }
+            }
+            return numberOfBorderLines.TrimEnd(',');
+        }
+
         internal string getHyperQConclusions()
         {
             int nubmerOfPositive = getNumberOfPositives();
@@ -326,8 +341,7 @@ namespace BspUniform1.bspFileFormat
             }
             return dydx.Values;
         }
-
-
+        
         internal string getHfmi(LeadName leadName)
         {
             float raz = getRaz(leadName);
@@ -3620,6 +3634,5 @@ namespace BspUniform1.bspFileFormat
             }
         }
     }
-
 
 }

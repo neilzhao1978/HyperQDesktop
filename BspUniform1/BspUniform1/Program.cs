@@ -37,7 +37,6 @@ namespace BspUniform1
                 return;
             }
 
-
             LoginForm loginForm = new LoginForm();
             loginForm.ShowDialog();
 

@@ -19,12 +19,14 @@
 
   <ItemGroup>
     <None Remove="Resources\printTemplate.xlsx" />
+    <None Remove="Resources\printTemplate_rest.xlsx" />
     <None Remove="Resources\template.xlsx" />
 	<None Remove="Resources\template_rest.xlsx" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\printTemplate.xlsx" />
+    <EmbeddedResource Include="Resources\printTemplate_rest.xlsx" />
     <EmbeddedResource Include="Resources\template.xlsx" />
 	<EmbeddedResource Include="Resources\template_rest.xlsx" />
   </ItemGroup>
@@ -83,9 +85,5 @@
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
   </ItemGroup>
-
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-    <Exec Command="powershell copy -Force C:\Users\12590\Documents\BSP\Uniform\BspUniform1.exe.Config C:\Users\12590\source\repos\neilzhao1978\BspUniform1\BspUniform1\bin\Debug\net48\BspUniform1.exe.Config" />
-  </Target>
 
 </Project>
