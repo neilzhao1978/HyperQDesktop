@@ -108,6 +108,10 @@ namespace BspUniform1
             }
 
             string latestFile = getLatestEcgFile(ECG_TYPE.ALL);
+            if(latestFile.Length <= 0)
+            {
+                return;
+            }
 
             waitWhenFileLocked(latestFile);
             string bspFilename = changeInputFilenameSuffix(latestFile, "_bsp");

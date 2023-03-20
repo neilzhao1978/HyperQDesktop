@@ -87,7 +87,7 @@ namespace BspUniform1
                 exportExcersiceExcelItemToResult();
             } else if (this.exportExcelItem.getEcgType() == ECG_TYPE.REST)
             {
-                exporRestExcelItemToResult();
+                exportRestExcelItemToResult();
             }
         }
 
@@ -110,10 +110,10 @@ namespace BspUniform1
             this.result.items.Add(getNoiseLeadsFromExcelItem());
         }
 
-        private void exporRestExcelItemToResult()
+        private void exportRestExcelItemToResult()
         {
             ExportExcelItemRest exportExcelItemRest = (ExportExcelItemRest)this.exportExcelItem;
-            this.result.targetHr = exportExcelItemRest.Gender;
+            this.result.targetHr = "未知";
             this.result.name = exportExcelItemRest.Name;
             this.result.execiseTime = exportExcelItemRest.AverageOfAllLeadsMaxVoltage;
             this.result.maxOutputPower = exportExcelItemRest.MaxPower;
@@ -788,10 +788,49 @@ namespace BspUniform1
 
         private void button3_Click(object sender, EventArgs e)
         {
-            this.panel1.Visible = true;
-            this.panel2.Visible = false;
-            this.buttonNextStep.Visible = true;
-            this.buttonPreStep.Visible = false;
+
+            ECG_TYPE type = this.myParentForm.getFileType(latestFile);
+            if (type == ECG_TYPE.REST)
+            {
+                this.labelMaxHr.Text = "心率：";
+                this.labelExerciseTime.Text = "平均电压：";
+                this.buttonPreStep.Visible = false;
+                this.buttonNextStep.Visible = false;
+
+                this.labelPercentageOfBlock.Visible = false;
+                this.progressBar1.Visible = false;
+                this.button7.Visible = false;
+                this.labelAiResult.Visible = false;
+                this.textBoxDiagnosis.Visible = false;
+
+                this.labelRestDifferOf12Leads.Visible = true;
+                this.labelRestAverageOfChest.Visible = true;
+                this.restAverageOf12Leads.Visible = true;
+                this.restAverageOfLimb.Visible = true;
+                this.restAverageOfChest.Visible = true;
+                this.restDifferOf12Leads.Visible = true;
+                this.labelRestAverageOfLimb.Visible = true;
+                this.labelRestAverageOf12Leads.Visible = true;
+                this.textBoxConclution.Text = "1、心脏既往情况：\r\n2、心肌细胞活力状态：\r\n3、心肌缺血程度：";
+            }
+            else
+            {
+                this.buttonPreStep.Visible = true;
+                this.buttonNextStep.Visible = true;
+
+                this.labelPercentageOfBlock.Visible = true;
+                this.progressBar1.Visible = true;
+                this.button7.Visible = true;
+                this.labelAiResult.Visible = true;
+                this.textBoxDiagnosis.Visible = true;
+
+                this.panel1.Visible = true;
+                this.panel2.Visible = false;
+                this.buttonNextStep.Visible = true;
+                this.buttonPreStep.Visible = false;
+
+            }
+
         }
 
         private void button6_Click(object sender, EventArgs e)
@@ -1103,7 +1142,7 @@ namespace BspUniform1
                 }
                 else
                 {
-                    // this.MyParentForm.startRestThreadForPrint(); temp remove
+                    this.MyParentForm.startRestThreadForPrint();
                     string targetExcelFileName = this.jsonFileName.Replace(".json", ".xlsx");
                     WriteResult2ExcelAndPrintRest(targetExcelFileName);
                 }
@@ -1264,6 +1303,28 @@ namespace BspUniform1
                 ExportExcelItemRest exportExcelItemRest = (ExportExcelItemRest)this.exportExcelItem;
                 // this.textBoxName.Text = exportExcelItemRest.Name;
                 this.result.name = exportExcelItemRest.Name;
+                
+                this.labelMaxHr.Text = "心率：";
+                this.labelExerciseTime.Text = "平均电压：";
+                this.buttonPreStep.Visible = false;
+                this.buttonNextStep.Visible = false;
+
+                this.labelPercentageOfBlock.Visible = false;
+                this.progressBar1.Visible = false;
+                this.button7.Visible = false;
+                this.labelAiResult.Visible = false;
+                this.textBoxDiagnosis.Visible = false;
+
+                this.labelRestDifferOf12Leads.Visible = true;
+                this.labelRestAverageOfChest.Visible = true;
+                this.restAverageOf12Leads.Visible = true;
+                this.restAverageOfLimb.Visible = true;
+                this.restAverageOfChest.Visible = true;
+                this.restDifferOf12Leads.Visible = true;
+                this.labelRestAverageOfLimb.Visible = true;
+                this.labelRestAverageOf12Leads.Visible = true;
+                this.textBoxConclution.Text = "1、心脏既往情况：\r\n2、心肌细胞活力状态：\r\n3、心肌缺血程度：";
+
             }
             else if (type == ECG_TYPE.EXERCISE)
             {
@@ -1277,6 +1338,15 @@ namespace BspUniform1
                 int maxPercentage = getMaxPercentageInStringList(percentages);
                 setProgressBarForecolorBasedOnPercentage(maxPercentage);
                 this.progressBar1.Value = maxPercentage;
+
+                this.buttonPreStep.Visible = true;
+                this.buttonNextStep.Visible = true;
+
+                this.labelPercentageOfBlock.Visible = true;
+                this.progressBar1.Visible = true;
+                this.button7.Visible = true;
+                this.labelAiResult.Visible = true;
+                this.textBoxDiagnosis.Visible = true;
 
             }
             this.dataGridView1.DataSource = this.result.items;

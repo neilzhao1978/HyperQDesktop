@@ -662,6 +662,7 @@
             this.checkBox1.TabIndex = 34;
             this.checkBox1.Text = "打印HyperQ趋势图";
             this.checkBox1.UseVisualStyleBackColor = true;
+            this.checkBox1.Visible = false;
             // 
             // AcdResultForm
             // 
