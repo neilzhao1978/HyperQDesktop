@@ -54,7 +54,7 @@ namespace BspUniform1
             this.Controls.Add(this.dataGridView1);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
             this.Name = "RestReAnalyzer";
-            this.Text = "RestReAnalyzer";
+            this.Text = "数据浏览分析";
             this.Load += new System.EventHandler(this.RestReAnalyzer_Load);
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
             this.ResumeLayout(false);

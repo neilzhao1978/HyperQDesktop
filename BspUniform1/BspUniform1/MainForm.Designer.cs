@@ -146,7 +146,7 @@ namespace BspUniform1
             // 
             this.静息数据重分析ToolStripMenuItem.Name = "静息数据重分析ToolStripMenuItem";
             this.静息数据重分析ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
-            this.静息数据重分析ToolStripMenuItem.Text = "静息数据重分析";
+            this.静息数据重分析ToolStripMenuItem.Text = "数据浏览分析";
             this.静息数据重分析ToolStripMenuItem.Click += new System.EventHandler(this.RestDataReAnalyzeToolStripMenuItem_Click);
             // 
             // startSetting

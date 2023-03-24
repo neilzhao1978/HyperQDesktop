@@ -10,13 +10,13 @@ using System.Windows.Forms;
 using System.Configuration;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 
 namespace BspUniform1
 {
 
     public partial class RestReAnalyzer : Form
     {
-        private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
         public RestReAnalyzer()
         {
@@ -25,12 +25,13 @@ namespace BspUniform1
 
         private void RestReAnalyzer_Load(object sender, EventArgs e)
         {
+            Control.CheckForIllegalCrossThreadCalls = false;
             loadFileInfoIntoDataView();
         }
 
         private void loadFileInfoIntoDataView()
         {
-            string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
+            string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
 
             System.IO.DirectoryInfo info = new System.IO.DirectoryInfo(filePath);
             bool hasFile = info.GetFiles().Length != 0;
@@ -42,7 +43,8 @@ namespace BspUniform1
             List<System.IO.FileInfo> bspFiles = null;
 
             bspFiles = info.GetFiles()
-                .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > MainForm.THRESHOLD_OF_REST_ECG_FILE_SIZE)
+                .Where(x => (x.Extension.ToLower().Contains("xml")) 
+                && x.Length > Util.THRESHOLD_OF_REST_ECG_FILE_SIZE )
                 .ToList();
 
             IList<RestFileInfo> list = fileList2RestFileInfo(bspFiles);
@@ -59,8 +61,9 @@ namespace BspUniform1
             {
                 string fileWithoutExtension = System.IO.Path.GetFileNameWithoutExtension(fileInfos[i].FullName);
                 bool isAnalyzed = getIsAnalyzed(fileWithoutExtension);
+                ECG_TYPE type = Util.Instance.GetFileType(fileInfos[i].FullName);
                 RestFileInfo restFileInfo = new RestFileInfo(fileInfos[i].Name, 
-                    fileInfos[i].CreationTime.ToString(), isAnalyzed);
+                    fileInfos[i].CreationTime.ToString(), isAnalyzed, type);
                 list.Add(restFileInfo);
             }
 
@@ -69,11 +72,11 @@ namespace BspUniform1
 
         private bool getIsAnalyzed(string rawFileName)
         {
-            string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
+            string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
             System.IO.DirectoryInfo info = new System.IO.DirectoryInfo(filePath);
             List<System.IO.FileInfo> bspFiles = null;
             bspFiles = info.GetFiles()
-                .Where(x => (x.FullName.ToLower().Contains("new_"+rawFileName.ToLower()+"_bsp")) )
+                .Where(x => (x.FullName.ToLower().Contains(rawFileName.ToLower()+"_bsp")) )
                 .ToList();
             return bspFiles != null && bspFiles.Count > 0;
         }
@@ -81,65 +84,71 @@ namespace BspUniform1
         private void dataGridView1_CellMouseDoubleClick(object sender, DataGridViewCellMouseEventArgs e)
         {
             string fileName = this.dataGridView1.CurrentRow.Cells[0].Value.ToString();
-            string hyperQRestPath = this.cfg.AppSettings.Settings["HyperQRestPath"].Value;
-            string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
-            DialogResult result = MessageBox.Show("分析可能导致点数消耗，确定要继续吗？", "提示", MessageBoxButtons.OKCancel);
-            if (DialogResult.Cancel == result)
+            bool isAnalyzed = (bool)this.dataGridView1.CurrentRow.Cells[2].Value;
+            string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
+            string abosulteFilePath = filePath + "\\" + fileName;
+            if (!isAnalyzed) 
             {
-                return;
+                DialogResult result = MessageBox.Show("分析可能导致点数消耗，确定要继续吗？", "提示", MessageBoxButtons.OKCancel);
+                if (DialogResult.Cancel == result)
+                {
+                    return;
+                }
             }
-            startRestAnalyze(hyperQRestPath, filePath + "\\" + fileName);
-            loadFileInfoIntoDataView();
+            ECG_TYPE type = Util.Instance.GetFileType(abosulteFilePath);
+            if(type == ECG_TYPE.REST)
+            {                
+                startRestThread(abosulteFilePath, isAnalyzed);
+            } else
+            {
+                startExcersiceThread(abosulteFilePath, isAnalyzed);
+            }
         }
 
-        private void startRestAnalyze(string hyperQRestPath, string targetFile)
+        public void startExcersiceThread(string targetFile, bool isAnalyzed)
         {
-            Process pro = new Process();
-            string workpath = Path.GetDirectoryName(hyperQRestPath);
-            if (!File.Exists(workpath + "\\edan_boying_hq.exe"))
+            new Thread(() =>
             {
-                MessageBox.Show("请将文件转换器复制到可执行文件目录。");
-                return;
+                Util.Instance.openStress(targetFile);
+                if (!isAnalyzed)
+                {
+                    loadFileInfoIntoDataView();
+                }
             }
-            if (targetFile.Contains(" "))
-            {
-                MessageBox.Show("文件名中存在空格。");
-                return;
-            }
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = "edan_boying_hq.exe"; //启动的程序路径
-            pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (" -i ") + targetFile + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe ";
-            killProcess("HyperQAnalysisRest.exe");
-            pro.Start();
-            pro.WaitForExit();
-        }
+            ).Start();
+        } 
 
-        private void killProcess(string exeName)
+        public void startRestThread(string targetFile, bool isAnalyzed)
         {
-            Process[] arr = Process.GetProcessesByName(exeName);
-            for (int i = arr.Length - 1; i >= 0; i--)
-            {
-                arr[i].Kill();
-            }
+            new Thread(() =>
+                {
+                    Util.Instance.openRest(targetFile);
+                    if (!isAnalyzed)
+                    {
+                        loadFileInfoIntoDataView();
+                    }
+                }
+            ).Start();
         }
     }
 
     class RestFileInfo
     {
-        public RestFileInfo(string name, string time, bool analyzed)
+        public RestFileInfo(string name, string time, bool analyzed, ECG_TYPE type)
         {
             this.文件名 = name;
             this.产生时间 = time;
             this.是否已分析 = analyzed;
+            this.类型 = type;
         }
         private string name;
         private string time;
         private bool analyzed;
+        private ECG_TYPE type;
 
         public string 文件名 { get => name; set => name = value; }
         public string 产生时间 { get => time; set => time = value; }
         public bool 是否已分析 { get => analyzed; set => analyzed = value; }
+        public ECG_TYPE 类型 { get => type; set => type = value; }
     }
 }

@@ -35,7 +35,7 @@
             this.textBoxDiagnosis = new System.Windows.Forms.TextBox();
             this.labelAiResult = new System.Windows.Forms.Label();
             this.button1 = new System.Windows.Forms.Button();
-            this.button2 = new System.Windows.Forms.Button();
+            this.printHyperQTrends = new System.Windows.Forms.Button();
             this.labelMaxHr = new System.Windows.Forms.Label();
             this.labelExerciseTime = new System.Windows.Forms.Label();
             this.labelLeadSituation = new System.Windows.Forms.Label();
@@ -48,7 +48,7 @@
             this.restDifferOf12Leads = new System.Windows.Forms.TextBox();
             this.labelRestAverageOfLimb = new System.Windows.Forms.Label();
             this.labelRestAverageOf12Leads = new System.Windows.Forms.Label();
-            this.button7 = new System.Windows.Forms.Button();
+            this.AnnCorrectBtn = new System.Windows.Forms.Button();
             this.textBoxConclution = new System.Windows.Forms.TextBox();
             this.label10 = new System.Windows.Forms.Label();
             this.labelQrsTime = new System.Windows.Forms.Label();
@@ -84,9 +84,9 @@
             this.textBoxPastHeartConclution = new System.Windows.Forms.TextBox();
             this.buttonPreStep = new System.Windows.Forms.Button();
             this.buttonNextStep = new System.Windows.Forms.Button();
-            this.button5 = new System.Windows.Forms.Button();
-            this.button6 = new System.Windows.Forms.Button();
-            this.checkBox1 = new System.Windows.Forms.CheckBox();
+            this.printResult = new System.Windows.Forms.Button();
+            this.save = new System.Windows.Forms.Button();
+            this.needHyperTrends = new System.Windows.Forms.CheckBox();
             this.panel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.panel2.SuspendLayout();
@@ -156,16 +156,16 @@
             this.button1.UseVisualStyleBackColor = true;
             this.button1.Click += new System.EventHandler(this.button1_Click);
             // 
-            // button2
+            // printHyperQTrends
             // 
-            this.button2.Location = new System.Drawing.Point(16, 591);
-            this.button2.Name = "button2";
-            this.button2.Size = new System.Drawing.Size(109, 23);
-            this.button2.TabIndex = 7;
-            this.button2.Text = "打印HyperQ趋势图";
-            this.button2.UseVisualStyleBackColor = true;
-            this.button2.Visible = false;
-            this.button2.Click += new System.EventHandler(this.button2_Click);
+            this.printHyperQTrends.Location = new System.Drawing.Point(16, 591);
+            this.printHyperQTrends.Name = "printHyperQTrends";
+            this.printHyperQTrends.Size = new System.Drawing.Size(109, 23);
+            this.printHyperQTrends.TabIndex = 7;
+            this.printHyperQTrends.Text = "打印HyperQ趋势图";
+            this.printHyperQTrends.UseVisualStyleBackColor = true;
+            this.printHyperQTrends.Visible = false;
+            this.printHyperQTrends.Click += new System.EventHandler(this.printHyperQTrends_Click);
             // 
             // labelMaxHr
             // 
@@ -204,7 +204,7 @@
             this.panel1.Controls.Add(this.restDifferOf12Leads);
             this.panel1.Controls.Add(this.labelRestAverageOfLimb);
             this.panel1.Controls.Add(this.labelRestAverageOf12Leads);
-            this.panel1.Controls.Add(this.button7);
+            this.panel1.Controls.Add(this.AnnCorrectBtn);
             this.panel1.Controls.Add(this.textBoxConclution);
             this.panel1.Controls.Add(this.label10);
             this.panel1.Controls.Add(this.labelQrsTime);
@@ -300,14 +300,14 @@
             // 
             // button7
             // 
-            this.button7.Location = new System.Drawing.Point(507, 380);
-            this.button7.Name = "button7";
-            this.button7.Size = new System.Drawing.Size(109, 23);
-            this.button7.TabIndex = 35;
-            this.button7.Text = "ANN校正";
-            this.button7.UseVisualStyleBackColor = true;
-            this.button7.Visible = false;
-            this.button7.Click += new System.EventHandler(this.annCorect_Click);
+            this.AnnCorrectBtn.Location = new System.Drawing.Point(507, 380);
+            this.AnnCorrectBtn.Name = "button7";
+            this.AnnCorrectBtn.Size = new System.Drawing.Size(109, 23);
+            this.AnnCorrectBtn.TabIndex = 35;
+            this.AnnCorrectBtn.Text = "ANN校正";
+            this.AnnCorrectBtn.UseVisualStyleBackColor = true;
+            this.AnnCorrectBtn.Visible = false;
+            this.AnnCorrectBtn.Click += new System.EventHandler(this.annCorect_Click);
             // 
             // textBoxConclution
             // 
@@ -619,7 +619,7 @@
             this.buttonPreStep.Text = "上一步";
             this.buttonPreStep.UseVisualStyleBackColor = true;
             this.buttonPreStep.Visible = false;
-            this.buttonPreStep.Click += new System.EventHandler(this.button3_Click);
+            this.buttonPreStep.Click += new System.EventHandler(this.preStepButton_Click);
             // 
             // buttonNextStep
             // 
@@ -629,40 +629,40 @@
             this.buttonNextStep.TabIndex = 28;
             this.buttonNextStep.Text = "下一步";
             this.buttonNextStep.UseVisualStyleBackColor = true;
-            this.buttonNextStep.Click += new System.EventHandler(this.button4_Click);
+            this.buttonNextStep.Click += new System.EventHandler(this.nextBtn_Click);
             // 
             // button5
             // 
-            this.button5.Location = new System.Drawing.Point(14, 620);
-            this.button5.Name = "button5";
-            this.button5.Size = new System.Drawing.Size(109, 23);
-            this.button5.TabIndex = 32;
-            this.button5.Text = "打印诊断结果";
-            this.button5.UseVisualStyleBackColor = true;
-            this.button5.Click += new System.EventHandler(this.buttonPrint_Click);
+            this.printResult.Location = new System.Drawing.Point(14, 620);
+            this.printResult.Name = "button5";
+            this.printResult.Size = new System.Drawing.Size(109, 23);
+            this.printResult.TabIndex = 32;
+            this.printResult.Text = "打印诊断结果";
+            this.printResult.UseVisualStyleBackColor = true;
+            this.printResult.Click += new System.EventHandler(this.buttonPrint_Click);
             // 
             // button6
             // 
-            this.button6.Location = new System.Drawing.Point(425, 620);
-            this.button6.Name = "button6";
-            this.button6.Size = new System.Drawing.Size(75, 23);
-            this.button6.TabIndex = 33;
-            this.button6.Text = "保存";
-            this.button6.UseVisualStyleBackColor = true;
-            this.button6.Click += new System.EventHandler(this.button6_Click);
+            this.save.Location = new System.Drawing.Point(425, 620);
+            this.save.Name = "save";
+            this.save.Size = new System.Drawing.Size(75, 23);
+            this.save.TabIndex = 33;
+            this.save.Text = "保存";
+            this.save.UseVisualStyleBackColor = true;
+            this.save.Click += new System.EventHandler(this.button6_Click);
             // 
             // checkBox1
             // 
-            this.checkBox1.AutoSize = true;
-            this.checkBox1.Checked = true;
-            this.checkBox1.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.checkBox1.Location = new System.Drawing.Point(13, 650);
-            this.checkBox1.Name = "checkBox1";
-            this.checkBox1.Size = new System.Drawing.Size(120, 16);
-            this.checkBox1.TabIndex = 34;
-            this.checkBox1.Text = "打印HyperQ趋势图";
-            this.checkBox1.UseVisualStyleBackColor = true;
-            this.checkBox1.Visible = false;
+            this.needHyperTrends.AutoSize = true;
+            this.needHyperTrends.Checked = true;
+            this.needHyperTrends.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.needHyperTrends.Location = new System.Drawing.Point(13, 650);
+            this.needHyperTrends.Name = "checkBox1";
+            this.needHyperTrends.Size = new System.Drawing.Size(120, 16);
+            this.needHyperTrends.TabIndex = 34;
+            this.needHyperTrends.Text = "打印HyperQ趋势图";
+            this.needHyperTrends.UseVisualStyleBackColor = true;
+            this.needHyperTrends.Visible = false;
             // 
             // AcdResultForm
             // 
@@ -670,12 +670,12 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoScroll = true;
             this.ClientSize = new System.Drawing.Size(628, 671);
-            this.Controls.Add(this.checkBox1);
-            this.Controls.Add(this.button6);
-            this.Controls.Add(this.button5);
+            this.Controls.Add(this.needHyperTrends);
+            this.Controls.Add(this.save);
+            this.Controls.Add(this.printResult);
             this.Controls.Add(this.buttonNextStep);
             this.Controls.Add(this.buttonPreStep);
-            this.Controls.Add(this.button2);
+            this.Controls.Add(this.printHyperQTrends);
             this.Controls.Add(this.button1);
             this.Controls.Add(this.textBoxName);
             this.Controls.Add(this.label1);
@@ -687,7 +687,6 @@
             this.Text = "工具";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.AcdResultForm_FormClosing);
             this.Load += new System.EventHandler(this.AcdResultForm_Load);
-            this.Shown += new System.EventHandler(this.AcdResultForm_Shown);
             this.VisibleChanged += new System.EventHandler(this.AcdResultForm_VisibleChanged);
             this.panel1.ResumeLayout(false);
             this.panel1.PerformLayout();
@@ -708,7 +707,7 @@
         private System.Windows.Forms.TextBox textBoxDiagnosis;
         private System.Windows.Forms.Label labelAiResult;
         private System.Windows.Forms.Button button1;
-        private System.Windows.Forms.Button button2;
+        private System.Windows.Forms.Button printHyperQTrends;
         private System.Windows.Forms.Label labelMaxHr;
         private System.Windows.Forms.Label labelExerciseTime;
         private System.Windows.Forms.Label labelLeadSituation;
@@ -732,8 +731,8 @@
         private System.Windows.Forms.Label label13;
         private System.Windows.Forms.Label labelMaxVoltage;
         private System.Windows.Forms.Label labelQrsTime;
-        private System.Windows.Forms.Button button5;
-        private System.Windows.Forms.Button button6;
+        private System.Windows.Forms.Button printResult;
+        private System.Windows.Forms.Button save;
         private System.Windows.Forms.DataGridView dataGridView1;
         private System.Windows.Forms.DataGridViewTextBoxColumn tableDataGridViewTextBoxColumn;
         private System.Windows.Forms.TextBox textBoxConclution;
@@ -751,8 +750,8 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn V4;
         private System.Windows.Forms.DataGridViewTextBoxColumn V5;
         private System.Windows.Forms.DataGridViewTextBoxColumn V6;
-        private System.Windows.Forms.Button button7;
-        private System.Windows.Forms.CheckBox checkBox1;
+        private System.Windows.Forms.Button AnnCorrectBtn;
+        private System.Windows.Forms.CheckBox needHyperTrends;
         private System.Windows.Forms.Label labelRestDifferOf12Leads;
         private System.Windows.Forms.Label labelRestAverageOfChest;
         private System.Windows.Forms.TextBox restAverageOf12Leads;

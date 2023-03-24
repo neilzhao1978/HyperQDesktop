@@ -57,19 +57,19 @@ namespace BspUniform1
         internal void setJsonFileName(string jsonFileName)
         {
             this.jsonFileName = jsonFileName;
-            parseJsonFile(this.jsonFileName);
+
         }
 
         private void button1_Click(object sender, EventArgs e)
         {
-            this.Hide();
+            this.myParentForm.acdResultForm = null;
             this.myParentForm.toggleShowToolBox(false);
-            //this.timer.Stop();
-            //this.timer.Dispose();
+            this.timer.Stop();
+            this.timer.Dispose();
+            this.Close();
         }
 
-
-        private void parseJsonFile(string jsonFileName)
+        public void parseJsonFile(string jsonFileName)
         {
             string json = System.IO.File.ReadAllText(jsonFileName);
             this.result = JsonConvert.DeserializeObject<AcdResult>(json);
@@ -511,15 +511,24 @@ namespace BspUniform1
             this.restAverageOfLimb.DataBindings.Add("Text", this.result, "restAverageOfLimb", false, DataSourceUpdateMode.OnPropertyChanged);
             this.restAverageOfChest.DataBindings.Add("Text", this.result, "restAverageOfChest", false, DataSourceUpdateMode.OnPropertyChanged);
             this.restAverageOf12Leads.DataBindings.Add("Text", this.result, "restAverageOf12Leads", false, DataSourceUpdateMode.OnPropertyChanged);
-
-            string latestFile = this.myParentForm.getLatestEcgFile(ECG_TYPE.ALL);
+            
+            this.dataGridView1.DataSource = this.result.items;
+            
+            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
             if (latestFile == null)
             {
                 return;
             }
-            ECG_TYPE type = this.myParentForm.getFileType(latestFile);
+
+            ECG_TYPE type = Util.Instance.GetFileType(latestFile);
             if (type == ECG_TYPE.REST)
             {
+                ExportExcelItemRest exportExcelItemRest = (ExportExcelItemRest)this.exportExcelItem;
+                if (exportExcelItemRest != null)
+                {
+                    this.result.name = exportExcelItemRest.Name;
+                }
+
                 this.labelMaxHr.Text = "心率：";
                 this.labelExerciseTime.Text = "平均电压：";
                 this.buttonPreStep.Visible = false;
@@ -527,7 +536,7 @@ namespace BspUniform1
 
                 this.labelPercentageOfBlock.Visible = false;
                 this.progressBar1.Visible = false;
-                this.button7.Visible = false;
+                this.AnnCorrectBtn.Visible = false;
                 this.labelAiResult.Visible = false;
                 this.textBoxDiagnosis.Visible = false;
 
@@ -540,20 +549,33 @@ namespace BspUniform1
                 this.labelRestAverageOfLimb.Visible = true;
                 this.labelRestAverageOf12Leads.Visible = true;
                 this.textBoxConclution.Text = "1、心脏既往情况：\r\n2、心肌细胞活力状态：\r\n3、心肌缺血程度：";
-            } else {
-                this.buttonPreStep.Visible = true;
+
+            }
+            else if (type == ECG_TYPE.EXERCISE)
+            {
+                ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
+                this.textBoxName.Text = exportExcelItem.Name;
+                this.textBoxDiagnosis.Text = this.result.diagnosis;
+                this.result.name = exportExcelItem.Name;
+                this.result.diagnosis = this.result.diagnosis.Replace("\n", "。");
+
+                List<string> percentages = searchPercentagesInDiagnosisWithRegex(textBoxDiagnosis.Text);
+                int maxPercentage = getMaxPercentageInStringList(percentages);
+                setProgressBarForecolorBasedOnPercentage(maxPercentage);
+                this.progressBar1.Value = maxPercentage;
+
+                this.buttonPreStep.Visible = false;
                 this.buttonNextStep.Visible = true;
 
                 this.labelPercentageOfBlock.Visible = true;
                 this.progressBar1.Visible = true;
-                this.button7.Visible = true;
+                this.AnnCorrectBtn.Visible = true;
                 this.labelAiResult.Visible = true;
                 this.textBoxDiagnosis.Visible = true;
-
-                
+                this.printResult.Visible = false;
             }
         }
-
+    
         private void createTimer()
         {
             this.timer = new Timer();
@@ -608,22 +630,24 @@ namespace BspUniform1
             }
         }
 
-        private void button2_Click(object sender, EventArgs e)
+        private void printHyperQTrends_Click(object sender, EventArgs e)
         {
-            this.MyParentForm.startStressThreadForPrint();
+            Util.Instance.createStressAnalysisThread().Start();
         }
 
         private HashSet<LeadName> correctedPositiveLeadNames ;
         private HashSet<LeadName> correctedBorderLineLeadNames ;
         private HashSet<LeadName> correctedWaveLeadNames;
 
-        private void button4_Click(object sender, EventArgs e)
+        private void nextBtn_Click(object sender, EventArgs e)
         {
             this.panel1.Visible = false;
             this.panel2.Visible = true;
             this.buttonNextStep.Visible = false;
             this.buttonPreStep.Visible = true;
-            
+
+            this.printResult.Visible = true;
+
             correctedPositiveLeadNames = getCorrectedLeadNames("阳性导联");
             correctedBorderLineLeadNames = getCorrectedLeadNames("临界导联");
             correctedWaveLeadNames = getCorrectedLeadNames("波形");
@@ -735,9 +759,15 @@ namespace BspUniform1
                 this.textBoxCoronaryStenosis.Text += "存在U型波、L型波、小V波."+DescriptionCode.NarrowDescDicSingle.Values.First() + ",";
                 hasNarrowDesc = true;
                 List<Double> relativeDecreases = getRelativeDecreaseOfPositiveLead(correctedWaveLeadNames);
-                int keyIndex = roundDoubleToInt(relativeDecreases.Max() * 10.0d);
+                int keyIndex = roundDoubleToInt(relativeDecreases.Max() / 10.0d);
                 DescriptionCode.NarrowPercentageDic.TryGetValue(keyIndex, out string narrowDesc);
-                this.textBoxCoronaryStenosis.Text += "根据振幅下降值为" + relativeDecreases.Max() + "。考虑冠脉狭窄存在" + narrowDesc;
+                if(narrowDesc == null || narrowDesc.Length == 0)
+                {
+                    this.textBoxCoronaryStenosis.Text += "根据振幅下降值为" + relativeDecreases.Max() + "。暂不考虑冠脉狭窄可能。";
+                } else
+                {
+                    this.textBoxCoronaryStenosis.Text += "根据振幅下降值为" + relativeDecreases.Max() + "。考虑冠脉狭窄存在" + narrowDesc;
+                }
             }
         }
 
@@ -786,10 +816,10 @@ namespace BspUniform1
             return count;
         }
 
-        private void button3_Click(object sender, EventArgs e)
+        private void preStepButton_Click(object sender, EventArgs e)
         {
-
-            ECG_TYPE type = this.myParentForm.getFileType(latestFile);
+            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
+            ECG_TYPE type = Util.Instance.GetFileType(latestFile);
             if (type == ECG_TYPE.REST)
             {
                 this.labelMaxHr.Text = "心率：";
@@ -799,7 +829,7 @@ namespace BspUniform1
 
                 this.labelPercentageOfBlock.Visible = false;
                 this.progressBar1.Visible = false;
-                this.button7.Visible = false;
+                this.AnnCorrectBtn.Visible = false;
                 this.labelAiResult.Visible = false;
                 this.textBoxDiagnosis.Visible = false;
 
@@ -820,7 +850,7 @@ namespace BspUniform1
 
                 this.labelPercentageOfBlock.Visible = true;
                 this.progressBar1.Visible = true;
-                this.button7.Visible = true;
+                this.AnnCorrectBtn.Visible = true;
                 this.labelAiResult.Visible = true;
                 this.textBoxDiagnosis.Visible = true;
 
@@ -828,6 +858,8 @@ namespace BspUniform1
                 this.panel2.Visible = false;
                 this.buttonNextStep.Visible = true;
                 this.buttonPreStep.Visible = false;
+
+                this.printResult.Visible = false;
 
             }
 
@@ -896,12 +928,12 @@ namespace BspUniform1
             }
             if (doesFirstCellContainStrings(HeadWithWaveType, firstCellContent))
             {
-                string latestFile = this.myParentForm.getLatestEcgFile(ECG_TYPE.ALL);
+                string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
                 if (latestFile == null)
                 {
                     return;
                 }
-                ECG_TYPE type = this.myParentForm.getFileType(latestFile);
+                ECG_TYPE type = Util.Instance.GetFileType(latestFile);
 
                 List<string> waveType = type == ECG_TYPE.EXERCISE ? AllWaveType : AllWaveTypeRest;
 
@@ -965,13 +997,12 @@ namespace BspUniform1
 
             String path = this.cfg.AppSettings.Settings["FilePath"].Value;
 
-            string fullFilePath = targetExcelFileName;
             // try to delte the file if it exists
             try
             {
-                if (File.Exists(fullFilePath))
+                if (File.Exists(targetExcelFileName))
                 {
-                    File.Delete(fullFilePath);
+                    File.Delete(targetExcelFileName);
                 }
             }
             catch (Exception e)
@@ -1023,7 +1054,7 @@ namespace BspUniform1
 
                     sheet1.PageSetup.Orientation = PageOrientationType.Landscape;
                     sheet1.PageSetup.IsFitToPage = true;
-                    workbook.SaveToFile(fullFilePath);
+                    workbook.SaveToFile(targetExcelFileName);
                     workbook.PrintDocument.Print();
                 }
                 catch (Exception e)
@@ -1125,35 +1156,38 @@ namespace BspUniform1
 
         private void buttonPrint_Click(object sender, EventArgs e)
         {
-            string latestFile = this.myParentForm.getLatestEcgFile(ECG_TYPE.ALL);
+            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
             if (latestFile == null)
             {
                 return;
             }
-            ECG_TYPE type = this.myParentForm.getFileType(latestFile);
+            ECG_TYPE type = Util.Instance.GetFileType(latestFile);
 
-            if (this.checkBox1.Checked)
+            if (this.needHyperTrends.Checked)
             {
                 if (type == ECG_TYPE.EXERCISE)
                 {
-                    this.MyParentForm.startStressThreadForPrint();
+                    bool needPrint = true;
+                    Thread t = Util.Instance.createStressAnalysisThread(latestFile, needPrint);
+                    t.Start();
+                    t.Join(); // i know it is stupid.
                     string targetExcelFileName = this.jsonFileName.Replace(".json", ".xlsx");
                     WriteResult2ExcelAndPrint(targetExcelFileName);
                 }
                 else
                 {
-                    this.MyParentForm.startRestThreadForPrint();
+                    Thread t = Util.Instance.createRestAnalysisThread();
+                    t.Start();
+                    t.Join(); // i know it is stupid.
                     string targetExcelFileName = this.jsonFileName.Replace(".json", ".xlsx");
                     WriteResult2ExcelAndPrintRest(targetExcelFileName);
                 }
             }
-
         }
 
         private void AcdResultForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            this.Hide();
-            e.Cancel = true;
+        
         }
         private string miAnalysisExeFileName = "bsp_mi.exe";
         private void annCorect_Click(object sender, EventArgs e)
@@ -1161,7 +1195,7 @@ namespace BspUniform1
             string miPath = this.myParentForm.AcdPathConfiged() ?
                  this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : this.myParentForm.getCurrentExeFilePath() + miAnalysisExeFileName;
 
-            string latestFile = this.myParentForm.getLatestEcgFile(ECG_TYPE.ALL);
+            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
             string bspFilname = this.myParentForm.changeInputFilenameSuffix(latestFile, "_bsp");
             string jsonFileName = this.myParentForm.changeInputFilenameSuffix(latestFile, "_mi.json");
             startMiThread(miPath, bspFilname, jsonFileName);
@@ -1284,72 +1318,8 @@ namespace BspUniform1
             }
         }
 
-        private void AcdResultForm_Shown(object sender, EventArgs e)
-        {
-
-        }
-
         private void AcdResultForm_VisibleChanged(object sender, EventArgs e)
         {
-            // test if the current file is Resting ECG
-            string latestFile = this.myParentForm.getLatestEcgFile(ECG_TYPE.ALL);
-            if (latestFile == null)
-            {
-                return;
-            }
-            ECG_TYPE type  = this.myParentForm.getFileType(latestFile);
-            if (type == ECG_TYPE.REST)
-            {
-                ExportExcelItemRest exportExcelItemRest = (ExportExcelItemRest)this.exportExcelItem;
-                // this.textBoxName.Text = exportExcelItemRest.Name;
-                this.result.name = exportExcelItemRest.Name;
-                
-                this.labelMaxHr.Text = "心率：";
-                this.labelExerciseTime.Text = "平均电压：";
-                this.buttonPreStep.Visible = false;
-                this.buttonNextStep.Visible = false;
-
-                this.labelPercentageOfBlock.Visible = false;
-                this.progressBar1.Visible = false;
-                this.button7.Visible = false;
-                this.labelAiResult.Visible = false;
-                this.textBoxDiagnosis.Visible = false;
-
-                this.labelRestDifferOf12Leads.Visible = true;
-                this.labelRestAverageOfChest.Visible = true;
-                this.restAverageOf12Leads.Visible = true;
-                this.restAverageOfLimb.Visible = true;
-                this.restAverageOfChest.Visible = true;
-                this.restDifferOf12Leads.Visible = true;
-                this.labelRestAverageOfLimb.Visible = true;
-                this.labelRestAverageOf12Leads.Visible = true;
-                this.textBoxConclution.Text = "1、心脏既往情况：\r\n2、心肌细胞活力状态：\r\n3、心肌缺血程度：";
-
-            }
-            else if (type == ECG_TYPE.EXERCISE)
-            {
-                ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
-                this.textBoxName.Text = exportExcelItem.Name;
-                this.textBoxDiagnosis.Text = this.result.diagnosis;
-                this.result.name = exportExcelItem.Name;
-                this.result.diagnosis = this.result.diagnosis.Replace("\n", "。");
-
-                List<string> percentages = searchPercentagesInDiagnosisWithRegex(textBoxDiagnosis.Text);
-                int maxPercentage = getMaxPercentageInStringList(percentages);
-                setProgressBarForecolorBasedOnPercentage(maxPercentage);
-                this.progressBar1.Value = maxPercentage;
-
-                this.buttonPreStep.Visible = true;
-                this.buttonNextStep.Visible = true;
-
-                this.labelPercentageOfBlock.Visible = true;
-                this.progressBar1.Visible = true;
-                this.button7.Visible = true;
-                this.labelAiResult.Visible = true;
-                this.textBoxDiagnosis.Visible = true;
-
-            }
-            this.dataGridView1.DataSource = this.result.items;
         }
     }
 }

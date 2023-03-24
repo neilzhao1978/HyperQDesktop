@@ -1,5 +1,6 @@
 ﻿using BspUniform1.bspFileFormat;
 using Microsoft.Win32;
+using NPOI.HPSF;
 using NPOI.OpenXml4Net.OPC;
 using NPOI.SS.Formula;
 using NPOI.SS.UserModel;
@@ -24,40 +25,28 @@ namespace BspUniform1
     public partial class MainForm : Form
     {
 
-        private string BoyingExeFileName = "TeleECGU.exe";
-        private string EdanExeFileName = "ECG Workstation.exe";
-        private string AcdAnalysisExeFileName = "bsp.exe";
-
-        public const int THRESHOLD_OF_REST_ECG_FILE_SIZE = 3 * 1024 * 1024;
-        private const int THRESHOLD_OF_EXE_ECG_FILE_SIZE = 30 * 1024 * 1024;
+        public AcdResultForm acdResultForm = null;
 
         public static int EXE_RANGE = 180;
-
         private System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
-        public AcdResultForm acdResultForm = new AcdResultForm();
+        private string currentXmlFileName = "";
+        public string CurrentXmlFileName { get => currentXmlFileName; set => currentXmlFileName = value; }
 
+        private string currentJsonFileName = "";
+        public string CurrentJsonFileName { get => currentJsonFileName; set => currentJsonFileName = value; }
+
+        private string currentBspFileName = "";
+        public string CurrentBspFileName { get => currentBspFileName; set => currentBspFileName = value; }
+
+        private IExportExcelItem currentExportExcelItem = null;
+        public IExportExcelItem CurrentExportExcelItem { get => currentExportExcelItem; set => currentExportExcelItem = value; }
+
+        private const int TimeLimitation = 120;
+        
         public MainForm()
         {
             InitializeComponent();
-        }
-
-        private string getExeFileName()
-        {
-            string exeFile = this.cfg.AppSettings.Settings["EdanPath"].Value;
-            if (exeFile == null || exeFile.Length == 0)
-            {
-                return "edan";
-            }
-            if (exeFile.Contains(BoyingExeFileName))
-            {
-                return "bio";
-            }
-            if (exeFile.Contains(EdanExeFileName))
-            {
-                return "edan";
-            }
-            return "OTHER";
         }
 
         private void startEdan_Click(object sender, EventArgs e)
@@ -92,8 +81,6 @@ namespace BspUniform1
             pro.Start();
         }
 
-        private const int TimeLimitation = 120;
-
         private void startHyperQ_Click(object sender, EventArgs e)
         {
 
@@ -107,55 +94,47 @@ namespace BspUniform1
                 return;
             }
 
-            string latestFile = getLatestEcgFile(ECG_TYPE.ALL);
-            if(latestFile.Length <= 0)
+            CurrentXmlFileName = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
+            if(CurrentXmlFileName.Length <= 0)
             {
                 return;
             }
 
-            waitWhenFileLocked(latestFile);
-            string bspFilename = changeInputFilenameSuffix(latestFile, "_bsp");
+            waitWhenFileLocked(CurrentXmlFileName);
+            CurrentBspFileName = changeInputFilenameSuffix(CurrentXmlFileName, "_bsp");
             
-            ECG_TYPE ecgType = getFileType(latestFile);
-
-            acdResultForm.Hide();
-
+            ECG_TYPE ecgType = Util.Instance.GetFileType(CurrentXmlFileName);
             string acdPath = AcdPathConfiged() ?
-                this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + AcdAnalysisExeFileName;
-            string jsonFileName = changeInputFilenameSuffix(latestFile, ".json");
-
-            if (File.Exists(jsonFileName))
-            {
-                File.Delete(jsonFileName);
-            }
+                this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + Util.AcdAnalysisExeFileName;
+            CurrentJsonFileName = changeInputFilenameSuffix(CurrentXmlFileName, ".json");
 
             if (ecgType == ECG_TYPE.REST)
             {
-                startRestThread(hyperQRestPath, latestFile);
+                startRestThread(hyperQRestPath, CurrentXmlFileName);
                 // get file name of path 
-                string pureFileName = Path.GetFileName(latestFile);
+                string pureFileName = Path.GetFileName(CurrentXmlFileName);
                 // remove suffix
                 string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
 
                 string newFileName = "new_" + pureFileNameWithoutSuffix;
 
-                bspFilename = bspFilename.Replace(pureFileNameWithoutSuffix, newFileName);
+                CurrentBspFileName = CurrentBspFileName.Replace(pureFileNameWithoutSuffix, newFileName);
 
-                waitForFileReadyWithTimeLimitation(bspFilename, TimeLimitation);
-                IExportExcelItem exportRestExcelItemRest = parseRestBspfile(bspFilename);
-                createAnEmptyJsonFile(jsonFileName);
+                waitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
+                CurrentExportExcelItem = parseRestBspfile(CurrentBspFileName);
+                createAnEmptyJsonFile(CurrentJsonFileName);
 
-                showAcdResultFormOfFile(jsonFileName, exportRestExcelItemRest);
+                showAcdResultFormOfFile();
             }
             else if (ecgType == ECG_TYPE.EXERCISE)
             {
-                startStressThread(hyperqExePath, latestFile);
-                waitForFileReadyWithTimeLimitation(bspFilename, TimeLimitation);
-                Thread thread = startAcdThread(acdPath, bspFilename, jsonFileName);
+                startStressThread(CurrentXmlFileName);
+                waitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
+                Thread thread = startAcdThread(acdPath, CurrentBspFileName, CurrentJsonFileName);
 
-                IExportExcelItem exportExcelItem = parseBspfile(bspFilename);
+                CurrentExportExcelItem = parseBspfile(CurrentBspFileName);
                 thread.Join();
-                showAcdResultFormOfFile(jsonFileName, exportExcelItem);
+                showAcdResultFormOfFile();
             }
             else
             {
@@ -168,7 +147,7 @@ namespace BspUniform1
             File.WriteAllText(jsonFileName, "{}");
         }
 
-            public string getCurrentExeFilePath()
+        public string getCurrentExeFilePath()
         {
             return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) + "\\";
         }
@@ -187,65 +166,15 @@ namespace BspUniform1
                 time++;
             }
         }
-        private void startStressThread(string exePath, string latestFile)
+        private void startStressThread(string latestFile)
         {
-            Thread thread = new Thread(() => startStressAnalyze(exePath, latestFile));
-            thread.Start();
+            Util.Instance.createStressAnalysisThread(latestFile).Start();
         }
 
         private void startRestThread(string exePath, string latestFile)
         {
-            Thread thread = new Thread(() => startRestAnalyze(exePath, latestFile));
+            Thread thread = new Thread(() => Util.Instance.openRest(latestFile));
             thread.Start();
-        }
-
-        public void startStressThreadForPrint()
-        {
-            string hyperqExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
-            string latestFile = getLatestEcgFile(ECG_TYPE.EXERCISE);
-            Thread thread = new Thread(() => startStressAnalyze(hyperqExePath, latestFile, true));
-            thread.Start();
-        }
-
-        public void startRestThreadForPrint ()
-        {
-            string hyperqRestExePath = this.cfg.AppSettings.Settings["HyperQRestPath"].Value;
-            string latestFile = getLatestEcgFile(ECG_TYPE.REST);
-            Thread thread = new Thread(() => startRestPrint(hyperqRestExePath, latestFile, true));
-            thread.Start();
-        }
-
-
-        public void startRestPrint(string hyperQRestPath, string targetFile, bool forPrint = false)
-        {
-            Process pro = new Process();
-            string workpath = Path.GetDirectoryName(hyperQRestPath);
-
-            pro.StartInfo.UseShellExecute = true; 
-            pro.StartInfo.CreateNoWindow = true; 
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
-            pro.StartInfo.WorkingDirectory = workpath;
-            pro.StartInfo.FileName = hyperQRestPath; 
-            // pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-
-            string pureFileName = Path.GetFileName(targetFile);
-            // remove suffix
-            string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
-
-            string newXmlFileName = "new_" + pureFileNameWithoutSuffix + ".xml";
-            string newFullFileName = "new_" + pureFileNameWithoutSuffix + ".ful";
-
-            newXmlFileName = targetFile.Replace(pureFileName, newXmlFileName);
-            newFullFileName = targetFile.Replace(pureFileName, newFullFileName);
-
-            pro.StartInfo.Arguments = newXmlFileName + " " + newFullFileName + " -h -p ";
-
-            pro.Start();
-            pro.WaitForExit();
-
         }
 
         private Thread startAcdThread(string exePath, string bspFilname, string jsonFileName)
@@ -255,16 +184,20 @@ namespace BspUniform1
             return thread;
         }
 
-        private void showAcdResultFormOfFile(string jsonFileName, IExportExcelItem exportExcelItem)
+        private void showAcdResultFormOfFile()
         {
-
-            acdResultForm.setExportExcelItem(exportExcelItem);
-            acdResultForm.setJsonFileName(jsonFileName);
-            acdResultForm.TopMost = true;
-            acdResultForm.MyParentForm = this;
+            if(this.acdResultForm == null || this.acdResultForm.IsDisposed)
+            {
+                this.acdResultForm = null;
+                this.acdResultForm = new AcdResultForm();
+            }
+            this.acdResultForm.setExportExcelItem(CurrentExportExcelItem);
+            this.acdResultForm.setJsonFileName(CurrentJsonFileName);
+            this.acdResultForm.parseJsonFile(CurrentJsonFileName);
+            this.acdResultForm.MyParentForm = this;
             if (this.showToolbox.Checked)
             {
-                acdResultForm.Show();
+                this.acdResultForm.Show();
             }
         }
 
@@ -285,31 +218,6 @@ namespace BspUniform1
         {
             string suffix = inputfileName.Substring(inputfileName.LastIndexOf("."));
             return suffix;
-        }
-
-        public void startStressAnalyze(string hyperQStressPath, string targetFile, bool forPrint=false)
-        {
-            bool isEdan = getExeFileName().Contains("edan");
-            Process pro = new Process();//打开程序B
-            string workpath = Path.GetDirectoryName(hyperQStressPath);
-
-            pro.StartInfo.UseShellExecute = true; //关闭Shell的使用  
-            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = hyperQStressPath; //启动的程序路径
-            //pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (isEdan ? " -edan " : " -bio ") + (forPrint?" -p -h ":"") +"\"" + targetFile + "\"";
-            if(!forPrint)
-            {
-                killProcess("HyperQAnalysis");
-            }
-            pro.Start();
-            pro.WaitForExit();
-            
         }
 
         private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
@@ -336,68 +244,6 @@ namespace BspUniform1
             return string.Format(" -i {0} -o {1}", input, output);
         }
 
-        private void startRestAnalyze(string hyperQRestPath, string targetFile)
-        {
-            string t = hyperQRestPath;
-            Process pro = new Process();
-            string workpath = Path.GetDirectoryName(t);
-            if (!File.Exists(workpath + "\\edan_boying_hq.exe"))
-            {
-                MessageBox.Show("请将文件转换器复制到可执行文件目录。");
-                return;
-            }
-            if (targetFile.Contains(" "))
-            {
-                MessageBox.Show("文件名中存在空格。");
-                return;
-            }
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = "edan_boying_hq.exe"; //启动的程序路径
-            pro.StartInfo.UseShellExecute = true;
-            // pro.StartInfo.UseShellExecute = false;
-            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (" -i ") + targetFile + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe ";
-            killProcess("HyperQAnalysisRest");
-            pro.Start();
-            pro.WaitForExit();
-        }
-
-        private void startProcessHide() { }
-
-        private void killProcess(string exeName)
-        {
-            Process[] arr = Process.GetProcessesByName(exeName);
-            for (int i = arr.Length - 1; i >= 0; i--)
-            {
-                arr[i].Kill();
-            }
-        }
-
-        public ECG_TYPE getFileType(string latestFile)
-        {
-            FileInfo fileInfo = new FileInfo(latestFile);
-            if (!fileInfo.Exists)
-            {
-                MessageBox.Show("The file doesn't exist. Please check it.");
-                return ECG_TYPE.ALL;
-            }
-
-            if (fileInfo.Length > THRESHOLD_OF_EXE_ECG_FILE_SIZE)
-            {
-                return ECG_TYPE.EXERCISE;
-            }
-
-            if (fileInfo.Length < THRESHOLD_OF_EXE_ECG_FILE_SIZE && fileInfo.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE)
-            {
-                return ECG_TYPE.REST;
-            }
-
-            throw new ArgumentException();
-        }
-
         private void waitWhenFileLocked(string latestFile)
         {
             int loopCount = 0;
@@ -413,18 +259,6 @@ namespace BspUniform1
             }
         }
         
-        public string getLatestEcgFile(ECG_TYPE type)
-        {
-            string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
-            string latestFile = searchLatestFile(filePath, type).ToLower();
-            if (latestFile.Length == 0)
-            {
-                MessageBox.Show("没有在指定的文件夹下找到心电文件，请联系系统管理员。");
-                return "";
-            }
-            return latestFile;
-        }
-
         public bool isFileLocked(string pathName)
         {
             try
@@ -450,45 +284,6 @@ namespace BspUniform1
         {
             Setting formSetting = new Setting();
             formSetting.ShowDialog();
-        }
-
-        private string searchLatestFile(string path, ECG_TYPE type)
-        {
-            DirectoryInfo info = new DirectoryInfo(path);
-            bool hasFile = info.GetFiles().Length != 0;
-
-            if (!hasFile || !info.Exists)
-            {
-                return "";
-            }
-
-            List<FileInfo> files = null;
-            if (type == ECG_TYPE.EXERCISE)
-            {
-                files = info.GetFiles()
-                    .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > THRESHOLD_OF_EXE_ECG_FILE_SIZE)
-                    .ToList();
-            }
-            else if (type == ECG_TYPE.REST)
-            {
-                files = info.GetFiles()
-                    .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE && x.Length <= THRESHOLD_OF_EXE_ECG_FILE_SIZE)
-                    .ToList();
-            }
-            else
-            {
-                files = info.GetFiles()
-                    .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE)
-                    .ToList();
-            }
-
-
-            if (files == null || files.Count == 0)
-            {
-                return "";
-            }
-            FileInfo newestFile = files.OrderBy(n => n.LastWriteTime).Last();
-            return newestFile.FullName;
         }
 
         private void MainForm_Load(object sender, EventArgs e)
@@ -648,7 +443,7 @@ namespace BspUniform1
         private void partialAnalyze(string suffix, Boolean overwrite)
         {
 
-            string latestFile = getLatestEcgFile(ECG_TYPE.EXERCISE);
+            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.EXERCISE);
             if (latestFile.Length == 0)
             {
                 return;
@@ -661,8 +456,8 @@ namespace BspUniform1
             }
 
             string recoverPeriodFileName = getPeroidFile(latestFile, suffix, overwrite);
-            string hyperQRestPath = this.cfg.AppSettings.Settings["HyperQRestPath"].Value;
-            startRestAnalyze(hyperQRestPath, recoverPeriodFileName);
+            Util.Instance.openRest(recoverPeriodFileName);
+
         }
 
         private string getPeroidFile(string sourceFile, string suffix, Boolean overwrite)
@@ -722,194 +517,8 @@ namespace BspUniform1
             }
         }
 
-        public String GetDefaultWebBrowserFilePath()
-        {
-            string _BrowserKey1 = @"Software\Clients\StartmenuInternet\";
-            string _BrowserKey2 = @"\shell\open\command";
-
-            RegistryKey _RegistryKey = Registry.CurrentUser.OpenSubKey(_BrowserKey1, false);
-            if (_RegistryKey == null)
-                _RegistryKey = Registry.LocalMachine.OpenSubKey(_BrowserKey1, false);
-            String _Result = _RegistryKey.GetValue("").ToString();
-            _RegistryKey.Close();
-
-            _RegistryKey = Registry.LocalMachine.OpenSubKey(_BrowserKey1 + _Result + _BrowserKey2);
-            _Result = _RegistryKey.GetValue("").ToString();
-            _RegistryKey.Close();
-
-            if (_Result.Contains("\""))
-            {
-                _Result = _Result.TrimStart('"');
-                _Result = _Result.Substring(0, _Result.IndexOf('"'));
-            }
-            return _Result;
-        }
-
-        internal string GetSystemDefaultBrowser()
-        {
-            string name = string.Empty;
-            RegistryKey regKey = null;
-
-            try
-            {
-                //set the registry key we want to open
-                regKey = Registry.ClassesRoot.OpenSubKey("HTTP\\shell\\open\\command", false);
-
-                //get rid of the enclosing quotes
-                name = regKey.GetValue(null).ToString().ToLower().Replace("" + (char)34, "");
-
-                //check to see if the value ends with .exe (this way we can remove any command line arguments)
-                if (!name.EndsWith("exe"))
-                    //get rid of all command line arguments (anything after the .exe must go)
-                    name = name.Substring(0, name.LastIndexOf(".exe") + 4);
-
-            }
-            catch (Exception ex)
-            {
-                name = string.Format("ERROR: An exception of type: {0} occurred in method: {1} in the following module: {2}", ex.GetType(), ex.TargetSite, this.GetType());
-            }
-            finally
-            {
-                //check and see if the key is still open, if so
-                //then close it
-                if (regKey != null)
-                    regKey.Close();
-            }
-            //return the value
-            return name;
-
-        }
-        private void UploadFile(string latestFile)
-        {
-            MessageBox.Show("开始上传文件", "文件上传", MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1);
-            Thread.Sleep(5000);
-            // HttpUploadFile("","");
-            MessageBox.Show("上传文件成功", "文件上传", MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1);
-
-        }
-
-        public static string HttpUploadFile(string url, string path)
-        {
-            // 设置参数
-            HttpWebRequest request = WebRequest.Create(url) as HttpWebRequest;
-            CookieContainer cookieContainer = new CookieContainer();
-            request.CookieContainer = cookieContainer;
-            request.AllowAutoRedirect = true;
-            request.Method = "POST";
-            string boundary = DateTime.Now.Ticks.ToString("X"); // 随机分隔线
-            request.ContentType = "multipart/form-data;charset=utf-8;boundary=" + boundary;
-            byte[] itemBoundaryBytes = Encoding.UTF8.GetBytes("\r\n--" + boundary + "\r\n");
-            byte[] endBoundaryBytes = Encoding.UTF8.GetBytes("\r\n--" + boundary + "--\r\n");
-            int pos = path.LastIndexOf("\\");
-            string fileName = path.Substring(pos + 1);
-
-            //请求头部信息
-            StringBuilder sbHeader = new StringBuilder(string.Format("Content-Disposition:form-data;name=\"file\";filename=\"{0}\"\r\nContent-Type:application/octet-stream\r\n\r\n", fileName));
-            byte[] postHeaderBytes = Encoding.UTF8.GetBytes(sbHeader.ToString());
-
-            FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read);
-            byte[] bArr = new byte[fs.Length];
-            fs.Read(bArr, 0, bArr.Length);
-            fs.Close();
-
-            Stream postStream = request.GetRequestStream();
-            postStream.Write(itemBoundaryBytes, 0, itemBoundaryBytes.Length);
-            postStream.Write(postHeaderBytes, 0, postHeaderBytes.Length);
-            postStream.Write(bArr, 0, bArr.Length);
-            postStream.Write(endBoundaryBytes, 0, endBoundaryBytes.Length);
-            postStream.Close();
-
-            //发送请求并获取相应回应数据
-            HttpWebResponse response = request.GetResponse() as HttpWebResponse;
-            //直到request.GetResponse()程序才开始向目标网页发送Post请求
-            Stream instream = response.GetResponseStream();
-            StreamReader sr = new StreamReader(instream, Encoding.UTF8);
-            //返回结果网页（html）代码
-            string content = sr.ReadToEnd();
-            return content;
-        }
-
-        private const string URL = "https://sub.domain.com/objects.json?api_key=123";
-        private const string DATA = @"{""object"":{""name"":""Name""}}";
         private const int BSP_EXERCISE_FILE_SIZE_THRESHOLD = 700 * 1024;
 
-        private static void CreateObject()
-        {
-            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(URL);
-            request.Method = "POST";
-            request.ContentType = "application/json";
-            request.ContentLength = DATA.Length;
-            StreamWriter requestWriter = new StreamWriter(request.GetRequestStream(), System.Text.Encoding.ASCII);
-            requestWriter.Write(DATA);
-            requestWriter.Close();
-
-            try
-            {
-                WebResponse webResponse = request.GetResponse();
-                Stream webStream = webResponse.GetResponseStream();
-                StreamReader responseReader = new StreamReader(webStream);
-                string response = responseReader.ReadToEnd();
-                Console.Out.WriteLine(response);
-                responseReader.Close();
-            }
-            catch (Exception e)
-            {
-                Console.Out.WriteLine("-----------------");
-                Console.Out.WriteLine(e.Message);
-            }
-
-        }
-
-        private void UpdateNode(string latestFile)
-        {
-            XmlDocument xmldoc = new XmlDocument();
-            xmldoc.Load(latestFile);
-
-
-            XmlNodeList nodelistEffectiveTime = xmldoc.GetElementsByTagName("effectiveTime");
-
-            foreach (XmlNode xdu in nodelistEffectiveTime)
-            {
-                XmlElement exerciseTime = xmldoc.CreateElement("exerciseTime", "hl7-org:v3");
-                exerciseTime.SetAttribute("value", "180 540");
-                XmlElement xeu = xdu as XmlElement;
-
-                XmlNodeList exerciseTimes = xeu.GetElementsByTagName("exerciseTime");
-                bool nodeDoesnotExist = exerciseTimes.Count == 0 || exerciseTimes == null;
-                if (nodeDoesnotExist)
-                {
-                    xeu.AppendChild(exerciseTime);
-                }
-            }
-
-            XmlNodeList nodelistSubjectDemographicPerson = xmldoc.GetElementsByTagName("subjectDemographicPerson");
-            foreach (XmlNode xdu in nodelistSubjectDemographicPerson)
-            {
-                XmlElement xeu = xdu as XmlElement;
-
-                XmlNodeList weights = xeu.GetElementsByTagName("weight");
-                bool weightsNodeDoesnotExist = weights.Count == 0 || weights == null;
-                if (weightsNodeDoesnotExist)
-                {
-                    XmlElement weight = xmldoc.CreateElement("weight", "hl7-org:v3");
-                    weight.SetAttribute("value", "65");
-                    weight.SetAttribute("unit", "kg");
-                    xeu.AppendChild(weight);
-                }
-
-                XmlNodeList heights = xeu.GetElementsByTagName("height");
-                bool heightsNodeDoesnotExist = heights.Count == 0 || heights == null;
-                if (heightsNodeDoesnotExist)
-                {
-                    XmlElement height = xmldoc.CreateElement("height", "hl7-org:v3");
-                    height.SetAttribute("value", "175");
-                    height.SetAttribute("unit", "cm");
-                    xeu.AppendChild(height);
-                }
-            }
-
-            xmldoc.Save(latestFile);
-        }
 
         private void contextMenuStrip1_Opening(object sender, System.ComponentModel.CancelEventArgs e)
         {
@@ -1012,6 +621,7 @@ namespace BspUniform1
 
         private static int LEAD_DATA_BEGIN_PLACE = 17;
         private static int LEAD_DATA_COUNT = 13;
+
         private void WriteItems2File(List<ExportExcelItemRest> excelItems, string targetExcelFileName)
         {
 
@@ -1770,61 +1380,6 @@ namespace BspUniform1
             }
         }
 
-        private void clearExportedXlxsFile()
-        {
-
-        }
-
-        private void listDirectory(string path)
-        {
-            DirectoryInfo theFolder = new DirectoryInfo(@path);
-            foreach (FileInfo NextFile in theFolder.GetFiles())
-            {
-                try
-                {
-                    NextFile.CopyTo(@"D:\bsp_backup\cover\" + NextFile.Name);
-                }
-                catch (Exception e)
-                {
-                    continue;
-                }
-            }
-
-            foreach (DirectoryInfo NextFolder in theFolder.GetDirectories())
-            {
-                listDirectory(NextFolder.FullName);
-            }
-        }
-
-        private void 批量分析静息ToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-
-
-            DialogResult result = MessageBox.Show("程序将从最近采集的运动心电图中提取静息阶段的心电图，并展示其高频部分，耗时N分钟左右。你确定要开始吗？", "提示", MessageBoxButtons.OKCancel);
-            if (DialogResult.Cancel == result)
-            {
-                return;
-            }
-            partialAnalyzeBat(FileExtractor.REST_SUFFIX, false);
-        }
-
-        private void partialAnalyzeBat(string suffix, Boolean overwrite)
-        {
-            string path = @"D:\exe2Rest";
-
-            DirectoryInfo dirInfo = new DirectoryInfo(path);
-            FileInfo[] files = dirInfo.GetFiles();
-
-            for (int i = 0; i < files.Length; i++)
-            {
-                string recoverPeriodFileName = getPeroidFile(files[i].FullName, suffix, overwrite);
-                string hyperQRestPath = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\HyperQAnalysisRest.exe";
-                startRestAnalyze(hyperQRestPath, recoverPeriodFileName);
-            }
-
-
-        }
-
         private void batchAnalyseToolStripMenuItem_Click(object sender, EventArgs e)
         {
             BatchAnalyzer batchAnalyzer = new BatchAnalyzer();
@@ -1834,7 +1389,6 @@ namespace BspUniform1
 
         private void RestDataReAnalyzeToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            //MessageBox.Show("Hi");
             RestReAnalyzer restReAnalyzer = new RestReAnalyzer();
             restReAnalyzer.ShowDialog();
         }
@@ -1846,7 +1400,7 @@ namespace BspUniform1
 
         private void showToolbox_CheckedChanged(object sender, EventArgs e)
         {
-            if(this.acdResultForm == null)
+            if(this.CurrentXmlFileName.Length == 0)
             {
                 return;
             }
@@ -1854,11 +1408,15 @@ namespace BspUniform1
             CheckBox cb = sender as CheckBox;
             if (cb.Checked)
             {
-                this.acdResultForm.Show();
+                showAcdResultFormOfFile();
             }
             else
             {
-                this.acdResultForm.Hide();
+                if(this.acdResultForm!=null)
+                {
+                    this.acdResultForm.Close();
+                    this.acdResultForm = null;
+                }
             }
         }
     }
