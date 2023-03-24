@@ -124,9 +124,10 @@ namespace BspUniform1
         private bool isFileConverted(string targetFile)
         {
             string pureFileName = Path.GetFileName(targetFile);
+            
             string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
             string newFullFileName = "new_" + pureFileNameWithoutSuffix + ".ful";
-            return File.Exists(newFullFileName);
+            return File.Exists(Path.GetDirectoryName(targetFile)+ "/"+newFullFileName);
         }
 
         private void openConvertedRest(string targetFile, bool forPrint = false)

@@ -1165,9 +1165,9 @@ namespace BspUniform1
 
             if (this.needHyperTrends.Checked)
             {
+                bool needPrint = true;
                 if (type == ECG_TYPE.EXERCISE)
                 {
-                    bool needPrint = true;
                     Thread t = Util.Instance.createStressAnalysisThread(latestFile, needPrint);
                     t.Start();
                     t.Join(); // i know it is stupid.
@@ -1176,7 +1176,7 @@ namespace BspUniform1
                 }
                 else
                 {
-                    Thread t = Util.Instance.createRestAnalysisThread();
+                    Thread t = Util.Instance.createRestAnalysisThread(needPrint);
                     t.Start();
                     t.Join(); // i know it is stupid.
                     string targetExcelFileName = this.jsonFileName.Replace(".json", ".xlsx");

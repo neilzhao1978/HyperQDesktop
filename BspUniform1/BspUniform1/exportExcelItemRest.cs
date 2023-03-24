@@ -442,7 +442,8 @@ namespace BspUniform1
             parseStringtoDoubleMuteErrors(this.avfMaxVoltage) +
             parseStringtoDoubleMuteErrors(this.avrMaxVoltage) +
             parseStringtoDoubleMuteErrors(this.avlMaxVoltage);
-            return temp / 6 + "";
+            
+            return Math.Round(temp / 6, 2) + "";
         }
 
         public string getAverageOfMaxVoltageOfChestLeads()
@@ -453,7 +454,7 @@ namespace BspUniform1
             parseStringtoDoubleMuteErrors(this.v4MaxVoltage) +
             parseStringtoDoubleMuteErrors(this.v5MaxVoltage) +
             parseStringtoDoubleMuteErrors(this.v6MaxVoltage);
-            return temp / 6 + "";
+            return Math.Round(temp / 6, 2) + "";
         }
 
         private double parseStringtoDoubleMuteErrors(string value)
