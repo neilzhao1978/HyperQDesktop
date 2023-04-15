@@ -10,7 +10,6 @@ namespace BspUniform1
 {
     public partial class UserEditor : Form
     {
-        private System.ComponentModel.IContainer components;
         private Button Add;
         private DataGridView dataGridView1;
         private Button cancle;

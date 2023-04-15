@@ -1,10 +1,8 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Helper;
 using System.Collections;
-using System.Collections.Generic;
 using System.Xml;
 using System.IO;
 
@@ -28,13 +26,6 @@ namespace BspUniform1
         private const int SAMPLE_RATE = 1000;
         private const int SAMPLE_NUM_OF_THREE_MIN = 3 * 60 * 1000;
         private static Hashtable ht = new Hashtable();
-
-        private string inputFileOfFullPath;
-        private string targetFilePath;
-        private string textBegin;
-        private string endBegin;
-        private int exerciseBegin;
-        private int exerciseEnd;
 
         private Tuple<int, int> excerciseRangeTuple;
 

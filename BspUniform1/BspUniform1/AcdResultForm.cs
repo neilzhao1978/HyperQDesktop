@@ -14,10 +14,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using BspUniform1.bspFileFormat;
+using EnumsNET;
 using Newtonsoft.Json;
 using NPOI.SS.Formula.Functions;
 using NPOI.SS.UserModel;
 using Spire.Xls;
+using static alglib;
 using Timer = System.Windows.Forms.Timer;
 
 namespace BspUniform1
@@ -47,6 +49,7 @@ namespace BspUniform1
         public AcdResultForm()
         {
             InitializeComponent();
+            Control.CheckForIllegalCrossThreadCalls = false;
         }
 
         internal void setExportExcelItem(IExportExcelItem exportExcelItem)
@@ -57,7 +60,6 @@ namespace BspUniform1
         internal void setJsonFileName(string jsonFileName)
         {
             this.jsonFileName = jsonFileName;
-
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -85,7 +87,8 @@ namespace BspUniform1
             if(this.exportExcelItem.getEcgType() == ECG_TYPE.EXERCISE)
             {
                 exportExcersiceExcelItemToResult();
-            } else if (this.exportExcelItem.getEcgType() == ECG_TYPE.REST)
+            }
+            else if (this.exportExcelItem.getEcgType() == ECG_TYPE.REST)
             {
                 exportRestExcelItemToResult();
             }
@@ -94,8 +97,12 @@ namespace BspUniform1
         private void exportExcersiceExcelItemToResult()
         {
             ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
-            this.result.targetHr = exportExcelItem.MaxHeartRatePercentage;
             this.result.name = exportExcelItem.Name;
+            this.result.Age = exportExcelItem.Age;
+            this.result.Gender = exportExcelItem.Gender;
+            this.result.targetHr = exportExcelItem.TargetHr;
+            this.result.RestHr = exportExcelItem.AverageRestHeartRate;
+            this.result.MaxHrPercentage = exportExcelItem.MaxHeartRatePercentage;
             this.result.execiseTime = exportExcelItem.ExerciseTime;
             this.result.maxOutputPower = exportExcelItem.MaxPower;
             this.result.QrsDuration = exportExcelItem.QrsDuration;
@@ -475,45 +482,115 @@ namespace BspUniform1
             createTimer();
 
             // add all components to the panel
+            this.panelFirstPageMain.Controls.Add(this.panelForPageOneInput);
+            //  this.panel1.Controls.Add(this.textBoxDiagnosis);
+            //  this.panel1.Controls.Add(this.textBoxTargetHr);
+            // this.panel1.Controls.Add(this.textBoxMaxOutputPower);
+            // this.panel1.Controls.Add(this.textBoxExerciseDuration);
+            // this.panel1.Controls.Add(this.textBoxQRSDuration);
 
-            this.panel1.Controls.Add(this.textBoxDiagnosis);
-            this.panel1.Controls.Add(this.textBoxTargetHr);
-            this.panel1.Controls.Add(this.textBoxMaxOutputPower);
-            this.panel1.Controls.Add(this.textBoxExerciseDuration);
-            this.panel1.Controls.Add(this.textBoxQRSDuration);
+            //  this.panel1.Controls.Add(this.labelPercentageOfBlock);
+            // this.panel1.Controls.Add(this.labelAiResult);
+            //   this.panel1.Controls.Add(this.labelMaxHr);
+            //  this.panel1.Controls.Add(this.labelMaxVoltage);
+            //  this.panel1.Controls.Add(this.labelQrsTime);
+            //  this.panel1.Controls.Add(this.labelExerciseTime);
+            // this.panel1.Controls.Add(this.labelLeadSituation);
+            this.panelFirstPageMain.Controls.Add(this.dataGridView1);
 
-            this.panel1.Controls.Add(this.labelPercentageOfBlock);
-            this.panel1.Controls.Add(this.labelAiResult);
-            this.panel1.Controls.Add(this.labelMaxHr);
-            this.panel1.Controls.Add(this.labelMaxVoltage);
-            this.panel1.Controls.Add(this.labelQrsTime);
-            this.panel1.Controls.Add(this.labelExerciseTime);
-            this.panel1.Controls.Add(this.labelLeadSituation);
-            this.panel1.Controls.Add(this.dataGridView1);
-
-            this.panel1.Visible = true;
+            this.panelFirstPageMain.Visible = true;
 
             this.textBoxName.DataBindings.Add("Text", this.result, "name", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxAge.DataBindings.Add("Text", this.result, "age", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxGender.DataBindings.Add("Text", this.result, "gender", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.textBoxHrPercent.DataBindings.Add("Text", this.result, "MaxHrPercentage", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxTargetHr.DataBindings.Add("Text", this.result, "targetHr", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            // this.textBoxRestHr.DataBindings.Add("Text", this.result, "RestHr", false, DataSourceUpdateMode.OnPropertyChanged);
+
             this.textBoxExerciseDuration.DataBindings.Add("Text", this.result, "execiseTime", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxMaxOutputPower.DataBindings.Add("Text", this.result, "maxOutputPower", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxQRSDuration.DataBindings.Add("Text", this.result, "QrsDuration", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxDiagnosis.DataBindings.Add("Text", this.result, "diagnosis", false, DataSourceUpdateMode.OnPropertyChanged);
-            this.textBoxConclution.DataBindings.Add("Text", this.result, "conclution", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.textBoxPastHeartConclution.DataBindings.Add("Text", this.result, "pastHeartConclution", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxExerciseHeartConclution.DataBindings.Add("Text", this.result, "exerciseHeartConclution", false, DataSourceUpdateMode.OnPropertyChanged);
-            this.textBoxCoronaryStenosis.DataBindings.Add("Text", this.result, "coronaryStenosis", false, DataSourceUpdateMode.OnPropertyChanged);
-            this.textBoxMyocardialIschemiaLeveal.DataBindings.Add("Text", this.result, "myocardialIschemiaLeveal", false, DataSourceUpdateMode.OnPropertyChanged);
-            this.textBoxmyocardialIschemiaPositionLeveal.DataBindings.Add("Text", this.result, "myocardialIschemiaPositionLeveal", false, DataSourceUpdateMode.OnPropertyChanged);
+            // this.textBoxCoronaryStenosis.DataBindings.Add("Text", this.result, "coronaryStenosis", false, DataSourceUpdateMode.OnPropertyChanged);
+            //this.textBoxMyocardialIschemiaLeveal.DataBindings.Add("Text", this.result, "myocardialIschemiaLeveal", false, DataSourceUpdateMode.OnPropertyChanged);
 
-            this.restDifferOf12Leads.DataBindings.Add("Text", this.result, "restDifferOf12Leads", false, DataSourceUpdateMode.OnPropertyChanged);
-            this.restAverageOfLimb.DataBindings.Add("Text", this.result, "restAverageOfLimb", false, DataSourceUpdateMode.OnPropertyChanged);
-            this.restAverageOfChest.DataBindings.Add("Text", this.result, "restAverageOfChest", false, DataSourceUpdateMode.OnPropertyChanged);
-            this.restAverageOf12Leads.DataBindings.Add("Text", this.result, "restAverageOf12Leads", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.textBoxSpecialWvLeadName.DataBindings.Add("Text", this.result, "specialWvLeadName", false, DataSourceUpdateMode.OnPropertyChanged);
             
+            this.radioButtonIsNarrow.DataBindings.Add("Checked", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.radioButtonIsNotNarrow.DataBindings.Add("Checked", this.result, "IsCvNotNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.panelNarrowRelated.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.textBoxMaxDecrease.DataBindings.Add("Text", this.result, "MaxDecrease", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.checkBoxLAD.DataBindings.Add("Checked", this.result, "RelatedVessleLAD", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxLCx.DataBindings.Add("Checked", this.result, "RelatedVessleLCx", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxRCA.DataBindings.Add("Checked", this.result, "RelatedVessleRCA", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxDJZ.DataBindings.Add("Checked", this.result, "RelatedVessleDJZ", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.radioButtonNarrowLess25.DataBindings.Add("Checked", this.result, "NarrowLess50", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.radioButtonNarrow25to75.DataBindings.Add("Checked", this.result, "Narrow25to75", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.radioButtonNarrowBig75.DataBindings.Add("Checked", this.result,  "NarrowBig75", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.radioButtonNarrowOther.DataBindings.Add("Checked", this.result,  "NarrowOther", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            textBoxPositiveLeadName.DataBindings.Add("Text", this.result, "PositiveLeadName", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.radioButtonMIOther.DataBindings.Add("Checked", this.result, "MIdegreeOther", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.radioButtonMILow.DataBindings.Add("Checked", this.result, "MIdegreeLow", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.radioButtonMIMiddle.DataBindings.Add("Checked", this.result, "MIdegreeMiddle", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.radioButtonMIHeavy.DataBindings.Add("Checked", this.result, "MIdegreeHeavy", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.checkBoxMicroButtom.DataBindings.Add("Checked", this.result, "HeartButtom", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxMicroFlank.DataBindings.Add("Checked", this.result, "HeartFlank", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxMicroFrontSeparator.DataBindings.Add("Checked", this.result, "HeartFrontSeparator", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxMicroFront.DataBindings.Add("Checked", this.result, "HeartFront", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxMicroBack.DataBindings.Add("Checked", this.result, "HeartBack", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            // MI Reason
+            this.checkBoxReasonMINarrow.DataBindings.Add("Checked", this.result, "MIReasonNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxReasonMIMicro.DataBindings.Add("Checked", this.result, "MIReasonMicor", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxReasonMIOther.DataBindings.Add("Checked", this.result, "MIReasonOther", false, DataSourceUpdateMode.OnPropertyChanged);
+
+
+
+            this.textBoxCoronaryStenosis.DataBindings.Add("Text", this.result, "NarrowDescription", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.textBoxMyocardialIschemiaLeveal.DataBindings.Add("Text", this.result, "MIDescription", false, DataSourceUpdateMode.OnPropertyChanged);
+
+
+            // heart functional
+            textBoxInitAverageVoltage.DataBindings.Add("Text", this.result, "InitAverageVoltage", false, DataSourceUpdateMode.OnPropertyChanged);
+            textBoxInitAverageVoltageOnlimb.DataBindings.Add("Text", this.result, "InitAverageVoltageOnlimb", false, DataSourceUpdateMode.OnPropertyChanged);
+            textBoxInitAverageVoltageOnChest.DataBindings.Add("Text", this.result, "InitAverageVoltageOnChest", false, DataSourceUpdateMode.OnPropertyChanged);
+            textBoxQRSDuration2.DataBindings.Add("Text", this.result, "QRSDuration", false, DataSourceUpdateMode.OnPropertyChanged);
+            textBoxMaxVoltage.DataBindings.Add("Text", this.result, "MaxVoltage", false, DataSourceUpdateMode.OnPropertyChanged);
+
+
+            radioButtonHeartStrong.DataBindings.Add("Checked", this.result, "HeartFunctionStrong", false, DataSourceUpdateMode.OnPropertyChanged);
+            radioButtonHeartCommon.DataBindings.Add("Checked", this.result, "HeartFunctionCommon", false, DataSourceUpdateMode.OnPropertyChanged);
+            radioButtonHeartWeak.DataBindings.Add("Checked", this.result, "HeartFunctionWeak", false, DataSourceUpdateMode.OnPropertyChanged);
+            radioButtonHeartOther.DataBindings.Add("Checked", this.result, "HeartFunctionOther", false, DataSourceUpdateMode.OnPropertyChanged);
+
+
+            this.textBoxmyocardialIschemiaPositionLeveal.DataBindings.Add("Text", this.result, "HeartFunctionDescription", false, DataSourceUpdateMode.OnPropertyChanged);
             this.dataGridView1.DataSource = this.result.items;
-            
+
+            this.textBoxRestHr.DataBindings.Add("Text", this.result, "RestHr", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxMET.DataBindings.Add("Text", this.result, "MaxMets", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxMinBP.DataBindings.Add("Text", this.result, "MinBP", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxMaxBP.DataBindings.Add("Text", this.result, "MaxBP", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxMaxO2.DataBindings.Add("Text", this.result, "MaxO2Consume", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxFAI.DataBindings.Add("Text", this.result, "FAT", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxDuke.DataBindings.Add("Text", this.result, "DukeRate", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.textBoxFirstPageConclusion.DataBindings.Add("Text", this.result, "AnnConclusion", false, DataSourceUpdateMode.OnPropertyChanged);
+
             string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
             if (latestFile == null)
             {
@@ -540,15 +617,8 @@ namespace BspUniform1
                 this.labelAiResult.Visible = false;
                 this.textBoxDiagnosis.Visible = false;
 
-                this.labelRestDifferOf12Leads.Visible = true;
-                this.labelRestAverageOfChest.Visible = true;
-                this.restAverageOf12Leads.Visible = true;
-                this.restAverageOfLimb.Visible = true;
-                this.restAverageOfChest.Visible = true;
-                this.restDifferOf12Leads.Visible = true;
-                this.labelRestAverageOfLimb.Visible = true;
-                this.labelRestAverageOf12Leads.Visible = true;
-                this.textBoxConclution.Text = "1、心脏既往情况：\r\n2、心肌细胞活力状态：\r\n3、心肌缺血程度：";
+                // this.labelRestAverageOf12Leads.Visible = true;
+
 
             }
             else if (type == ECG_TYPE.EXERCISE)
@@ -641,65 +711,172 @@ namespace BspUniform1
 
         private void nextBtn_Click(object sender, EventArgs e)
         {
-            this.panel1.Visible = false;
-            this.panel2.Visible = true;
-            this.buttonNextStep.Visible = false;
-            this.buttonPreStep.Visible = true;
 
-            this.printResult.Visible = true;
 
             correctedPositiveLeadNames = getCorrectedLeadNames("阳性导联");
             correctedBorderLineLeadNames = getCorrectedLeadNames("临界导联");
             correctedWaveLeadNames = getCorrectedLeadNames("波形");
-            
-            generateThirdContent();
-            generateFourthContent();
-            generateFifthContent();
+            if(!this.result.ManualSaved)
+            {
+                this.result.RelatedVessleRCA = false;
+                this.result.RelatedVessleLCx = false;
+                this.result.RelatedVessleDJZ = false;
+                this.result.RelatedVessleLAD = false;
+                this.result.NarrowOther = true;
+
+                generateThirdContent();
+                generateFourthContent();
+                generateFifthContent();
+            }
+
+
+            this.panelFirstPageMain.Visible = false;
+            this.panelSecondPage.Visible = true;
+            this.buttonNextStep.Visible = false;
+            this.buttonPreStep.Visible = true;
+
+            this.printResult.Visible = true;
         }
 
         private void generateFifthContent()
         {
-            bool hasPositiveLead = correctedPositiveLeadNames.Count > 0;
-            bool hasBorderLineLead = correctedBorderLineLeadNames.Count > 0;
-            bool hasWaveLead = correctedWaveLeadNames.Count > 0;
-            if(hasPositiveLead && hasWaveLead)
-            {
-                this.textBoxmyocardialIschemiaPositionLeveal.Text = "存在（特异性波形：U、L、小v波）, 存在冠脉狭窄可能。";
-            }
-            if (hasPositiveLead && !hasWaveLead)
-            {
-                this.textBoxmyocardialIschemiaPositionLeveal.Text = "存在其他波形（V波、M波、W波、N波、下行波）,考虑存在冠脉微血管病变可能。";
-            }
+            ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
+            this.result.InitAverageVoltage = getInitVoltage().ToString();
+            this.result.InitAverageVoltageOnlimb = getLimbInitVoltage().ToString();
+            this.result.InitAverageVoltageOnChest = getChestInitVoltage().ToString();
+            this.result.QrsDuration = exportExcelItem.QrsDuration;
+            this.result.MaxVoltage = exportExcelItem.MaxPower;
 
-            if (!hasPositiveLead && hasWaveLead)
+            this.result.HeartFunctionOther = false;
+            this.result.HeartFunctionWeak = false;
+            this.result.HeartFunctionCommon = false;
+            this.result.HeartFunctionStrong = false;
+
+            this.result.HeartFunctionOther = true;
+        }
+
+        private float getInitVoltage() {
+            ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
+            List<float> initialVoltages = new List<float>
             {
-                this.textBoxmyocardialIschemiaPositionLeveal.Text = "考虑冠脉有斑块形成，血管弹性下降或者冠脉储备功能不足的可能考虑暂时未引起心肌缺血,。";
+                string2Float(exportExcelItem.IInitialVoltage),
+                string2Float(exportExcelItem.IiInitialVoltage),
+                string2Float(exportExcelItem.IiiInitialVoltage),
+                string2Float(exportExcelItem.AvfInitialVoltage),
+                string2Float(exportExcelItem.AvrInitialVoltage),
+                string2Float(exportExcelItem.AvlInitialVoltage),
+                string2Float(exportExcelItem.V1InitialVoltage),
+                string2Float(exportExcelItem.V2InitialVoltage),
+                string2Float(exportExcelItem.V3InitialVoltage),
+                string2Float(exportExcelItem.V4InitialVoltage),
+                string2Float(exportExcelItem.V5InitialVoltage),
+                string2Float(exportExcelItem.V6InitialVoltage)
+            };
+            return initialVoltages.Sum() / (initialVoltages.Count - getZeroCountInList(initialVoltages));
+        }
+
+        private float getLimbInitVoltage()
+        {
+            ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
+            List<float> initialVoltages = new List<float>
+            {
+                string2Float(exportExcelItem.IInitialVoltage),
+                string2Float(exportExcelItem.IiInitialVoltage),
+                string2Float(exportExcelItem.IiiInitialVoltage),
+                string2Float(exportExcelItem.AvfInitialVoltage),
+                string2Float(exportExcelItem.AvrInitialVoltage),
+                string2Float(exportExcelItem.AvlInitialVoltage)
+            };
+            return initialVoltages.Sum() / (initialVoltages.Count - getZeroCountInList(initialVoltages));
+        }
+
+        private float getChestInitVoltage()
+        {
+            ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
+            List<float> initialVoltages = new List<float>
+            {
+                string2Float(exportExcelItem.V1InitialVoltage),
+                string2Float(exportExcelItem.V2InitialVoltage),
+                string2Float(exportExcelItem.V3InitialVoltage),
+                string2Float(exportExcelItem.V4InitialVoltage),
+                string2Float(exportExcelItem.V5InitialVoltage),
+                string2Float(exportExcelItem.V6InitialVoltage)
+            };
+            return initialVoltages.Sum() / (initialVoltages.Count - getZeroCountInList(initialVoltages));
+        }
+
+        private int getZeroCountInList(List<float> f)
+        {
+            int count = 0;
+            foreach (float item in f)
+            {
+                if (item == 0)
+                {
+                    count++;
+                }
             }
-            if (!hasPositiveLead && !hasWaveLead)
+            return count;
+        }
+        private float string2Float(string str)
+        {
+            try
             {
-                this.textBoxmyocardialIschemiaPositionLeveal.Text = "存在其他波形（V波、M波、W波、N波、下行波）,考虑在运动负荷过程中，冠脉血流储备功能尚可，能及时供血，考虑暂时未存在缺血可能。";
+                return float.Parse(str);
             }
-            if(!hasPositiveLead && hasBorderLineLead)
+            catch (Exception e)
             {
-                this.textBoxmyocardialIschemiaPositionLeveal.Text = "具有临界导联，考虑在运动负荷过程中，冠脉血流储备功能下降。";
+                return 0;
             }
         }
 
+
         private void generateFourthContent()
         {
-            int positiveCount = correctedPositiveLeadNames.Count;
-            DescriptionCode.MiRiskDescDic.TryGetValue(positiveCount, out string riskDesc);
-            this.textBoxMyocardialIschemiaLeveal.Text = riskDesc+"。";
-            if(positiveCount>= DescriptionCode.MiRiskLimit)
+            HashSet<LeadName> borderAndPositiveLeadNames = new HashSet<LeadName>();
+            borderAndPositiveLeadNames.UnionWith(correctedPositiveLeadNames);
+            borderAndPositiveLeadNames.UnionWith(correctedBorderLineLeadNames); 
+            this.result.PositiveLeadName = setToString(borderAndPositiveLeadNames).TrimEnd(',');
+            int positiveCount = borderAndPositiveLeadNames.Count;
+            DescriptionCode.MiRiskDescDic.TryGetValue(positiveCount, out int riskDesc);
+
+            this.result.MIdegreeOther = riskDesc == 0;
+            this.result.MIdegreeLow = riskDesc == 1;
+            this.result.MIdegreeMiddle = riskDesc == 2;
+            this.result.MIdegreeHeavy = riskDesc == 3;
+
+            this.result.MIReasonMicor = false;
+            this.result.MIReasonNarrow = false;
+            this.result.MIReasonOther = false;
+
+            this.result.HeartButtom = false;
+            this.result.HeartFlank = false;
+            this.result.HeartFrontSeparator = false;
+            this.result.HeartFront = false;
+            this.result.HeartBack = false;
+
+            if (!this.result.IsCvNarrow && positiveCount > 0)
             {
-                this.textBoxMyocardialIschemiaLeveal.Text += "考虑心肌缺血累及全部心肌。";
-                return;
+                this.result.MIReasonMicor = true;
             }
-            
-            if(correctedPositiveLeadNames.Contains(LeadName.aVR))
+
+            this.result.MIReasonNarrow = this.result.IsCvNarrow;
+
+
+                if (positiveCount>= DescriptionCode.MiRiskLimit)
             {
-                this.textBoxMyocardialIschemiaLeveal.Text += "考虑心肌细胞缺血范围累及下壁;";
+                this.result.HeartButtom = true;
+                this.result.HeartFlank = true;
+                this.result.HeartFrontSeparator = true;
+                this.result.HeartFront = true;
+                this.result.HeartBack = true;
             }
+
+            if (correctedPositiveLeadNames.Contains(LeadName.aVR))
+            {
+                this.result.HeartButtom = true;
+            }
+
+            HashSet<string> positions = new HashSet<string>(10);
 
             bool isFrontIncluded = false;
             foreach (KeyValuePair<HashSet<LeadName>, string> entry in DescriptionCode.MiPositionDescDic)
@@ -711,7 +888,7 @@ namespace BspUniform1
                     {
                         isFrontIncluded = leadNameKeys.Count >= DescriptionCode.ALL_FRONT_COUNT;
                     }
-                    this.textBoxMyocardialIschemiaLeveal.Text += entry.Value + ";";
+                    positions.Add(entry.Value);
                 }
             }
 
@@ -722,43 +899,102 @@ namespace BspUniform1
                     HashSet<LeadName> leadNameKeys = entry.Key;
                     if (getIntersectCount(leadNameKeys, correctedPositiveLeadNames) >= DescriptionCode.MiRiskDescCountLimit)
                     {
-                        this.textBoxMyocardialIschemiaLeveal.Text += entry.Value + ";";
+                        positions.Add(entry.Value);
                     }
                 }
             }
+
+            foreach(string entry in positions)
+            {
+                if (entry.Equals("HeartButtom"))
+                {
+                    this.result.HeartButtom = true;
+                }
+                if (entry.Equals("HeartFlank"))
+                {
+                    this.result.HeartFlank = true;
+                }
+                if (entry.Equals("HeartFrontSeparator"))
+                {
+                    this.result.HeartFrontSeparator = true;
+                }
+                if (entry.Equals("HeartFront"))
+                {
+                    this.result.HeartFront = true;
+                }
+                if (entry.Equals("HeartBack"))
+                {
+                    this.result.HeartBack = true;
+                }
+            }
+
         }
-        
+
+        private string convertLeadNamesToString(HashSet<LeadName> leadNames)
+        {
+            string result = "";
+            foreach (LeadName leadName in leadNames)
+            {
+                result += leadName.ToString() + ",";
+            }
+            return result;
+        }
+
         private void generateThirdContent()
         {
-            this.textBoxCoronaryStenosis.Text = "";
-            if (correctedWaveLeadNames.Count == 0)
+
+            this.result.SpecialWvLeadName = convertLeadNamesToString(correctedWaveLeadNames);
+            this.result.IsCvNarrow = correctedWaveLeadNames.Count > 0;
+            this.result.MIReasonNarrow = this.result.IsCvNarrow;
+            if (!this.result.IsCvNarrow)
             {
-                this.textBoxCoronaryStenosis.Text += "不存在（特异性波形：U、L、小v波），暂时不考虑存在冠脉狭窄的可能。";
                 return;
             }
 
-            bool hasNarrowDesc = false;
-            foreach (KeyValuePair<HashSet<LeadName>, string> entry in DescriptionCode.NarrowDescDic)
+            List <Double> relativeDecreases = getRelativeDecreaseOfPositiveLead(correctedWaveLeadNames);
+
+            this.result.MaxDecrease = relativeDecreases.Max().ToString() + "%";
+
+            HashSet<string> vessles = new HashSet<string>();
+            foreach (KeyValuePair<HashSet<LeadName>, string> entry in DescriptionCode.NarrowVessleDic)
             {
                 HashSet<LeadName> leadNameKeys = entry.Key;
                 if (getIntersectCount(leadNameKeys, correctedWaveLeadNames) >= DescriptionCode.NarrowDescCountLimit)
                 {
-                    this.textBoxCoronaryStenosis.Text += setToString(leadNameKeys) + "存在U型波、L型波、小V波."+(entry.Value + "");
-                    hasNarrowDesc = true;
+                    String[] vessleName = entry.Value.Split(',');
+                    // set check box checked by vessle name
+                    foreach (string vessle in vessleName)
+                    {
+                        vessles.Add(vessle);
+                        if (vessle.Contains("RCA"))
+                        {
+                            this.result.RelatedVessleRCA = true;
+                        }
+                        if (vessle.Contains("LCx"))
+                        {
+                            this.result.RelatedVessleLCx = true;
+                        }
+                        if (vessle.Contains("DJZ"))
+                        {
+                            this.result.RelatedVessleDJZ = true;
+                        }
+                        if (vessle.Contains("LAD"))
+                        {
+                            this.result.RelatedVessleLAD = true;
+                        }
+                    }
 
-                    List<Double> relativeDecreases = getRelativeDecreaseOfPositiveLead(leadNameKeys);
-                    int keyIndex = roundDoubleToInt(relativeDecreases.Max() * 10.0d);
-                    // round max to int
-                    DescriptionCode.NarrowPercentageDic.TryGetValue(keyIndex, out string narrowDesc);
-                    this.textBoxCoronaryStenosis.Text += "根据振幅下降值为"+ relativeDecreases.Max() + entry.Value + narrowDesc;
+                    // this.textBoxCoronaryStenosis.Text += "根据振幅下降值为"+ relativeDecreases.Max() + entry.Value + narrowDesc;
                 }
             }
+            setNarrowPercentByRelativeDecrease(relativeDecreases);
 
+            /*
             if (!hasNarrowDesc && getIntersectCount(DescriptionCode.NarrowDescDicSingle.Keys.First(), correctedWaveLeadNames) >= DescriptionCode.NarrowDescCountSingleLimit)
             {
                 this.textBoxCoronaryStenosis.Text += "存在U型波、L型波、小V波."+DescriptionCode.NarrowDescDicSingle.Values.First() + ",";
                 hasNarrowDesc = true;
-                List<Double> relativeDecreases = getRelativeDecreaseOfPositiveLead(correctedWaveLeadNames);
+                relativeDecreases = getRelativeDecreaseOfPositiveLead(correctedWaveLeadNames);
                 int keyIndex = roundDoubleToInt(relativeDecreases.Max() / 10.0d);
                 DescriptionCode.NarrowPercentageDic.TryGetValue(keyIndex, out string narrowDesc);
                 if(narrowDesc == null || narrowDesc.Length == 0)
@@ -768,8 +1004,43 @@ namespace BspUniform1
                 {
                     this.textBoxCoronaryStenosis.Text += "根据振幅下降值为" + relativeDecreases.Max() + "。考虑冠脉狭窄存在" + narrowDesc;
                 }
+            }*/
+        }
+
+        private int setNarrowPercentByRelativeDecrease(List<double> relativeDecreases)
+        {
+            try
+            {
+
+                this.result.NarrowLess50 = false;
+                this.result.Narrow25to75 = false;
+                this.result.NarrowBig75 = false;
+                this.result.NarrowOther = false;
+                double maxRelativeDecrease = relativeDecreases.Max();
+                if (maxRelativeDecrease < 0.5d)
+                {
+                    this.result.NarrowLess50 = true;
+                }
+
+                if (maxRelativeDecrease >= 0.5d && maxRelativeDecrease < 0.65d)
+                {
+                    this.result.Narrow25to75 = true;
+                }
+
+                if (maxRelativeDecrease >= 0.66d)
+                {
+                    this.result.NarrowBig75 = true;
+                }
+
+                this.result.NarrowOther = false;
+                return 0;
+            }
+            catch (Exception e)
+            {
+                return 0;
             }
         }
+
 
         private string setToString(HashSet<LeadName> leadNames)
         {
@@ -833,15 +1104,6 @@ namespace BspUniform1
                 this.labelAiResult.Visible = false;
                 this.textBoxDiagnosis.Visible = false;
 
-                this.labelRestDifferOf12Leads.Visible = true;
-                this.labelRestAverageOfChest.Visible = true;
-                this.restAverageOf12Leads.Visible = true;
-                this.restAverageOfLimb.Visible = true;
-                this.restAverageOfChest.Visible = true;
-                this.restDifferOf12Leads.Visible = true;
-                this.labelRestAverageOfLimb.Visible = true;
-                this.labelRestAverageOf12Leads.Visible = true;
-                this.textBoxConclution.Text = "1、心脏既往情况：\r\n2、心肌细胞活力状态：\r\n3、心肌缺血程度：";
             }
             else
             {
@@ -854,19 +1116,23 @@ namespace BspUniform1
                 this.labelAiResult.Visible = true;
                 this.textBoxDiagnosis.Visible = true;
 
-                this.panel1.Visible = true;
-                this.panel2.Visible = false;
+                this.panelFirstPageMain.Visible = true;
+                this.panelSecondPage.Visible = false;
                 this.buttonNextStep.Visible = true;
                 this.buttonPreStep.Visible = false;
-
                 this.printResult.Visible = false;
 
             }
-
         }
 
-        private void button6_Click(object sender, EventArgs e)
+        private void saveButton_Click(object sender, EventArgs e)
         {
+            saveToJasonFile();
+        }
+
+        private void saveToJasonFile()
+        {
+            this.result.ManualSaved = true;
             string jsonResult = JsonConvert.SerializeObject(this.result);
             string filePath = this.jsonFileName;
             using (FileStream fs = new FileStream(filePath, FileMode.Create))
@@ -1046,14 +1312,28 @@ namespace BspUniform1
 
                     Worksheet sheet1 = workbook.Worksheets[1];
 
-                    sheet1["A4"].Text = this.result.pastHeartConclution == null ? "" : this.result.pastHeartConclution;
-                    sheet1["A6"].Text = this.result.exerciseHeartConclution == null ? "" : this.result.exerciseHeartConclution;
-                    sheet1["A8"].Text = this.result.coronaryStenosis == null ? "" : this.result.coronaryStenosis;
-                    sheet1["A10"].Text = this.result.myocardialIschemiaLeveal == null ? "" : this.result.myocardialIschemiaLeveal;
-                    sheet1["A12"].Text = this.result.myocardialIschemiaPositionLeveal == null ? "" : this.result.myocardialIschemiaPositionLeveal;
-
+                    sheet1["D6"].Text = this.result.RestHr == null ? "" : this.result.RestHr;
+                    sheet1["D7"].Text = this.result.MinBP == null ? "" : this.result.MinBP;
+                    sheet1["D8"].Text = this.result.MaxBP == null ? "" : this.result.MaxBP;
+                    sheet1["D9"].Text = this.result.MaxMets == null ? "" : this.result.MaxMets;
+                    sheet1["D10"].Text = this.result.MaxO2Consume == null ? "" : this.result.MaxO2Consume;
+                    sheet1["D11"].Text = this.result.DukeRate == null ? "" : this.result.DukeRate;
+                    sheet1["D12"].Text = this.result.FAT == null ? "" : this.result.FAT;
+                    
                     sheet1.PageSetup.Orientation = PageOrientationType.Landscape;
                     sheet1.PageSetup.IsFitToPage = true;
+
+
+                    Worksheet sheet2 = workbook.Worksheets[2];
+
+                    sheet2["A4"].Text = this.result.pastHeartConclution == null ? "" : this.result.pastHeartConclution;
+                    sheet2["A6"].Text = this.result.exerciseHeartConclution == null ? "" : this.result.exerciseHeartConclution;
+                    sheet2["A8"].Text = this.result.NarrowDescription == null ? "" : this.result.NarrowDescription;
+                    sheet2["A10"].Text = this.result.MIDescription == null ? "" : this.result.MIDescription;
+                    sheet2["A12"].Text = this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription;
+
+                    sheet2.PageSetup.Orientation = PageOrientationType.Landscape;
+                    sheet2.PageSetup.IsFitToPage = true;
                     workbook.SaveToFile(targetExcelFileName);
                     workbook.PrintDocument.Print();
                 }
@@ -1168,6 +1448,7 @@ namespace BspUniform1
                 bool needPrint = true;
                 if (type == ECG_TYPE.EXERCISE)
                 {
+                    saveToJasonFile();
                     Thread t = Util.Instance.createStressAnalysisThread(latestFile, needPrint);
                     t.Start();
                     t.Join(); // i know it is stupid.
@@ -1203,21 +1484,12 @@ namespace BspUniform1
 
         private void startMiThread(string exePath, string bspFilname, string jsonFileName)
         {
-            Thread thread = new Thread(() => startMiAnalysis(exePath, bspFilname, jsonFileName));
-            thread.Start();
-            //wait for the thead finishing
-            thread.Join();
-
-            //read json file
-            string json = File.ReadAllText(jsonFileName);
-            if (json.Contains(MI_JSON_POSITIVE))
+            new Thread(() =>
             {
-                this.progressBar1.Value = 75;
-            }
-            else
-            {
-                this.progressBar1.Value = 45;
-            }
+                startMiAnalysis(exePath, bspFilname, jsonFileName);
+                this.result.AnnConclusion = File.ReadAllText(jsonFileName);
+                this.textBoxFirstPageConclusion.Text = this.result.AnnConclusion;
+            }).Start();
         }
 
         private void startMiAnalysis(string miAnalysisPath, string inputfile, string output)
@@ -1319,6 +1591,124 @@ namespace BspUniform1
         }
 
         private void AcdResultForm_VisibleChanged(object sender, EventArgs e)
+        {
+        }
+
+        private void checkBox14_CheckedChanged(object sender, EventArgs e)
+        {
+            this.textBoxExerciseHeartConclution.Text = "阴性。压低1uV。";
+        }
+
+        private void checkBox1_CheckedChanged(object sender, EventArgs e)
+        {
+            this.textBoxCoronaryStenosis.Text = "考虑右冠状动脉狭窄可能。";
+        }
+
+        private void checkBox12_CheckedChanged(object sender, EventArgs e)
+        {
+            this.textBoxMyocardialIschemiaLeveal.Text = "考虑缺血范围累及心肌广泛前壁,左前降支供血区域";
+        }
+
+        private void checkBox18_CheckedChanged(object sender, EventArgs e)
+        {
+            this.textBoxmyocardialIschemiaPositionLeveal.Text = "考虑心肌下壁存在微循环障碍可能,程度轻微";
+        }
+
+        private void panel2_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void textBoxPastHeartConclution_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void AnnCorrectBtn_Click(object sender, EventArgs e)
+        {
+            annCorect_Click( sender, e);
+        }
+
+        private void AllRadioButtonNarrow_CheckedChanged(object sender, EventArgs e)
+        {
+            if (!((RadioButton)sender).Checked)
+            {
+                return;
+            }
+            this.result.NarrowLess50 = false;
+            this.result.Narrow25to75 = false;
+            this.result.NarrowBig75 = false;
+            this.result.NarrowOther = false;
+            switch (((RadioButton)sender).Name)
+            {
+                case "radioButtonNarrowLess25":
+                    this.result.NarrowLess50 = true;
+                    break;
+                case "radioButtonNarrow25to75":
+                    this.result.Narrow25to75 = true;
+                    break;
+                case "radioButtonNarrowBig75":
+                    this.result.NarrowBig75 = true;
+                    break;
+                case "radioButtonNarrowOther":
+                    this.result.NarrowOther = true ;
+                    break;
+            }
+        }
+
+        private void AllRadioButtonMI_CheckedChanged(object sender, EventArgs e)
+        {
+            if (!((RadioButton)sender).Checked)
+            {
+                return;
+            }
+
+            this.result.MIdegreeOther = false;
+            this.result.MIdegreeLow = false;
+            this.result.MIdegreeMiddle = false;
+            this.result.MIdegreeHeavy = false;
+            switch (((RadioButton)sender).Name)
+            {
+                case "radioButtonMIOther":
+                    this.result.MIdegreeOther = true;
+                    break;
+                case "radioButtonMILow":
+                    this.result.MIdegreeLow = true;
+                    break;
+                case "radioButtonMIMiddle":
+                    this.result.MIdegreeMiddle = true;
+                    break;
+                case "radioButtonMIHeavy":
+                    this.result.MIdegreeHeavy = true;
+                    break;
+            }
+        }
+
+        private void radioButtonHeartFunction_CheckedChanged(object sender, EventArgs e)
+        {
+            if (!((RadioButton)sender).Checked)
+            {
+                return;
+            }
+
+            switch (((RadioButton)sender).Name)
+            {
+                case "radioButtonHeartOther":
+                    this.result.HeartFunctionOther = true;
+                    break;
+                case "radioButtonHeartWeak":
+                    this.result.HeartFunctionWeak = true;
+                    break;
+                case "radioButtonHeartCommon":
+                    this.result.HeartFunctionCommon = true;
+                    break;
+                case "radioButtonHeartStrong":
+                    this.result.HeartFunctionStrong = true;
+                    break;
+            }
+        }
+
+        private void radioButtonIsNarrow_CheckedChanged(object sender, EventArgs e)
         {
         }
     }

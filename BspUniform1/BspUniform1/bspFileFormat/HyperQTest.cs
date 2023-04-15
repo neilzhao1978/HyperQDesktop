@@ -184,6 +184,7 @@ namespace BspUniform1
             return qrsDuration.ToString();
         }
         private int DEFAULT_START_RECOVERY_TIME = 60 * 9;
+
         public string getPostpeakRecoveryHeartRate()
         {
             int startRecoveryPoint = this.analysisTestInfosField.AnalysisTestInfo.StartRecovery.val;
@@ -198,6 +199,32 @@ namespace BspUniform1
             float maxValue = hrFloats[hrFloats.Count - 1];
             return intString(maxValue);
         }
+
+        public string getAverageRestHeartRate()
+        {
+            int startStressPoint = this.analysisTestInfosField.AnalysisTestInfo.StartStress.val;
+            if (startStressPoint <= 0)
+            {
+                startStressPoint = DEFAULT_START_STRESS_TIME;
+            }
+            ushort arrayPoint = (ushort)(startStressPoint / 10);
+            List<float> hrFloats = longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
+            hrFloats = hrFloats.GetRange(0, arrayPoint);
+
+            List<float> cleanedFloats = new List<float>(hrFloats.Count());
+            // travel list hrFloats
+
+            foreach (float f in hrFloats)
+            {
+                if(f > float.Epsilon)
+                {
+                    cleanedFloats.Add(f);
+                }
+            }
+            float averageValue = cleanedFloats.Average();
+            return intString(averageValue);
+        }
+
         public string getNumberOfPositives()
         {
             int length = this.leadResultsField.Length;
@@ -477,7 +504,7 @@ namespace BspUniform1
             string[] allDatas = s.Trim().Split(spliter);
             for(int i = 0; i < allDatas.Length; i++)
             {
-                if(allDatas[i].Contains("0"))
+                if(allDatas[i].Equals("0"))
                 {
                     floats.Add(0.0f);
                 }

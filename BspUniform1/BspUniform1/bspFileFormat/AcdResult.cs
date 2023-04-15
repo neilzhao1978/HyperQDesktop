@@ -104,6 +104,7 @@ namespace BspUniform1.bspFileFormat
         /// 
         /// </summary>
         public string targetHr { get; set; }
+        public string MaxHrPercentage { get; set; }
         /// <summary>
         /// 
         /// </summary>
@@ -135,15 +136,6 @@ namespace BspUniform1.bspFileFormat
         /// <summary>
         /// 
         /// </summary>
-        public string coronaryStenosis { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public string myocardialIschemiaLeveal { get; set; }
-        /// <summary>
-        /// 
-        /// </summary>
-        public string myocardialIschemiaPositionLeveal { get; set; }
 
         public string restDifferOf12Leads { get; set; }
 
@@ -152,5 +144,303 @@ namespace BspUniform1.bspFileFormat
         public string restAverageOfLimb { get; set; }
 
         public string restAverageOf12Leads { get; set; }
+
+        public string Age { get; set; }
+
+        public string Gender { get; set; }
+
+        public string RestHr { get; set; }
+
+        public string SpecialWvLeadName { get; set; }
+
+
+        private bool cvNarrow = false;
+
+        public bool IsCvNarrow { get => cvNarrow; set => cvNarrow = value; }
+        public bool IsCvNotNarrow { get => !cvNarrow; set => cvNarrow = !value; }
+        public string MaxDecrease { get; set; }
+
+
+        public bool RelatedVessleLAD { get; set; }
+        public bool RelatedVessleLCx { get; set; }
+        public bool RelatedVessleRCA { get; set; }
+        public bool RelatedVessleDJZ { get; set; }
+
+
+        public int narrowPercent { get; set; }
+        public bool NarrowLess50 { get; set; }
+        public bool Narrow25to75 { get; set; }
+        public bool NarrowBig75 { get; set; }
+        public bool NarrowOther { get; set; }
+
+        public string PositiveLeadName
+        {
+            get; set;
+        }
+
+
+        public bool MIdegreeOther { get; set; }
+        public bool MIdegreeLow { get; set; }
+        public bool MIdegreeMiddle { get; set; }
+        public bool MIdegreeHeavy { get; set; }
+
+        public bool MIReasonNarrow { get; set; }
+        public bool MIReasonMicor { get; set; }
+        public bool MIReasonOther { get; set; }
+
+        public bool HeartButtom { get; set; }
+        public bool HeartFlank { get; set; }
+        public bool HeartFrontSeparator { get; set; }
+        public bool HeartFront { get; set; }
+        public bool HeartBack { get; set; }
+
+
+        public bool HeartFunctionOther { get; set; }
+        public bool HeartFunctionWeak { get; set; }
+        public bool HeartFunctionCommon { get; set; }
+        public bool HeartFunctionStrong { get; set; }
+
+        public string NarrowDegreeInChinese
+        {
+            get
+            {
+                if (NarrowLess50)
+                {
+                    return "轻度";
+                }
+                else if (Narrow25to75)
+                {
+                    return "中度";
+                }
+                else if (NarrowBig75)
+                {
+                    return "重度";
+                }
+                else
+                {
+                    return "其他";
+                }
+            }
+        }
+
+        public string RelatedVessleInChinese
+        {
+            get
+            {
+                string vessleName = "";
+                if (RelatedVessleLAD)
+                {
+                    vessleName += "左前降支，";
+                }
+                if (RelatedVessleLCx)
+                {
+                    vessleName += "左回旋支，";
+                }
+                if (RelatedVessleRCA)
+                {
+                    vessleName += "右冠血管，";
+                }
+                if (RelatedVessleDJZ)
+                {
+                    vessleName += "对角支，";
+                }
+
+                return vessleName.TrimEnd('，');
+            }
+        }
+
+        public string NarrowDescription
+        {
+            get
+            {
+                string narrowDesc = "";
+
+                if (IsCvNarrow)
+                {
+                    narrowDesc += String.Format("存在冠脉狭窄。狭窄波形导联：{0},可能累及血管{1}。", SpecialWvLeadName, RelatedVessleInChinese);
+                }
+                else
+                {
+                    narrowDesc = "冠脉未见明显狭窄。";
+                    return narrowDesc;
+                }
+
+                narrowDesc += String.Format("最大振幅下降：{0}。狭窄程度：{1}", MaxDecrease, NarrowDegreeInChinese);
+
+
+                return narrowDesc;
+
+
+            }
+        }
+
+        public string MIDescription
+        {
+            get
+            {
+
+                string miDesc = "";
+                int nubmerOfPositiveLead = 0;
+                if (PositiveLeadName.Trim().Length > 0)
+                {
+                    nubmerOfPositiveLead = PositiveLeadName.Split(',').Length;
+                }
+                miDesc += String.Format("根据阳性及临界导联数量{0}，判断缺血程度{1}。", nubmerOfPositiveLead, MiDegreeInChinese);
+                if (MIReasonMicor || MIReasonNarrow || MIReasonOther)
+                {
+                    miDesc += String.Format("缺血原因：{0}。", MiReason);
+                }
+
+                if (HeartButtom || HeartFlank || HeartFrontSeparator || HeartFront || HeartBack)
+                {
+                    miDesc += String.Format("缺血位置:{0}。", MiPositionInChinese);
+                }
+
+                return miDesc;
+            }
+        }
+        private string MiReason
+        {
+            get
+            {
+                string reason = "";
+                if (MIReasonMicor)
+                {
+                    reason += "微循环障碍，";
+                }
+                if (MIReasonNarrow)
+                {
+                    reason += "狭窄，";
+                }
+                if (MIReasonOther)
+                {
+                    reason += "其他，";
+                }
+                return reason.TrimEnd('，');
+            }
+        }
+        private string MiDegreeInChinese
+        {
+            get
+            {
+
+                if (MIdegreeLow)
+                {
+                    return "轻度";
+                }
+                if (MIdegreeMiddle)
+                {
+                    return "中度";
+                }
+                if (MIdegreeHeavy)
+                {
+                    return "重度";
+                }
+
+
+                return "其他";
+            }
+        }
+        private string MiPositionInChinese
+        {
+            get
+            {
+                string reason = "";
+                if (HeartButtom)
+                {
+                    reason += "下壁，";
+                }
+                if (HeartFlank)
+                {
+                    reason += "前壁，";
+                }
+                if (HeartFrontSeparator)
+                {
+                    reason += "前间壁，";
+                }
+                if (HeartFront)
+                {
+                    reason += "后壁，";
+                }
+                if (HeartBack)
+                {
+                    reason += "侧壁，";
+                }
+                return reason.TrimEnd('，');
+            }
+        }
+
+
+        public string InitAverageVoltage
+        {
+            get; set;
+        }
+        public string InitAverageVoltageOnlimb
+        {
+            get; set;
+        }
+        public string InitAverageVoltageOnChest
+        {
+            get; set;
+        }
+        public string InitVoltage
+        {
+            get; set;
+        }
+        public string MaxVoltage
+        {
+            get; set;
+        }
+
+        public string HeartFunctionDescription
+        {
+            get
+            {
+                string functionalDesc = "";
+
+                functionalDesc += String.Format("根据静息阶段电压平均值：{0}，肢导初始电压均值：{1}，胸导初始电压均值：{2}，QRS间隙：{3}，最高电压：{4}，判断心脏功能：{5}。",
+                    InitAverageVoltage, InitAverageVoltageOnlimb, InitAverageVoltageOnChest, QrsDuration, MaxVoltage, HeartFunctionInChinese);
+
+                return functionalDesc;
+            }
+        }
+
+        private string HeartFunctionInChinese
+        {
+
+            get
+            {
+                if (HeartFunctionStrong)
+                {
+                    return "强";
+                }
+                if (HeartFunctionCommon)
+                {
+                    return "中";
+                }
+                if (HeartFunctionWeak)
+                {
+                    return "弱";
+                }
+
+                return "其他";
+            }
+
+        }
+
+        public string MinBP { get; set; }
+        public string MaxBP { get; set; }
+
+        public string MaxMets { get; set; }
+
+        public string MaxO2Consume { get; set; }
+
+        public string DukeRate { get; set; }
+
+        public string FAT { get; set; }
+
+        public bool ManualSaved { get; set; }
+
+        public string AnnConclusion { get; set; }
     }
 }

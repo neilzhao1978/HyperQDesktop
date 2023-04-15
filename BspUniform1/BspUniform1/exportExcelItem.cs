@@ -1,4 +1,5 @@
-﻿using System;
+﻿using NPOI.Util;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -23,6 +24,8 @@ namespace BspUniform1
         private string qrsDuration;
         private string maxPower;
         private string postpeakRecoveryHeartRate;
+
+        private string averageRestHeartRate;
         private string numberOfPositives;
         private string positiveLeads;
         private string borderLeads;
@@ -147,9 +150,17 @@ namespace BspUniform1
         public string Height { get => height; set => height = value; }
         public string Weight { get => weight; set => weight = value; }
         public string ExerciseTime { get; set; }
+        public string TargetHr {
+            get {
+                // age to int
+                float fAge = float.Parse(age);
+                return ((int)((220f - fAge) * 0.8f)).ToString();
+            }
+        }
         public string MaxHeartRate { get => maxHeartRate; set => maxHeartRate = value; }
         public string MaxHeartRatePercentage { get => maxHeartRatePercentage; set => maxHeartRatePercentage = value; }
         public string PostpeakRecoveryHeartRate { get => postpeakRecoveryHeartRate; set => postpeakRecoveryHeartRate = value; }
+        public string AverageRestHeartRate { get => averageRestHeartRate; set => averageRestHeartRate = value; }
         public string QrsDuration { get => qrsDuration; set => qrsDuration = value; }
         public string MaxPower { get => maxPower; set => maxPower = value; }
         public string NumberOfPositives { get => numberOfPositives; set => numberOfPositives = value; }

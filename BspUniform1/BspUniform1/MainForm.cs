@@ -1217,13 +1217,15 @@ namespace BspUniform1
             exportExcelItem.Weight = hyperQTest.PatientInfos.PatientInfo.Weight.val.ToString();
             exportExcelItem.ExerciseTime = hyperQTest.getExerciseTime();
             exportExcelItem.MaxHeartRate = hyperQTest.getMaxHeartRate();
-            exportExcelItem.MaxHeartRatePercentage = hyperQTest.getMaxHeartRatePercentage(int.Parse(age));
+
             exportExcelItem.PostpeakRecoveryHeartRate = hyperQTest.getPostpeakRecoveryHeartRate();
+            exportExcelItem.AverageRestHeartRate = hyperQTest.getAverageRestHeartRate();
+            exportExcelItem.MaxHeartRatePercentage =  hyperQTest.getMaxHeartRatePercentage(int.Parse(age));
             exportExcelItem.QrsDuration = hyperQTest.getQrsDuration();
             exportExcelItem.MaxPower = hyperQTest.getMaxPower();
             exportExcelItem.NumberOfPositives = hyperQTest.getNumberOfPositives();
             exportExcelItem.PositiveLeads = hyperQTest.getPositiveLeads();
-
+            
             exportExcelItem.BorderLeads = hyperQTest.getBorderLeads();
             exportExcelItem.NoiseLeads = hyperQTest.getNoiseLeads();
 
@@ -1336,6 +1338,7 @@ namespace BspUniform1
             exportExcelItem.V6MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V6);
             exportExcelItem.V6MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V6);
             exportExcelItem.V6AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V6);
+
 
             return exportExcelItem;
         }
