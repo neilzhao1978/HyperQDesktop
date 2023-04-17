@@ -5,6 +5,8 @@ using System.Linq;
 using System.IO;
 using NPOI;
 using NPOI.SS.UserModel;
+using NPOI.SS.Formula.Functions;
+
 namespace BspUniform1
 {
     // 注意: 生成的代码可能至少需要 .NET Framework 4.5 或 .NET Core/Standard 2.0。
@@ -171,12 +173,19 @@ namespace BspUniform1
         }
         public string getMaxHeartRatePercentage(int age)
         {
+            int percentage = getHrPercentage(age);
+            return intString(percentage, 2) + "%";
+        }
+
+        private int getHrPercentage(int age)
+        {
             List<float> hrFloats = longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
             hrFloats.Sort();
             float maxValue = hrFloats[hrFloats.Count - 1];
-            int percentage = (int)(maxValue / getTargetHr(age) * 100.0); 
-            return intString(percentage,2) + "%";
+            int percentage = (int)(maxValue / getTargetHr(age) * 100.0);
+            return percentage;
         }
+
         public string getQrsDuration()
         {
             
@@ -249,6 +258,70 @@ namespace BspUniform1
             return this.stressTestHistorysField.StressTestHistory.RelReductionThr.val;
         }
 
+
+        private int hrPercentageThreshold = 84;
+        private int ageThreshold = 45;
+
+        private int relativeReductionThresholdForOldHit = 50;
+        private int relativeReductionThresholdForOldNotHit = 40;
+        private int relativeReductionThresholdForYoungHit = 55;
+        private int relativeReductionThresholdForYoungNotHit = 50;
+
+
+        private int getRelativeReductionThreshold(int age, int hrPercentage)
+        {
+            bool thresholdForOldHit = (age >= ageThreshold) && (hrPercentage >= hrPercentageThreshold);
+            if(thresholdForOldHit)
+            {
+                return relativeReductionThresholdForOldHit;
+            }
+            bool thresholdForOldNotHit = (age >= ageThreshold) && (hrPercentage < hrPercentageThreshold);
+            if (thresholdForOldNotHit)
+            {
+                return relativeReductionThresholdForOldNotHit;
+            }
+
+            bool thresholdForYoungHit = (age < ageThreshold) && (hrPercentage >= hrPercentageThreshold);
+            if (thresholdForYoungHit)
+            {
+                return relativeReductionThresholdForYoungHit;
+            }
+            bool thresholdForYoungNotHit = (age < ageThreshold) && (hrPercentage < hrPercentageThreshold);
+            if (thresholdForYoungNotHit)
+            {
+                return relativeReductionThresholdForYoungNotHit;
+            }
+            return relativeReductionThresholdForOldHit;
+        }
+
+        private Tuple<int, int> getRelativeReductionThresholdForBorderline(int age, int hrPercentage)
+        {
+            Tuple<int, int> tuple = new Tuple<int, int>(0, 0);
+            bool thresholdForOldHit = (age >= ageThreshold) && (hrPercentage >= hrPercentageThreshold);
+            if (thresholdForOldHit)
+            {
+                return new Tuple<int, int>(40, 50); // 40%>振幅相对值下降>50%，振幅绝对值下降21uV，结果显示为黄线(临界值) 
+            }
+            bool thresholdForOldNotHit = (age >= ageThreshold) && (hrPercentage < hrPercentageThreshold);
+            if (thresholdForOldNotHit)
+            {
+                return new Tuple<int, int>((int)(relativeReductionThresholdForOldNotHit * 0.9), relativeReductionThresholdForOldNotHit);
+            }
+
+            bool thresholdForYoungHit = (age < ageThreshold) && (hrPercentage >= hrPercentageThreshold);
+            if (thresholdForYoungHit)
+            {
+                return new Tuple<int, int>(40, 55);
+            }
+            bool thresholdForYoungNotHit = (age < ageThreshold) && (hrPercentage < hrPercentageThreshold);
+            if (thresholdForYoungNotHit)
+            {
+                return new Tuple<int, int>((int)(relativeReductionThresholdForYoungNotHit * 0.9), relativeReductionThresholdForYoungNotHit); 
+            }
+            return tuple;
+        }
+
+
         private bool isPositiveLead(HyperQTestLeadResult hyperQTestLeadResult)
         {
             bool goodSignal = decimal.ToDouble(hyperQTestLeadResult.SignalQuality.val) > 0.5;
@@ -258,7 +331,14 @@ namespace BspUniform1
             }
 
             int absReductionThr = getAbsReductionThr();
-            int relReductionThr = getRelReductionThr();
+
+            DateTime dt = DateTime.Parse(this.PatientInfos.PatientInfo.BirthDate.val);
+            int age = PublicClass.CalculationDate.calculationAge(dt, DateTime.Now);
+
+            int percentage = this.getHrPercentage(age);
+            int relReductionThr =  getRelativeReductionThreshold(age, percentage);
+
+
             bool ispositive = hyperQTestLeadResult.AbsDecrease.val > absReductionThr && hyperQTestLeadResult.RelDecrease.val > relReductionThr;
             return ispositive;
         }
@@ -281,9 +361,13 @@ namespace BspUniform1
             {
                 return false;
             }
-
+            DateTime dt = DateTime.Parse(this.PatientInfos.PatientInfo.BirthDate.val);
+            
+            int age = PublicClass.CalculationDate.calculationAge(dt, DateTime.Now);
+            int percentage = this.getHrPercentage(age);
             int absReductionThr = getAbsReductionThr();
-            int relReductionThr = (int)(getRelReductionThr() * 0.9); // 相对减少阈值的90%
+            
+            int relReductionThr = (int)(getRelativeReductionThreshold(age, percentage) * 0.9); // 相对减少阈值的90%
             bool ispositive = hyperQTestLeadResult.AbsDecrease.val > absReductionThr && hyperQTestLeadResult.RelDecrease.val > relReductionThr && hyperQTestLeadResult.RelDecrease.val < getRelReductionThr();
             return ispositive;
         }

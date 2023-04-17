@@ -27,5 +27,16 @@ namespace PublicClass
             double days = (endDateTime - changeDate).TotalDays;
             return fullYear.ToString();
         }
+
+        public static int calculationAge(DateTime beginDateTime, DateTime endDateTime)
+        {
+            if (beginDateTime > endDateTime)
+                throw new Exception("开始时间应小于或等与结束时间！");
+
+            int Months = endDateTime.Month - beginDateTime.Month + 12 * (endDateTime.Year - beginDateTime.Year);
+            int totalMonth = (beginDateTime.AddMonths(Months) > endDateTime) ? Months - 1 : Months;
+            int fullYear = totalMonth / 12;
+            return fullYear;
+        }
     }
 }

@@ -200,7 +200,8 @@ namespace BspUniform1
         private string getPositiveVauleOfLead(string allPositiveValueOfLeads, LeadName leadName)
         {
             string leadNameStr = leadName.ToString();
-            return allPositiveValueOfLeads.ToUpper().Contains(leadNameStr) ? leadNameStr.ToUpper() : "";
+            List<string> leadNames = new List<string>(allPositiveValueOfLeads.ToUpper().Split(' '));
+            return leadNames.Contains(leadNameStr.ToUpper()) ? leadNameStr.ToUpper() : "";
         }
 
         private DataItem getPositiveLeadsFromExcelItemRest()
@@ -589,7 +590,7 @@ namespace BspUniform1
             this.textBoxFAI.DataBindings.Add("Text", this.result, "FAT", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxDuke.DataBindings.Add("Text", this.result, "DukeRate", false, DataSourceUpdateMode.OnPropertyChanged);
 
-            this.textBoxFirstPageConclusion.DataBindings.Add("Text", this.result, "AnnConclusion", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxAnnConclusion.DataBindings.Add("Text", this.result, "AnnConclusion", false, DataSourceUpdateMode.OnPropertyChanged);
 
             string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
             if (latestFile == null)
@@ -1486,9 +1487,16 @@ namespace BspUniform1
         {
             new Thread(() =>
             {
-                startMiAnalysis(exePath, bspFilname, jsonFileName);
-                this.result.AnnConclusion = File.ReadAllText(jsonFileName);
-                this.textBoxFirstPageConclusion.Text = this.result.AnnConclusion;
+                try
+                {
+                    startMiAnalysis(exePath, bspFilname, jsonFileName);
+                    this.result.AnnConclusion = File.ReadAllText(jsonFileName);
+                    this.textBoxAnnConclusion.Text = this.result.AnnConclusion;
+                }catch(Exception e )
+                {
+                    this.textBoxAnnConclusion.Text = "服务暂不可用：" + e.Message;
+                }
+
             }).Start();
         }
 

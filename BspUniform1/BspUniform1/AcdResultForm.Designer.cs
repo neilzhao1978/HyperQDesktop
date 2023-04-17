@@ -107,7 +107,7 @@
             this.textBoxGender = new System.Windows.Forms.TextBox();
             this.panelFirstPageConclusion = new System.Windows.Forms.Panel();
             this.AnnCorrectBtn = new System.Windows.Forms.Button();
-            this.textBoxFirstPageConclusion = new System.Windows.Forms.TextBox();
+            this.textBoxAnnConclusion = new System.Windows.Forms.TextBox();
             this.labelPercentageOfBlock = new System.Windows.Forms.Label();
             this.progressBar1 = new System.Windows.Forms.ProgressBar();
             this.dataGridView1 = new System.Windows.Forms.DataGridView();
@@ -964,7 +964,7 @@
             // 
             this.panelFirstPageConclusion.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.panelFirstPageConclusion.Controls.Add(this.AnnCorrectBtn);
-            this.panelFirstPageConclusion.Controls.Add(this.textBoxFirstPageConclusion);
+            this.panelFirstPageConclusion.Controls.Add(this.textBoxAnnConclusion);
             this.panelFirstPageConclusion.Location = new System.Drawing.Point(0, 591);
             this.panelFirstPageConclusion.Name = "panelFirstPageConclusion";
             this.panelFirstPageConclusion.Size = new System.Drawing.Size(627, 104);
@@ -980,13 +980,14 @@
             this.AnnCorrectBtn.UseVisualStyleBackColor = true;
             this.AnnCorrectBtn.Click += new System.EventHandler(this.AnnCorrectBtn_Click);
             // 
-            // textBoxFirstPageConclusion
+            // textBoxAnnConclusion
             // 
-            this.textBoxFirstPageConclusion.Location = new System.Drawing.Point(4, 38);
-            this.textBoxFirstPageConclusion.Multiline = true;
-            this.textBoxFirstPageConclusion.Name = "textBoxFirstPageConclusion";
-            this.textBoxFirstPageConclusion.Size = new System.Drawing.Size(618, 54);
-            this.textBoxFirstPageConclusion.TabIndex = 2;
+            this.textBoxAnnConclusion.Location = new System.Drawing.Point(4, 38);
+            this.textBoxAnnConclusion.Multiline = true;
+            this.textBoxAnnConclusion.Name = "textBoxAnnConclusion";
+            this.textBoxAnnConclusion.Size = new System.Drawing.Size(618, 54);
+            this.textBoxAnnConclusion.TabIndex = 2;
+            this.textBoxAnnConclusion.Text = "仅支持具有结果输出的双报告HyperQ版本。";
             // 
             // labelPercentageOfBlock
             // 
@@ -1551,7 +1552,7 @@
         private System.Windows.Forms.Panel panelForPageOneInput;
         private System.Windows.Forms.TextBox textBoxMaxOutputPower;
         private System.Windows.Forms.TextBox textBoxRestHr;
-        private System.Windows.Forms.TextBox textBoxFirstPageConclusion;
+        private System.Windows.Forms.TextBox textBoxAnnConclusion;
         private System.Windows.Forms.BindingSource acdResultBindingSource;
         private System.Windows.Forms.Panel panelNarrowRelated;
         private System.Windows.Forms.RadioButton radioButtonIsNotNarrow;
