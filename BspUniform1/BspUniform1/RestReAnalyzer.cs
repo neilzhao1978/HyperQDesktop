@@ -97,8 +97,26 @@ namespace BspUniform1
             }
             ECG_TYPE type = Util.Instance.GetFileType(abosulteFilePath);
             if(type == ECG_TYPE.REST)
-            {                
-                startRestThread(abosulteFilePath, isAnalyzed);
+            {
+                string wantedBspFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, "_bsp");
+                Thread thread = Util.Instance.createRestAnalysisThread(abosulteFilePath);
+                thread.Start();
+                thread.Join();
+
+
+                // get file name of path 
+                string pureFileName = Path.GetFileName(abosulteFilePath);
+                // remove suffix
+                string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
+
+                string newFileName = "new_" + pureFileNameWithoutSuffix;
+
+                wantedBspFileName = wantedBspFileName.Replace(pureFileNameWithoutSuffix, newFileName);
+                if (!File.Exists(wantedBspFileName))
+                {
+                    Util.Instance.createRestAnalysisThread(abosulteFilePath).Start();
+                }
+
             } else
             {
                 startExcersiceThread(abosulteFilePath, isAnalyzed);
@@ -110,10 +128,7 @@ namespace BspUniform1
             new Thread(() =>
             {
                 Util.Instance.openStress(targetFile);
-                if (!isAnalyzed)
-                {
-                    loadFileInfoIntoDataView();
-                }
+
             }
             ).Start();
         } 
@@ -123,12 +138,14 @@ namespace BspUniform1
             new Thread(() =>
                 {
                     Util.Instance.openRest(targetFile);
-                    if (!isAnalyzed)
-                    {
-                        loadFileInfoIntoDataView();
-                    }
                 }
             ).Start();
+        }
+
+
+        private void timer1_Tick(object sender, EventArgs e)
+        {
+            loadFileInfoIntoDataView();
         }
     }
 

@@ -83,9 +83,18 @@ namespace BspUniform1
 
         private void startHyperQ_Click(object sender, EventArgs e)
         {
-
-            string hyperqExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
-            string hyperQRestPath = this.cfg.AppSettings.Settings["HyperQRestPath"].Value;
+            string hyperqExePath = "";
+            string hyperQRestPath = "";
+            try
+            {
+                hyperqExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
+                hyperQRestPath = this.cfg.AppSettings.Settings["HyperQRestPath"].Value;
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show("大抵是没有配置HyperQ路径。");
+                return;
+            }
 
             bool hasFilePath = this.cfg.AppSettings.Settings["FilePath"] != null;
             if (!hasFilePath)
@@ -101,16 +110,17 @@ namespace BspUniform1
             }
 
             waitWhenFileLocked(CurrentXmlFileName);
-            CurrentBspFileName = changeInputFilenameSuffix(CurrentXmlFileName, "_bsp");
+            CurrentBspFileName = Util.Instance.ChangeInputFilenameSuffix(CurrentXmlFileName, "_bsp");
             
             ECG_TYPE ecgType = Util.Instance.GetFileType(CurrentXmlFileName);
             string acdPath = AcdPathConfiged() ?
                 this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + Util.AcdAnalysisExeFileName;
-            CurrentJsonFileName = changeInputFilenameSuffix(CurrentXmlFileName, ".json");
+            CurrentJsonFileName = Util.Instance.ChangeInputFilenameSuffix(CurrentXmlFileName, ".json");
 
             if (ecgType == ECG_TYPE.REST)
             {
-                startRestThread(hyperQRestPath, CurrentXmlFileName);
+                Thread thread = Util.Instance.createRestAnalysisThread(CurrentXmlFileName);
+                thread.Start();
                 // get file name of path 
                 string pureFileName = Path.GetFileName(CurrentXmlFileName);
                 // remove suffix
@@ -120,7 +130,7 @@ namespace BspUniform1
 
                 CurrentBspFileName = CurrentBspFileName.Replace(pureFileNameWithoutSuffix, newFileName);
 
-                waitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
+                Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
                 CurrentExportExcelItem = parseRestBspfile(CurrentBspFileName);
                 createAnEmptyJsonFile(CurrentJsonFileName);
 
@@ -129,7 +139,7 @@ namespace BspUniform1
             else if (ecgType == ECG_TYPE.EXERCISE)
             {
                 startStressThread(CurrentXmlFileName);
-                waitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
+                Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
                 Thread thread = startAcdThread(acdPath, CurrentBspFileName, CurrentJsonFileName);
 
                 CurrentExportExcelItem = parseBspfile(CurrentBspFileName);
@@ -152,30 +162,11 @@ namespace BspUniform1
             return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) + "\\";
         }
 
-        private void waitForFileReadyWithTimeLimitation(string filePath, int timeLimitation)
-        {
-            int time = 0;
-            while (time < timeLimitation*10)
-            {
-                if (File.Exists(filePath) && !isFileLocked(filePath))
-                {
-                    break;
-                }
-                Application.DoEvents();
-                Thread.Sleep(100);
-                time++;
-            }
-        }
         private void startStressThread(string latestFile)
         {
             Util.Instance.createStressAnalysisThread(latestFile).Start();
         }
 
-        private void startRestThread(string exePath, string latestFile)
-        {
-            Thread thread = new Thread(() => Util.Instance.openRest(latestFile));
-            thread.Start();
-        }
 
         private Thread startAcdThread(string exePath, string bspFilname, string jsonFileName)
         {
@@ -207,18 +198,7 @@ namespace BspUniform1
             string acdPath = this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
             return acdPath != null && acdPath.Length > 0;
         }
-        public string changeInputFilenameSuffix(string inputfileName, string newSuffix)
-        {
-            string suffix = getFileNameSuffix(inputfileName);
-            string outputFileName = inputfileName.ToLower().Replace(suffix, newSuffix);
-            return outputFileName;
-        }
 
-        private string getFileNameSuffix(string inputfileName)
-        {
-            string suffix = inputfileName.Substring(inputfileName.LastIndexOf("."));
-            return suffix;
-        }
 
         private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
         {
@@ -241,13 +221,13 @@ namespace BspUniform1
 
         private string createExeArguments(string input, string output)
         {
-            return string.Format(" -i {0} -o {1}", input, output);
+            return string.Format(" -i \"{0}\" -o \"{1}\"", input, output);
         }
 
         private void waitWhenFileLocked(string latestFile)
         {
             int loopCount = 0;
-            while (isFileLocked(latestFile))
+            while (Util.Instance.IsFileLocked(latestFile))
             {
                 Thread.Sleep(100);
                 loopCount++;
@@ -257,27 +237,6 @@ namespace BspUniform1
                     return;
                 }
             }
-        }
-        
-        public bool isFileLocked(string pathName)
-        {
-            try
-            {
-                if (!File.Exists(pathName))
-                {
-                    return false;
-                }
-
-                using (var fs = new FileStream(pathName, FileMode.Open, FileAccess.Read, FileShare.None))
-                {
-                    fs.Close();
-                }
-            }
-            catch
-            {
-                return true;
-            }
-            return false;
         }
 
         private void startSetting_Click(object sender, EventArgs e)
@@ -855,7 +814,6 @@ namespace BspUniform1
                     MessageBox.Show("文件：" + fi.FullName + "存在问题。未能导出，确定后继续。错误消息："
                         + err.Message + "innerException:" + err.InnerException == null ? "" : err.InnerException.Message);
                 }
-
             }
             WriteItems2File(excelItems, targetExcelFileName);
             MessageBox.Show(String.Format("导出完毕，共导出{0}条数据。", excelItems.Count));
@@ -863,7 +821,6 @@ namespace BspUniform1
 
         private void WriteItems2File(List<ExportExcelItem> excelItems, string targetExcelFileName)
         {
-
             Assembly assm = this.GetType().Assembly;
             using (Stream fsRead = assm.GetManifestResourceStream("BspUniform1.Resources.template.xlsx"))
             {

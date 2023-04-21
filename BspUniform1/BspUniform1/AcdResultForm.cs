@@ -101,6 +101,7 @@ namespace BspUniform1
             this.result.Age = exportExcelItem.Age;
             this.result.Gender = exportExcelItem.Gender;
             this.result.targetHr = exportExcelItem.TargetHr;
+            this.result.MaxHr = exportExcelItem.MaxHeartRate;
             this.result.RestHr = exportExcelItem.AverageRestHeartRate;
             this.result.MaxHrPercentage = exportExcelItem.MaxHeartRatePercentage;
             this.result.execiseTime = exportExcelItem.ExerciseTime;
@@ -182,22 +183,22 @@ namespace BspUniform1
             ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
             DataItem item = new DataItem();
             item.Name = "阳性导联";
-            item.IValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.I);
-            item.IiValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.II);
-            item.IiiValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.III);
-            item.AvrValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.aVR);
-            item.AvlValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.aVL);
-            item.AvfValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.aVF);
-            item.V1Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V1);
-            item.V2Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V2);
-            item.V3Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V3);
-            item.V4Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V4);
-            item.V5Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V5);
-            item.V6Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V6);
+            item.IValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.I);
+            item.IiValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.II);
+            item.IiiValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.III);
+            item.AvrValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.aVR);
+            item.AvlValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.aVL);
+            item.AvfValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.aVF);
+            item.V1Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V1);
+            item.V2Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V2);
+            item.V3Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V3);
+            item.V4Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V4);
+            item.V5Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V5);
+            item.V6Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V6);
             return item;
         }
 
-        private string getPositiveVauleOfLead(string allPositiveValueOfLeads, LeadName leadName)
+        private string getLeadNameOfState(string allPositiveValueOfLeads, LeadName leadName)
         {
             string leadNameStr = leadName.ToString();
             List<string> leadNames = new List<string>(allPositiveValueOfLeads.ToUpper().Split(' '));
@@ -209,18 +210,18 @@ namespace BspUniform1
             ExportExcelItemRest exportExcelItem = (ExportExcelItemRest)this.exportExcelItem;
             DataItem item = new DataItem();
             item.Name = "阳性导联";
-            item.IValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.I);
-            item.IiValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.II);
-            item.IiiValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.III);
-            item.AvrValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.aVR);
-            item.AvlValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.aVL);
-            item.AvfValue = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.aVF);
-            item.V1Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V1);
-            item.V2Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V2);
-            item.V3Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V3);
-            item.V4Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V4);
-            item.V5Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V5);
-            item.V6Value = getPositiveVauleOfLead(exportExcelItem.PositiveLeads, LeadName.V6);
+            item.IValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.I);
+            item.IiValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.II);
+            item.IiiValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.III);
+            item.AvrValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.aVR);
+            item.AvlValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.aVL);
+            item.AvfValue = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.aVF);
+            item.V1Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V1);
+            item.V2Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V2);
+            item.V3Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V3);
+            item.V4Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V4);
+            item.V5Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V5);
+            item.V6Value = getLeadNameOfState(exportExcelItem.PositiveLeads, LeadName.V6);
             return item;
         }
 
@@ -229,18 +230,18 @@ namespace BspUniform1
             ExportExcelItemRest exportExcelItem = (ExportExcelItemRest)this.exportExcelItem;
             DataItem item = new DataItem();
             item.Name = "临界导联";
-            item.IValue = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.I);
-            item.IiValue = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.II);
-            item.IiiValue = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.III);
-            item.AvrValue = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.aVR);
-            item.AvlValue = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.aVL);
-            item.AvfValue = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.aVF);
-            item.V1Value = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.V1);
-            item.V2Value = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.V2);
-            item.V3Value = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.V3);
-            item.V4Value = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.V4);
-            item.V5Value = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.V5);
-            item.V6Value = getBorderVauleOfLead(exportExcelItem.BorderLineLeads, LeadName.V6);
+            item.IValue = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.I);
+            item.IiValue = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.II);
+            item.IiiValue = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.III);
+            item.AvrValue = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.aVR);
+            item.AvlValue = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.aVL);
+            item.AvfValue = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.aVF);
+            item.V1Value = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.V1);
+            item.V2Value = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.V2);
+            item.V3Value = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.V3);
+            item.V4Value = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.V4);
+            item.V5Value = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.V5);
+            item.V6Value = getLeadNameOfState(exportExcelItem.BorderLineLeads, LeadName.V6);
             return item;
         }
 
@@ -269,18 +270,18 @@ namespace BspUniform1
             ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
             DataItem item = new DataItem();
             item.Name = "临界导联";
-            item.IValue = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.I);
-            item.IiValue = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.II);
-            item.IiiValue = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.III);
-            item.AvrValue = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.aVR);
-            item.AvlValue = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.aVL);
-            item.AvfValue = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.aVF);
-            item.V1Value = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.V1);
-            item.V2Value = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.V2);
-            item.V3Value = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.V3);
-            item.V4Value = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.V4);
-            item.V5Value = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.V5);
-            item.V6Value = getBorderVauleOfLead(exportExcelItem.BorderLeads, LeadName.V6);
+            item.IValue = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.I);
+            item.IiValue = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.II);
+            item.IiiValue = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.III);
+            item.AvrValue = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.aVR);
+            item.AvlValue = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.aVL);
+            item.AvfValue = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.aVF);
+            item.V1Value = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.V1);
+            item.V2Value = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.V2);
+            item.V3Value = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.V3);
+            item.V4Value = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.V4);
+            item.V5Value = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.V5);
+            item.V6Value = getLeadNameOfState(exportExcelItem.BorderLeads, LeadName.V6);
             return item;
         }
 
@@ -324,29 +325,25 @@ namespace BspUniform1
             return item;
         }
 
-        private string getBorderVauleOfLead(string allPositiveValueOfLeads, LeadName leadName)
-        {
-            string leadNameStr = leadName.ToString();
-            return allPositiveValueOfLeads.ToUpper().Contains(leadNameStr) ? leadNameStr.ToUpper() : "";
-        }
+
 
         private DataItem getNoiseLeadsFromExcelItem()
         {
             ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
             DataItem item = new DataItem();
             item.Name = "噪声导联";
-            item.IValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.I);
-            item.IiValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.II);
-            item.IiiValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.III);
-            item.AvrValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.aVR);
-            item.AvlValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.aVL);
-            item.AvfValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.aVF);
-            item.V1Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V1);
-            item.V2Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V2);
-            item.V3Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V3);
-            item.V4Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V4);
-            item.V5Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V5);
-            item.V6Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V6);
+            item.IValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.I);
+            item.IiValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.II);
+            item.IiiValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.III);
+            item.AvrValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.aVR);
+            item.AvlValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.aVL);
+            item.AvfValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.aVF);
+            item.V1Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V1);
+            item.V2Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V2);
+            item.V3Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V3);
+            item.V4Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V4);
+            item.V5Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V5);
+            item.V6Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V6);
             return item;
         }
 
@@ -355,25 +352,19 @@ namespace BspUniform1
             ExportExcelItemRest exportExcelItem = (ExportExcelItemRest)this.exportExcelItem;
             DataItem item = new DataItem();
             item.Name = "噪声导联";
-            item.IValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.I);
-            item.IiValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.II);
-            item.IiiValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.III);
-            item.AvrValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.aVR);
-            item.AvlValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.aVL);
-            item.AvfValue = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.aVF);
-            item.V1Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V1);
-            item.V2Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V2);
-            item.V3Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V3);
-            item.V4Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V4);
-            item.V5Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V5);
-            item.V6Value = getNoiseVauleOfLead(exportExcelItem.NoiseLeads, LeadName.V6);
+            item.IValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.I);
+            item.IiValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.II);
+            item.IiiValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.III);
+            item.AvrValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.aVR);
+            item.AvlValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.aVL);
+            item.AvfValue = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.aVF);
+            item.V1Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V1);
+            item.V2Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V2);
+            item.V3Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V3);
+            item.V4Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V4);
+            item.V5Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V5);
+            item.V6Value = getLeadNameOfState(exportExcelItem.NoiseLeads, LeadName.V6);
             return item;
-        }
-
-        private string getNoiseVauleOfLead(string allPositiveValueOfLeads, LeadName leadName)
-        {
-            string leadNameStr = leadName.ToString();
-            return allPositiveValueOfLeads.ToUpper().Contains(leadNameStr) ? leadNameStr.ToUpper() : "";
         }
 
         private DataItem getRelativeDecreaseFromExcelItem()
@@ -506,8 +497,8 @@ namespace BspUniform1
             this.textBoxGender.DataBindings.Add("Text", this.result, "gender", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.textBoxHrPercent.DataBindings.Add("Text", this.result, "MaxHrPercentage", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxMaxHr.DataBindings.Add("Text", this.result, "MaxHr", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxTargetHr.DataBindings.Add("Text", this.result, "targetHr", false, DataSourceUpdateMode.OnPropertyChanged);
-
             // this.textBoxRestHr.DataBindings.Add("Text", this.result, "RestHr", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.textBoxExerciseDuration.DataBindings.Add("Text", this.result, "execiseTime", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -557,13 +548,8 @@ namespace BspUniform1
             this.checkBoxReasonMINarrow.DataBindings.Add("Checked", this.result, "MIReasonNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxReasonMIMicro.DataBindings.Add("Checked", this.result, "MIReasonMicor", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxReasonMIOther.DataBindings.Add("Checked", this.result, "MIReasonOther", false, DataSourceUpdateMode.OnPropertyChanged);
-
-
-
             this.textBoxCoronaryStenosis.DataBindings.Add("Text", this.result, "NarrowDescription", false, DataSourceUpdateMode.OnPropertyChanged);
-
             this.textBoxMyocardialIschemiaLeveal.DataBindings.Add("Text", this.result, "MIDescription", false, DataSourceUpdateMode.OnPropertyChanged);
-
 
             // heart functional
             textBoxInitAverageVoltage.DataBindings.Add("Text", this.result, "InitAverageVoltage", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -591,6 +577,10 @@ namespace BspUniform1
             this.textBoxDuke.DataBindings.Add("Text", this.result, "DukeRate", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.textBoxAnnConclusion.DataBindings.Add("Text", this.result, "AnnConclusion", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            radioButtonStN.DataBindings.Add("Checked", this.result, "StNagetive", false, DataSourceUpdateMode.OnPropertyChanged);
+            radioButtonStP.DataBindings.Add("Checked", this.result, "StPositive", false, DataSourceUpdateMode.OnPropertyChanged);
+            radioButtonStSemiP.DataBindings.Add("Checked", this.result, "StSemiPositive", false, DataSourceUpdateMode.OnPropertyChanged);
 
             string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
             if (latestFile == null)
@@ -737,23 +727,22 @@ namespace BspUniform1
             this.buttonPreStep.Visible = true;
 
             this.printResult.Visible = true;
+            this.buttonReset.Visible = true;
         }
+
+        private string formatFloatWith2Decimal(float f) { return String.Format("{0:0.00}", f); }
 
         private void generateFifthContent()
         {
             ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
-            this.result.InitAverageVoltage = getInitVoltage().ToString();
-            this.result.InitAverageVoltageOnlimb = getLimbInitVoltage().ToString();
-            this.result.InitAverageVoltageOnChest = getChestInitVoltage().ToString();
+            this.result.InitAverageVoltage = formatFloatWith2Decimal(getInitVoltage());
+            this.result.InitAverageVoltageOnlimb = formatFloatWith2Decimal(getLimbInitVoltage());
+            this.result.InitAverageVoltageOnChest = formatFloatWith2Decimal(getChestInitVoltage());
             this.result.QrsDuration = exportExcelItem.QrsDuration;
             this.result.MaxVoltage = exportExcelItem.MaxPower;
 
-            this.result.HeartFunctionOther = false;
-            this.result.HeartFunctionWeak = false;
-            this.result.HeartFunctionCommon = false;
-            this.result.HeartFunctionStrong = false;
+            this.result.heartFunction = -1;
 
-            this.result.HeartFunctionOther = true;
         }
 
         private float getInitVoltage() {
@@ -840,14 +829,12 @@ namespace BspUniform1
             int positiveCount = borderAndPositiveLeadNames.Count;
             DescriptionCode.MiRiskDescDic.TryGetValue(positiveCount, out int riskDesc);
 
-            this.result.MIdegreeOther = riskDesc == 0;
-            this.result.MIdegreeLow = riskDesc == 1;
-            this.result.MIdegreeMiddle = riskDesc == 2;
-            this.result.MIdegreeHeavy = riskDesc == 3;
+            this.result.miDegree = riskDesc;
 
-            this.result.MIReasonMicor = false;
-            this.result.MIReasonNarrow = false;
-            this.result.MIReasonOther = false;
+
+            this.result.MiReasonMicor = false;
+            this.result.MiReasonNarrow = false;
+            this.result.MiReasonOther = false;
 
             this.result.HeartButtom = false;
             this.result.HeartFlank = false;
@@ -857,10 +844,10 @@ namespace BspUniform1
 
             if (!this.result.IsCvNarrow && positiveCount > 0)
             {
-                this.result.MIReasonMicor = true;
+                this.result.MiReasonMicor = true;
             }
 
-            this.result.MIReasonNarrow = this.result.IsCvNarrow;
+            this.result.MiReasonNarrow = this.result.IsCvNarrow;
 
 
                 if (positiveCount>= DescriptionCode.MiRiskLimit)
@@ -938,7 +925,8 @@ namespace BspUniform1
             {
                 result += leadName.ToString() + ",";
             }
-            return result;
+            
+            return result.TrimEnd(',');
         }
 
         private void generateThirdContent()
@@ -946,7 +934,7 @@ namespace BspUniform1
 
             this.result.SpecialWvLeadName = convertLeadNamesToString(correctedWaveLeadNames);
             this.result.IsCvNarrow = correctedWaveLeadNames.Count > 0;
-            this.result.MIReasonNarrow = this.result.IsCvNarrow;
+            this.result.MiReasonNarrow = this.result.IsCvNarrow;
             if (!this.result.IsCvNarrow)
             {
                 return;
@@ -1017,7 +1005,7 @@ namespace BspUniform1
                 this.result.Narrow25to75 = false;
                 this.result.NarrowBig75 = false;
                 this.result.NarrowOther = false;
-                double maxRelativeDecrease = relativeDecreases.Max();
+                double maxRelativeDecrease = relativeDecreases.Max()/100d;
                 if (maxRelativeDecrease < 0.5d)
                 {
                     this.result.NarrowLess50 = true;
@@ -1033,7 +1021,7 @@ namespace BspUniform1
                     this.result.NarrowBig75 = true;
                 }
 
-                this.result.NarrowOther = false;
+                this.result.NarrowOther = true;
                 return 0;
             }
             catch (Exception e)
@@ -1122,7 +1110,7 @@ namespace BspUniform1
                 this.buttonNextStep.Visible = true;
                 this.buttonPreStep.Visible = false;
                 this.printResult.Visible = false;
-
+                this.buttonReset.Visible = false;
             }
         }
 
@@ -1175,6 +1163,10 @@ namespace BspUniform1
         private void dataGridView1_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex == -1)
+            {
+                return;
+            }
+            if (e.ColumnIndex <= 0)
             {
                 return;
             }
@@ -1478,8 +1470,8 @@ namespace BspUniform1
                  this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : this.myParentForm.getCurrentExeFilePath() + miAnalysisExeFileName;
 
             string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
-            string bspFilname = this.myParentForm.changeInputFilenameSuffix(latestFile, "_bsp");
-            string jsonFileName = this.myParentForm.changeInputFilenameSuffix(latestFile, "_mi.json");
+            string bspFilname = Util.Instance.ChangeInputFilenameSuffix(latestFile, "_bsp");
+            string jsonFileName = Util.Instance.ChangeInputFilenameSuffix(latestFile, "_mi.json");
             startMiThread(miPath, bspFilname, jsonFileName);
         }
 
@@ -1510,7 +1502,6 @@ namespace BspUniform1
             pro.StartInfo.ErrorDialog = false;
             pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
 
-
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = miAnalysisPath; //启动的程序路径
             // pro.StartInfo.UseShellExecute = true;
@@ -1522,7 +1513,7 @@ namespace BspUniform1
 
         private string createExeArguments(string input, string output)
         {
-            return string.Format(" -i {0} -o {1}", input, output);
+            return string.Format(" -i \"{0}\" -o \"{1}\"", input, output);
         }
 
         private string generateForthConclution()
@@ -1579,23 +1570,7 @@ namespace BspUniform1
 
         private void textBoxExerciseHeartConclution_KeyDown(object sender, KeyEventArgs e)
         {
-            e.Handled = true;
-            // check if the pressed key is 1, 2 or 3
-            if (e.KeyCode == Keys.D1 || e.KeyCode == Keys.NumPad1)
-            {
-                this.textBoxExerciseHeartConclution.Text = "阴性";
-            }
-            else if (e.KeyCode == Keys.D2 || e.KeyCode == Keys.NumPad2)
-            {
-                this.textBoxExerciseHeartConclution.Text = "阳性";
-            }
-            else if (e.KeyCode == Keys.D3 || e.KeyCode == Keys.NumPad3)
-            {
-                this.textBoxExerciseHeartConclution.Text = "疑似阳性";
-            } else
-            {
-                this.textBoxExerciseHeartConclution.Text = "";
-            }
+
         }
 
         private void AcdResultForm_VisibleChanged(object sender, EventArgs e)
@@ -1666,58 +1641,40 @@ namespace BspUniform1
 
         private void AllRadioButtonMI_CheckedChanged(object sender, EventArgs e)
         {
-            if (!((RadioButton)sender).Checked)
-            {
-                return;
-            }
-
-            this.result.MIdegreeOther = false;
-            this.result.MIdegreeLow = false;
-            this.result.MIdegreeMiddle = false;
-            this.result.MIdegreeHeavy = false;
-            switch (((RadioButton)sender).Name)
-            {
-                case "radioButtonMIOther":
-                    this.result.MIdegreeOther = true;
-                    break;
-                case "radioButtonMILow":
-                    this.result.MIdegreeLow = true;
-                    break;
-                case "radioButtonMIMiddle":
-                    this.result.MIdegreeMiddle = true;
-                    break;
-                case "radioButtonMIHeavy":
-                    this.result.MIdegreeHeavy = true;
-                    break;
-            }
         }
 
         private void radioButtonHeartFunction_CheckedChanged(object sender, EventArgs e)
         {
-            if (!((RadioButton)sender).Checked)
-            {
-                return;
-            }
-
-            switch (((RadioButton)sender).Name)
-            {
-                case "radioButtonHeartOther":
-                    this.result.HeartFunctionOther = true;
-                    break;
-                case "radioButtonHeartWeak":
-                    this.result.HeartFunctionWeak = true;
-                    break;
-                case "radioButtonHeartCommon":
-                    this.result.HeartFunctionCommon = true;
-                    break;
-                case "radioButtonHeartStrong":
-                    this.result.HeartFunctionStrong = true;
-                    break;
-            }
         }
 
         private void radioButtonIsNarrow_CheckedChanged(object sender, EventArgs e)
         {
+        }
+
+        private void buttonReset_Click(object sender, EventArgs e)
+        {
+            correctedPositiveLeadNames = getCorrectedLeadNames("阳性导联");
+            correctedBorderLineLeadNames = getCorrectedLeadNames("临界导联");
+            correctedWaveLeadNames = getCorrectedLeadNames("波形");
+
+            this.result.StNagetive = true;
+            
+            generateThirdContent();
+            generateFourthContent();
+            generateFifthContent();
+            // refreshAllControls();
+        }
+
+        private void refreshAllControls()
+        {
+            //刷新所有控件
+            foreach (Control control in this.Controls)
+            {
+                this.Invoke(new Action(() =>
+                {
+                    control.Refresh();
+                }));
+            }
         }
     }
 }

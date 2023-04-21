@@ -121,6 +121,19 @@ namespace BspUniform1
             }
         }
 
+        public string ChangeInputFilenameSuffix(string inputfileName, string newSuffix)
+        {
+            string suffix = getFileNameSuffix(inputfileName).ToLower();
+            string outputFileName = inputfileName.ToLower().Replace(suffix, newSuffix);
+            return outputFileName;
+        }
+
+        private string getFileNameSuffix(string inputfileName)
+        {
+            string suffix = inputfileName.Substring(inputfileName.LastIndexOf("."));
+            return suffix;
+        }
+
         private bool isFileConverted(string targetFile)
         {
             string pureFileName = Path.GetFileName(targetFile);
@@ -186,7 +199,6 @@ namespace BspUniform1
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = "edan_boying_hq.exe"; //启动的程序路径
             pro.StartInfo.UseShellExecute = true;
-            // pro.StartInfo.UseShellExecute = false;
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
             pro.StartInfo.ErrorDialog = false;
             pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
@@ -235,6 +247,53 @@ namespace BspUniform1
 
             thread = new Thread(() => Util.Instance.openStress(targetFile, toPrint));
             return thread;
+        }
+
+        public Thread createRestAnalysisThread(string targetFile)
+        {
+            Thread thread = null;
+            if (targetFile == null)
+            {
+                targetFile = getLatestEcgFile(ECG_TYPE.REST);
+            }
+            thread = new Thread(() => Util.Instance.openRest(targetFile));
+            return thread;
+        }
+
+        public void WaitForFileReadyWithTimeLimitation(string filePath, int timeLimitation)
+        {
+            int time = 0;
+            while (time < timeLimitation * 10)
+            {
+                if (File.Exists(filePath) && !IsFileLocked(filePath))
+                {
+                    break;
+                }
+                Application.DoEvents();
+                Thread.Sleep(100);
+                time++;
+            }
+        }
+
+        public bool IsFileLocked(string pathName)
+        {
+            try
+            {
+                if (!File.Exists(pathName))
+                {
+                    return false;
+                }
+
+                using (var fs = new FileStream(pathName, FileMode.Open, FileAccess.Read, FileShare.None))
+                {
+                    fs.Close();
+                }
+            }
+            catch
+            {
+                return true;
+            }
+            return false;
         }
 
         public void openStress(string targetFile, bool forPrint = false)

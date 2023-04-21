@@ -82,7 +82,7 @@ namespace BspUniform1
             // 
             this.label1.AutoSize = true;
             this.label1.BackColor = System.Drawing.Color.Transparent;
-            this.label1.Font = new System.Drawing.Font("微软雅黑 Light", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.label1.Font = new System.Drawing.Font("微软雅黑 Light", 18F);
             this.label1.ForeColor = System.Drawing.Color.White;
             this.label1.Location = new System.Drawing.Point(40, 89);
             this.label1.Name = "label1";
@@ -94,10 +94,9 @@ namespace BspUniform1
             // 
             this.textBoxVerifyCode.BackColor = System.Drawing.Color.WhiteSmoke;
             this.textBoxVerifyCode.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.textBoxVerifyCode.Font = new System.Drawing.Font("微软雅黑 Light", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.textBoxVerifyCode.Font = new System.Drawing.Font("微软雅黑 Light", 9F);
             this.textBoxVerifyCode.Location = new System.Drawing.Point(31, 10);
             this.textBoxVerifyCode.Name = "textBoxVerifyCode";
-            // this.textBoxVerifyCode.PlaceholderText = "手机验证码";
             this.textBoxVerifyCode.Size = new System.Drawing.Size(256, 16);
             this.textBoxVerifyCode.TabIndex = 4;
             // 
@@ -116,10 +115,9 @@ namespace BspUniform1
             // 
             this.textBoxTelNum.BackColor = System.Drawing.Color.WhiteSmoke;
             this.textBoxTelNum.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.textBoxTelNum.Font = new System.Drawing.Font("微软雅黑 Light", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.textBoxTelNum.Font = new System.Drawing.Font("微软雅黑 Light", 9F);
             this.textBoxTelNum.Location = new System.Drawing.Point(31, 9);
             this.textBoxTelNum.Name = "textBoxTelNum";
-           // this.textBoxTelNum.PlaceholderText = "请输入用户名";
             this.textBoxTelNum.Size = new System.Drawing.Size(259, 16);
             this.textBoxTelNum.TabIndex = 3;
             // 
@@ -130,7 +128,7 @@ namespace BspUniform1
             this.isLocalLogin.CheckState = System.Windows.Forms.CheckState.Checked;
             this.isLocalLogin.Location = new System.Drawing.Point(413, 153);
             this.isLocalLogin.Name = "isLocalLogin";
-            this.isLocalLogin.Size = new System.Drawing.Size(75, 21);
+            this.isLocalLogin.Size = new System.Drawing.Size(72, 16);
             this.isLocalLogin.TabIndex = 6;
             this.isLocalLogin.Text = "本地登录";
             this.isLocalLogin.UseVisualStyleBackColor = true;
@@ -164,7 +162,6 @@ namespace BspUniform1
             // 
             // imageList1
             // 
-            this.imageList1.ColorDepth = System.Windows.Forms.ColorDepth.Depth8Bit;
             this.imageList1.ImageStream = ((System.Windows.Forms.ImageListStreamer)(resources.GetObject("imageList1.ImageStream")));
             this.imageList1.TransparentColor = System.Drawing.Color.Transparent;
             this.imageList1.Images.SetKeyName(0, "button01.png");
@@ -227,6 +224,7 @@ namespace BspUniform1
             this.Controls.Add(this.label1);
             this.Controls.Add(this.button1);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
+            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "LoginForm";
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
@@ -240,7 +238,6 @@ namespace BspUniform1
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox3)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
-
         }
 
         //RestClient client = new RestSharp.RestClient("https://hyperq.xyz:8443/");

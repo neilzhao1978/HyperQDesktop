@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -37,7 +39,7 @@ namespace BspUniform1.bspFileFormat
         public string V6Value { get => v6Value; set => v6Value = value; }
     }
 
-    public class AcdResult
+    public class AcdResult : INotifyPropertyChanged
     {
         /// <summary>
         /// 
@@ -156,49 +158,93 @@ namespace BspUniform1.bspFileFormat
 
         private bool cvNarrow = false;
 
-        public bool IsCvNarrow { get => cvNarrow; set => cvNarrow = value; }
-        public bool IsCvNotNarrow { get => !cvNarrow; set => cvNarrow = !value; }
+        public event PropertyChangedEventHandler PropertyChanged;
+        protected bool SetProperty<T>(ref T field, T newValue, [CallerMemberName] string propertyName = null)
+        {
+            if (!EqualityComparer<T>.Default.Equals(field, newValue))
+            {
+                field = newValue;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+                return true;
+            }
+            return false;
+        }
+
+        public int stStatue = -1;
+
+        public bool StNagetive { get => stStatue == 0; set => SetProperty(ref stStatue, value ? 0 : -1); }
+        public bool StPositive { get => stStatue == 1; set => SetProperty(ref stStatue, value ? 1 : -1); }
+        public bool StSemiPositive { get => stStatue == 2; set => SetProperty(ref stStatue, value ? 2 : -1); }
+
+        public bool IsCvNarrow { get => cvNarrow; set => SetProperty(ref cvNarrow, value); }
+        public bool IsCvNotNarrow { get => !cvNarrow; set => SetProperty(ref cvNarrow, !value); }
         public string MaxDecrease { get; set; }
 
 
-        public bool RelatedVessleLAD { get; set; }
-        public bool RelatedVessleLCx { get; set; }
-        public bool RelatedVessleRCA { get; set; }
-        public bool RelatedVessleDJZ { get; set; }
+        private bool relatedVessleLAD = false;
+        public bool RelatedVessleLAD { get => relatedVessleLAD; set => SetProperty(ref relatedVessleLAD, value); }
 
+        private bool relatedVessleLCx = false;
+        public bool RelatedVessleLCx { get => relatedVessleLCx; set => SetProperty(ref relatedVessleLCx, value); }
 
-        public int narrowPercent { get; set; }
-        public bool NarrowLess50 { get; set; }
-        public bool Narrow25to75 { get; set; }
-        public bool NarrowBig75 { get; set; }
-        public bool NarrowOther { get; set; }
+        private bool relatedVessleRCA = false;
+        public bool RelatedVessleRCA { get => relatedVessleRCA; set => SetProperty(ref relatedVessleRCA, value); }
+
+        private bool relatedVessleDJZ = false;
+        public bool RelatedVessleDJZ { get => relatedVessleDJZ; set => SetProperty(ref relatedVessleDJZ, value); }
+
+        public int narrowPercent = -1;
+
+        public bool NarrowLess50 { get => narrowPercent == 1; set => SetProperty(ref narrowPercent, value ? 1 : -1); }
+        public bool Narrow25to75 { get => narrowPercent == 2; set => SetProperty(ref narrowPercent, value ? 2 : -1); }
+        public bool NarrowBig75 { get => narrowPercent == 3; set => SetProperty(ref narrowPercent, value ? 3 : -1); }
+        public bool NarrowOther { get => narrowPercent == 0; set => SetProperty(ref narrowPercent, value ? 0 : -1); }
 
         public string PositiveLeadName
         {
             get; set;
         }
 
-
-        public bool MIdegreeOther { get; set; }
-        public bool MIdegreeLow { get; set; }
-        public bool MIdegreeMiddle { get; set; }
-        public bool MIdegreeHeavy { get; set; }
-
-        public bool MIReasonNarrow { get; set; }
-        public bool MIReasonMicor { get; set; }
-        public bool MIReasonOther { get; set; }
-
-        public bool HeartButtom { get; set; }
-        public bool HeartFlank { get; set; }
-        public bool HeartFrontSeparator { get; set; }
-        public bool HeartFront { get; set; }
-        public bool HeartBack { get; set; }
+        public int miDegree = -1;
+        
+        public bool MiDegreeOther { get => miDegree == 0; set => SetProperty(ref miDegree, value ? 0 : -1); }
+        public bool MiDegreeLow { get => miDegree == 1; set => SetProperty(ref miDegree, value ? 1 : -1); }
+        public bool MiDegreeMiddle { get => miDegree == 2; set => SetProperty(ref miDegree, value ? 2 : -1); }
+        public bool MiDegreeHeavy { get => miDegree == 3; set => SetProperty(ref miDegree, value ? 3 : -1); }
 
 
-        public bool HeartFunctionOther { get; set; }
-        public bool HeartFunctionWeak { get; set; }
-        public bool HeartFunctionCommon { get; set; }
-        public bool HeartFunctionStrong { get; set; }
+        private bool miReasonNarrow = false;
+        public bool MiReasonNarrow { get => miReasonNarrow; set => SetProperty(ref miReasonNarrow, value); }
+
+        private bool miReasonMicor = false;
+        public bool MiReasonMicor { get => miReasonMicor; set => SetProperty(ref miReasonMicor, value); }
+
+        private bool miReasonOther = false;
+        public bool MiReasonOther { get => miReasonOther; set => SetProperty(ref miReasonOther, value); }
+
+
+        private bool heartButtom = false;
+        public bool HeartButtom { get => heartButtom; set => SetProperty(ref heartButtom, value); }
+
+        private bool heartFlank = false;
+        public bool HeartFlank { get => heartFlank; set => SetProperty(ref heartFlank, value); }
+
+        private bool heartFrontSeparator = false;
+        public bool HeartFrontSeparator { get => heartFrontSeparator; set => SetProperty(ref heartFrontSeparator, value); }
+
+        private bool heartFront = false;
+        public bool HeartFront { get => heartFront; set => SetProperty(ref heartFront, value); }
+
+        private bool heartBack = false;
+        public bool HeartBack { get => heartBack; set => SetProperty(ref heartBack, value); }
+
+
+        public int heartFunction = -1;
+
+        public bool HeartFunctionOther { get => heartFunction == 0; set => SetProperty(ref heartFunction, value ? 0 : -1); }
+        public bool HeartFunctionWeak { get => heartFunction == 1; set => SetProperty(ref heartFunction, value ? 1 : -1); }
+        public bool HeartFunctionCommon { get => heartFunction == 2; set => SetProperty(ref heartFunction, value ? 2 : -1); }
+        public bool HeartFunctionStrong { get => heartFunction == 3; set => SetProperty(ref heartFunction, value ? 3 : -1); }
 
         public string NarrowDegreeInChinese
         {
@@ -286,7 +332,7 @@ namespace BspUniform1.bspFileFormat
                     nubmerOfPositiveLead = PositiveLeadName.Split(',').Length;
                 }
                 miDesc += String.Format("根据阳性及临界导联数量{0}，判断缺血程度{1}。", nubmerOfPositiveLead, MiDegreeInChinese);
-                if (MIReasonMicor || MIReasonNarrow || MIReasonOther)
+                if (MiReasonMicor || MiReasonNarrow || MiReasonOther)
                 {
                     miDesc += String.Format("缺血原因：{0}。", MiReason);
                 }
@@ -304,15 +350,15 @@ namespace BspUniform1.bspFileFormat
             get
             {
                 string reason = "";
-                if (MIReasonMicor)
+                if (MiReasonMicor)
                 {
                     reason += "微循环障碍，";
                 }
-                if (MIReasonNarrow)
+                if (MiReasonNarrow)
                 {
                     reason += "狭窄，";
                 }
-                if (MIReasonOther)
+                if (MiReasonOther)
                 {
                     reason += "其他，";
                 }
@@ -324,15 +370,15 @@ namespace BspUniform1.bspFileFormat
             get
             {
 
-                if (MIdegreeLow)
+                if (MiDegreeLow)
                 {
                     return "轻度";
                 }
-                if (MIdegreeMiddle)
+                if (MiDegreeMiddle)
                 {
                     return "中度";
                 }
-                if (MIdegreeHeavy)
+                if (MiDegreeHeavy)
                 {
                     return "重度";
                 }
@@ -352,7 +398,7 @@ namespace BspUniform1.bspFileFormat
                 }
                 if (HeartFlank)
                 {
-                    reason += "前壁，";
+                    reason += "侧壁，";
                 }
                 if (HeartFrontSeparator)
                 {
@@ -360,11 +406,11 @@ namespace BspUniform1.bspFileFormat
                 }
                 if (HeartFront)
                 {
-                    reason += "后壁，";
+                    reason += "前壁，";
                 }
                 if (HeartBack)
                 {
-                    reason += "侧壁，";
+                    reason += "后壁，";
                 }
                 return reason.TrimEnd('，');
             }
@@ -398,7 +444,7 @@ namespace BspUniform1.bspFileFormat
             {
                 string functionalDesc = "";
 
-                functionalDesc += String.Format("根据静息阶段电压平均值：{0}，肢导初始电压均值：{1}，胸导初始电压均值：{2}，QRS间隙：{3}，最高电压：{4}，判断心脏功能：{5}。",
+                functionalDesc += String.Format("根据静息阶段电压平均值：{0}，肢导初始电压均值：{1}，胸导初始电压均值：{2}，QRS间期：{3}，最高电压：{4}，判断心脏功能：{5}。",
                     InitAverageVoltage, InitAverageVoltageOnlimb, InitAverageVoltageOnChest, QrsDuration, MaxVoltage, HeartFunctionInChinese);
 
                 return functionalDesc;
@@ -442,5 +488,7 @@ namespace BspUniform1.bspFileFormat
         public bool ManualSaved { get; set; }
 
         public string AnnConclusion { get; set; }
+
+        public string MaxHr { get; set; }
     }
 }
