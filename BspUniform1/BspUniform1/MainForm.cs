@@ -1164,6 +1164,11 @@ namespace BspUniform1
             string contents = File.ReadAllText(fullName);
             contents = contents.Replace("NaN", "0");
             HyperQTest hyperQTest = DeSerializer<HyperQTest>(contents);
+            // TODO test if the hyperQTest has the lead result node. If not, create and populate it.
+            if(hyperQTest.LeadResults == null)
+            {
+                hyperQTest.FillLeadResultForOldVersion();
+            }
             exportExcelItem.Name = hyperQTest.PatientInfos.PatientInfo.FirstName.val;
             exportExcelItem.StartTime = hyperQTest.AnalysisTestInfos.AnalysisTestInfo.StartTime.val.ToString();
             exportExcelItem.Gender = hyperQTest.PatientInfos.PatientInfo.IsMale.val.Contains("True") ? "男" : "女";

@@ -6,6 +6,8 @@ using System.IO;
 using NPOI;
 using NPOI.SS.UserModel;
 using NPOI.SS.Formula.Functions;
+using EnumsNET;
+using NPOI.HPSF;
 
 namespace BspUniform1
 {
@@ -35,6 +37,108 @@ namespace BspUniform1
         private HyperQTestLeadResult[] leadResultsField;
 
         private HyperQTestExerciseEcgs exerciseEcgsField;
+
+        public void FillLeadResultForOldVersion ()
+        {
+            leadResultsField = new HyperQTestLeadResult[12];
+            // travel lead names
+            foreach (var leadName in Enums.GetMembers<LeadName>())
+            {
+                HyperQTestLeadResult leadResult = new HyperQTestLeadResult();
+                leadResult.Name = new HyperQTestLeadResultName();
+                leadResult.Name.type = "String";
+                leadResult.Name.val = leadName.Name;
+
+                leadResult.SignalQuality = new HyperQTestLeadResultSignalQuality();
+                leadResult.SignalQuality.type = "FLOAT";
+                leadResult.SignalQuality.val = ((decimal)0.9f);//getNoiseLevel(leadName.Value)
+
+                leadResult.AbsDecrease = new HyperQTestLeadResultAbsDecrease();
+                leadResult.AbsDecrease.type = "FLOAT";
+                leadResult.AbsDecrease.val = this.calcAbsDecrease(leadName.Value);
+
+                leadResult.RelDecrease = new HyperQTestLeadResultRelDecrease();
+                leadResult.RelDecrease.type = "FLOAT";
+                leadResult.RelDecrease.val = this.calcRelDecrease(leadName.Value);
+
+                leadResultsField[leadName.ToInt32()] = leadResult;
+                
+            }
+            return;
+        }
+
+        private float getNoiseLevel(LeadName leadName)
+        {
+            var noises = this.getHQNoiseData(leadName).Where(x => x > 0.01).ToList();
+            return noises.Average();
+        }
+
+
+        private float getMinValue(LeadName leadName)
+        {
+            return getRoiRange(leadName).Min(t=>(t>0.01f)?t:float.MaxValue);
+        }
+
+        private List<float> getRoiRange(LeadName leadName)
+        {
+            
+            int startStress = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            int startRecovery = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+            int startPoint = startStress + this.StressTestHistorys.StressTestHistory.OnSet.val;
+            startPoint = startPoint > 0? startPoint: 0;
+            int endPoint = startRecovery + this.StressTestHistorys.StressTestHistory.OffSet.val;
+
+            startPoint /= 10;
+            endPoint /= 10;
+
+            if (startPoint < 0 || endPoint < 0 || startPoint > endPoint)
+            {
+                return null;
+            }
+
+            List<float> roiRange = this.getCurve(leadName).GetRange(startPoint, endPoint - startPoint);
+            return roiRange;
+
+        }
+
+        private int getMinPlace(LeadName leadName)
+        {
+            List<float> roiRange = getRoiRange(leadName);
+            float minValue = getMinValue(leadName);
+            return searchPlace(roiRange, minValue); 
+        }
+       
+
+        private int searchPlace(List<float> findList, float findValue)
+        {
+            int place = findList.FindLastIndex(x => x == findValue);
+            return place;
+        }
+
+
+        private List<float> getMaxRoiRange(LeadName leadName)
+        {
+            List<float> roiRange = getRoiRange(leadName);
+            int endPlace = getMinPlace(leadName);
+            return roiRange.GetRange(0, endPlace);
+        }
+
+        private float getMaxValue(LeadName leadName)
+        {
+            List<float> maxRoiRange = getMaxRoiRange(leadName);
+            return maxRoiRange.Max();
+        }
+        
+        private float calcAbsDecrease(LeadName leadName)
+        {
+            return getMaxValue(leadName) - getMinValue(leadName);
+        }
+
+        private float calcRelDecrease(LeadName leadName)
+        {
+            //calc the relative decrease percentage
+            return calcAbsDecrease(leadName) / getMaxValue(leadName);
+        }
 
         /// <remarks/>
         public HyperQTestAnalysisTestInfos AnalysisTestInfos
@@ -250,11 +354,20 @@ namespace BspUniform1
 
         private int getAbsReductionThr()
         {
+            if(this.stressTestHistorysField.StressTestHistory.AbsReductionThr == null)
+            {
+                return this.stressTestHistorysField.StressTestHistory.AbsReduction.val;
+            }
             return this.stressTestHistorysField.StressTestHistory.AbsReductionThr.val;
         }
 
         private int getRelReductionThr()
         {
+
+            if (this.stressTestHistorysField.StressTestHistory.RelReductionThr == null)
+            {
+                return this.stressTestHistorysField.StressTestHistory.RelReduction.val;
+            }
             return this.stressTestHistorysField.StressTestHistory.RelReductionThr.val;
         }
 
@@ -486,17 +599,21 @@ namespace BspUniform1
 
         }
 
-        private List<float> getHQTrendData(LeadName leadName)
+        private List<float> getHQData(LeadName leadName, int type)
         {
             string raw = this.hQTrendsField.HQTrend.ValData.val;
+            if(type==0)
+            {
+                raw = this.hQTrendsField.HQTrend.NoiseLevelData.val;
+            }
             string[] splitted = raw.Split(' ');
 
-            List<float> trendData = new List<float>(splitted.Length/12 + 10);
-            for (int i = 0; i < splitted.Length ; i++)
+            List<float> trendData = new List<float>(splitted.Length / 12 + 10);
+            for (int i = 0; i < splitted.Length; i++)
             {
                 int leadPosition = (int)leadName;
                 bool matched = i % 12 == leadPosition;
-                if(matched)
+                if (matched)
                 {
                     string temp = splitted[i];
                     float f = float.Parse(temp);
@@ -506,6 +623,18 @@ namespace BspUniform1
             }
 
             return trendData;
+        }
+
+        private static int NOISE = 0;
+        private static int HYPERQ = 0;
+        private List<float> getHQNoiseData(LeadName leadName)
+        {
+            return getHQData(leadName,0);
+        }
+        
+        private List<float> getHQTrendData(LeadName leadName)
+        {
+            return getHQData(leadName,1);
         }
 
         public string getMaxVoltage(LeadName leadName) 
