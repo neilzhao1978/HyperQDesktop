@@ -33,14 +33,9 @@
             this.textBoxName = new System.Windows.Forms.TextBox();
             this.button1 = new System.Windows.Forms.Button();
             this.panelSecondPage = new System.Windows.Forms.Panel();
-            this.textBoxPositiveLeadName = new System.Windows.Forms.TextBox();
             this.textBoxExerciseHeartConclution = new System.Windows.Forms.TextBox();
             this.groupBoxECG = new System.Windows.Forms.GroupBox();
             this.textBoxPastHeartConclution = new System.Windows.Forms.TextBox();
-            this.groupBoxST = new System.Windows.Forms.GroupBox();
-            this.radioButtonStN = new System.Windows.Forms.RadioButton();
-            this.radioButtonStP = new System.Windows.Forms.RadioButton();
-            this.textBox1 = new System.Windows.Forms.TextBox();
             this.groupBoxCV = new System.Windows.Forms.GroupBox();
             this.radioButtonIsNotNarrow = new System.Windows.Forms.RadioButton();
             this.radioButtonIsNarrow = new System.Windows.Forms.RadioButton();
@@ -48,6 +43,7 @@
             this.textBoxSpecialWvLeadName = new System.Windows.Forms.TextBox();
             this.label27 = new System.Windows.Forms.Label();
             this.panelNarrowRelated = new System.Windows.Forms.Panel();
+            this.checkBoxZzg = new System.Windows.Forms.CheckBox();
             this.labelRelatedVessle = new System.Windows.Forms.Label();
             this.checkBoxLCx = new System.Windows.Forms.CheckBox();
             this.textBoxMaxDecrease = new System.Windows.Forms.TextBox();
@@ -62,6 +58,7 @@
             this.radioButtonNarrowBig75 = new System.Windows.Forms.RadioButton();
             this.textBoxCoronaryStenosis = new System.Windows.Forms.TextBox();
             this.groupBoxMI = new System.Windows.Forms.GroupBox();
+            this.textBoxPositiveLeadName = new System.Windows.Forms.TextBox();
             this.checkBoxReasonMIOther = new System.Windows.Forms.CheckBox();
             this.checkBoxReasonMIMicro = new System.Windows.Forms.CheckBox();
             this.checkBoxReasonMINarrow = new System.Windows.Forms.CheckBox();
@@ -80,12 +77,12 @@
             this.radioButtonMILow = new System.Windows.Forms.RadioButton();
             this.textBoxMyocardialIschemiaLeveal = new System.Windows.Forms.TextBox();
             this.groupBoxEst = new System.Windows.Forms.GroupBox();
+            this.label20 = new System.Windows.Forms.Label();
             this.textBoxInitAverageVoltageOnChest = new System.Windows.Forms.TextBox();
             this.textBoxInitAverageVoltageOnlimb = new System.Windows.Forms.TextBox();
             this.label14 = new System.Windows.Forms.Label();
             this.label13 = new System.Windows.Forms.Label();
             this.textBoxQRSDuration2 = new System.Windows.Forms.TextBox();
-            this.radioButtonHeartOther = new System.Windows.Forms.RadioButton();
             this.label15 = new System.Windows.Forms.Label();
             this.radioButtonHeartWeak = new System.Windows.Forms.RadioButton();
             this.textBoxMaxVoltage = new System.Windows.Forms.TextBox();
@@ -96,6 +93,12 @@
             this.label24 = new System.Windows.Forms.Label();
             this.label21 = new System.Windows.Forms.Label();
             this.textBoxmyocardialIschemiaPositionLeveal = new System.Windows.Forms.TextBox();
+            this.panel1 = new System.Windows.Forms.Panel();
+            this.groupBoxST = new System.Windows.Forms.GroupBox();
+            this.radioButtonStSemiP = new System.Windows.Forms.RadioButton();
+            this.radioButtonStN = new System.Windows.Forms.RadioButton();
+            this.radioButtonStP = new System.Windows.Forms.RadioButton();
+            this.textBox1 = new System.Windows.Forms.TextBox();
             this.buttonPreStep = new System.Windows.Forms.Button();
             this.buttonNextStep = new System.Windows.Forms.Button();
             this.printResult = new System.Windows.Forms.Button();
@@ -105,9 +108,6 @@
             this.label7 = new System.Windows.Forms.Label();
             this.label11 = new System.Windows.Forms.Label();
             this.textBoxGender = new System.Windows.Forms.TextBox();
-            this.panelFirstPageConclusion = new System.Windows.Forms.Panel();
-            this.AnnCorrectBtn = new System.Windows.Forms.Button();
-            this.textBoxAnnConclusion = new System.Windows.Forms.TextBox();
             this.labelPercentageOfBlock = new System.Windows.Forms.Label();
             this.progressBar1 = new System.Windows.Forms.ProgressBar();
             this.dataGridView1 = new System.Windows.Forms.DataGridView();
@@ -155,16 +155,14 @@
             this.textBoxTargetHr = new System.Windows.Forms.TextBox();
             this.label16 = new System.Windows.Forms.Label();
             this.buttonReset = new System.Windows.Forms.Button();
-            this.radioButtonStSemiP = new System.Windows.Forms.RadioButton();
             this.acdResultBindingSource = new System.Windows.Forms.BindingSource(this.components);
             this.panelSecondPage.SuspendLayout();
             this.groupBoxECG.SuspendLayout();
-            this.groupBoxST.SuspendLayout();
             this.groupBoxCV.SuspendLayout();
             this.panelNarrowRelated.SuspendLayout();
             this.groupBoxMI.SuspendLayout();
             this.groupBoxEst.SuspendLayout();
-            this.panelFirstPageConclusion.SuspendLayout();
+            this.groupBoxST.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.panelFirstPageMain.SuspendLayout();
             this.panelForPageOneInput.SuspendLayout();
@@ -191,7 +189,7 @@
             // 
             this.button1.Location = new System.Drawing.Point(508, 760);
             this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(75, 23);
+            this.button1.Size = new System.Drawing.Size(72, 23);
             this.button1.TabIndex = 6;
             this.button1.Text = "关闭";
             this.button1.UseVisualStyleBackColor = true;
@@ -199,27 +197,18 @@
             // 
             // panelSecondPage
             // 
-            this.panelSecondPage.Controls.Add(this.textBoxPositiveLeadName);
             this.panelSecondPage.Controls.Add(this.textBoxExerciseHeartConclution);
             this.panelSecondPage.Controls.Add(this.groupBoxECG);
-            this.panelSecondPage.Controls.Add(this.groupBoxST);
             this.panelSecondPage.Controls.Add(this.groupBoxCV);
             this.panelSecondPage.Controls.Add(this.groupBoxMI);
             this.panelSecondPage.Controls.Add(this.groupBoxEst);
-            this.panelSecondPage.Location = new System.Drawing.Point(0, 51);
+            this.panelSecondPage.Controls.Add(this.groupBoxST);
+            this.panelSecondPage.Location = new System.Drawing.Point(2, 51);
             this.panelSecondPage.Name = "panelSecondPage";
             this.panelSecondPage.Size = new System.Drawing.Size(627, 703);
             this.panelSecondPage.TabIndex = 31;
             this.panelSecondPage.Visible = false;
             this.panelSecondPage.Paint += new System.Windows.Forms.PaintEventHandler(this.panel2_Paint);
-            // 
-            // textBoxPositiveLeadName
-            // 
-            this.textBoxPositiveLeadName.Location = new System.Drawing.Point(110, 412);
-            this.textBoxPositiveLeadName.Name = "textBoxPositiveLeadName";
-            this.textBoxPositiveLeadName.Size = new System.Drawing.Size(148, 21);
-            this.textBoxPositiveLeadName.TabIndex = 109;
-            this.textBoxPositiveLeadName.Text = "V1, V2, V3";
             // 
             // textBoxExerciseHeartConclution
             // 
@@ -245,7 +234,7 @@
             this.groupBoxECG.Size = new System.Drawing.Size(592, 92);
             this.groupBoxECG.TabIndex = 110;
             this.groupBoxECG.TabStop = false;
-            this.groupBoxECG.Text = "静息段ECG诊断分析";
+            this.groupBoxECG.Text = "静息段ECG分析";
             // 
             // textBoxPastHeartConclution
             // 
@@ -255,51 +244,8 @@
             this.textBoxPastHeartConclution.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.textBoxPastHeartConclution.Size = new System.Drawing.Size(577, 64);
             this.textBoxPastHeartConclution.TabIndex = 5;
-            this.textBoxPastHeartConclution.Text = "窦性心率。目前理邦的只有一个运动总结。需其他方法获取静息心电数据分析结论。";
+            this.textBoxPastHeartConclution.Text = "参见运动负荷检测报告相关内容";
             this.textBoxPastHeartConclution.TextChanged += new System.EventHandler(this.textBoxPastHeartConclution_TextChanged);
-            // 
-            // groupBoxST
-            // 
-            this.groupBoxST.Controls.Add(this.radioButtonStSemiP);
-            this.groupBoxST.Controls.Add(this.radioButtonStN);
-            this.groupBoxST.Controls.Add(this.radioButtonStP);
-            this.groupBoxST.Controls.Add(this.textBox1);
-            this.groupBoxST.Location = new System.Drawing.Point(12, 109);
-            this.groupBoxST.Name = "groupBoxST";
-            this.groupBoxST.Size = new System.Drawing.Size(592, 108);
-            this.groupBoxST.TabIndex = 111;
-            this.groupBoxST.TabStop = false;
-            this.groupBoxST.Text = "运动负荷状态下(ST段)心脏缺血数据";
-            // 
-            // radioButtonStN
-            // 
-            this.radioButtonStN.AutoSize = true;
-            this.radioButtonStN.Checked = true;
-            this.radioButtonStN.Location = new System.Drawing.Point(19, 30);
-            this.radioButtonStN.Name = "radioButtonStN";
-            this.radioButtonStN.Size = new System.Drawing.Size(47, 16);
-            this.radioButtonStN.TabIndex = 115;
-            this.radioButtonStN.TabStop = true;
-            this.radioButtonStN.Text = "阴性";
-            this.radioButtonStN.UseVisualStyleBackColor = true;
-            // 
-            // radioButtonStP
-            // 
-            this.radioButtonStP.AutoSize = true;
-            this.radioButtonStP.Location = new System.Drawing.Point(86, 30);
-            this.radioButtonStP.Name = "radioButtonStP";
-            this.radioButtonStP.Size = new System.Drawing.Size(47, 16);
-            this.radioButtonStP.TabIndex = 116;
-            this.radioButtonStP.Text = "阳性";
-            this.radioButtonStP.UseVisualStyleBackColor = true;
-            // 
-            // textBox1
-            // 
-            this.textBox1.Location = new System.Drawing.Point(-187, 425);
-            this.textBox1.Name = "textBox1";
-            this.textBox1.Size = new System.Drawing.Size(78, 21);
-            this.textBox1.TabIndex = 117;
-            this.textBox1.Text = "V1, V2, V3";
             // 
             // groupBoxCV
             // 
@@ -314,12 +260,12 @@
             this.groupBoxCV.Size = new System.Drawing.Size(591, 159);
             this.groupBoxCV.TabIndex = 112;
             this.groupBoxCV.TabStop = false;
-            this.groupBoxCV.Text = "冠脉狭窄";
+            this.groupBoxCV.Text = "高频QRS冠脉狭窄数据分析";
             // 
             // radioButtonIsNotNarrow
             // 
             this.radioButtonIsNotNarrow.AutoSize = true;
-            this.radioButtonIsNotNarrow.Location = new System.Drawing.Point(409, 22);
+            this.radioButtonIsNotNarrow.Location = new System.Drawing.Point(435, 20);
             this.radioButtonIsNotNarrow.Name = "radioButtonIsNotNarrow";
             this.radioButtonIsNotNarrow.Size = new System.Drawing.Size(35, 16);
             this.radioButtonIsNotNarrow.TabIndex = 46;
@@ -329,7 +275,7 @@
             // radioButtonIsNarrow
             // 
             this.radioButtonIsNarrow.AutoSize = true;
-            this.radioButtonIsNarrow.Location = new System.Drawing.Point(352, 22);
+            this.radioButtonIsNarrow.Location = new System.Drawing.Point(377, 20);
             this.radioButtonIsNarrow.Name = "radioButtonIsNarrow";
             this.radioButtonIsNarrow.Size = new System.Drawing.Size(35, 16);
             this.radioButtonIsNarrow.TabIndex = 45;
@@ -342,13 +288,13 @@
             this.labelIsNarrow.AutoSize = true;
             this.labelIsNarrow.Location = new System.Drawing.Point(281, 24);
             this.labelIsNarrow.Name = "labelIsNarrow";
-            this.labelIsNarrow.Size = new System.Drawing.Size(65, 12);
+            this.labelIsNarrow.Size = new System.Drawing.Size(89, 12);
             this.labelIsNarrow.TabIndex = 104;
-            this.labelIsNarrow.Text = "是否狭窄：";
+            this.labelIsNarrow.Text = "存在狭窄可能：";
             // 
             // textBoxSpecialWvLeadName
             // 
-            this.textBoxSpecialWvLeadName.Location = new System.Drawing.Point(117, 20);
+            this.textBoxSpecialWvLeadName.Location = new System.Drawing.Point(136, 20);
             this.textBoxSpecialWvLeadName.Name = "textBoxSpecialWvLeadName";
             this.textBoxSpecialWvLeadName.Size = new System.Drawing.Size(129, 21);
             this.textBoxSpecialWvLeadName.TabIndex = 102;
@@ -359,12 +305,13 @@
             this.label27.AutoSize = true;
             this.label27.Location = new System.Drawing.Point(22, 24);
             this.label27.Name = "label27";
-            this.label27.Size = new System.Drawing.Size(89, 12);
+            this.label27.Size = new System.Drawing.Size(113, 12);
             this.label27.TabIndex = 103;
-            this.label27.Text = "狭窄波形导联: ";
+            this.label27.Text = "疑似狭窄波形导联: ";
             // 
             // panelNarrowRelated
             // 
+            this.panelNarrowRelated.Controls.Add(this.checkBoxZzg);
             this.panelNarrowRelated.Controls.Add(this.labelRelatedVessle);
             this.panelNarrowRelated.Controls.Add(this.checkBoxLCx);
             this.panelNarrowRelated.Controls.Add(this.textBoxMaxDecrease);
@@ -383,10 +330,20 @@
             this.panelNarrowRelated.Size = new System.Drawing.Size(581, 114);
             this.panelNarrowRelated.TabIndex = 106;
             // 
+            // checkBoxZzg
+            // 
+            this.checkBoxZzg.AutoSize = true;
+            this.checkBoxZzg.Location = new System.Drawing.Point(151, 3);
+            this.checkBoxZzg.Name = "checkBoxZzg";
+            this.checkBoxZzg.Size = new System.Drawing.Size(60, 16);
+            this.checkBoxZzg.TabIndex = 102;
+            this.checkBoxZzg.Text = "左主干";
+            this.checkBoxZzg.UseVisualStyleBackColor = true;
+            // 
             // labelRelatedVessle
             // 
             this.labelRelatedVessle.AutoSize = true;
-            this.labelRelatedVessle.Location = new System.Drawing.Point(170, 4);
+            this.labelRelatedVessle.Location = new System.Drawing.Point(78, 7);
             this.labelRelatedVessle.Name = "labelRelatedVessle";
             this.labelRelatedVessle.Size = new System.Drawing.Size(65, 12);
             this.labelRelatedVessle.TabIndex = 49;
@@ -395,7 +352,7 @@
             // checkBoxLCx
             // 
             this.checkBoxLCx.AutoSize = true;
-            this.checkBoxLCx.Location = new System.Drawing.Point(238, 3);
+            this.checkBoxLCx.Location = new System.Drawing.Point(225, 3);
             this.checkBoxLCx.Name = "checkBoxLCx";
             this.checkBoxLCx.Size = new System.Drawing.Size(72, 16);
             this.checkBoxLCx.TabIndex = 53;
@@ -422,7 +379,7 @@
             // checkBoxLAD
             // 
             this.checkBoxLAD.AutoSize = true;
-            this.checkBoxLAD.Location = new System.Drawing.Point(320, 3);
+            this.checkBoxLAD.Location = new System.Drawing.Point(311, 3);
             this.checkBoxLAD.Name = "checkBoxLAD";
             this.checkBoxLAD.Size = new System.Drawing.Size(72, 16);
             this.checkBoxLAD.TabIndex = 54;
@@ -432,7 +389,7 @@
             // checkBoxRCA
             // 
             this.checkBoxRCA.AutoSize = true;
-            this.checkBoxRCA.Location = new System.Drawing.Point(402, 3);
+            this.checkBoxRCA.Location = new System.Drawing.Point(397, 3);
             this.checkBoxRCA.Name = "checkBoxRCA";
             this.checkBoxRCA.Size = new System.Drawing.Size(72, 16);
             this.checkBoxRCA.TabIndex = 55;
@@ -442,7 +399,7 @@
             // checkBoxDJZ
             // 
             this.checkBoxDJZ.AutoSize = true;
-            this.checkBoxDJZ.Location = new System.Drawing.Point(484, 3);
+            this.checkBoxDJZ.Location = new System.Drawing.Point(483, 3);
             this.checkBoxDJZ.Name = "checkBoxDJZ";
             this.checkBoxDJZ.Size = new System.Drawing.Size(60, 16);
             this.checkBoxDJZ.TabIndex = 83;
@@ -452,7 +409,7 @@
             // radioButtonNarrowOther
             // 
             this.radioButtonNarrowOther.AutoSize = true;
-            this.radioButtonNarrowOther.Location = new System.Drawing.Point(460, 32);
+            this.radioButtonNarrowOther.Location = new System.Drawing.Point(458, 32);
             this.radioButtonNarrowOther.Name = "radioButtonNarrowOther";
             this.radioButtonNarrowOther.Size = new System.Drawing.Size(47, 16);
             this.radioButtonNarrowOther.TabIndex = 90;
@@ -473,29 +430,29 @@
             this.radioButtonNarrowLess25.AutoSize = true;
             this.radioButtonNarrowLess25.Location = new System.Drawing.Point(248, 32);
             this.radioButtonNarrowLess25.Name = "radioButtonNarrowLess25";
-            this.radioButtonNarrowLess25.Size = new System.Drawing.Size(53, 16);
+            this.radioButtonNarrowLess25.Size = new System.Drawing.Size(47, 16);
             this.radioButtonNarrowLess25.TabIndex = 73;
-            this.radioButtonNarrowLess25.Text = "X<50%";
+            this.radioButtonNarrowLess25.Text = "轻度";
             this.radioButtonNarrowLess25.UseVisualStyleBackColor = true;
             // 
             // radioButtonNarrow25to75
             // 
             this.radioButtonNarrow25to75.AutoSize = true;
-            this.radioButtonNarrow25to75.Location = new System.Drawing.Point(309, 32);
+            this.radioButtonNarrow25to75.Location = new System.Drawing.Point(318, 32);
             this.radioButtonNarrow25to75.Name = "radioButtonNarrow25to75";
-            this.radioButtonNarrow25to75.Size = new System.Drawing.Size(77, 16);
+            this.radioButtonNarrow25to75.Size = new System.Drawing.Size(47, 16);
             this.radioButtonNarrow25to75.TabIndex = 74;
-            this.radioButtonNarrow25to75.Text = "25%<X<70%";
+            this.radioButtonNarrow25to75.Text = "中度";
             this.radioButtonNarrow25to75.UseVisualStyleBackColor = true;
             // 
             // radioButtonNarrowBig75
             // 
             this.radioButtonNarrowBig75.AutoSize = true;
-            this.radioButtonNarrowBig75.Location = new System.Drawing.Point(394, 32);
+            this.radioButtonNarrowBig75.Location = new System.Drawing.Point(388, 32);
             this.radioButtonNarrowBig75.Name = "radioButtonNarrowBig75";
-            this.radioButtonNarrowBig75.Size = new System.Drawing.Size(59, 16);
+            this.radioButtonNarrowBig75.Size = new System.Drawing.Size(47, 16);
             this.radioButtonNarrowBig75.TabIndex = 75;
-            this.radioButtonNarrowBig75.Text = "X>=70%";
+            this.radioButtonNarrowBig75.Text = "重度";
             this.radioButtonNarrowBig75.UseVisualStyleBackColor = true;
             // 
             // textBoxCoronaryStenosis
@@ -504,13 +461,14 @@
             this.textBoxCoronaryStenosis.Multiline = true;
             this.textBoxCoronaryStenosis.Name = "textBoxCoronaryStenosis";
             this.textBoxCoronaryStenosis.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.textBoxCoronaryStenosis.Size = new System.Drawing.Size(577, 51);
+            this.textBoxCoronaryStenosis.Size = new System.Drawing.Size(579, 51);
             this.textBoxCoronaryStenosis.TabIndex = 7;
             this.textBoxCoronaryStenosis.Text = "结论产生方式：数据 + 结果。如：存在阳性导联：V1，V2，V3。左回旋支存在狭窄可能。最大降幅60%，狭窄程度为75%。\r\n若此处判断狭窄为否，且存在阳性/临界" +
     "导联，则判断微循环障碍\r\n";
             // 
             // groupBoxMI
             // 
+            this.groupBoxMI.Controls.Add(this.textBoxPositiveLeadName);
             this.groupBoxMI.Controls.Add(this.checkBoxReasonMIOther);
             this.groupBoxMI.Controls.Add(this.checkBoxReasonMIMicro);
             this.groupBoxMI.Controls.Add(this.checkBoxReasonMINarrow);
@@ -528,17 +486,25 @@
             this.groupBoxMI.Controls.Add(this.label23);
             this.groupBoxMI.Controls.Add(this.radioButtonMILow);
             this.groupBoxMI.Controls.Add(this.textBoxMyocardialIschemiaLeveal);
-            this.groupBoxMI.Location = new System.Drawing.Point(12, 390);
+            this.groupBoxMI.Location = new System.Drawing.Point(10, 390);
             this.groupBoxMI.Name = "groupBoxMI";
             this.groupBoxMI.Size = new System.Drawing.Size(592, 169);
             this.groupBoxMI.TabIndex = 113;
             this.groupBoxMI.TabStop = false;
-            this.groupBoxMI.Text = "心肌缺血程度";
+            this.groupBoxMI.Text = "高频QRS心肌缺血数据分析";
+            // 
+            // textBoxPositiveLeadName
+            // 
+            this.textBoxPositiveLeadName.Location = new System.Drawing.Point(98, 23);
+            this.textBoxPositiveLeadName.Name = "textBoxPositiveLeadName";
+            this.textBoxPositiveLeadName.Size = new System.Drawing.Size(158, 21);
+            this.textBoxPositiveLeadName.TabIndex = 110;
+            this.textBoxPositiveLeadName.Text = "V1, V2, V3";
             // 
             // checkBoxReasonMIOther
             // 
             this.checkBoxReasonMIOther.AutoSize = true;
-            this.checkBoxReasonMIOther.Location = new System.Drawing.Point(475, 22);
+            this.checkBoxReasonMIOther.Location = new System.Drawing.Point(520, 25);
             this.checkBoxReasonMIOther.Name = "checkBoxReasonMIOther";
             this.checkBoxReasonMIOther.Size = new System.Drawing.Size(48, 16);
             this.checkBoxReasonMIOther.TabIndex = 96;
@@ -548,7 +514,7 @@
             // checkBoxReasonMIMicro
             // 
             this.checkBoxReasonMIMicro.AutoSize = true;
-            this.checkBoxReasonMIMicro.Location = new System.Drawing.Point(408, 22);
+            this.checkBoxReasonMIMicro.Location = new System.Drawing.Point(437, 25);
             this.checkBoxReasonMIMicro.Name = "checkBoxReasonMIMicro";
             this.checkBoxReasonMIMicro.Size = new System.Drawing.Size(60, 16);
             this.checkBoxReasonMIMicro.TabIndex = 95;
@@ -558,17 +524,17 @@
             // checkBoxReasonMINarrow
             // 
             this.checkBoxReasonMINarrow.AutoSize = true;
-            this.checkBoxReasonMINarrow.Location = new System.Drawing.Point(342, 22);
+            this.checkBoxReasonMINarrow.Location = new System.Drawing.Point(342, 25);
             this.checkBoxReasonMINarrow.Name = "checkBoxReasonMINarrow";
-            this.checkBoxReasonMINarrow.Size = new System.Drawing.Size(48, 16);
+            this.checkBoxReasonMINarrow.Size = new System.Drawing.Size(72, 16);
             this.checkBoxReasonMINarrow.TabIndex = 94;
-            this.checkBoxReasonMINarrow.Text = "狭窄";
+            this.checkBoxReasonMINarrow.Text = "冠脉狭窄";
             this.checkBoxReasonMINarrow.UseVisualStyleBackColor = true;
             // 
             // label12
             // 
             this.label12.AutoSize = true;
-            this.label12.Location = new System.Drawing.Point(268, 24);
+            this.label12.Location = new System.Drawing.Point(268, 27);
             this.label12.Name = "label12";
             this.label12.Size = new System.Drawing.Size(65, 12);
             this.label12.TabIndex = 93;
@@ -597,7 +563,7 @@
             // radioButtonMIOther
             // 
             this.radioButtonMIOther.AutoSize = true;
-            this.radioButtonMIOther.Location = new System.Drawing.Point(251, 55);
+            this.radioButtonMIOther.Location = new System.Drawing.Point(251, 50);
             this.radioButtonMIOther.Name = "radioButtonMIOther";
             this.radioButtonMIOther.Size = new System.Drawing.Size(47, 16);
             this.radioButtonMIOther.TabIndex = 90;
@@ -617,7 +583,7 @@
             // label19
             // 
             this.label19.AutoSize = true;
-            this.label19.Location = new System.Drawing.Point(7, 80);
+            this.label19.Location = new System.Drawing.Point(7, 79);
             this.label19.Name = "label19";
             this.label19.Size = new System.Drawing.Size(65, 12);
             this.label19.TabIndex = 60;
@@ -655,7 +621,7 @@
             // radioButtonMIHeavy
             // 
             this.radioButtonMIHeavy.AutoSize = true;
-            this.radioButtonMIHeavy.Location = new System.Drawing.Point(194, 55);
+            this.radioButtonMIHeavy.Location = new System.Drawing.Point(194, 50);
             this.radioButtonMIHeavy.Name = "radioButtonMIHeavy";
             this.radioButtonMIHeavy.Size = new System.Drawing.Size(47, 16);
             this.radioButtonMIHeavy.TabIndex = 88;
@@ -665,7 +631,7 @@
             // radioButtonMIMiddle
             // 
             this.radioButtonMIMiddle.AutoSize = true;
-            this.radioButtonMIMiddle.Location = new System.Drawing.Point(132, 55);
+            this.radioButtonMIMiddle.Location = new System.Drawing.Point(132, 50);
             this.radioButtonMIMiddle.Name = "radioButtonMIMiddle";
             this.radioButtonMIMiddle.Size = new System.Drawing.Size(47, 16);
             this.radioButtonMIMiddle.TabIndex = 87;
@@ -675,7 +641,7 @@
             // label23
             // 
             this.label23.AutoSize = true;
-            this.label23.Location = new System.Drawing.Point(8, 57);
+            this.label23.Location = new System.Drawing.Point(8, 53);
             this.label23.Name = "label23";
             this.label23.Size = new System.Drawing.Size(65, 12);
             this.label23.TabIndex = 85;
@@ -684,7 +650,7 @@
             // radioButtonMILow
             // 
             this.radioButtonMILow.AutoSize = true;
-            this.radioButtonMILow.Location = new System.Drawing.Point(77, 55);
+            this.radioButtonMILow.Location = new System.Drawing.Point(77, 50);
             this.radioButtonMILow.Name = "radioButtonMILow";
             this.radioButtonMILow.Size = new System.Drawing.Size(47, 16);
             this.radioButtonMILow.TabIndex = 89;
@@ -697,18 +663,18 @@
             this.textBoxMyocardialIschemiaLeveal.Multiline = true;
             this.textBoxMyocardialIschemiaLeveal.Name = "textBoxMyocardialIschemiaLeveal";
             this.textBoxMyocardialIschemiaLeveal.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.textBoxMyocardialIschemiaLeveal.Size = new System.Drawing.Size(577, 59);
+            this.textBoxMyocardialIschemiaLeveal.Size = new System.Drawing.Size(583, 59);
             this.textBoxMyocardialIschemiaLeveal.TabIndex = 9;
             this.textBoxMyocardialIschemiaLeveal.Text = "根据阳性/临界导联数量3，及狭窄波形导联，位置判断由于狭窄导致心肌存在中度缺血。\r\n\r\n（无狭窄波形，根据阳性/临界导联位置，判断前壁微循环障碍）";
             // 
             // groupBoxEst
             // 
+            this.groupBoxEst.Controls.Add(this.label20);
             this.groupBoxEst.Controls.Add(this.textBoxInitAverageVoltageOnChest);
             this.groupBoxEst.Controls.Add(this.textBoxInitAverageVoltageOnlimb);
             this.groupBoxEst.Controls.Add(this.label14);
             this.groupBoxEst.Controls.Add(this.label13);
             this.groupBoxEst.Controls.Add(this.textBoxQRSDuration2);
-            this.groupBoxEst.Controls.Add(this.radioButtonHeartOther);
             this.groupBoxEst.Controls.Add(this.label15);
             this.groupBoxEst.Controls.Add(this.radioButtonHeartWeak);
             this.groupBoxEst.Controls.Add(this.textBoxMaxVoltage);
@@ -719,69 +685,69 @@
             this.groupBoxEst.Controls.Add(this.label24);
             this.groupBoxEst.Controls.Add(this.label21);
             this.groupBoxEst.Controls.Add(this.textBoxmyocardialIschemiaPositionLeveal);
+            this.groupBoxEst.Controls.Add(this.panel1);
             this.groupBoxEst.Location = new System.Drawing.Point(12, 565);
             this.groupBoxEst.Name = "groupBoxEst";
             this.groupBoxEst.Size = new System.Drawing.Size(592, 130);
             this.groupBoxEst.TabIndex = 114;
             this.groupBoxEst.TabStop = false;
-            this.groupBoxEst.Text = "心脏综合功能评估";
+            this.groupBoxEst.Text = "心脏整体功能评估";
+            // 
+            // label20
+            // 
+            this.label20.AutoSize = true;
+            this.label20.Location = new System.Drawing.Point(124, 23);
+            this.label20.Name = "label20";
+            this.label20.Size = new System.Drawing.Size(41, 12);
+            this.label20.TabIndex = 113;
+            this.label20.Text = "12导：";
             // 
             // textBoxInitAverageVoltageOnChest
             // 
-            this.textBoxInitAverageVoltageOnChest.Location = new System.Drawing.Point(489, 17);
+            this.textBoxInitAverageVoltageOnChest.Location = new System.Drawing.Point(444, 19);
             this.textBoxInitAverageVoltageOnChest.Name = "textBoxInitAverageVoltageOnChest";
-            this.textBoxInitAverageVoltageOnChest.Size = new System.Drawing.Size(46, 21);
+            this.textBoxInitAverageVoltageOnChest.Size = new System.Drawing.Size(84, 21);
             this.textBoxInitAverageVoltageOnChest.TabIndex = 112;
             this.textBoxInitAverageVoltageOnChest.Text = "8";
             // 
             // textBoxInitAverageVoltageOnlimb
             // 
-            this.textBoxInitAverageVoltageOnlimb.Location = new System.Drawing.Point(299, 17);
+            this.textBoxInitAverageVoltageOnlimb.Location = new System.Drawing.Point(300, 19);
             this.textBoxInitAverageVoltageOnlimb.Name = "textBoxInitAverageVoltageOnlimb";
-            this.textBoxInitAverageVoltageOnlimb.Size = new System.Drawing.Size(46, 21);
+            this.textBoxInitAverageVoltageOnlimb.Size = new System.Drawing.Size(84, 21);
             this.textBoxInitAverageVoltageOnlimb.TabIndex = 110;
             this.textBoxInitAverageVoltageOnlimb.Text = "8";
             // 
             // label14
             // 
             this.label14.AutoSize = true;
-            this.label14.Location = new System.Drawing.Point(375, 21);
+            this.label14.Location = new System.Drawing.Point(397, 23);
             this.label14.Name = "label14";
-            this.label14.Size = new System.Drawing.Size(113, 12);
+            this.label14.Size = new System.Drawing.Size(41, 12);
             this.label14.TabIndex = 111;
-            this.label14.Text = "胸导初始电压均值：";
+            this.label14.Text = "胸导：";
             // 
             // label13
             // 
             this.label13.AutoSize = true;
-            this.label13.Location = new System.Drawing.Point(187, 21);
+            this.label13.Location = new System.Drawing.Point(253, 23);
             this.label13.Name = "label13";
-            this.label13.Size = new System.Drawing.Size(113, 12);
+            this.label13.Size = new System.Drawing.Size(41, 12);
             this.label13.TabIndex = 109;
-            this.label13.Text = "肢导初始电压均值：";
+            this.label13.Text = "肢导：";
             // 
             // textBoxQRSDuration2
             // 
-            this.textBoxQRSDuration2.Location = new System.Drawing.Point(92, 46);
+            this.textBoxQRSDuration2.Location = new System.Drawing.Point(279, 47);
             this.textBoxQRSDuration2.Name = "textBoxQRSDuration2";
             this.textBoxQRSDuration2.Size = new System.Drawing.Size(46, 21);
             this.textBoxQRSDuration2.TabIndex = 108;
             this.textBoxQRSDuration2.Text = "8";
             // 
-            // radioButtonHeartOther
-            // 
-            this.radioButtonHeartOther.AutoSize = true;
-            this.radioButtonHeartOther.Location = new System.Drawing.Point(501, 48);
-            this.radioButtonHeartOther.Name = "radioButtonHeartOther";
-            this.radioButtonHeartOther.Size = new System.Drawing.Size(47, 16);
-            this.radioButtonHeartOther.TabIndex = 99;
-            this.radioButtonHeartOther.Text = "其他";
-            this.radioButtonHeartOther.UseVisualStyleBackColor = true;
-            // 
             // label15
             // 
             this.label15.AutoSize = true;
-            this.label15.Location = new System.Drawing.Point(155, 50);
+            this.label15.Location = new System.Drawing.Point(27, 51);
             this.label15.Name = "label15";
             this.label15.Size = new System.Drawing.Size(65, 12);
             this.label15.TabIndex = 105;
@@ -790,7 +756,7 @@
             // radioButtonHeartWeak
             // 
             this.radioButtonHeartWeak.AutoSize = true;
-            this.radioButtonHeartWeak.Location = new System.Drawing.Point(453, 48);
+            this.radioButtonHeartWeak.Location = new System.Drawing.Point(525, 50);
             this.radioButtonHeartWeak.Name = "radioButtonHeartWeak";
             this.radioButtonHeartWeak.Size = new System.Drawing.Size(35, 16);
             this.radioButtonHeartWeak.TabIndex = 98;
@@ -799,7 +765,7 @@
             // 
             // textBoxMaxVoltage
             // 
-            this.textBoxMaxVoltage.Location = new System.Drawing.Point(232, 46);
+            this.textBoxMaxVoltage.Location = new System.Drawing.Point(97, 47);
             this.textBoxMaxVoltage.Name = "textBoxMaxVoltage";
             this.textBoxMaxVoltage.Size = new System.Drawing.Size(46, 21);
             this.textBoxMaxVoltage.TabIndex = 106;
@@ -808,7 +774,7 @@
             // radioButtonHeartCommon
             // 
             this.radioButtonHeartCommon.AutoSize = true;
-            this.radioButtonHeartCommon.Location = new System.Drawing.Point(404, 48);
+            this.radioButtonHeartCommon.Location = new System.Drawing.Point(476, 50);
             this.radioButtonHeartCommon.Name = "radioButtonHeartCommon";
             this.radioButtonHeartCommon.Size = new System.Drawing.Size(35, 16);
             this.radioButtonHeartCommon.TabIndex = 97;
@@ -818,16 +784,16 @@
             // label28
             // 
             this.label28.AutoSize = true;
-            this.label28.Location = new System.Drawing.Point(27, 50);
+            this.label28.Location = new System.Drawing.Point(205, 52);
             this.label28.Name = "label28";
             this.label28.Size = new System.Drawing.Size(59, 12);
             this.label28.TabIndex = 107;
-            this.label28.Text = "QRS间期：";
+            this.label28.Text = "QRS时限：";
             // 
             // radioButtonHeartStrong
             // 
             this.radioButtonHeartStrong.AutoSize = true;
-            this.radioButtonHeartStrong.Location = new System.Drawing.Point(359, 48);
+            this.radioButtonHeartStrong.Location = new System.Drawing.Point(431, 50);
             this.radioButtonHeartStrong.Name = "radioButtonHeartStrong";
             this.radioButtonHeartStrong.Size = new System.Drawing.Size(35, 16);
             this.radioButtonHeartStrong.TabIndex = 96;
@@ -836,29 +802,29 @@
             // 
             // textBoxInitAverageVoltage
             // 
-            this.textBoxInitAverageVoltage.Location = new System.Drawing.Point(106, 17);
+            this.textBoxInitAverageVoltage.Location = new System.Drawing.Point(167, 19);
             this.textBoxInitAverageVoltage.Name = "textBoxInitAverageVoltage";
-            this.textBoxInitAverageVoltage.Size = new System.Drawing.Size(46, 21);
+            this.textBoxInitAverageVoltage.Size = new System.Drawing.Size(84, 21);
             this.textBoxInitAverageVoltage.TabIndex = 68;
             this.textBoxInitAverageVoltage.Text = "8";
             // 
             // label24
             // 
             this.label24.AutoSize = true;
-            this.label24.Location = new System.Drawing.Point(297, 50);
+            this.label24.Location = new System.Drawing.Point(342, 52);
             this.label24.Name = "label24";
-            this.label24.Size = new System.Drawing.Size(65, 12);
+            this.label24.Size = new System.Drawing.Size(89, 12);
             this.label24.TabIndex = 95;
-            this.label24.Text = "心脏功能: ";
+            this.label24.Text = "心脏整体功能：";
             // 
             // label21
             // 
             this.label21.AutoSize = true;
-            this.label21.Location = new System.Drawing.Point(20, 21);
+            this.label21.Location = new System.Drawing.Point(23, 23);
             this.label21.Name = "label21";
-            this.label21.Size = new System.Drawing.Size(89, 12);
+            this.label21.Size = new System.Drawing.Size(77, 12);
             this.label21.TabIndex = 67;
-            this.label21.Text = "初始电压均值：";
+            this.label21.Text = "初始电压均值";
             // 
             // textBoxmyocardialIschemiaPositionLeveal
             // 
@@ -866,9 +832,69 @@
             this.textBoxmyocardialIschemiaPositionLeveal.Multiline = true;
             this.textBoxmyocardialIschemiaPositionLeveal.Name = "textBoxmyocardialIschemiaPositionLeveal";
             this.textBoxmyocardialIschemiaPositionLeveal.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.textBoxmyocardialIschemiaPositionLeveal.Size = new System.Drawing.Size(577, 60);
+            this.textBoxmyocardialIschemiaPositionLeveal.Size = new System.Drawing.Size(581, 60);
             this.textBoxmyocardialIschemiaPositionLeveal.TabIndex = 8;
             this.textBoxmyocardialIschemiaPositionLeveal.Text = "初始电压为8，最大电压为12，QRS间隙为122，心脏功能可能偏弱。";
+            // 
+            // panel1
+            // 
+            this.panel1.Location = new System.Drawing.Point(107, 17);
+            this.panel1.Name = "panel1";
+            this.panel1.Size = new System.Drawing.Size(437, 23);
+            this.panel1.TabIndex = 114;
+            // 
+            // groupBoxST
+            // 
+            this.groupBoxST.Controls.Add(this.radioButtonStSemiP);
+            this.groupBoxST.Controls.Add(this.radioButtonStN);
+            this.groupBoxST.Controls.Add(this.radioButtonStP);
+            this.groupBoxST.Controls.Add(this.textBox1);
+            this.groupBoxST.Location = new System.Drawing.Point(12, 109);
+            this.groupBoxST.Name = "groupBoxST";
+            this.groupBoxST.Size = new System.Drawing.Size(592, 108);
+            this.groupBoxST.TabIndex = 111;
+            this.groupBoxST.TabStop = false;
+            this.groupBoxST.Text = "运动负荷ST段心肌缺血数据分析";
+            // 
+            // radioButtonStSemiP
+            // 
+            this.radioButtonStSemiP.AutoSize = true;
+            this.radioButtonStSemiP.Location = new System.Drawing.Point(157, 30);
+            this.radioButtonStSemiP.Name = "radioButtonStSemiP";
+            this.radioButtonStSemiP.Size = new System.Drawing.Size(71, 16);
+            this.radioButtonStSemiP.TabIndex = 118;
+            this.radioButtonStSemiP.Text = "可疑阳性";
+            this.radioButtonStSemiP.UseVisualStyleBackColor = true;
+            // 
+            // radioButtonStN
+            // 
+            this.radioButtonStN.AutoSize = true;
+            this.radioButtonStN.Checked = true;
+            this.radioButtonStN.Location = new System.Drawing.Point(19, 30);
+            this.radioButtonStN.Name = "radioButtonStN";
+            this.radioButtonStN.Size = new System.Drawing.Size(47, 16);
+            this.radioButtonStN.TabIndex = 115;
+            this.radioButtonStN.TabStop = true;
+            this.radioButtonStN.Text = "阴性";
+            this.radioButtonStN.UseVisualStyleBackColor = true;
+            // 
+            // radioButtonStP
+            // 
+            this.radioButtonStP.AutoSize = true;
+            this.radioButtonStP.Location = new System.Drawing.Point(86, 30);
+            this.radioButtonStP.Name = "radioButtonStP";
+            this.radioButtonStP.Size = new System.Drawing.Size(47, 16);
+            this.radioButtonStP.TabIndex = 116;
+            this.radioButtonStP.Text = "阳性";
+            this.radioButtonStP.UseVisualStyleBackColor = true;
+            // 
+            // textBox1
+            // 
+            this.textBox1.Location = new System.Drawing.Point(-187, 425);
+            this.textBox1.Name = "textBox1";
+            this.textBox1.Size = new System.Drawing.Size(78, 21);
+            this.textBox1.TabIndex = 117;
+            this.textBox1.Text = "V1, V2, V3";
             // 
             // buttonPreStep
             // 
@@ -893,11 +919,11 @@
             // 
             // printResult
             // 
-            this.printResult.Location = new System.Drawing.Point(3, 760);
+            this.printResult.Location = new System.Drawing.Point(14, 760);
             this.printResult.Name = "printResult";
-            this.printResult.Size = new System.Drawing.Size(109, 23);
+            this.printResult.Size = new System.Drawing.Size(133, 23);
             this.printResult.TabIndex = 32;
-            this.printResult.Text = "打印评估结果";
+            this.printResult.Text = "打印（纸质）检测报告";
             this.printResult.UseVisualStyleBackColor = true;
             this.printResult.Click += new System.EventHandler(this.buttonPrint_Click);
             // 
@@ -907,7 +933,7 @@
             this.save.Name = "save";
             this.save.Size = new System.Drawing.Size(75, 23);
             this.save.TabIndex = 33;
-            this.save.Text = "保存";
+            this.save.Text = "保存修改";
             this.save.UseVisualStyleBackColor = true;
             this.save.Click += new System.EventHandler(this.saveButton_Click);
             // 
@@ -956,35 +982,6 @@
             this.textBoxGender.Size = new System.Drawing.Size(31, 21);
             this.textBoxGender.TabIndex = 38;
             // 
-            // panelFirstPageConclusion
-            // 
-            this.panelFirstPageConclusion.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.panelFirstPageConclusion.Controls.Add(this.AnnCorrectBtn);
-            this.panelFirstPageConclusion.Controls.Add(this.textBoxAnnConclusion);
-            this.panelFirstPageConclusion.Location = new System.Drawing.Point(0, 591);
-            this.panelFirstPageConclusion.Name = "panelFirstPageConclusion";
-            this.panelFirstPageConclusion.Size = new System.Drawing.Size(627, 104);
-            this.panelFirstPageConclusion.TabIndex = 53;
-            // 
-            // AnnCorrectBtn
-            // 
-            this.AnnCorrectBtn.Location = new System.Drawing.Point(4, 7);
-            this.AnnCorrectBtn.Name = "AnnCorrectBtn";
-            this.AnnCorrectBtn.Size = new System.Drawing.Size(75, 23);
-            this.AnnCorrectBtn.TabIndex = 36;
-            this.AnnCorrectBtn.Text = "ANN判读";
-            this.AnnCorrectBtn.UseVisualStyleBackColor = true;
-            this.AnnCorrectBtn.Click += new System.EventHandler(this.AnnCorrectBtn_Click);
-            // 
-            // textBoxAnnConclusion
-            // 
-            this.textBoxAnnConclusion.Location = new System.Drawing.Point(4, 38);
-            this.textBoxAnnConclusion.Multiline = true;
-            this.textBoxAnnConclusion.Name = "textBoxAnnConclusion";
-            this.textBoxAnnConclusion.Size = new System.Drawing.Size(618, 54);
-            this.textBoxAnnConclusion.TabIndex = 2;
-            this.textBoxAnnConclusion.Text = "仅支持具有结果输出的双报告HyperQ版本。";
-            // 
             // labelPercentageOfBlock
             // 
             this.labelPercentageOfBlock.Location = new System.Drawing.Point(0, 0);
@@ -1001,6 +998,7 @@
             // 
             // dataGridView1
             // 
+            this.dataGridView1.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
             this.dataGridView1.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dataGridView1.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.指标,
@@ -1016,11 +1014,10 @@
             this.V4,
             this.V5,
             this.V6});
-            this.dataGridView1.Location = new System.Drawing.Point(5, 161);
+            this.dataGridView1.Location = new System.Drawing.Point(3, 149);
             this.dataGridView1.Name = "dataGridView1";
-            this.dataGridView1.ReadOnly = true;
             this.dataGridView1.RowTemplate.Height = 23;
-            this.dataGridView1.Size = new System.Drawing.Size(622, 424);
+            this.dataGridView1.Size = new System.Drawing.Size(624, 540);
             this.dataGridView1.TabIndex = 8;
             this.dataGridView1.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dataGridView1_CellClick);
             // 
@@ -1325,10 +1322,9 @@
             // 
             // panelFirstPageMain
             // 
-            this.panelFirstPageMain.Controls.Add(this.panelForPageOneInput);
             this.panelFirstPageMain.Controls.Add(this.dataGridView1);
-            this.panelFirstPageMain.Controls.Add(this.panelFirstPageConclusion);
-            this.panelFirstPageMain.Location = new System.Drawing.Point(0, 51);
+            this.panelFirstPageMain.Controls.Add(this.panelForPageOneInput);
+            this.panelFirstPageMain.Location = new System.Drawing.Point(2, 51);
             this.panelFirstPageMain.Name = "panelFirstPageMain";
             this.panelFirstPageMain.Size = new System.Drawing.Size(627, 703);
             this.panelFirstPageMain.TabIndex = 26;
@@ -1361,9 +1357,9 @@
             this.panelForPageOneInput.Controls.Add(this.textBoxMaxHr);
             this.panelForPageOneInput.Controls.Add(this.textBoxDiagnosis);
             this.panelForPageOneInput.Controls.Add(this.labelMaxHr);
-            this.panelForPageOneInput.Location = new System.Drawing.Point(3, 3);
+            this.panelForPageOneInput.Location = new System.Drawing.Point(0, 0);
             this.panelForPageOneInput.Name = "panelForPageOneInput";
-            this.panelForPageOneInput.Size = new System.Drawing.Size(621, 138);
+            this.panelForPageOneInput.Size = new System.Drawing.Size(627, 143);
             this.panelForPageOneInput.TabIndex = 52;
             // 
             // textBoxMaxOutputPower
@@ -1407,16 +1403,6 @@
             this.buttonReset.Visible = false;
             this.buttonReset.Click += new System.EventHandler(this.buttonReset_Click);
             // 
-            // radioButtonStSemiP
-            // 
-            this.radioButtonStSemiP.AutoSize = true;
-            this.radioButtonStSemiP.Location = new System.Drawing.Point(157, 30);
-            this.radioButtonStSemiP.Name = "radioButtonStSemiP";
-            this.radioButtonStSemiP.Size = new System.Drawing.Size(71, 16);
-            this.radioButtonStSemiP.TabIndex = 118;
-            this.radioButtonStSemiP.Text = "疑似阳性";
-            this.radioButtonStSemiP.UseVisualStyleBackColor = true;
-            // 
             // acdResultBindingSource
             // 
             this.acdResultBindingSource.DataSource = typeof(BspUniform1.bspFileFormat.AcdResult);
@@ -1447,7 +1433,7 @@
             this.MaximizeBox = false;
             this.Name = "AcdResultForm";
             this.ShowIcon = false;
-            this.Text = "工具";
+            this.Text = "HyperQ高频QRS数据分析";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.AcdResultForm_FormClosing);
             this.Load += new System.EventHandler(this.AcdResultForm_Load);
             this.VisibleChanged += new System.EventHandler(this.AcdResultForm_VisibleChanged);
@@ -1455,8 +1441,6 @@
             this.panelSecondPage.PerformLayout();
             this.groupBoxECG.ResumeLayout(false);
             this.groupBoxECG.PerformLayout();
-            this.groupBoxST.ResumeLayout(false);
-            this.groupBoxST.PerformLayout();
             this.groupBoxCV.ResumeLayout(false);
             this.groupBoxCV.PerformLayout();
             this.panelNarrowRelated.ResumeLayout(false);
@@ -1465,8 +1449,8 @@
             this.groupBoxMI.PerformLayout();
             this.groupBoxEst.ResumeLayout(false);
             this.groupBoxEst.PerformLayout();
-            this.panelFirstPageConclusion.ResumeLayout(false);
-            this.panelFirstPageConclusion.PerformLayout();
+            this.groupBoxST.ResumeLayout(false);
+            this.groupBoxST.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
             this.panelFirstPageMain.ResumeLayout(false);
             this.panelForPageOneInput.ResumeLayout(false);
@@ -1517,7 +1501,6 @@
         private System.Windows.Forms.CheckBox checkBoxDJZ;
         private System.Windows.Forms.Label label25;
         private System.Windows.Forms.TextBox textBoxMaxDecrease;
-        private System.Windows.Forms.RadioButton radioButtonHeartOther;
         private System.Windows.Forms.RadioButton radioButtonHeartWeak;
         private System.Windows.Forms.RadioButton radioButtonHeartCommon;
         private System.Windows.Forms.RadioButton radioButtonHeartStrong;
@@ -1525,7 +1508,6 @@
         private System.Windows.Forms.Label labelIsNarrow;
         private System.Windows.Forms.Label label27;
         private System.Windows.Forms.TextBox textBoxSpecialWvLeadName;
-        private System.Windows.Forms.TextBox textBoxPositiveLeadName;
         private System.Windows.Forms.TextBox textBoxQRSDuration2;
         private System.Windows.Forms.Label label28;
         private System.Windows.Forms.TextBox textBoxMaxVoltage;
@@ -1542,7 +1524,6 @@
         private System.Windows.Forms.RadioButton radioButtonStN;
         private System.Windows.Forms.RadioButton radioButtonStP;
         private System.Windows.Forms.TextBox textBox1;
-        private System.Windows.Forms.Panel panelFirstPageConclusion;
         private System.Windows.Forms.DataGridView dataGridView1;
         private System.Windows.Forms.DataGridViewTextBoxColumn 指标;
         private System.Windows.Forms.DataGridViewTextBoxColumn I;
@@ -1568,7 +1549,6 @@
         private System.Windows.Forms.TextBox textBoxQRSDuration;
         private System.Windows.Forms.Label labelMaxVoltage;
         private System.Windows.Forms.Label labelQrsTime;
-        private System.Windows.Forms.Button AnnCorrectBtn;
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.TextBox textBoxMaxO2;
@@ -1588,7 +1568,6 @@
         private System.Windows.Forms.Panel panelForPageOneInput;
         private System.Windows.Forms.TextBox textBoxMaxOutputPower;
         private System.Windows.Forms.TextBox textBoxRestHr;
-        private System.Windows.Forms.TextBox textBoxAnnConclusion;
         private System.Windows.Forms.BindingSource acdResultBindingSource;
         private System.Windows.Forms.Panel panelNarrowRelated;
         private System.Windows.Forms.RadioButton radioButtonIsNotNarrow;
@@ -1607,5 +1586,9 @@
         private System.Windows.Forms.Label label16;
         private System.Windows.Forms.Button buttonReset;
         private System.Windows.Forms.RadioButton radioButtonStSemiP;
+        private System.Windows.Forms.CheckBox checkBoxZzg;
+        private System.Windows.Forms.TextBox textBoxPositiveLeadName;
+        private System.Windows.Forms.Label label20;
+        private System.Windows.Forms.Panel panel1;
     }
 }

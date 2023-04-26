@@ -289,7 +289,7 @@ namespace BspUniform1
             this.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Name = "Setting";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "Setting";
+            this.Text = "设置";
             this.Load += new System.EventHandler(this.Setting_Load);
             this.ResumeLayout(false);
             this.PerformLayout();

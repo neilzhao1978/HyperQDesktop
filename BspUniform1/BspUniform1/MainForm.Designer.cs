@@ -40,17 +40,19 @@ namespace BspUniform1
             this.数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.数据批量分析ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.静息数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.静息数据重分析ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.startSetting = new System.Windows.Forms.Button();
             this.help = new System.Windows.Forms.Button();
             this.panel1 = new System.Windows.Forms.Panel();
+            this.buttonPrint = new System.Windows.Forms.Button();
+            this.contextMenuStrip2 = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.toolStripMenuItem9 = new System.Windows.Forms.ToolStripMenuItem();
             this.label1 = new System.Windows.Forms.Label();
             this.labelDataPath = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.statusStrip1 = new System.Windows.Forms.StatusStrip();
-            this.showToolbox = new System.Windows.Forms.CheckBox();
             this.contextMenuStrip1.SuspendLayout();
             this.panel1.SuspendLayout();
+            this.contextMenuStrip2.SuspendLayout();
             this.SuspendLayout();
             // 
             // startBoying
@@ -59,10 +61,10 @@ namespace BspUniform1
             this.startBoying.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.startBoying.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
             this.startBoying.Image = global::BspUniform1.Properties.Resources.bt01;
-            this.startBoying.Location = new System.Drawing.Point(26, 2);
+            this.startBoying.Location = new System.Drawing.Point(26, 15);
             this.startBoying.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.startBoying.Name = "startBoying";
-            this.startBoying.Size = new System.Drawing.Size(211, 67);
+            this.startBoying.Size = new System.Drawing.Size(211, 50);
             this.startBoying.TabIndex = 0;
             this.startBoying.UseVisualStyleBackColor = true;
             this.startBoying.Click += new System.EventHandler(this.startEdan_Click);
@@ -76,10 +78,10 @@ namespace BspUniform1
             this.startHyperQ.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.startHyperQ.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
             this.startHyperQ.Image = global::BspUniform1.Properties.Resources.bt02;
-            this.startHyperQ.Location = new System.Drawing.Point(26, 65);
+            this.startHyperQ.Location = new System.Drawing.Point(26, 72);
             this.startHyperQ.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.startHyperQ.Name = "startHyperQ";
-            this.startHyperQ.Size = new System.Drawing.Size(211, 67);
+            this.startHyperQ.Size = new System.Drawing.Size(211, 49);
             this.startHyperQ.TabIndex = 1;
             this.startHyperQ.UseVisualStyleBackColor = true;
             this.startHyperQ.Click += new System.EventHandler(this.startHyperQ_Click);
@@ -95,10 +97,9 @@ namespace BspUniform1
             this.分析恢复期高频ToolStripMenuItem,
             this.数据批量导出ToolStripMenuItem,
             this.数据批量分析ToolStripMenuItem,
-            this.静息数据批量导出ToolStripMenuItem,
-            this.静息数据重分析ToolStripMenuItem});
+            this.静息数据批量导出ToolStripMenuItem});
             this.contextMenuStrip1.Name = "contextMenuStrip1";
-            this.contextMenuStrip1.Size = new System.Drawing.Size(173, 158);
+            this.contextMenuStrip1.Size = new System.Drawing.Size(173, 136);
             this.contextMenuStrip1.Opening += new System.ComponentModel.CancelEventHandler(this.contextMenuStrip1_Opening);
             // 
             // toolStripMenuItem2
@@ -143,13 +144,6 @@ namespace BspUniform1
             this.静息数据批量导出ToolStripMenuItem.Text = "静息数据批量导出";
             this.静息数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllRestDataToolStripMenuItem_Click);
             // 
-            // 静息数据重分析ToolStripMenuItem
-            // 
-            this.静息数据重分析ToolStripMenuItem.Name = "静息数据重分析ToolStripMenuItem";
-            this.静息数据重分析ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
-            this.静息数据重分析ToolStripMenuItem.Text = "数据浏览分析";
-            this.静息数据重分析ToolStripMenuItem.Click += new System.EventHandler(this.RestDataReAnalyzeToolStripMenuItem_Click);
-            // 
             // startSetting
             // 
             this.startSetting.Enabled = false;
@@ -157,10 +151,10 @@ namespace BspUniform1
             this.startSetting.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.startSetting.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
             this.startSetting.Image = global::BspUniform1.Properties.Resources.bt03;
-            this.startSetting.Location = new System.Drawing.Point(26, 128);
+            this.startSetting.Location = new System.Drawing.Point(26, 181);
             this.startSetting.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.startSetting.Name = "startSetting";
-            this.startSetting.Size = new System.Drawing.Size(211, 67);
+            this.startSetting.Size = new System.Drawing.Size(211, 50);
             this.startSetting.TabIndex = 2;
             this.startSetting.UseVisualStyleBackColor = true;
             this.startSetting.Click += new System.EventHandler(this.startSetting_Click);
@@ -173,10 +167,10 @@ namespace BspUniform1
             this.help.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.help.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
             this.help.Image = global::BspUniform1.Properties.Resources.bt04;
-            this.help.Location = new System.Drawing.Point(26, 191);
+            this.help.Location = new System.Drawing.Point(26, 238);
             this.help.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.help.Name = "help";
-            this.help.Size = new System.Drawing.Size(211, 67);
+            this.help.Size = new System.Drawing.Size(211, 51);
             this.help.TabIndex = 3;
             this.help.UseVisualStyleBackColor = true;
             this.help.Click += new System.EventHandler(this.help_Click);
@@ -186,21 +180,53 @@ namespace BspUniform1
             // panel1
             // 
             this.panel1.BackColor = System.Drawing.Color.Transparent;
+            this.panel1.Controls.Add(this.buttonPrint);
             this.panel1.Controls.Add(this.help);
             this.panel1.Controls.Add(this.startSetting);
             this.panel1.Controls.Add(this.startHyperQ);
             this.panel1.Controls.Add(this.startBoying);
-            this.panel1.Location = new System.Drawing.Point(10, 16);
+            this.panel1.Location = new System.Drawing.Point(10, 5);
             this.panel1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(264, 276);
+            this.panel1.Size = new System.Drawing.Size(264, 299);
             this.panel1.TabIndex = 5;
+            // 
+            // buttonPrint
+            // 
+            this.buttonPrint.ContextMenuStrip = this.contextMenuStrip2;
+            this.buttonPrint.FlatAppearance.BorderSize = 0;
+            this.buttonPrint.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.buttonPrint.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
+            this.buttonPrint.Image = global::BspUniform1.Properties.Resources.bt05;
+            this.buttonPrint.Location = new System.Drawing.Point(26, 128);
+            this.buttonPrint.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.buttonPrint.Name = "buttonPrint";
+            this.buttonPrint.Size = new System.Drawing.Size(211, 46);
+            this.buttonPrint.TabIndex = 4;
+            this.buttonPrint.UseVisualStyleBackColor = true;
+            this.buttonPrint.Click += new System.EventHandler(this.buttonPrint_Click);
+            this.buttonPrint.MouseLeave += new System.EventHandler(this.buttonPrint_MouseLeave);
+            this.buttonPrint.MouseHover += new System.EventHandler(this.buttonPrint_MouseHover);
+            // 
+            // contextMenuStrip2
+            // 
+            this.contextMenuStrip2.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.toolStripMenuItem9});
+            this.contextMenuStrip2.Name = "contextMenuStrip1";
+            this.contextMenuStrip2.Size = new System.Drawing.Size(149, 26);
+            // 
+            // toolStripMenuItem9
+            // 
+            this.toolStripMenuItem9.Name = "toolStripMenuItem9";
+            this.toolStripMenuItem9.Size = new System.Drawing.Size(148, 22);
+            this.toolStripMenuItem9.Text = "数据浏览分析";
+            this.toolStripMenuItem9.Click += new System.EventHandler(this.toolStripMenuItem9_Click);
             // 
             // label1
             // 
             this.label1.AutoSize = true;
             this.label1.ForeColor = System.Drawing.Color.DarkGray;
-            this.label1.Location = new System.Drawing.Point(404, 316);
+            this.label1.Location = new System.Drawing.Point(352, 315);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(371, 12);
             this.label1.TabIndex = 0;
@@ -234,26 +260,12 @@ namespace BspUniform1
             this.statusStrip1.TabIndex = 9;
             this.statusStrip1.Text = "statusStrip1";
             // 
-            // showToolbox
-            // 
-            this.showToolbox.AutoSize = true;
-            this.showToolbox.Checked = true;
-            this.showToolbox.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.showToolbox.Location = new System.Drawing.Point(296, 111);
-            this.showToolbox.Name = "showToolbox";
-            this.showToolbox.Size = new System.Drawing.Size(96, 16);
-            this.showToolbox.TabIndex = 11;
-            this.showToolbox.Text = "显示工具窗口";
-            this.showToolbox.UseVisualStyleBackColor = true;
-            this.showToolbox.CheckedChanged += new System.EventHandler(this.showToolbox_CheckedChanged);
-            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackgroundImage = global::BspUniform1.Properties.Resources.bg;
             this.ClientSize = new System.Drawing.Size(735, 328);
-            this.Controls.Add(this.showToolbox);
             this.Controls.Add(this.label2);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.labelDataPath);
@@ -265,11 +277,12 @@ namespace BspUniform1
             this.MaximizeBox = false;
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "HyperQ-I 运动负荷试验测试系统";
+            this.Text = "HyperQ运动负荷试验测试系统";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
             this.Load += new System.EventHandler(this.MainForm_Load);
             this.contextMenuStrip1.ResumeLayout(false);
             this.panel1.ResumeLayout(false);
+            this.contextMenuStrip2.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -293,8 +306,9 @@ namespace BspUniform1
         private System.Windows.Forms.ToolStripMenuItem 数据批量导出ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 数据批量分析ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 静息数据批量导出ToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem 静息数据重分析ToolStripMenuItem;
-        private System.Windows.Forms.CheckBox showToolbox;
+        private System.Windows.Forms.Button buttonPrint;
+        private System.Windows.Forms.ContextMenuStrip contextMenuStrip2;
+        private System.Windows.Forms.ToolStripMenuItem toolStripMenuItem9;
     }
 }
 

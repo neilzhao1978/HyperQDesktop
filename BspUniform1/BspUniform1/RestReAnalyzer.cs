@@ -81,6 +81,7 @@ namespace BspUniform1
             return bspFiles != null && bspFiles.Count > 0;
         }
 
+        
         private void dataGridView1_CellMouseDoubleClick(object sender, DataGridViewCellMouseEventArgs e)
         {
             string fileName = this.dataGridView1.CurrentRow.Cells[0].Value.ToString();
@@ -96,39 +97,45 @@ namespace BspUniform1
                 }
             }
             ECG_TYPE type = Util.Instance.GetFileType(abosulteFilePath);
-            if(type == ECG_TYPE.REST)
+            int timeLimitation = 120;
+            if (type == ECG_TYPE.REST)
             {
-                string wantedBspFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, "_bsp");
+                string wantedJsonFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, ".json");
+                string bspFileNameAfterConversion = filePath + "\\" + "new_" + Path.GetFileNameWithoutExtension(abosulteFilePath) + "_bsp";
+                
                 Thread thread = Util.Instance.createRestAnalysisThread(abosulteFilePath);
                 thread.Start();
-                thread.Join();
+                
+                Util.Instance.WaitForFileReadyWithTimeLimitation(bspFileNameAfterConversion, timeLimitation);
+                
+                Program.mainForm.CurrentBspFileName = bspFileNameAfterConversion;
 
+                File.WriteAllText(wantedJsonFileName, "{}");
 
-                // get file name of path 
-                string pureFileName = Path.GetFileName(abosulteFilePath);
-                // remove suffix
-                string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
-
-                string newFileName = "new_" + pureFileNameWithoutSuffix;
-
-                wantedBspFileName = wantedBspFileName.Replace(pureFileNameWithoutSuffix, newFileName);
-                if (!File.Exists(wantedBspFileName))
-                {
-                    Util.Instance.createRestAnalysisThread(abosulteFilePath).Start();
-                }
-
-            } else
+                Program.mainForm.CurrentJsonFileName = wantedJsonFileName;
+                Program.mainForm.CurrentExportExcelItem = Util.Instance.parseRestBspfile(bspFileNameAfterConversion);
+            } 
+            else
             {
-                startExcersiceThread(abosulteFilePath, isAnalyzed);
+                startExcersiceThread(abosulteFilePath);
+
+                string wantedBspFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, "_bsp");
+                string wantedJsonFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, ".json");
+                Util.Instance.WaitForFileReadyWithTimeLimitation(wantedBspFileName, timeLimitation);
+                Thread thread = Util.Instance.StartAcdThread(wantedBspFileName, wantedJsonFileName);
+                Program.mainForm.CurrentBspFileName = wantedBspFileName;
+                Program.mainForm.CurrentJsonFileName = wantedJsonFileName;
+                Program.mainForm.CurrentExportExcelItem = Util.Instance.parseBspfile(wantedBspFileName);
+                //thread.Join();
             }
+            Program.mainForm.CurrentXmlFileName = abosulteFilePath;
         }
 
-        public void startExcersiceThread(string targetFile, bool isAnalyzed)
+        public void startExcersiceThread(string targetFile)
         {
             new Thread(() =>
             {
                 Util.Instance.openStress(targetFile);
-
             }
             ).Start();
         } 
@@ -141,7 +148,6 @@ namespace BspUniform1
                 }
             ).Start();
         }
-
 
         private void timer1_Tick(object sender, EventArgs e)
         {

@@ -35,9 +35,9 @@ namespace BspUniform1
             this.btn1.FlatAppearance.BorderSize = 0;
             this.btn1.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btn1.Image = global::BspUniform1.Properties.Resources.btn_about;
-            this.btn1.Location = new System.Drawing.Point(42, 401);
+            this.btn1.Location = new System.Drawing.Point(73, 243);
             this.btn1.Name = "btn1";
-            this.btn1.Size = new System.Drawing.Size(122, 37);
+            this.btn1.Size = new System.Drawing.Size(122, 42);
             this.btn1.TabIndex = 6;
             this.btn1.UseVisualStyleBackColor = true;
             this.btn1.Click += new System.EventHandler(this.btn1_Click);
@@ -46,15 +46,15 @@ namespace BspUniform1
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("$this.BackgroundImage")));
-            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.ClientSize = new System.Drawing.Size(517, 467);
+            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
+            this.ClientSize = new System.Drawing.Size(735, 308);
             this.Controls.Add(this.btn1);
             this.Enabled = false;
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
             this.Name = "About";
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "完整版本：V1.0.0";
+            this.Text = "版本号：V1.0.0";
             this.Load += new System.EventHandler(this.About_Load);
             this.ResumeLayout(false);
 

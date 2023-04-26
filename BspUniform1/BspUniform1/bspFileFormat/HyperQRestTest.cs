@@ -227,7 +227,9 @@ namespace BspUniform1.HyperQRest
             }
             if(age < AGE_THRESHOLD)
             {
-                return raz > LARGE_RAZ_THREASHOLD ? Conclution.POSITIVE : (raz > SMALL_RAZ_THREASHOLD && raz <= LARGE_RAZ_THREASHOLD ? Conclution.BORDERLINE : Conclution.NEGATIVE);
+                return raz > LARGE_RAZ_THREASHOLD 
+                    ? Conclution.POSITIVE 
+                    : (raz > SMALL_RAZ_THREASHOLD && raz <= LARGE_RAZ_THREASHOLD ? Conclution.BORDERLINE : Conclution.NEGATIVE);
             }
             else
             {

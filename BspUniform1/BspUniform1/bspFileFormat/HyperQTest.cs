@@ -137,7 +137,7 @@ namespace BspUniform1
         private float calcRelDecrease(LeadName leadName)
         {
             //calc the relative decrease percentage
-            return calcAbsDecrease(leadName) / getMaxValue(leadName);
+            return calcAbsDecrease(leadName) / getMaxValue(leadName) * 100f;
         }
 
         /// <remarks/>
@@ -481,7 +481,9 @@ namespace BspUniform1
             int absReductionThr = getAbsReductionThr();
             
             int relReductionThr = (int)(getRelativeReductionThreshold(age, percentage) * 0.9); // 相对减少阈值的90%
-            bool ispositive = hyperQTestLeadResult.AbsDecrease.val > absReductionThr && hyperQTestLeadResult.RelDecrease.val > relReductionThr && hyperQTestLeadResult.RelDecrease.val < getRelReductionThr();
+            bool ispositive = hyperQTestLeadResult.AbsDecrease.val > absReductionThr 
+                && hyperQTestLeadResult.RelDecrease.val > relReductionThr 
+                && hyperQTestLeadResult.RelDecrease.val < getRelativeReductionThreshold(age, percentage);
             return ispositive;
         }
 
@@ -750,20 +752,9 @@ namespace BspUniform1
                 allMaxVoltag.Add(leadMax);
             }
             float maxOfAllLeadMax = allMaxVoltag.Max();
+            
+            return intString(maxOfAllLeadMax, 2);
 
-            int celling = 0;
-            if(maxOfAllLeadMax > 0)
-            {
-                celling = (int)Math.Ceiling(maxOfAllLeadMax);
-                if (celling % 2 == 1)
-                {
-                    celling++;
-                }
-                return celling + "";
-            } else
-            {
-                return "0";
-            }
         }
 
         internal string getExerciseTime()
@@ -781,7 +772,6 @@ namespace BspUniform1
             {
                 return "未知";
             }
-
         }
     }
 

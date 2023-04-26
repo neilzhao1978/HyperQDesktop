@@ -18,6 +18,7 @@ using EnumsNET;
 using Newtonsoft.Json;
 using NPOI.SS.Formula.Functions;
 using NPOI.SS.UserModel;
+using NPOI.XSSF.Streaming.Values;
 using Spire.Xls;
 using static alglib;
 using Timer = System.Windows.Forms.Timer;
@@ -506,13 +507,14 @@ namespace BspUniform1
             this.textBoxQRSDuration.DataBindings.Add("Text", this.result, "QrsDuration", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxDiagnosis.DataBindings.Add("Text", this.result, "diagnosis", false, DataSourceUpdateMode.OnPropertyChanged);
 
+            this.result.pastHeartConclution = "参见运动负荷检测报告相关页";
             this.textBoxPastHeartConclution.DataBindings.Add("Text", this.result, "pastHeartConclution", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxExerciseHeartConclution.DataBindings.Add("Text", this.result, "exerciseHeartConclution", false, DataSourceUpdateMode.OnPropertyChanged);
             // this.textBoxCoronaryStenosis.DataBindings.Add("Text", this.result, "coronaryStenosis", false, DataSourceUpdateMode.OnPropertyChanged);
-            //this.textBoxMyocardialIschemiaLeveal.DataBindings.Add("Text", this.result, "myocardialIschemiaLeveal", false, DataSourceUpdateMode.OnPropertyChanged);
+            // this.textBoxMyocardialIschemiaLeveal.DataBindings.Add("Text", this.result, "myocardialIschemiaLeveal", false, DataSourceUpdateMode.OnPropertyChanged);
 
 
-            this.textBoxSpecialWvLeadName.DataBindings.Add("Text", this.result, "specialWvLeadName", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxSpecialWvLeadName.DataBindings.Add("Text", this.result, "SpecialWvLeadName", false, DataSourceUpdateMode.OnPropertyChanged);
             
             this.radioButtonIsNarrow.DataBindings.Add("Checked", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
             this.radioButtonIsNotNarrow.DataBindings.Add("Checked", this.result, "IsCvNotNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -525,6 +527,7 @@ namespace BspUniform1
             this.checkBoxLCx.DataBindings.Add("Checked", this.result, "RelatedVessleLCx", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxRCA.DataBindings.Add("Checked", this.result, "RelatedVessleRCA", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxDJZ.DataBindings.Add("Checked", this.result, "RelatedVessleDJZ", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxZzg.DataBindings.Add("Checked", this.result, "RelatedVessleZzg", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.radioButtonNarrowLess25.DataBindings.Add("Checked", this.result, "NarrowLess50", false, DataSourceUpdateMode.OnPropertyChanged);
             this.radioButtonNarrow25to75.DataBindings.Add("Checked", this.result, "Narrow25to75", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -562,7 +565,7 @@ namespace BspUniform1
             radioButtonHeartStrong.DataBindings.Add("Checked", this.result, "HeartFunctionStrong", false, DataSourceUpdateMode.OnPropertyChanged);
             radioButtonHeartCommon.DataBindings.Add("Checked", this.result, "HeartFunctionCommon", false, DataSourceUpdateMode.OnPropertyChanged);
             radioButtonHeartWeak.DataBindings.Add("Checked", this.result, "HeartFunctionWeak", false, DataSourceUpdateMode.OnPropertyChanged);
-            radioButtonHeartOther.DataBindings.Add("Checked", this.result, "HeartFunctionOther", false, DataSourceUpdateMode.OnPropertyChanged);
+            // radioButtonHeartOther.DataBindings.Add("Checked", this.result, "HeartFunctionOther", false, DataSourceUpdateMode.OnPropertyChanged);
 
 
             this.textBoxmyocardialIschemiaPositionLeveal.DataBindings.Add("Text", this.result, "HeartFunctionDescription", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -576,19 +579,14 @@ namespace BspUniform1
             this.textBoxFAI.DataBindings.Add("Text", this.result, "FAT", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxDuke.DataBindings.Add("Text", this.result, "DukeRate", false, DataSourceUpdateMode.OnPropertyChanged);
 
-            this.textBoxAnnConclusion.DataBindings.Add("Text", this.result, "AnnConclusion", false, DataSourceUpdateMode.OnPropertyChanged);
+            // this.textBoxAnnConclusion.DataBindings.Add("Text", this.result, "AnnConclusion", false, DataSourceUpdateMode.OnPropertyChanged);
 
             radioButtonStN.DataBindings.Add("Checked", this.result, "StNagetive", false, DataSourceUpdateMode.OnPropertyChanged);
             radioButtonStP.DataBindings.Add("Checked", this.result, "StPositive", false, DataSourceUpdateMode.OnPropertyChanged);
             radioButtonStSemiP.DataBindings.Add("Checked", this.result, "StSemiPositive", false, DataSourceUpdateMode.OnPropertyChanged);
 
-            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
-            if (latestFile == null)
-            {
-                return;
-            }
 
-            ECG_TYPE type = Util.Instance.GetFileType(latestFile);
+            ECG_TYPE type = Util.Instance.GetFileType(Program.mainForm.CurrentXmlFileName);
             if (type == ECG_TYPE.REST)
             {
                 ExportExcelItemRest exportExcelItemRest = (ExportExcelItemRest)this.exportExcelItem;
@@ -604,7 +602,7 @@ namespace BspUniform1
 
                 this.labelPercentageOfBlock.Visible = false;
                 this.progressBar1.Visible = false;
-                this.AnnCorrectBtn.Visible = false;
+                //this.AnnCorrectBtn.Visible = false;
                 this.labelAiResult.Visible = false;
                 this.textBoxDiagnosis.Visible = false;
 
@@ -630,7 +628,7 @@ namespace BspUniform1
 
                 this.labelPercentageOfBlock.Visible = true;
                 this.progressBar1.Visible = true;
-                this.AnnCorrectBtn.Visible = true;
+                //this.AnnCorrectBtn.Visible = true;
                 this.labelAiResult.Visible = true;
                 this.textBoxDiagnosis.Visible = true;
                 this.printResult.Visible = false;
@@ -707,12 +705,17 @@ namespace BspUniform1
             correctedPositiveLeadNames = getCorrectedLeadNames("阳性导联");
             correctedBorderLineLeadNames = getCorrectedLeadNames("临界导联");
             correctedWaveLeadNames = getCorrectedLeadNames("波形");
-            if(!this.result.ManualSaved)
+
+            this.result.CorrectedPositiveLeadNames = Util.Instance.SetToString(correctedPositiveLeadNames);
+            this.result.CorrectedBorderLineLeadNames = Util.Instance.SetToString(correctedBorderLineLeadNames);
+
+            if (!this.result.ManualSaved)
             {
                 this.result.RelatedVessleRCA = false;
                 this.result.RelatedVessleLCx = false;
                 this.result.RelatedVessleDJZ = false;
                 this.result.RelatedVessleLAD = false;
+                this.result.RelatedVessleZZG = false;
                 this.result.NarrowOther = true;
 
                 generateThirdContent();
@@ -825,7 +828,7 @@ namespace BspUniform1
             HashSet<LeadName> borderAndPositiveLeadNames = new HashSet<LeadName>();
             borderAndPositiveLeadNames.UnionWith(correctedPositiveLeadNames);
             borderAndPositiveLeadNames.UnionWith(correctedBorderLineLeadNames); 
-            this.result.PositiveLeadName = setToString(borderAndPositiveLeadNames).TrimEnd(',');
+            this.result.PositiveLeadName = Util.Instance.SetToString(borderAndPositiveLeadNames);
             int positiveCount = borderAndPositiveLeadNames.Count;
             DescriptionCode.MiRiskDescDic.TryGetValue(positiveCount, out int riskDesc);
 
@@ -849,8 +852,7 @@ namespace BspUniform1
 
             this.result.MiReasonNarrow = this.result.IsCvNarrow;
 
-
-                if (positiveCount>= DescriptionCode.MiRiskLimit)
+            if (positiveCount>= DescriptionCode.MiRiskLimit)
             {
                 this.result.HeartButtom = true;
                 this.result.HeartFlank = true;
@@ -940,9 +942,11 @@ namespace BspUniform1
                 return;
             }
 
-            List <Double> relativeDecreases = getRelativeDecreaseOfPositiveLead(correctedWaveLeadNames);
+            List <Double> relativeDecreases = getRelativeDecreaseOfPositiveLead(correctedWaveLeadNames,out LeadName maxRelLeadName);
 
             this.result.MaxDecrease = relativeDecreases.Max().ToString() + "%";
+            this.result.MaxRelLeadName = maxRelLeadName.ToString();
+
 
             HashSet<string> vessles = new HashSet<string>();
             foreach (KeyValuePair<HashSet<LeadName>, string> entry in DescriptionCode.NarrowVessleDic)
@@ -1000,45 +1004,29 @@ namespace BspUniform1
         {
             try
             {
-
-                this.result.NarrowLess50 = false;
-                this.result.Narrow25to75 = false;
-                this.result.NarrowBig75 = false;
-                this.result.NarrowOther = false;
                 double maxRelativeDecrease = relativeDecreases.Max()/100d;
                 if (maxRelativeDecrease < 0.5d)
                 {
-                    this.result.NarrowLess50 = true;
+                    this.result.narrowPercent = 1;
                 }
-
-                if (maxRelativeDecrease >= 0.5d && maxRelativeDecrease < 0.65d)
+                else if (maxRelativeDecrease >= 0.5d && maxRelativeDecrease < 0.65d)
                 {
-                    this.result.Narrow25to75 = true;
+                    this.result.narrowPercent = 2;
                 }
-
-                if (maxRelativeDecrease >= 0.66d)
+                else if (maxRelativeDecrease >= 0.66d)
                 {
-                    this.result.NarrowBig75 = true;
+                    this.result.narrowPercent = 3;
                 }
-
-                this.result.NarrowOther = true;
+                else
+                {
+                    this.result.narrowPercent = 0;
+                }
                 return 0;
             }
             catch (Exception e)
             {
                 return 0;
             }
-        }
-
-
-        private string setToString(HashSet<LeadName> leadNames)
-        {
-            string result = "";
-            foreach (LeadName leadName in leadNames)
-            {
-                result += leadName.ToString() + ",";
-            }
-            return result;
         }
 
         private int roundDoubleToInt(Double d)
@@ -1050,14 +1038,24 @@ namespace BspUniform1
             return (int)(d);
         }
 
-        private List<Double> getRelativeDecreaseOfPositiveLead(HashSet<LeadName> leadNames)
+        private List<Double> getRelativeDecreaseOfPositiveLead(HashSet<LeadName> leadNames, out LeadName maxDecreadLeadName)
         {
             List<Double> values = new List<Double>();
+            maxDecreadLeadName = LeadName.I;
+
+            Double maxValue = Double.MinValue;
             foreach (LeadName leadName in leadNames)
             {
                 string value = getResultItemValueByNameAndLeadName("相对下降(%)", leadName);
                 // parse vaule to double
-                values.Add(Double.Parse(value));
+                Double temp = Double.Parse(value);
+                
+                values.Add(temp);
+                if(temp >= maxValue)
+                {
+                    maxDecreadLeadName = leadName;
+                }
+                
             }
             return values;
 
@@ -1089,7 +1087,7 @@ namespace BspUniform1
 
                 this.labelPercentageOfBlock.Visible = false;
                 this.progressBar1.Visible = false;
-                this.AnnCorrectBtn.Visible = false;
+                //this.AnnCorrectBtn.Visible = false;
                 this.labelAiResult.Visible = false;
                 this.textBoxDiagnosis.Visible = false;
 
@@ -1101,7 +1099,7 @@ namespace BspUniform1
 
                 this.labelPercentageOfBlock.Visible = true;
                 this.progressBar1.Visible = true;
-                this.AnnCorrectBtn.Visible = true;
+                //this.AnnCorrectBtn.Visible = true;
                 this.labelAiResult.Visible = true;
                 this.textBoxDiagnosis.Visible = true;
 
@@ -1463,16 +1461,14 @@ namespace BspUniform1
         {
         
         }
-        private string miAnalysisExeFileName = "bsp_mi.exe";
+        
         private void annCorect_Click(object sender, EventArgs e)
         {
-            string miPath = this.myParentForm.AcdPathConfiged() ?
-                 this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : this.myParentForm.getCurrentExeFilePath() + miAnalysisExeFileName;
 
             string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
             string bspFilname = Util.Instance.ChangeInputFilenameSuffix(latestFile, "_bsp");
             string jsonFileName = Util.Instance.ChangeInputFilenameSuffix(latestFile, "_mi.json");
-            startMiThread(miPath, bspFilname, jsonFileName);
+            startMiThread(Util.Instance.MiAnnExeFile, bspFilname, jsonFileName);
         }
 
         private void startMiThread(string exePath, string bspFilname, string jsonFileName)
@@ -1483,10 +1479,10 @@ namespace BspUniform1
                 {
                     startMiAnalysis(exePath, bspFilname, jsonFileName);
                     this.result.AnnConclusion = File.ReadAllText(jsonFileName);
-                    this.textBoxAnnConclusion.Text = this.result.AnnConclusion;
+                    //this.textBoxAnnConclusion.Text = this.result.AnnConclusion;
                 }catch(Exception e )
                 {
-                    this.textBoxAnnConclusion.Text = "服务暂不可用：" + e.Message;
+                    //this.textBoxAnnConclusion.Text = "服务暂不可用：" + e.Message;
                 }
 
             }).Start();
@@ -1656,6 +1652,9 @@ namespace BspUniform1
             correctedPositiveLeadNames = getCorrectedLeadNames("阳性导联");
             correctedBorderLineLeadNames = getCorrectedLeadNames("临界导联");
             correctedWaveLeadNames = getCorrectedLeadNames("波形");
+
+            this.result.CorrectedPositiveLeadNames = Util.Instance.SetToString(correctedPositiveLeadNames);
+            this.result.CorrectedBorderLineLeadNames = Util.Instance.SetToString(correctedBorderLineLeadNames);
 
             this.result.StNagetive = true;
             

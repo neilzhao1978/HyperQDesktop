@@ -6,7 +6,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <StartupObject>BspUniform1.Program</StartupObject>
     <PlatformTarget>AnyCPU</PlatformTarget>
-    <ApplicationIcon>bspuniform.ico</ApplicationIcon>
+    <ApplicationIcon>Resources\withName.ico</ApplicationIcon>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="bspuniform.ico" />
+    <Content Include="Resources\withName.ico" />
   </ItemGroup>
 
   <ItemGroup>

@@ -155,6 +155,8 @@ namespace BspUniform1.bspFileFormat
 
         public string SpecialWvLeadName { get; set; }
 
+        public string CorrectedPositiveLeadNames { get; set; }
+        public string CorrectedBorderLineLeadNames { get; set; }
 
         private bool cvNarrow = false;
 
@@ -180,7 +182,8 @@ namespace BspUniform1.bspFileFormat
         public bool IsCvNotNarrow { get => !cvNarrow; set => SetProperty(ref cvNarrow, !value); }
         public string MaxDecrease { get; set; }
 
-
+        public string MaxRelLeadName { get; set; }
+        
         private bool relatedVessleLAD = false;
         public bool RelatedVessleLAD { get => relatedVessleLAD; set => SetProperty(ref relatedVessleLAD, value); }
 
@@ -192,6 +195,10 @@ namespace BspUniform1.bspFileFormat
 
         private bool relatedVessleDJZ = false;
         public bool RelatedVessleDJZ { get => relatedVessleDJZ; set => SetProperty(ref relatedVessleDJZ, value); }
+
+
+        private bool relatedVessleZzg = false;
+        public bool RelatedVessleZZG { get => relatedVessleZzg; set => SetProperty(ref relatedVessleZzg, value); }
 
         public int narrowPercent = -1;
 
@@ -290,6 +297,10 @@ namespace BspUniform1.bspFileFormat
                 {
                     vessleName += "对角支，";
                 }
+                if (RelatedVessleZZG)
+                {
+                    vessleName += "左主干，";
+                }
 
                 return vessleName.TrimEnd('，');
             }
@@ -303,20 +314,18 @@ namespace BspUniform1.bspFileFormat
 
                 if (IsCvNarrow)
                 {
-                    narrowDesc += String.Format("存在冠脉狭窄。狭窄波形导联：{0},可能累及血管{1}。", SpecialWvLeadName, RelatedVessleInChinese);
+                    // a+c+d+b&e
+                    narrowDesc += String.Format("存在疑似狭窄波形导联{0}。" +
+                        "可能累及血管{1}。" +
+                        "{2}导联最大振幅下降比例为{3}%。" +
+                        "考虑存在{4}程度冠脉狭窄可能。", SpecialWvLeadName,RelatedVessleInChinese, MaxRelLeadName, MaxDecrease, NarrowDegreeInChinese);
                 }
                 else
                 {
-                    narrowDesc = "冠脉未见明显狭窄。";
+                    narrowDesc = "未出现疑似狭窄波形导联，考虑排除较严重冠脉狭窄可能。";
                     return narrowDesc;
                 }
-
-                narrowDesc += String.Format("最大振幅下降：{0}。狭窄程度：{1}", MaxDecrease, NarrowDegreeInChinese);
-
-
                 return narrowDesc;
-
-
             }
         }
 
@@ -325,22 +334,53 @@ namespace BspUniform1.bspFileFormat
             get
             {
 
-                string miDesc = "";
-                int nubmerOfPositiveLead = 0;
+                int nubmerOfPositiveAndBorderlineLead = 0;
                 if (PositiveLeadName.Trim().Length > 0)
                 {
-                    nubmerOfPositiveLead = PositiveLeadName.Split(',').Length;
-                }
-                miDesc += String.Format("根据阳性及临界导联数量{0}，判断缺血程度{1}。", nubmerOfPositiveLead, MiDegreeInChinese);
-                if (MiReasonMicor || MiReasonNarrow || MiReasonOther)
-                {
-                    miDesc += String.Format("缺血原因：{0}。", MiReason);
+                    nubmerOfPositiveAndBorderlineLead = PositiveLeadName.Split(',').Length;
                 }
 
+                if (nubmerOfPositiveAndBorderlineLead == 0)
+                {
+                    return "未出现阳性、临界导联，考虑排除较严重心肌缺血可能。";
+                }
+
+
+                string reason = "";
+                if (MiReasonMicor || MiReasonNarrow || MiReasonOther)
+                {
+                    reason = String.Format("{0}", MiReason);
+                }
+
+                string position = "";
                 if (HeartButtom || HeartFlank || HeartFrontSeparator || HeartFront || HeartBack)
                 {
-                    miDesc += String.Format("缺血位置:{0}。", MiPositionInChinese);
+                    position = String.Format("{0}", MiPositionInChinese);
                 }
+
+                string miDesc = "";
+                if(this.CorrectedPositiveLeadNames.Length>0)
+                {
+                    miDesc += "存在阳性导联：" + this.CorrectedPositiveLeadNames + "，";
+                }
+
+                if (this.CorrectedBorderLineLeadNames.Length > 0)
+                {
+                    miDesc += "存在临界导联：" + this.CorrectedBorderLineLeadNames + "，";
+                }
+
+                if (position.Length > 0)
+                {
+                    miDesc += String.Format("考虑在{0}存在{1}心肌缺血可能，", position, MiDegreeInChinese);
+                }
+                
+                if (reason.Length > 0)
+                {
+                    miDesc += String.Format("考虑缺血原因为{0}，", reason);
+                }
+                miDesc = miDesc.TrimEnd('，');
+                miDesc += "。";
+
 
                 return miDesc;
             }
@@ -442,12 +482,11 @@ namespace BspUniform1.bspFileFormat
         {
             get
             {
-                string functionalDesc = "";
+                return String.Format("12导联初始电压均值为{0}，肢体导联初始电压均值为{1}，胸导联初始电压均值为{2}（参考均值为6-8），" +
+                    "最高电压为{3}（参考均值为6-8（女）/8-10（男）），QRS时限为{4}，" +
+                    "结合临床，考虑心脏整体功能{5}。",
+                    InitAverageVoltage, InitAverageVoltageOnlimb, InitAverageVoltageOnChest, MaxVoltage, QrsDuration, HeartFunctionInChinese);
 
-                functionalDesc += String.Format("根据静息阶段电压平均值：{0}，肢导初始电压均值：{1}，胸导初始电压均值：{2}，QRS间期：{3}，最高电压：{4}，判断心脏功能：{5}。",
-                    InitAverageVoltage, InitAverageVoltageOnlimb, InitAverageVoltageOnChest, QrsDuration, MaxVoltage, HeartFunctionInChinese);
-
-                return functionalDesc;
             }
         }
 
@@ -458,20 +497,19 @@ namespace BspUniform1.bspFileFormat
             {
                 if (HeartFunctionStrong)
                 {
-                    return "强";
+                    return "较强";
                 }
                 if (HeartFunctionCommon)
                 {
-                    return "中";
+                    return "适中";
                 }
                 if (HeartFunctionWeak)
                 {
-                    return "弱";
+                    return "较弱";
                 }
 
                 return "其他";
             }
-
         }
 
         public string MinBP { get; set; }

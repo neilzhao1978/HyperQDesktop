@@ -92,7 +92,7 @@ namespace BspUniform1
             }
             catch (Exception exception)
             {
-                MessageBox.Show("大抵是没有配置HyperQ路径。");
+                MessageBox.Show("大抵是没有配置HyperQ路径。"+ exception.Message);
                 return;
             }
 
@@ -113,8 +113,7 @@ namespace BspUniform1
             CurrentBspFileName = Util.Instance.ChangeInputFilenameSuffix(CurrentXmlFileName, "_bsp");
             
             ECG_TYPE ecgType = Util.Instance.GetFileType(CurrentXmlFileName);
-            string acdPath = AcdPathConfiged() ?
-                this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + Util.AcdAnalysisExeFileName;
+            string acdPath = Util.Instance.AcdExeFile;
             CurrentJsonFileName = Util.Instance.ChangeInputFilenameSuffix(CurrentXmlFileName, ".json");
 
             if (ecgType == ECG_TYPE.REST)
@@ -131,20 +130,20 @@ namespace BspUniform1
                 CurrentBspFileName = CurrentBspFileName.Replace(pureFileNameWithoutSuffix, newFileName);
 
                 Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
-                CurrentExportExcelItem = parseRestBspfile(CurrentBspFileName);
+                CurrentExportExcelItem = Util.Instance.parseRestBspfile(CurrentBspFileName);
                 createAnEmptyJsonFile(CurrentJsonFileName);
 
-                showAcdResultFormOfFile();
+                //showAcdResultFormOfFile();
             }
             else if (ecgType == ECG_TYPE.EXERCISE)
             {
-                startStressThread(CurrentXmlFileName);
+                Util.Instance.createStressAnalysisThread(CurrentXmlFileName).Start();
                 Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
-                Thread thread = startAcdThread(acdPath, CurrentBspFileName, CurrentJsonFileName);
+                Thread thread = Util.Instance.StartAcdThread( CurrentBspFileName, CurrentJsonFileName);
 
-                CurrentExportExcelItem = parseBspfile(CurrentBspFileName);
+                CurrentExportExcelItem = Util.Instance.parseBspfile(CurrentBspFileName);
                 thread.Join();
-                showAcdResultFormOfFile();
+                //showAcdResultFormOfFile();
             }
             else
             {
@@ -157,26 +156,12 @@ namespace BspUniform1
             File.WriteAllText(jsonFileName, "{}");
         }
 
-        public string getCurrentExeFilePath()
-        {
-            return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) + "\\";
-        }
-
-        private void startStressThread(string latestFile)
-        {
-            Util.Instance.createStressAnalysisThread(latestFile).Start();
-        }
-
-
-        private Thread startAcdThread(string exePath, string bspFilname, string jsonFileName)
-        {
-            Thread thread = new Thread(() => startAcdAnalysis(exePath, bspFilname, jsonFileName));
-            thread.Start();
-            return thread;
-        }
-
         private void showAcdResultFormOfFile()
         {
+            if(CurrentExportExcelItem == null)
+            {
+                return;
+            }
             if(this.acdResultForm == null || this.acdResultForm.IsDisposed)
             {
                 this.acdResultForm = null;
@@ -186,19 +171,8 @@ namespace BspUniform1
             this.acdResultForm.setJsonFileName(CurrentJsonFileName);
             this.acdResultForm.parseJsonFile(CurrentJsonFileName);
             this.acdResultForm.MyParentForm = this;
-            if (this.showToolbox.Checked)
-            {
-                this.acdResultForm.Show();
-            }
+            this.acdResultForm.Show();
         }
-
-        public bool AcdPathConfiged()
-        {
-            if (this.cfg.AppSettings.Settings["AcdAnalysisPath"] == null) return false;
-            string acdPath = this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
-            return acdPath != null && acdPath.Length > 0;
-        }
-
 
         private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
         {
@@ -294,11 +268,21 @@ namespace BspUniform1
             this.startBoying.Image = Properties.Resources.bt01_xuanfu;
             this.label2.Text = "启动心电工作站,采集心电信号数据。";
         }
+        private void buttonPrint_Click(object sender, EventArgs e)
+        {
+            showAcdResultFormOfFile();
+        }
 
         private void startHyperQ_MouseHover(object sender, EventArgs e)
         {
             this.startHyperQ.Image = Properties.Resources.bt02_xuanfu;
             this.label2.Text = "启动心电数据分析软件，分析心电信号。";
+        }
+
+        private void buttonPrint_MouseHover(object sender, EventArgs e)
+        {
+            this.buttonPrint.Image = Properties.Resources.bt05_xuanfu;
+            this.label2.Text = "显示报表打印窗口。";
         }
 
         private void startSetting_MouseHover(object sender, EventArgs e)
@@ -322,6 +306,12 @@ namespace BspUniform1
         private void startHyperQ_MouseLeave(object sender, EventArgs e)
         {
             this.startHyperQ.Image = Properties.Resources.bt02;
+            this.label2.Text = "";
+        }
+
+        private void buttonPrint_MouseLeave(object sender, EventArgs e)
+        {
+            this.buttonPrint.Image = Properties.Resources.bt05;
             this.label2.Text = "";
         }
 
@@ -564,7 +554,7 @@ namespace BspUniform1
                 try
                 {
                     fi = bspFiles[i];
-                    ExportExcelItemRest exportExcelItem = parseRestBspfile(fi.FullName);
+                    ExportExcelItemRest exportExcelItem = Util.Instance.parseRestBspfile(fi.FullName);
                     excelItems.Add(exportExcelItem);
                 }
                 catch (Exception err)
@@ -806,7 +796,7 @@ namespace BspUniform1
                 try
                 {
                     fi = bspFiles[i];
-                    ExportExcelItem exportExcelItem = parseBspfile(fi.FullName);
+                    ExportExcelItem exportExcelItem = Util.Instance.parseBspfile(fi.FullName);
                     excelItems.Add(exportExcelItem);
                 }
                 catch (Exception err)
@@ -960,373 +950,6 @@ namespace BspUniform1
             }
         }
 
-        private ExportExcelItemRest parseRestBspfile(string fullName)
-        {
-            ExportExcelItemRest exportExcelItemRest = new ExportExcelItemRest();
-            string contents = File.ReadAllText(fullName);
-            contents = contents.Replace("NaN", "0");
-            BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = DeSerializer<BspUniform1.bspFileFormat.HyperQTest>(contents);
-            exportExcelItemRest.Name = hyperQRestTest.PatientInfos.PatientInfo.FirstName.val;
-            exportExcelItemRest.StartTime = hyperQRestTest.AnalysisTestInfos.AnalysisTestInfo.StartTime.val.ToString();
-            exportExcelItemRest.Gender = hyperQRestTest.PatientInfos.PatientInfo.IsMale.val.Contains("True") ? "男" : "女";
-            DateTime dt = DateTime.Parse(hyperQRestTest.PatientInfos.PatientInfo.BirthDate.val);
-            string age = PublicClass.CalculationDate.calculationDate(dt, DateTime.Now);
-            exportExcelItemRest.Age = age;
-            exportExcelItemRest.Height = hyperQRestTest.PatientInfos.PatientInfo.Height.val.ToString();
-            exportExcelItemRest.Weight = hyperQRestTest.PatientInfos.PatientInfo.Weight.val.ToString();
-            exportExcelItemRest.TestDuration = hyperQRestTest.getDuration();
-            exportExcelItemRest.QrsDuration = hyperQRestTest.getQrsDuration();
-            exportExcelItemRest.MaxPower = hyperQRestTest.getMaxPower();
-            exportExcelItemRest.NumberOfPositives = hyperQRestTest.getNumberOfPositives().ToString();
-            exportExcelItemRest.PositiveLeads = hyperQRestTest.getPostiveLeadsName();
-            exportExcelItemRest.NumberOfBorderLine = hyperQRestTest.getNumberOfBorderLine().ToString();
-            exportExcelItemRest.BorderLineLeads = hyperQRestTest.getBorderLineLeads();
-            exportExcelItemRest.NoiseLeads = hyperQRestTest.getNoiseLeads();
-            exportExcelItemRest.HyperQConclusions = hyperQRestTest.getHyperQConclusions();
-            exportExcelItemRest.AverageOfAllLeadsMaxVoltage = hyperQRestTest.getAverageOfAllLeadsMaxVoltage();
-            exportExcelItemRest.SumOfAllLeadMax = hyperQRestTest.getAccumulationOfAllLeadMax();
-            exportExcelItemRest.MaximumVoltageDifference = hyperQRestTest.getMaximumVoltageDifference();
-
-            exportExcelItemRest.IHfmi = hyperQRestTest.getHfmi(LeadName.I);
-            exportExcelItemRest.IWaveform = hyperQRestTest.getWaveform(LeadName.I);
-            exportExcelItemRest.IVoltage = hyperQRestTest.getVoltage(LeadName.I);
-            exportExcelItemRest.IFirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.I);
-            exportExcelItemRest.IFirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.I);
-            exportExcelItemRest.IFirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.I);
-            exportExcelItemRest.IFirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.I);
-            exportExcelItemRest.ISecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.I);
-            exportExcelItemRest.ISecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.I);
-            exportExcelItemRest.ISecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.I);
-            exportExcelItemRest.ISecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.I);
-            exportExcelItemRest.IThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.I);
-            exportExcelItemRest.IThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.I);
-
-            exportExcelItemRest.IiHfmi = hyperQRestTest.getHfmi(LeadName.II);
-            exportExcelItemRest.IiWaveform = hyperQRestTest.getWaveform(LeadName.II);
-            exportExcelItemRest.IiVoltage = hyperQRestTest.getVoltage(LeadName.II);
-            exportExcelItemRest.IiFirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.II);
-            exportExcelItemRest.IiFirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.II);
-            exportExcelItemRest.IiFirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.II);
-            exportExcelItemRest.IiFirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.II);
-            exportExcelItemRest.IiSecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.II);
-            exportExcelItemRest.IiSecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.II);
-            exportExcelItemRest.IiSecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.II);
-            exportExcelItemRest.IiSecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.II);
-            exportExcelItemRest.IiThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.II);
-            exportExcelItemRest.IiThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.II);
-
-            exportExcelItemRest.IiiHfmi = hyperQRestTest.getHfmi(LeadName.III);
-            exportExcelItemRest.IiiWaveform = hyperQRestTest.getWaveform(LeadName.III);
-            exportExcelItemRest.IiiVoltage = hyperQRestTest.getVoltage(LeadName.III);
-            exportExcelItemRest.IiiFirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.III);
-            exportExcelItemRest.IiiFirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.III);
-            exportExcelItemRest.IiiFirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.III);
-            exportExcelItemRest.IiiFirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.III);
-            exportExcelItemRest.IiiSecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.III);
-            exportExcelItemRest.IiiSecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.III);
-            exportExcelItemRest.IiiSecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.III);
-            exportExcelItemRest.IiiSecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.III);
-            exportExcelItemRest.IiiThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.III);
-            exportExcelItemRest.IiiThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.III);
-
-            exportExcelItemRest.AvrHfmi = hyperQRestTest.getHfmi(LeadName.aVR);
-            exportExcelItemRest.AvrWaveform = hyperQRestTest.getWaveform(LeadName.aVR);
-            exportExcelItemRest.AvrVoltage = hyperQRestTest.getVoltage(LeadName.aVR);
-            exportExcelItemRest.AvrFirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.aVR);
-            exportExcelItemRest.AvrFirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.aVR);
-            exportExcelItemRest.AvrFirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.aVR);
-            exportExcelItemRest.AvrFirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.aVR);
-            exportExcelItemRest.AvrSecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.aVR);
-            exportExcelItemRest.AvrSecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.aVR);
-            exportExcelItemRest.AvrSecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.aVR);
-            exportExcelItemRest.AvrSecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.aVR);
-            exportExcelItemRest.AvrThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.aVR);
-            exportExcelItemRest.AvrThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.aVR);
-
-            exportExcelItemRest.AvlHfmi = hyperQRestTest.getHfmi(LeadName.aVL);
-            exportExcelItemRest.AvlWaveform = hyperQRestTest.getWaveform(LeadName.aVL);
-            exportExcelItemRest.AvlVoltage = hyperQRestTest.getVoltage(LeadName.aVL);
-            exportExcelItemRest.AvlFirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.aVL);
-            exportExcelItemRest.AvlFirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.aVL);
-            exportExcelItemRest.AvlFirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.aVL);
-            exportExcelItemRest.AvlFirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.aVL);
-            exportExcelItemRest.AvlSecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.aVL);
-            exportExcelItemRest.AvlSecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.aVL);
-            exportExcelItemRest.AvlSecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.aVL);
-            exportExcelItemRest.AvlSecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.aVL);
-            exportExcelItemRest.AvlThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.aVL);
-            exportExcelItemRest.AvlThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.aVL);
-
-            exportExcelItemRest.AvfHfmi = hyperQRestTest.getHfmi(LeadName.aVF);
-            exportExcelItemRest.AvfWaveform = hyperQRestTest.getWaveform(LeadName.aVF);
-            exportExcelItemRest.AvfVoltage = hyperQRestTest.getVoltage(LeadName.aVF);
-            exportExcelItemRest.AvfFirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.aVF);
-            exportExcelItemRest.AvfFirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.aVF);
-            exportExcelItemRest.AvfFirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.aVF);
-            exportExcelItemRest.AvfFirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.aVF);
-            exportExcelItemRest.AvfSecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.aVF);
-            exportExcelItemRest.AvfSecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.aVF);
-            exportExcelItemRest.AvfSecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.aVF);
-            exportExcelItemRest.AvfSecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.aVF);
-            exportExcelItemRest.AvfThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.aVF);
-            exportExcelItemRest.AvfThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.aVF);
-
-            exportExcelItemRest.V1Hfmi = hyperQRestTest.getHfmi(LeadName.V1);
-            exportExcelItemRest.V1Waveform = hyperQRestTest.getWaveform(LeadName.V1);
-            exportExcelItemRest.V1Voltage = hyperQRestTest.getVoltage(LeadName.V1);
-            exportExcelItemRest.V1FirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.V1);
-            exportExcelItemRest.V1FirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.V1);
-            exportExcelItemRest.V1FirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.V1);
-            exportExcelItemRest.V1FirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.V1);
-            exportExcelItemRest.V1SecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.V1);
-            exportExcelItemRest.V1SecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.V1);
-            exportExcelItemRest.V1SecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.V1);
-            exportExcelItemRest.V1SecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.V1);
-            exportExcelItemRest.V1ThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.V1);
-            exportExcelItemRest.V1ThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.V1);
-
-            exportExcelItemRest.V2Hfmi = hyperQRestTest.getHfmi(LeadName.V2);
-            exportExcelItemRest.V2Waveform = hyperQRestTest.getWaveform(LeadName.V2);
-            exportExcelItemRest.V2Voltage = hyperQRestTest.getVoltage(LeadName.V2);
-            exportExcelItemRest.V2FirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.V2);
-            exportExcelItemRest.V2FirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.V2);
-            exportExcelItemRest.V2FirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.V2);
-            exportExcelItemRest.V2FirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.V2);
-            exportExcelItemRest.V2SecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.V2);
-            exportExcelItemRest.V2SecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.V2);
-            exportExcelItemRest.V2SecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.V2);
-            exportExcelItemRest.V2SecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.V2);
-            exportExcelItemRest.V2ThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.V2);
-            exportExcelItemRest.V2ThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.V2);
-
-            exportExcelItemRest.V3Hfmi = hyperQRestTest.getHfmi(LeadName.V3);
-            exportExcelItemRest.V3Waveform = hyperQRestTest.getWaveform(LeadName.V3);
-            exportExcelItemRest.V3Voltage = hyperQRestTest.getVoltage(LeadName.V3);
-            exportExcelItemRest.V3FirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.V3);
-            exportExcelItemRest.V3FirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.V3);
-            exportExcelItemRest.V3FirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.V3);
-            exportExcelItemRest.V3FirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.V3);
-            exportExcelItemRest.V3SecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.V3);
-            exportExcelItemRest.V3SecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.V3);
-            exportExcelItemRest.V3SecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.V3);
-            exportExcelItemRest.V3SecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.V3);
-            exportExcelItemRest.V3ThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.V3);
-            exportExcelItemRest.V3ThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.V3);
-
-            exportExcelItemRest.V4Hfmi = hyperQRestTest.getHfmi(LeadName.V4);
-            exportExcelItemRest.V4Waveform = hyperQRestTest.getWaveform(LeadName.V4);
-            exportExcelItemRest.V4Voltage = hyperQRestTest.getVoltage(LeadName.V4);
-            exportExcelItemRest.V4FirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.V4);
-            exportExcelItemRest.V4FirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.V4);
-            exportExcelItemRest.V4FirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.V4);
-            exportExcelItemRest.V4FirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.V4);
-            exportExcelItemRest.V4SecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.V4);
-            exportExcelItemRest.V4SecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.V4);
-            exportExcelItemRest.V4SecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.V4);
-            exportExcelItemRest.V4SecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.V4);
-            exportExcelItemRest.V4ThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.V4);
-            exportExcelItemRest.V4ThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.V4);
-
-            exportExcelItemRest.V5Hfmi = hyperQRestTest.getHfmi(LeadName.V5);
-            exportExcelItemRest.V5Waveform = hyperQRestTest.getWaveform(LeadName.V5);
-            exportExcelItemRest.V5Voltage = hyperQRestTest.getVoltage(LeadName.V5);
-            exportExcelItemRest.V5FirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.V5);
-            exportExcelItemRest.V5FirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.V5);
-            exportExcelItemRest.V5FirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.V5);
-            exportExcelItemRest.V5FirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.V5);
-            exportExcelItemRest.V5SecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.V5);
-            exportExcelItemRest.V5SecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.V5);
-            exportExcelItemRest.V5SecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.V5);
-            exportExcelItemRest.V5SecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.V5);
-            exportExcelItemRest.V5ThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.V5);
-            exportExcelItemRest.V5ThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.V5);
-
-            exportExcelItemRest.V6Hfmi = hyperQRestTest.getHfmi(LeadName.V6);
-            exportExcelItemRest.V6Waveform = hyperQRestTest.getWaveform(LeadName.V6);
-            exportExcelItemRest.V6Voltage = hyperQRestTest.getVoltage(LeadName.V6);
-            exportExcelItemRest.V6FirstPeakVoltage = hyperQRestTest.getFirstPeakVoltage(LeadName.V6);
-            exportExcelItemRest.V6FirstPeakVoltageTime = hyperQRestTest.getFirstPeakVoltageTime(LeadName.V6);
-            exportExcelItemRest.V6FirstValleyVoltage = hyperQRestTest.getFirstValleyVoltage(LeadName.V6);
-            exportExcelItemRest.V6FirstValleyVoltageTime = hyperQRestTest.getFirstValleyVoltageTime(LeadName.V6);
-            exportExcelItemRest.V6SecondPeakVoltage = hyperQRestTest.getSecondPeakVoltag(LeadName.V6);
-            exportExcelItemRest.V6SecondPeakVoltageTime = hyperQRestTest.getSecondPeakVoltageTime(LeadName.V6);
-            exportExcelItemRest.V6SecondValleyVoltage = hyperQRestTest.getSecondValleyVoltage(LeadName.V6);
-            exportExcelItemRest.V6SecondValleyVoltageTime = hyperQRestTest.getSecondValleyVoltageTime(LeadName.V6);
-            exportExcelItemRest.V6ThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.V6);
-            exportExcelItemRest.V6ThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.V6);
-
-            return exportExcelItemRest;
-        }
-
-        public ExportExcelItem parseBspfile(string fullName)
-        {
-            ExportExcelItem exportExcelItem = new ExportExcelItem();
-            string contents = File.ReadAllText(fullName);
-            contents = contents.Replace("NaN", "0");
-            HyperQTest hyperQTest = DeSerializer<HyperQTest>(contents);
-            // TODO test if the hyperQTest has the lead result node. If not, create and populate it.
-            if(hyperQTest.LeadResults == null)
-            {
-                hyperQTest.FillLeadResultForOldVersion();
-            }
-            exportExcelItem.Name = hyperQTest.PatientInfos.PatientInfo.FirstName.val;
-            exportExcelItem.StartTime = hyperQTest.AnalysisTestInfos.AnalysisTestInfo.StartTime.val.ToString();
-            exportExcelItem.Gender = hyperQTest.PatientInfos.PatientInfo.IsMale.val.Contains("True") ? "男" : "女";
-            DateTime dt = DateTime.Parse(hyperQTest.PatientInfos.PatientInfo.BirthDate.val);
-            string age = PublicClass.CalculationDate.calculationDate(dt, DateTime.Now);
-            exportExcelItem.Age = age;
-            exportExcelItem.Height = hyperQTest.PatientInfos.PatientInfo.Height.val.ToString();
-            exportExcelItem.Weight = hyperQTest.PatientInfos.PatientInfo.Weight.val.ToString();
-            exportExcelItem.ExerciseTime = hyperQTest.getExerciseTime();
-            exportExcelItem.MaxHeartRate = hyperQTest.getMaxHeartRate();
-
-            exportExcelItem.PostpeakRecoveryHeartRate = hyperQTest.getPostpeakRecoveryHeartRate();
-            exportExcelItem.AverageRestHeartRate = hyperQTest.getAverageRestHeartRate();
-            exportExcelItem.MaxHeartRatePercentage =  hyperQTest.getMaxHeartRatePercentage(int.Parse(age));
-            exportExcelItem.QrsDuration = hyperQTest.getQrsDuration();
-            exportExcelItem.MaxPower = hyperQTest.getMaxPower();
-            exportExcelItem.NumberOfPositives = hyperQTest.getNumberOfPositives();
-            exportExcelItem.PositiveLeads = hyperQTest.getPositiveLeads();
-            
-            exportExcelItem.BorderLeads = hyperQTest.getBorderLeads();
-            exportExcelItem.NoiseLeads = hyperQTest.getNoiseLeads();
-
-            exportExcelItem.HyperQConclusions = hyperQTest.getHyperQConclusions();
-
-            exportExcelItem.IRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.I);
-            exportExcelItem.IAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.I);
-            exportExcelItem.IInitialVoltage = hyperQTest.getInitialVoltage(LeadName.I);
-            exportExcelItem.IMaxVoltage = hyperQTest.getMaxVoltage(LeadName.I);
-            exportExcelItem.IMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.I);
-            exportExcelItem.IMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.I);
-            exportExcelItem.IMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.I);
-            exportExcelItem.IAverageVoltage = hyperQTest.getAverageVoltage(LeadName.I);
-
-            exportExcelItem.IiRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.II);
-            exportExcelItem.IiAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.II);
-            exportExcelItem.IiInitialVoltage = hyperQTest.getInitialVoltage(LeadName.II);
-            exportExcelItem.IiMaxVoltage = hyperQTest.getMaxVoltage(LeadName.II);
-            exportExcelItem.IiMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.II);
-            exportExcelItem.IiMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.II);
-            exportExcelItem.IiMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.II);
-            exportExcelItem.IiAverageVoltage = hyperQTest.getAverageVoltage(LeadName.II);
-
-            exportExcelItem.IiiRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.III);
-            exportExcelItem.IiiAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.III);
-            exportExcelItem.IiiInitialVoltage = hyperQTest.getInitialVoltage(LeadName.III);
-            exportExcelItem.IiiMaxVoltage = hyperQTest.getMaxVoltage(LeadName.III);
-            exportExcelItem.IiiMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.III);
-            exportExcelItem.IiiMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.III);
-            exportExcelItem.IiiMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.III);
-            exportExcelItem.IiiAverageVoltage = hyperQTest.getAverageVoltage(LeadName.III);
-
-            exportExcelItem.AvlRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.aVL);
-            exportExcelItem.AvlAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.aVL);
-            exportExcelItem.AvlInitialVoltage = hyperQTest.getInitialVoltage(LeadName.aVL);
-            exportExcelItem.AvlMaxVoltage = hyperQTest.getMaxVoltage(LeadName.aVL);
-            exportExcelItem.AvlMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.aVL);
-            exportExcelItem.AvlMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.aVL);
-            exportExcelItem.AvlMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.aVL);
-            exportExcelItem.AvlAverageVoltage = hyperQTest.getAverageVoltage(LeadName.aVL);
-
-            exportExcelItem.AvrRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.aVR);
-            exportExcelItem.AvrAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.aVR);
-            exportExcelItem.AvrInitialVoltage = hyperQTest.getInitialVoltage(LeadName.aVR);
-            exportExcelItem.AvrMaxVoltage = hyperQTest.getMaxVoltage(LeadName.aVR);
-            exportExcelItem.AvrMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.aVR);
-            exportExcelItem.AvrMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.aVR);
-            exportExcelItem.AvrMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.aVR);
-            exportExcelItem.AvrAverageVoltage = hyperQTest.getAverageVoltage(LeadName.aVR);
-
-            exportExcelItem.AvfRelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.aVF);
-            exportExcelItem.AvfAbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.aVF);
-            exportExcelItem.AvfInitialVoltage = hyperQTest.getInitialVoltage(LeadName.aVF);
-            exportExcelItem.AvfMaxVoltage = hyperQTest.getMaxVoltage(LeadName.aVF);
-            exportExcelItem.AvfMaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.aVF);
-            exportExcelItem.AvfMinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.aVF);
-            exportExcelItem.AvfMinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.aVF);
-            exportExcelItem.AvfAverageVoltage = hyperQTest.getAverageVoltage(LeadName.aVF);
-
-            exportExcelItem.V1RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V1);
-            exportExcelItem.V1AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V1);
-            exportExcelItem.V1InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V1);
-            exportExcelItem.V1MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V1);
-            exportExcelItem.V1MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V1);
-            exportExcelItem.V1MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V1);
-            exportExcelItem.V1MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V1);
-            exportExcelItem.V1AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V1);
-
-            exportExcelItem.V2RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V2);
-            exportExcelItem.V2AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V2);
-            exportExcelItem.V2InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V2);
-            exportExcelItem.V2MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V2);
-            exportExcelItem.V2MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V2);
-            exportExcelItem.V2MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V2);
-            exportExcelItem.V2MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V2);
-            exportExcelItem.V2AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V2);
-
-            exportExcelItem.V3RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V3);
-            exportExcelItem.V3AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V3);
-            exportExcelItem.V3InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V3);
-            exportExcelItem.V3MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V3);
-            exportExcelItem.V3MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V3);
-            exportExcelItem.V3MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V3);
-            exportExcelItem.V3MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V3);
-            exportExcelItem.V3AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V3);
-
-            exportExcelItem.V4RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V4);
-            exportExcelItem.V4AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V4);
-            exportExcelItem.V4InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V4);
-            exportExcelItem.V4MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V4);
-            exportExcelItem.V4MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V4);
-            exportExcelItem.V4MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V4);
-            exportExcelItem.V4MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V4);
-            exportExcelItem.V4AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V4);
-
-            exportExcelItem.V5RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V5);
-            exportExcelItem.V5AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V5);
-            exportExcelItem.V5InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V5);
-            exportExcelItem.V5MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V5);
-            exportExcelItem.V5MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V5);
-            exportExcelItem.V5MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V5);
-            exportExcelItem.V5MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V5);
-            exportExcelItem.V5AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V5);
-
-            exportExcelItem.V6RelativeDeclineValue = hyperQTest.getRelativeDeclineValue(LeadName.V6);
-            exportExcelItem.V6AbsoluteDeclineValue = hyperQTest.getAbsoluteDeclineValue(LeadName.V6);
-            exportExcelItem.V6InitialVoltage = hyperQTest.getInitialVoltage(LeadName.V6);
-            exportExcelItem.V6MaxVoltage = hyperQTest.getMaxVoltage(LeadName.V6);
-            exportExcelItem.V6MaxVoltageTime = hyperQTest.getMaxVoltageTime(LeadName.V6);
-            exportExcelItem.V6MinimumVoltage = hyperQTest.getMinimumVoltage(LeadName.V6);
-            exportExcelItem.V6MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V6);
-            exportExcelItem.V6AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V6);
-
-
-            return exportExcelItem;
-        }
-
-        /// <summary>
-        /// 将XML转换成实体对象
-        /// </summary>
-        /// <typeparam name="T">实体类型</typeparam>
-        /// <param name="strXML">XML</param>
-        private T DeSerializer<T>(string strXML) where T : class
-        {
-            try
-            {
-                using (StringReader sr = new StringReader(strXML))
-                {
-                    XmlSerializer serializer = new XmlSerializer(typeof(T));
-                    return serializer.Deserialize(sr) as T;
-                }
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("将XML转换成实体对象异常", ex);
-            }
-        }
-
-
         private void CopyResource2File(string target)
         {
             Assembly assm = this.GetType().Assembly;
@@ -1360,7 +983,7 @@ namespace BspUniform1
 
         public void toggleShowToolBox(bool show)
         {
-            this.showToolbox.Checked = show;
+            // this.showToolbox.Checked = show;
         }
 
         private void showToolbox_CheckedChanged(object sender, EventArgs e)
@@ -1373,7 +996,7 @@ namespace BspUniform1
             CheckBox cb = sender as CheckBox;
             if (cb.Checked)
             {
-                showAcdResultFormOfFile();
+                // showAcdResultFormOfFile();
             }
             else
             {
@@ -1383,6 +1006,12 @@ namespace BspUniform1
                     this.acdResultForm = null;
                 }
             }
+        }
+
+        private void toolStripMenuItem9_Click(object sender, EventArgs e)
+        {
+            RestReAnalyzer restReAnalyzer = new RestReAnalyzer();
+            restReAnalyzer.Show();
         }
     }
 }
