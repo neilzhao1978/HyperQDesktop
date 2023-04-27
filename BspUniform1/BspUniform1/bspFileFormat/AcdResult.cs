@@ -333,7 +333,8 @@ namespace BspUniform1.bspFileFormat
         {
             get
             {
-
+                if (PositiveLeadName == null)
+                    return "";
                 int nubmerOfPositiveAndBorderlineLead = 0;
                 if (PositiveLeadName.Trim().Length > 0)
                 {

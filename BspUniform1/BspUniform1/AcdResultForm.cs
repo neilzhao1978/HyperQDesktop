@@ -1427,12 +1427,12 @@ namespace BspUniform1
 
         private void buttonPrint_Click(object sender, EventArgs e)
         {
-            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
-            if (latestFile == null)
+            string currentFile = Program.mainForm.CurrentXmlFileName;
+            if (currentFile == null)
             {
                 return;
             }
-            ECG_TYPE type = Util.Instance.GetFileType(latestFile);
+            ECG_TYPE type = Util.Instance.GetFileType(currentFile);
 
             if (this.needHyperTrends.Checked)
             {
@@ -1440,7 +1440,7 @@ namespace BspUniform1
                 if (type == ECG_TYPE.EXERCISE)
                 {
                     saveToJasonFile();
-                    Thread t = Util.Instance.createStressAnalysisThread(latestFile, needPrint);
+                    Thread t = Util.Instance.createStressAnalysisThread(currentFile, needPrint);
                     t.Start();
                     t.Join(); // i know it is stupid.
                     string targetExcelFileName = this.jsonFileName.Replace(".json", ".xlsx");
@@ -1448,7 +1448,7 @@ namespace BspUniform1
                 }
                 else
                 {
-                    Thread t = Util.Instance.createRestAnalysisThread(needPrint);
+                    Thread t = Util.Instance.createRestAnalysisThread(needPrint, currentFile);
                     t.Start();
                     t.Join(); // i know it is stupid.
                     string targetExcelFileName = this.jsonFileName.Replace(".json", ".xlsx");
