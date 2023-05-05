@@ -154,7 +154,7 @@ namespace BspUniform1
             get {
                 // age to int
                 float fAge = float.Parse(age);
-                return ((int)((220f - fAge) * 0.8f)).ToString();
+                return ((int)((220f - fAge) * 0.85f)).ToString();
             }
         }
         public string MaxHeartRate { get => maxHeartRate; set => maxHeartRate = value; }

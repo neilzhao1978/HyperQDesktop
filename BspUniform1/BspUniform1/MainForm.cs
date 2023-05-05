@@ -162,7 +162,12 @@ namespace BspUniform1
             {
                 return;
             }
-            if(this.acdResultForm == null || this.acdResultForm.IsDisposed)
+            // test if the json file exist
+            if (!Util.Instance.IsFileExists(CurrentJsonFileName))
+            {
+                return;
+            }
+            if (this.acdResultForm == null || this.acdResultForm.IsDisposed)
             {
                 this.acdResultForm = null;
                 this.acdResultForm = new AcdResultForm();

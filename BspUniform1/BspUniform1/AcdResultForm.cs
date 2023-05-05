@@ -113,7 +113,7 @@ namespace BspUniform1
             this.result.items.Add(getBorderLineLeadsFromExcelItem());
             this.result.items.Add(getRelativeDecreaseFromExcelItem());
             this.result.items.Add(getAbsoluteDecreaseFromExcelItem());
-            this.result.items.Add(getAbsoluteDescreaseToMaxRatio());
+            this.result.items.Add(getMaxVoltageOfAllLeads());
             this.result.items.Add(getWaveType());
             this.result.items.Add(getInitialVotage());
             this.result.items.Add(getNoiseLeadsFromExcelItem());
@@ -408,23 +408,23 @@ namespace BspUniform1
             return item;
         }
 
-        private DataItem getAbsoluteDescreaseToMaxRatio()
+        private DataItem getMaxVoltageOfAllLeads()
         {
             ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
             DataItem item = new DataItem();
-            item.Name = "下降/最大（%）";
-            item.IValue = getPercentageOf(exportExcelItem.IAbsoluteDeclineValue, exportExcelItem.MaxPower);
-            item.IiValue = getPercentageOf(exportExcelItem.IiAbsoluteDeclineValue, exportExcelItem.MaxPower); ;
-            item.IiiValue = getPercentageOf(exportExcelItem.IiiAbsoluteDeclineValue, exportExcelItem.MaxPower); ;
-            item.AvrValue = getPercentageOf(exportExcelItem.AvrAbsoluteDeclineValue, exportExcelItem.MaxPower);
-            item.AvlValue = getPercentageOf(exportExcelItem.AvlAbsoluteDeclineValue, exportExcelItem.MaxPower);
-            item.AvfValue = getPercentageOf(exportExcelItem.AvfAbsoluteDeclineValue, exportExcelItem.MaxPower);
-            item.V1Value = getPercentageOf(exportExcelItem.V1AbsoluteDeclineValue, exportExcelItem.MaxPower);
-            item.V2Value = getPercentageOf(exportExcelItem.V2AbsoluteDeclineValue, exportExcelItem.MaxPower);
-            item.V3Value = getPercentageOf(exportExcelItem.V3AbsoluteDeclineValue, exportExcelItem.MaxPower);
-            item.V4Value = getPercentageOf(exportExcelItem.V4AbsoluteDeclineValue, exportExcelItem.MaxPower);
-            item.V5Value = getPercentageOf(exportExcelItem.V5AbsoluteDeclineValue, exportExcelItem.MaxPower);
-            item.V6Value = getPercentageOf(exportExcelItem.V6AbsoluteDeclineValue, exportExcelItem.MaxPower);
+            item.Name = "最高电压值";
+            item.IValue = exportExcelItem.IMaxVoltage;
+            item.IiValue = exportExcelItem.IiMaxVoltage;
+            item.IiiValue = exportExcelItem.IiiMaxVoltage;
+            item.AvrValue = exportExcelItem.AvrMaxVoltage;
+            item.AvlValue = exportExcelItem.AvlMaxVoltage;
+            item.AvfValue = exportExcelItem.AvfMaxVoltage;
+            item.V1Value  = exportExcelItem.V1MaxVoltage;
+            item.V2Value  = exportExcelItem.V2MaxVoltage;
+            item.V3Value  = exportExcelItem.V3MaxVoltage;
+            item.V4Value  = exportExcelItem.V4MaxVoltage;
+            item.V5Value  = exportExcelItem.V5MaxVoltage;
+            item.V6Value  = exportExcelItem.V6MaxVoltage;
             return item;
         }
 
@@ -508,6 +508,8 @@ namespace BspUniform1
             this.textBoxDiagnosis.DataBindings.Add("Text", this.result, "diagnosis", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.result.pastHeartConclution = "参见运动负荷检测报告相关页";
+            this.result.exerciseHeartConclution = "详情参见运动负荷检测报告相关页";
+
             this.textBoxPastHeartConclution.DataBindings.Add("Text", this.result, "pastHeartConclution", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxExerciseHeartConclution.DataBindings.Add("Text", this.result, "exerciseHeartConclution", false, DataSourceUpdateMode.OnPropertyChanged);
             // this.textBoxCoronaryStenosis.DataBindings.Add("Text", this.result, "coronaryStenosis", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -526,7 +528,6 @@ namespace BspUniform1
             this.checkBoxLAD.DataBindings.Add("Checked", this.result, "RelatedVessleLAD", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxLCx.DataBindings.Add("Checked", this.result, "RelatedVessleLCx", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxRCA.DataBindings.Add("Checked", this.result, "RelatedVessleRCA", false, DataSourceUpdateMode.OnPropertyChanged);
-            this.checkBoxDJZ.DataBindings.Add("Checked", this.result, "RelatedVessleDJZ", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxZzg.DataBindings.Add("Checked", this.result, "RelatedVessleZzg", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.radioButtonNarrowLess25.DataBindings.Add("Checked", this.result, "NarrowLess50", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -565,7 +566,7 @@ namespace BspUniform1
             radioButtonHeartStrong.DataBindings.Add("Checked", this.result, "HeartFunctionStrong", false, DataSourceUpdateMode.OnPropertyChanged);
             radioButtonHeartCommon.DataBindings.Add("Checked", this.result, "HeartFunctionCommon", false, DataSourceUpdateMode.OnPropertyChanged);
             radioButtonHeartWeak.DataBindings.Add("Checked", this.result, "HeartFunctionWeak", false, DataSourceUpdateMode.OnPropertyChanged);
-            // radioButtonHeartOther.DataBindings.Add("Checked", this.result, "HeartFunctionOther", false, DataSourceUpdateMode.OnPropertyChanged);
+            radioButtonNearFailure.DataBindings.Add("Checked", this.result, "HeartFunctionNearFailur", false, DataSourceUpdateMode.OnPropertyChanged);
 
 
             this.textBoxmyocardialIschemiaPositionLeveal.DataBindings.Add("Text", this.result, "HeartFunctionDescription", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -607,8 +608,6 @@ namespace BspUniform1
                 this.textBoxDiagnosis.Visible = false;
 
                 // this.labelRestAverageOf12Leads.Visible = true;
-
-
             }
             else if (type == ECG_TYPE.EXERCISE)
             {
@@ -743,9 +742,52 @@ namespace BspUniform1
             this.result.InitAverageVoltageOnChest = formatFloatWith2Decimal(getChestInitVoltage());
             this.result.QrsDuration = exportExcelItem.QrsDuration;
             this.result.MaxVoltage = exportExcelItem.MaxPower;
-
-            this.result.heartFunction = -1;
-
+            float maxVoltage = float.Parse(exportExcelItem.MaxPower);
+            int qrsDuration = int.Parse(exportExcelItem.QrsDuration);
+            
+            int voltageRangeMin = 6;
+            int voltageRangeMax = 8;
+            if (exportExcelItem.Gender == "女")
+            {
+                voltageRangeMin = 6;
+                voltageRangeMax = 8;
+            }
+            else
+            {
+                voltageRangeMin = 8;
+                voltageRangeMax = 10;
+            }
+            this.result.heartFunction = 0;
+            if (qrsDuration < 120)
+            {
+                if (maxVoltage > voltageRangeMax)
+                {
+                    this.result.heartFunction = 3;
+                }
+                if (maxVoltage > voltageRangeMin && maxVoltage <= voltageRangeMax)
+                {
+                    this.result.heartFunction = 2;
+                }
+                if (maxVoltage < voltageRangeMin)
+                {
+                    this.result.heartFunction = 0;
+                }
+            }
+            else
+            {
+                if (maxVoltage > voltageRangeMax)
+                {
+                    this.result.heartFunction = 2;
+                }
+                if (maxVoltage > voltageRangeMin && maxVoltage <= voltageRangeMax)
+                {
+                    this.result.heartFunction = 1;
+                }
+                if (maxVoltage < voltageRangeMin)
+                {
+                    this.result.heartFunction = 0;
+                }
+            }
         }
 
         private float getInitVoltage() {
@@ -942,7 +984,7 @@ namespace BspUniform1
                 return;
             }
 
-            List <Double> relativeDecreases = getRelativeDecreaseOfPositiveLead(correctedWaveLeadNames,out LeadName maxRelLeadName);
+            List <Double> relativeDecreases = getRelativeDecreaseOfPositiveLead(out LeadName maxRelLeadName);
 
             this.result.MaxDecrease = relativeDecreases.Max().ToString() + "%";
             this.result.MaxRelLeadName = maxRelLeadName.ToString();
@@ -1038,24 +1080,25 @@ namespace BspUniform1
             return (int)(d);
         }
 
-        private List<Double> getRelativeDecreaseOfPositiveLead(HashSet<LeadName> leadNames, out LeadName maxDecreadLeadName)
+        private List<Double> getRelativeDecreaseOfPositiveLead(out LeadName maxDecreadLeadName)
         {
             List<Double> values = new List<Double>();
             maxDecreadLeadName = LeadName.I;
 
             Double maxValue = Double.MinValue;
-            foreach (LeadName leadName in leadNames)
+
+            foreach (var leadName in Enums.GetMembers<LeadName>())
             {
-                string value = getResultItemValueByNameAndLeadName("相对下降(%)", leadName);
+                string value = getResultItemValueByNameAndLeadName("相对下降(%)", leadName.Value);
                 // parse vaule to double
                 Double temp = Double.Parse(value);
-                
+
                 values.Add(temp);
-                if(temp >= maxValue)
+                if (temp >= maxValue)
                 {
-                    maxDecreadLeadName = leadName;
+                    maxValue = temp;
+                    maxDecreadLeadName = leadName.Value;
                 }
-                
             }
             return values;
 
@@ -1090,7 +1133,6 @@ namespace BspUniform1
                 //this.AnnCorrectBtn.Visible = false;
                 this.labelAiResult.Visible = false;
                 this.textBoxDiagnosis.Visible = false;
-
             }
             else
             {
@@ -1279,7 +1321,7 @@ namespace BspUniform1
                     workbook.LoadFromStream(fsRead);
 
                     Worksheet sheet0 = workbook.Worksheets[0];
-                    sheet0["D3"].Text = this.result.targetHr;
+                    sheet0["D3"].Text = string.Format("{0}({1})",this.result.targetHr,this.result.MaxHrPercentage);
                     sheet0["D4"].Text = this.result.maxOutputPower;
                     sheet0["D5"].Text = this.result.execiseTime;
                     sheet0["D6"].Text = this.result.QrsDuration;
@@ -1425,7 +1467,7 @@ namespace BspUniform1
 
         PrintDialog dialog = new PrintDialog();
 
-        private void buttonPrint_Click(object sender, EventArgs e)
+        private void buttonPrint_Click( object sender, EventArgs e )
         {
             string currentFile = Program.mainForm.CurrentXmlFileName;
             if (currentFile == null)

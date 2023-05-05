@@ -62,7 +62,6 @@ namespace BspUniform1
                 leadResult.RelDecrease.val = this.calcRelDecrease(leadName.Value);
 
                 leadResultsField[leadName.ToInt32()] = leadResult;
-                
             }
             return;
         }
@@ -73,7 +72,6 @@ namespace BspUniform1
             return noises.Average();
         }
 
-
         private float getMinValue(LeadName leadName)
         {
             return getRoiRange(leadName).Min(t=>(t>0.01f)?t:float.MaxValue);
@@ -81,7 +79,6 @@ namespace BspUniform1
 
         private List<float> getRoiRange(LeadName leadName)
         {
-            
             int startStress = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
             int startRecovery = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
             int startPoint = startStress + this.StressTestHistorys.StressTestHistory.OnSet.val;

@@ -250,7 +250,6 @@ namespace BspUniform1.HyperQRest
                 }
             }
             return numberOfPositives;
-
         }
 
         internal int getNumberOfNoise()
@@ -266,7 +265,6 @@ namespace BspUniform1.HyperQRest
                 }
             }
             return numberOfNoise;
-
         }
 
         internal string getPostiveLeadsName()

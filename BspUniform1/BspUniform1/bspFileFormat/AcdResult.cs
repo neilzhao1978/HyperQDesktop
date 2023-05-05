@@ -248,7 +248,7 @@ namespace BspUniform1.bspFileFormat
 
         public int heartFunction = -1;
 
-        public bool HeartFunctionOther { get => heartFunction == 0; set => SetProperty(ref heartFunction, value ? 0 : -1); }
+        public bool HeartFunctionNearFailur { get => heartFunction == 0; set => SetProperty(ref heartFunction, value ? 0 : -1); }
         public bool HeartFunctionWeak { get => heartFunction == 1; set => SetProperty(ref heartFunction, value ? 1 : -1); }
         public bool HeartFunctionCommon { get => heartFunction == 2; set => SetProperty(ref heartFunction, value ? 2 : -1); }
         public bool HeartFunctionStrong { get => heartFunction == 3; set => SetProperty(ref heartFunction, value ? 3 : -1); }
@@ -271,7 +271,7 @@ namespace BspUniform1.bspFileFormat
                 }
                 else
                 {
-                    return "其他";
+                    return "其他程度";
                 }
             }
         }
@@ -315,10 +315,9 @@ namespace BspUniform1.bspFileFormat
                 if (IsCvNarrow)
                 {
                     // a+c+d+b&e
-                    narrowDesc += String.Format("存在疑似狭窄波形导联{0}。" +
-                        "可能累及血管{1}。" +
-                        "{2}导联最大振幅下降比例为{3}%。" +
-                        "考虑存在{4}程度冠脉狭窄可能。", SpecialWvLeadName,RelatedVessleInChinese, MaxRelLeadName, MaxDecrease, NarrowDegreeInChinese);
+                    narrowDesc += String.Format("{0}导联存在疑似冠脉狭窄波形。" +
+                        "{1}导联最大振幅下降比例为{2}。" +
+                        "考虑存在{3}冠脉狭窄可能。", SpecialWvLeadName, MaxRelLeadName, MaxDecrease, NarrowDegreeInChinese);
                 }
                 else
                 {
@@ -346,7 +345,6 @@ namespace BspUniform1.bspFileFormat
                     return "未出现阳性、临界导联，考虑排除较严重心肌缺血可能。";
                 }
 
-
                 string reason = "";
                 if (MiReasonMicor || MiReasonNarrow || MiReasonOther)
                 {
@@ -363,6 +361,13 @@ namespace BspUniform1.bspFileFormat
                 if(this.CorrectedPositiveLeadNames.Length>0)
                 {
                     miDesc += "存在阳性导联：" + this.CorrectedPositiveLeadNames + "，";
+                } 
+                else
+                {
+                    if(PositiveLeadName!=null && PositiveLeadName.Length>0)
+                    {
+                        miDesc += "存在阳性导联：" + this.PositiveLeadName + "，";
+                    }
                 }
 
                 if (this.CorrectedBorderLineLeadNames.Length > 0)
@@ -397,7 +402,7 @@ namespace BspUniform1.bspFileFormat
                 }
                 if (MiReasonNarrow)
                 {
-                    reason += "狭窄，";
+                    reason += "冠脉狭窄，";
                 }
                 if (MiReasonOther)
                 {
@@ -423,9 +428,7 @@ namespace BspUniform1.bspFileFormat
                 {
                     return "重度";
                 }
-
-
-                return "其他";
+                return "其他程度";
             }
         }
         private string MiPositionInChinese
@@ -457,7 +460,6 @@ namespace BspUniform1.bspFileFormat
             }
         }
 
-
         public string InitAverageVoltage
         {
             get; set;
@@ -483,17 +485,13 @@ namespace BspUniform1.bspFileFormat
         {
             get
             {
-                return String.Format("12导联初始电压均值为{0}，肢体导联初始电压均值为{1}，胸导联初始电压均值为{2}（参考均值为6-8），" +
-                    "最高电压为{3}（参考均值为6-8（女）/8-10（男）），QRS时限为{4}，" +
-                    "结合临床，考虑心脏整体功能{5}。",
-                    InitAverageVoltage, InitAverageVoltageOnlimb, InitAverageVoltageOnChest, MaxVoltage, QrsDuration, HeartFunctionInChinese);
-
+                return String.Format("最高电压为{0}（参考均值为6-8（女）/8-10（男）），QRS时限为{1}ms，结合临床，考虑心脏整体功能{2}。",
+                     MaxVoltage, QrsDuration, HeartFunctionInChinese);
             }
         }
 
         private string HeartFunctionInChinese
         {
-
             get
             {
                 if (HeartFunctionStrong)
@@ -502,14 +500,17 @@ namespace BspUniform1.bspFileFormat
                 }
                 if (HeartFunctionCommon)
                 {
-                    return "适中";
+                    return "一般";
                 }
                 if (HeartFunctionWeak)
                 {
+                    return "一般偏弱";
+                }
+                if (HeartFunctionNearFailur)
+                {
                     return "较弱";
                 }
-
-                return "其他";
+                return "较弱";
             }
         }
 

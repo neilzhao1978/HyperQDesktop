@@ -120,7 +120,8 @@ namespace BspUniform1
             }
             else
             {
-                analyzeRestWithConvertor(targetFile);
+                convertRest(targetFile);
+                openConvertedRest(targetFile, forPrint);
             }
         }
 
@@ -173,17 +174,17 @@ namespace BspUniform1
             newXmlFileName = targetFile.Replace(pureFileName, newXmlFileName);
             newFullFileName = targetFile.Replace(pureFileName, newFullFileName);
 
-            pro.StartInfo.Arguments = newXmlFileName + " " + newFullFileName;
+            pro.StartInfo.Arguments = "\"" + newXmlFileName +"\"" +  " " + "\"" + newFullFileName+"\""  ;
             if(forPrint)
             {
                 pro.StartInfo.Arguments += " -h -p ";
             }
 
             pro.Start();
-            pro.WaitForExit();
+            // pro.WaitForExit();
         }
 
-        private void analyzeRestWithConvertor(string targetFile)
+        private void convertRest(string targetFile)
         {
             string hyperqRestExePath = cfg.AppSettings.Settings["HyperQRestPath"].Value;
 
@@ -206,7 +207,7 @@ namespace BspUniform1
             pro.StartInfo.ErrorDialog = false;
             pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
             pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (" -i ") + targetFile + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe ";
+            pro.StartInfo.Arguments = (" -i ") + "\"" + targetFile + "\"" + " -t " + @".\template.xml";
 
             pro.Start();
             pro.WaitForExit();
@@ -278,6 +279,11 @@ namespace BspUniform1
             }
         }
 
+        public bool IsFileExists(string pathName)
+        {
+            return File.Exists(pathName);
+        }
+        
         public bool IsFileLocked(string pathName)
         {
             try
@@ -594,7 +600,7 @@ namespace BspUniform1
             // TODO test if the hyperQTest has the lead result node. If not, create and populate it.
             if (hyperQTest.LeadResults == null)
             {
-                //  hyperQTest.FillLeadResultForOldVersion();
+                hyperQTest.FillLeadResultForOldVersion();
             }
             exportExcelItem.Name = hyperQTest.PatientInfos.PatientInfo.FirstName.val;
             exportExcelItem.StartTime = hyperQTest.AnalysisTestInfos.AnalysisTestInfo.StartTime.val.ToString();
