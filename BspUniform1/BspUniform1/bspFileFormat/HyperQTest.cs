@@ -95,7 +95,6 @@ namespace BspUniform1
 
             List<float> roiRange = this.getCurve(leadName).GetRange(startPoint, endPoint - startPoint);
             return roiRange;
-
         }
 
         private int getMinPlace(LeadName leadName)
@@ -111,7 +110,6 @@ namespace BspUniform1
             int place = findList.FindLastIndex(x => x == findValue);
             return place;
         }
-
 
         private List<float> getMaxRoiRange(LeadName leadName)
         {

@@ -1321,7 +1321,7 @@ namespace BspUniform1
                     workbook.LoadFromStream(fsRead);
 
                     Worksheet sheet0 = workbook.Worksheets[0];
-                    sheet0["D3"].Text = string.Format("{0}({1})",this.result.targetHr,this.result.MaxHrPercentage);
+                    sheet0["D3"].Text = string.Format("{0}({1})",this.result.MaxHr,this.result.MaxHrPercentage);
                     sheet0["D4"].Text = this.result.maxOutputPower;
                     sheet0["D5"].Text = this.result.execiseTime;
                     sheet0["D6"].Text = this.result.QrsDuration;
@@ -1332,7 +1332,7 @@ namespace BspUniform1
                         sheet0[increaseChar('D', i) + (8)].Text = getResultItemValueByNameAndLeadName("临界导联", LeadName.I + i);
                         sheet0[increaseChar('D', i) + (9)].Text = getResultItemValueByNameAndLeadName("相对下降(%)", LeadName.I + i);
                         sheet0[increaseChar('D', i) + (10)].Text = getResultItemValueByNameAndLeadName("绝对下降(uV)", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (11)].Text = getResultItemValueByNameAndLeadName("下降/最大（%）", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (11)].Text = getResultItemValueByNameAndLeadName("最高电压值", LeadName.I + i);
                         sheet0[increaseChar('D', i) + (12)].Text = getResultItemValueByNameAndLeadName("波形", LeadName.I + i);
                         sheet0[increaseChar('D', i) + (13)].Text = getResultItemValueByNameAndLeadName("初始电压", LeadName.I + i);
                         sheet0[increaseChar('D', i) + (14)].Text = getResultItemValueByNameAndLeadName("噪声导联", LeadName.I + i);
