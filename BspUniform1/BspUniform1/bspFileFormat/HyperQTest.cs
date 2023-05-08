@@ -103,7 +103,6 @@ namespace BspUniform1
             float minValue = getMinValue(leadName);
             return searchPlace(roiRange, minValue); 
         }
-       
 
         private int searchPlace(List<float> findList, float findValue)
         {

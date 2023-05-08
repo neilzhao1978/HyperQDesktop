@@ -72,7 +72,7 @@ namespace BspUniform1
             pro.StartInfo.UseShellExecute = true; //关闭Shell的使用  
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
             pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+            // pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
 
             // pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
