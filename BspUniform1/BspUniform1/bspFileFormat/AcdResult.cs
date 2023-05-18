@@ -480,7 +480,10 @@ namespace BspUniform1.bspFileFormat
         {
             get; set;
         }
-
+        public string MedicineIn48H
+        {
+            get; set;
+        }
         public string HeartFunctionDescription
         {
             get

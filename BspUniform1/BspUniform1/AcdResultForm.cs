@@ -6,6 +6,7 @@ using System.Configuration;
 using System.Data;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -556,6 +557,7 @@ namespace BspUniform1
             this.textBoxMyocardialIschemiaLeveal.DataBindings.Add("Text", this.result, "MIDescription", false, DataSourceUpdateMode.OnPropertyChanged);
 
             // heart functional
+            textBoxMedicineIn48H.DataBindings.Add("Text", this.result, "MedicineIn48H", false, DataSourceUpdateMode.OnPropertyChanged);
             textBoxInitAverageVoltage.DataBindings.Add("Text", this.result, "InitAverageVoltage", false, DataSourceUpdateMode.OnPropertyChanged);
             textBoxInitAverageVoltageOnlimb.DataBindings.Add("Text", this.result, "InitAverageVoltageOnlimb", false, DataSourceUpdateMode.OnPropertyChanged);
             textBoxInitAverageVoltageOnChest.DataBindings.Add("Text", this.result, "InitAverageVoltageOnChest", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -1291,6 +1293,7 @@ namespace BspUniform1
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
+        private static int Table_Data_Begin_Line_Num = 9;
         private void WriteResult2ExcelAndPrint(string targetExcelFileName)
         {
 
@@ -1306,7 +1309,7 @@ namespace BspUniform1
             }
             catch (Exception e)
             {
-                MessageBox.Show("我异常了，看看excel文件是不是打开了。如果没有，就去找一下开发的，并告诉他原因：" + e.Message);
+                MessageBox.Show("程序异常，请检查excel文件是否打开。异常原因：" + e.Message);
                 return;
             }
 
@@ -1321,28 +1324,33 @@ namespace BspUniform1
                     workbook.LoadFromStream(fsRead);
 
                     Worksheet sheet0 = workbook.Worksheets[0];
-                    sheet0["D3"].Text = string.Format("{0}({1})",this.result.MaxHr,this.result.MaxHrPercentage);
-                    sheet0["D4"].Text = this.result.maxOutputPower;
-                    sheet0["D5"].Text = this.result.execiseTime;
-                    sheet0["D6"].Text = this.result.QrsDuration;
+                    sheet0["C1"].Text = result.name;
+                    sheet0["E1"].Text = result.Gender;
+                    sheet0["H1"].Text = result.Age;
+                    // sheet0["D3"].Text = string.Format("{0}({1})",this.result.MaxHr,this.result.MaxHrPercentage);
+                    sheet0["D4"].Text = (220-int.Parse(result.Age))+""; sheet0["J4"].Text = string.Format("{0}",(int)((220 - int.Parse(result.Age)) * 0.85));
+                    sheet0["D5"].Text = this.result.MaxHr; sheet0["J5"].Text = this.result.MaxHrPercentage;
+                    sheet0["D6"].Text = this.result.execiseTime;
+                    sheet0["D7"].Text = this.result.QrsDuration;
 
                     for (int i = 0; i <= (((short)LeadName.V6)); i++)
                     {
-                        sheet0[increaseChar('D', i) + (7)].Text = getResultItemValueByNameAndLeadName("阳性导联", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (8)].Text = getResultItemValueByNameAndLeadName("临界导联", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (9)].Text = getResultItemValueByNameAndLeadName("相对下降(%)", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (10)].Text = getResultItemValueByNameAndLeadName("绝对下降(uV)", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (11)].Text = getResultItemValueByNameAndLeadName("最高电压值", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (12)].Text = getResultItemValueByNameAndLeadName("波形", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (13)].Text = getResultItemValueByNameAndLeadName("初始电压", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (14)].Text = getResultItemValueByNameAndLeadName("噪声导联", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 0)].Text = getResultItemValueByNameAndLeadName("阳性导联", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 1)].Text = getResultItemValueByNameAndLeadName("临界导联", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 2)].Text = getResultItemValueByNameAndLeadName("波形", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 3)].Text = getResultItemValueByNameAndLeadName("相对下降(%)", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 4)].Text = getResultItemValueByNameAndLeadName("绝对下降(uV)", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 5)].Text = getResultItemValueByNameAndLeadName("最高电压值", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 6)].Text = getResultItemValueByNameAndLeadName("初始电压", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 7)].Text = getResultItemValueByNameAndLeadName("噪声导联", LeadName.I + i);
                     }
 
-                    sheet0["A16"].Text = this.result.conclution == null ? "" : this.result.conclution;
+                    // sheet0["A16"].Text = this.result.conclution == null ? "" : this.result.conclution;
 
                     sheet0.PageSetup.Orientation = PageOrientationType.Landscape;
                     sheet0.PageSetup.IsFitToPage = true;
 
+                    /*
                     Worksheet sheet1 = workbook.Worksheets[1];
 
                     sheet1["D6"].Text = this.result.RestHr == null ? "" : this.result.RestHr;
@@ -1355,24 +1363,26 @@ namespace BspUniform1
                     
                     sheet1.PageSetup.Orientation = PageOrientationType.Landscape;
                     sheet1.PageSetup.IsFitToPage = true;
+                    */
 
+                    Worksheet sheetDoctorConclusion = workbook.Worksheets[1];
+                    string page2FirstRow = string.Format("姓名：   {0}          性别：   {1}           年龄：   {2}",this.result.name,this.result.Gender,this.result.Age);
+                    sheetDoctorConclusion["A1"].Text = page2FirstRow;
+                    sheetDoctorConclusion["A2"].Text = string.Format("48小时内用药：{0}", this.result.MedicineIn48H.Trim().Length == 0 ? "无" : this.result.MedicineIn48H.Trim()); //TODO change it
+                    sheetDoctorConclusion["A5"].Text = this.result.pastHeartConclution == null ? "" : this.result.pastHeartConclution;
+                    sheetDoctorConclusion["A7"].Text = this.result.exerciseHeartConclution == null ? "" : this.result.exerciseHeartConclution;
+                    sheetDoctorConclusion["A9"].Text = this.result.NarrowDescription == null ? "" : this.result.NarrowDescription;
+                    sheetDoctorConclusion["A11"].Text = this.result.MIDescription == null ? "" : this.result.MIDescription;
+                    sheetDoctorConclusion["A13"].Text = this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription;
 
-                    Worksheet sheet2 = workbook.Worksheets[2];
-
-                    sheet2["A4"].Text = this.result.pastHeartConclution == null ? "" : this.result.pastHeartConclution;
-                    sheet2["A6"].Text = this.result.exerciseHeartConclution == null ? "" : this.result.exerciseHeartConclution;
-                    sheet2["A8"].Text = this.result.NarrowDescription == null ? "" : this.result.NarrowDescription;
-                    sheet2["A10"].Text = this.result.MIDescription == null ? "" : this.result.MIDescription;
-                    sheet2["A12"].Text = this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription;
-
-                    sheet2.PageSetup.Orientation = PageOrientationType.Landscape;
-                    sheet2.PageSetup.IsFitToPage = true;
+                    sheetDoctorConclusion.PageSetup.Orientation = PageOrientationType.Landscape;
+                    sheetDoctorConclusion.PageSetup.IsFitToPage = true;
                     workbook.SaveToFile(targetExcelFileName);
                     workbook.PrintDocument.Print();
                 }
                 catch (Exception e)
                 {
-                    MessageBox.Show("我异常了，去找一下开发的。并告诉他原因：" + e.Message);
+                    MessageBox.Show("程序异常。原因：" + e.Message);
                 }
             }
         }
@@ -1393,7 +1403,7 @@ namespace BspUniform1
             }
             catch (Exception e)
             {
-                MessageBox.Show("我异常了，看看excel文件是不是打开了。如果没有，就去找一下开发的，并告诉他原因：" + e.Message);
+                MessageBox.Show("程序异常，原因：" + e.Message);
                 return;
             }
 
@@ -1437,7 +1447,7 @@ namespace BspUniform1
                 }
                 catch (Exception e)
                 {
-                    MessageBox.Show("我异常了，去找一下开发的。并告诉他原因：" + e.Message);
+                    MessageBox.Show("程序异常，原因：" + e.Message);
                 }
             }
         }
@@ -1715,6 +1725,11 @@ namespace BspUniform1
                     control.Refresh();
                 }));
             }
+        }
+
+        private void textBoxExerciseHeartConclution_TextChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }

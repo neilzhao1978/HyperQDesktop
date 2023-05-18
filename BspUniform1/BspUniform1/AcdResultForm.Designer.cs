@@ -156,6 +156,8 @@
             this.label16 = new System.Windows.Forms.Label();
             this.buttonReset = new System.Windows.Forms.Button();
             this.acdResultBindingSource = new System.Windows.Forms.BindingSource(this.components);
+            this.label22 = new System.Windows.Forms.Label();
+            this.textBoxMedicineIn48H = new System.Windows.Forms.TextBox();
             this.panelSecondPage.SuspendLayout();
             this.groupBoxECG.SuspendLayout();
             this.groupBoxCV.SuspendLayout();
@@ -223,10 +225,13 @@
             this.textBoxExerciseHeartConclution.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.textBoxExerciseHeartConclution.Size = new System.Drawing.Size(577, 51);
             this.textBoxExerciseHeartConclution.TabIndex = 6;
+            this.textBoxExerciseHeartConclution.TextChanged += new System.EventHandler(this.textBoxExerciseHeartConclution_TextChanged);
             this.textBoxExerciseHeartConclution.KeyDown += new System.Windows.Forms.KeyEventHandler(this.textBoxExerciseHeartConclution_KeyDown);
             // 
             // groupBoxECG
             // 
+            this.groupBoxECG.Controls.Add(this.textBoxMedicineIn48H);
+            this.groupBoxECG.Controls.Add(this.label22);
             this.groupBoxECG.Controls.Add(this.textBoxPastHeartConclution);
             this.groupBoxECG.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
             this.groupBoxECG.Location = new System.Drawing.Point(12, 10);
@@ -238,11 +243,11 @@
             // 
             // textBoxPastHeartConclution
             // 
-            this.textBoxPastHeartConclution.Location = new System.Drawing.Point(10, 22);
+            this.textBoxPastHeartConclution.Location = new System.Drawing.Point(10, 52);
             this.textBoxPastHeartConclution.Multiline = true;
             this.textBoxPastHeartConclution.Name = "textBoxPastHeartConclution";
             this.textBoxPastHeartConclution.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.textBoxPastHeartConclution.Size = new System.Drawing.Size(577, 64);
+            this.textBoxPastHeartConclution.Size = new System.Drawing.Size(577, 34);
             this.textBoxPastHeartConclution.TabIndex = 5;
             this.textBoxPastHeartConclution.Text = "参见运动负荷检测报告相关内容";
             this.textBoxPastHeartConclution.TextChanged += new System.EventHandler(this.textBoxPastHeartConclution_TextChanged);
@@ -1407,6 +1412,22 @@
             // 
             this.acdResultBindingSource.DataSource = typeof(BspUniform1.bspFileFormat.AcdResult);
             // 
+            // label22
+            // 
+            this.label22.AutoSize = true;
+            this.label22.Location = new System.Drawing.Point(9, 25);
+            this.label22.Name = "label22";
+            this.label22.Size = new System.Drawing.Size(113, 12);
+            this.label22.TabIndex = 6;
+            this.label22.Text = "48小时内用药名称：";
+            // 
+            // textBoxMedicineIn48H
+            // 
+            this.textBoxMedicineIn48H.Location = new System.Drawing.Point(126, 21);
+            this.textBoxMedicineIn48H.Name = "textBoxMedicineIn48H";
+            this.textBoxMedicineIn48H.Size = new System.Drawing.Size(459, 21);
+            this.textBoxMedicineIn48H.TabIndex = 7;
+            // 
             // AcdResultForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
@@ -1590,5 +1611,7 @@
         private System.Windows.Forms.Label label20;
         private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.RadioButton radioButtonNearFailure;
+        private System.Windows.Forms.TextBox textBoxMedicineIn48H;
+        private System.Windows.Forms.Label label22;
     }
 }
