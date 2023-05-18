@@ -98,7 +98,7 @@ namespace BspUniform1
             return newestFile.FullName;
         }
 
-        public Thread createRestAnalysisThread(bool toPrint = false, string targetFile = null)
+        public Thread createRestAnalysisThread(string targetFile = null, bool toPrint = false, bool quiet = false)
         {
             string hyperqRestExePath = this.cfg.AppSettings.Settings["HyperQRestPath"].Value;
             Thread thread = null;
@@ -107,21 +107,22 @@ namespace BspUniform1
                 targetFile = getLatestEcgFile(ECG_TYPE.REST);
             }
 
-            thread = new Thread(() => Util.Instance.openRest(targetFile, toPrint));
+            thread = new Thread(() => Util.Instance.openRest(targetFile, toPrint, quiet));
             return thread;
         }
 
-        public void openRest(string targetFile, bool forPrint = false)
+        public void openRest(string targetFile, bool forPrint = false, bool quiet = false)
         {
             bool fileAlreadyConverted = isFileConverted(targetFile);
             if(fileAlreadyConverted)
             {
-                openConvertedRest(targetFile, forPrint);
+                openConvertedRest(targetFile, forPrint, quiet);
             }
             else
             {
                 convertRest(targetFile);
-                openConvertedRest(targetFile, forPrint);
+                bool waitFinish = true;
+                openConvertedRest(targetFile, forPrint, quiet, waitFinish);
             }
         }
 
@@ -147,7 +148,7 @@ namespace BspUniform1
             return File.Exists(Path.GetDirectoryName(targetFile)+ "/"+newFullFileName);
         }
 
-        private void openConvertedRest(string targetFile, bool forPrint = false)
+        private void openConvertedRest(string targetFile, bool forPrint = false, bool quiet = false, bool waitFinish = false)
         {
 
             string hyperqRestExePath = cfg.AppSettings.Settings["HyperQRestPath"].Value;
@@ -180,8 +181,16 @@ namespace BspUniform1
                 pro.StartInfo.Arguments += " -h -p ";
             }
 
+            if(quiet)
+            {
+                pro.StartInfo.Arguments += " -h ";
+            }
+
             pro.Start();
-            // pro.WaitForExit();
+            if(waitFinish)
+            {
+                pro.WaitForExit();
+            }
         }
 
         private void convertRest(string targetFile)
@@ -337,6 +346,10 @@ namespace BspUniform1
                 KillProcess("HyperQAnalysis");
             }
             pro.Start();
+            if (forPrint)
+            {
+                pro.WaitForExit();
+            }
         }
 
         public Thread StartAcdThread( string bspFilname, string jsonFileName)

@@ -108,6 +108,7 @@ namespace BspUniform1
             this.checkBox1.Text = "打印pdf";
             this.checkBox1.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.checkBox1.UseVisualStyleBackColor = true;
+            this.checkBox1.Visible = false;
             // 
             // BatchAnalyzer
             // 

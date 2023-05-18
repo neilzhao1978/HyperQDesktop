@@ -1490,7 +1490,7 @@ namespace BspUniform1
                 }
                 else
                 {
-                    Thread t = Util.Instance.createRestAnalysisThread(needPrint, currentFile);
+                    Thread t = Util.Instance.createRestAnalysisThread(currentFile,needPrint);
                     t.Start();
                     t.Join(); // i know it is stupid.
                     string targetExcelFileName = this.jsonFileName.Replace(".json", ".xlsx");
@@ -1506,7 +1506,6 @@ namespace BspUniform1
         
         private void annCorect_Click(object sender, EventArgs e)
         {
-
             string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
             string bspFilname = Util.Instance.ChangeInputFilenameSuffix(latestFile, "_bsp");
             string jsonFileName = Util.Instance.ChangeInputFilenameSuffix(latestFile, "_mi.json");

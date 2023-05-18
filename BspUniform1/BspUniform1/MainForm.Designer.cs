@@ -99,48 +99,48 @@ namespace BspUniform1
             this.数据批量分析ToolStripMenuItem,
             this.静息数据批量导出ToolStripMenuItem});
             this.contextMenuStrip1.Name = "contextMenuStrip1";
-            this.contextMenuStrip1.Size = new System.Drawing.Size(173, 136);
+            this.contextMenuStrip1.Size = new System.Drawing.Size(181, 158);
             this.contextMenuStrip1.Opening += new System.ComponentModel.CancelEventHandler(this.contextMenuStrip1_Opening);
             // 
             // toolStripMenuItem2
             // 
             this.toolStripMenuItem2.Name = "toolStripMenuItem2";
-            this.toolStripMenuItem2.Size = new System.Drawing.Size(172, 22);
+            this.toolStripMenuItem2.Size = new System.Drawing.Size(180, 22);
             this.toolStripMenuItem2.Text = "分析静息期高频";
             this.toolStripMenuItem2.Click += new System.EventHandler(this.toolStripMenuItem2_Click);
             // 
             // toolStripMenuItem3
             // 
             this.toolStripMenuItem3.Name = "toolStripMenuItem3";
-            this.toolStripMenuItem3.Size = new System.Drawing.Size(172, 22);
+            this.toolStripMenuItem3.Size = new System.Drawing.Size(180, 22);
             this.toolStripMenuItem3.Text = "分析运动期高频";
             this.toolStripMenuItem3.Click += new System.EventHandler(this.toolStripMenuItem3_Click);
             // 
             // 分析恢复期高频ToolStripMenuItem
             // 
             this.分析恢复期高频ToolStripMenuItem.Name = "分析恢复期高频ToolStripMenuItem";
-            this.分析恢复期高频ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.分析恢复期高频ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.分析恢复期高频ToolStripMenuItem.Text = "分析恢复期高频";
             this.分析恢复期高频ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem4_Click);
             // 
             // 数据批量导出ToolStripMenuItem
             // 
             this.数据批量导出ToolStripMenuItem.Name = "数据批量导出ToolStripMenuItem";
-            this.数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.数据批量导出ToolStripMenuItem.Text = "运动数据批量导出";
             this.数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllStressDataToolStripMenuItem_Click);
             // 
             // 数据批量分析ToolStripMenuItem
             // 
             this.数据批量分析ToolStripMenuItem.Name = "数据批量分析ToolStripMenuItem";
-            this.数据批量分析ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
-            this.数据批量分析ToolStripMenuItem.Text = "运动数据批量分析";
+            this.数据批量分析ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.数据批量分析ToolStripMenuItem.Text = "数据批量分析";
             this.数据批量分析ToolStripMenuItem.Click += new System.EventHandler(this.batchAnalyseToolStripMenuItem_Click);
             // 
             // 静息数据批量导出ToolStripMenuItem
             // 
             this.静息数据批量导出ToolStripMenuItem.Name = "静息数据批量导出ToolStripMenuItem";
-            this.静息数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.静息数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.静息数据批量导出ToolStripMenuItem.Text = "静息数据批量导出";
             this.静息数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllRestDataToolStripMenuItem_Click);
             // 

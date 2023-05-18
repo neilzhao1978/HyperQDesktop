@@ -1,4 +1,5 @@
-﻿using System;
+﻿using NPOI.SS.Formula.Functions;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Configuration;
@@ -50,6 +51,7 @@ namespace BspUniform1
             string filePath = cfg.AppSettings.Settings["FilePath"].Value;
 
             clearBspFile(filePath);
+            clearCoventedFile(filePath);
 
             analyzerThread = new Thread(new ThreadStart(analyzeXmlFile));
 
@@ -102,6 +104,33 @@ namespace BspUniform1
             }
         }
 
+        private void clearCoventedFile(string filePath)
+        {
+            DirectoryInfo info = new DirectoryInfo(filePath);
+            bool hasFile = info.GetFiles().Length != 0;
+
+            List<FileInfo> bspFiles = new List<FileInfo>();
+            if (hasFile)
+            {
+                bspFiles = info.GetFiles()
+                    .Where(x => (x.FullName.ToLower().Contains("new_")))
+                    .ToList();
+            }
+            else
+            {
+                MessageBox.Show("没有数据文件,请确认路径是否正确。");
+                return;
+            }
+
+            if (bspFiles.Count > 0)
+            {
+                for (int i = 0; i < bspFiles.Count; i++)
+                {
+                    bspFiles[i].Delete();
+                }
+            }
+        }
+
         private void analyzeXmlFile()
         {
             string filePath = cfg.AppSettings.Settings["FilePath"].Value;
@@ -127,12 +156,19 @@ namespace BspUniform1
                 for (int i = 0; i < xmlFiles.Count; i++)
                 {
                     ECG_TYPE type = getFileType(xmlFiles[i]);
-                    if(type != ECG_TYPE.EXERCISE)
+                    if(type == ECG_TYPE.EXERCISE)
                     {
-                        continue;
+                        startStressAnalyze(hyperQPath, xmlFiles[i].FullName);
+                    } else if (type == ECG_TYPE.REST)
+                    {
+                        Thread t = Util.Instance.createRestAnalysisThread(xmlFiles[i].FullName, false, true);
+                        t.Start();
+                        t.Join(); // i know it is stupid.
+                    } else
+                    {
+                        // do nothing
                     }
-                    startStressAnalyze(hyperQPath, xmlFiles[i].FullName);
-                    this.progressBar1.Value = ((i + 1) * 100 ) / xmlFiles.Count ;
+                    this.progressBar1.Value = ((i + 1) * 100) / xmlFiles.Count;
                     MyDelay(200);
                 }
             }
