@@ -36,7 +36,7 @@ namespace BspUniform1
 
             if (fileInfo.Length > THRESHOLD_OF_EXE_ECG_FILE_SIZE)
             {
-                return ECG_TYPE.EXERCISE;
+                return ECG_TYPE.STRESS;
             }
 
             if (fileInfo.Length < THRESHOLD_OF_EXE_ECG_FILE_SIZE && fileInfo.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE)
@@ -70,7 +70,7 @@ namespace BspUniform1
             }
 
             List<FileInfo> files = null;
-            if (type == ECG_TYPE.EXERCISE)
+            if (type == ECG_TYPE.STRESS)
             {
                 files = info.GetFiles()
                     .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > Util.THRESHOLD_OF_EXE_ECG_FILE_SIZE)
@@ -255,7 +255,7 @@ namespace BspUniform1
             Thread thread = null;
             if (targetFile == null)
             {
-                targetFile = getLatestEcgFile(ECG_TYPE.EXERCISE);
+                targetFile = getLatestEcgFile(ECG_TYPE.STRESS);
             }
 
             thread = new Thread(() => Util.Instance.openStress(targetFile, toPrint));

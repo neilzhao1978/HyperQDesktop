@@ -9,7 +9,7 @@ namespace BspUniform1
     public enum ECG_TYPE
     {
         REST = 0,
-        EXERCISE = 1,
+        STRESS = 1,
         ALL = 3
     }
 }

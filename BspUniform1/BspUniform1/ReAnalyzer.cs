@@ -15,10 +15,10 @@ using System.Threading;
 namespace BspUniform1
 {
 
-    public partial class RestReAnalyzer : Form
+    public partial class ReAnalyzer : Form
     {
 
-        public RestReAnalyzer()
+        public ReAnalyzer()
         {
             InitializeComponent();
         }
@@ -28,6 +28,8 @@ namespace BspUniform1
             Control.CheckForIllegalCrossThreadCalls = false;
             loadFileInfoIntoDataView();
         }
+
+        private IList<XmlFileInfo> olderFileInfo = new List<XmlFileInfo>();
 
         private void loadFileInfoIntoDataView()
         {
@@ -40,29 +42,60 @@ namespace BspUniform1
                 return;
             }
 
-            List<System.IO.FileInfo> bspFiles = null;
+            List<System.IO.FileInfo> rawXmlFiles = null;
 
-            bspFiles = info.GetFiles()
+            rawXmlFiles = info.GetFiles()
                 .Where(x => (x.Extension.ToLower().Contains("xml")) 
                 && x.Length > Util.THRESHOLD_OF_REST_ECG_FILE_SIZE )
                 .ToList();
 
-            IList<RestFileInfo> list = fileList2RestFileInfo(bspFiles);
-
-
-            this.dataGridView1.DataSource = list;
-            this.dataGridView1.Update();
+            IList<XmlFileInfo> currentList = fileList2RestFileInfo(rawXmlFiles);
+            if(!isSameList(olderFileInfo,currentList))
+            {
+                olderFileInfo = deepCopyList(currentList);
+                this.dataGridView1.DataSource = olderFileInfo;
+                this.dataGridView1.Update();
+            }
         }
 
-        private IList<RestFileInfo> fileList2RestFileInfo(List<System.IO.FileInfo> fileInfos)
+        private IList<XmlFileInfo> deepCopyList(IList<XmlFileInfo> list)
         {
-            IList<RestFileInfo> list = new List<RestFileInfo>();
+            IList<XmlFileInfo> newList = new List<XmlFileInfo>();
+            foreach (XmlFileInfo info in list)
+            {
+                newList.Add(new XmlFileInfo(info.文件名, info.产生时间, info.是否已分析, info.类型));
+            }
+            return newList;
+        }
+
+        private Boolean isSameList(IList<XmlFileInfo> list1, IList<XmlFileInfo> list2)
+        {
+            list1.OrderBy(x => x.文件名);
+            list2.OrderBy(x => x.文件名);
+            if (list1.Count != list2.Count)
+            {
+                return false;
+            }
+            for (int i = 0; i < list1.Count; i++)
+            {
+                if (!list1[i].Equals(list2[i]))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+
+        private IList<XmlFileInfo> fileList2RestFileInfo(List<System.IO.FileInfo> fileInfos)
+        {
+            IList<XmlFileInfo> list = new List<XmlFileInfo>();
             for(int i = 0;  i<fileInfos.Count; i ++ )
             {
                 string fileWithoutExtension = System.IO.Path.GetFileNameWithoutExtension(fileInfos[i].FullName);
                 bool isAnalyzed = getIsAnalyzed(fileWithoutExtension);
                 ECG_TYPE type = Util.Instance.GetFileType(fileInfos[i].FullName);
-                RestFileInfo restFileInfo = new RestFileInfo(fileInfos[i].Name, 
+                XmlFileInfo restFileInfo = new XmlFileInfo(fileInfos[i].Name, 
                     fileInfos[i].CreationTime.ToString(), isAnalyzed, type);
                 list.Add(restFileInfo);
             }
@@ -153,11 +186,21 @@ namespace BspUniform1
         {
             loadFileInfoIntoDataView();
         }
+
+        private void button2_Click(object sender, EventArgs e)
+        {
+            loadFileInfoIntoDataView();
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
     }
 
-    class RestFileInfo
+    class XmlFileInfo
     {
-        public RestFileInfo(string name, string time, bool analyzed, ECG_TYPE type)
+        public XmlFileInfo(string name, string time, bool analyzed, ECG_TYPE type)
         {
             this.文件名 = name;
             this.产生时间 = time;

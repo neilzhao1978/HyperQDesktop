@@ -156,7 +156,7 @@ namespace BspUniform1
                 for (int i = 0; i < xmlFiles.Count; i++)
                 {
                     ECG_TYPE type = getFileType(xmlFiles[i]);
-                    if(type == ECG_TYPE.EXERCISE)
+                    if(type == ECG_TYPE.STRESS)
                     {
                         startStressAnalyze(hyperQPath, xmlFiles[i].FullName);
                     } else if (type == ECG_TYPE.REST)
@@ -227,7 +227,7 @@ namespace BspUniform1
 
             if (fileInfo.Length > THRESHOLD_OF_EXE_ECG_FILE_SIZE)
             {
-                return ECG_TYPE.EXERCISE;
+                return ECG_TYPE.STRESS;
             }
 
             if (fileInfo.Length < THRESHOLD_OF_EXE_ECG_FILE_SIZE && fileInfo.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE)

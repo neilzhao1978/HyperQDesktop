@@ -268,7 +268,7 @@ namespace BspUniform1
 
         public ECG_TYPE getEcgType()
         {
-            return ECG_TYPE.EXERCISE;
+            return ECG_TYPE.STRESS;
         }
 
         public override int GetHashCode()

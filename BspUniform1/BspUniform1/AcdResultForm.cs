@@ -86,7 +86,7 @@ namespace BspUniform1
 
         private void setExportExcelItemToResult()
         {
-            if(this.exportExcelItem.getEcgType() == ECG_TYPE.EXERCISE)
+            if(this.exportExcelItem.getEcgType() == ECG_TYPE.STRESS)
             {
                 exportExcersiceExcelItemToResult();
             }
@@ -611,7 +611,7 @@ namespace BspUniform1
 
                 // this.labelRestAverageOf12Leads.Visible = true;
             }
-            else if (type == ECG_TYPE.EXERCISE)
+            else if (type == ECG_TYPE.STRESS)
             {
                 ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
                 this.textBoxName.Text = exportExcelItem.Name;
@@ -1236,7 +1236,7 @@ namespace BspUniform1
                 }
                 ECG_TYPE type = Util.Instance.GetFileType(latestFile);
 
-                List<string> waveType = type == ECG_TYPE.EXERCISE ? AllWaveType : AllWaveTypeRest;
+                List<string> waveType = type == ECG_TYPE.STRESS ? AllWaveType : AllWaveTypeRest;
 
                 int position = getPositionOf(currentContent, waveType);
                 if (position >= 0)
@@ -1489,7 +1489,7 @@ namespace BspUniform1
             if (this.needHyperTrends.Checked)
             {
                 bool needPrint = true;
-                if (type == ECG_TYPE.EXERCISE)
+                if (type == ECG_TYPE.STRESS)
                 {
                     saveToJasonFile();
                     Thread t = Util.Instance.createStressAnalysisThread(currentFile, needPrint);

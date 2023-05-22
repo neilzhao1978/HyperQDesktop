@@ -135,7 +135,7 @@ namespace BspUniform1
 
                 //showAcdResultFormOfFile();
             }
-            else if (ecgType == ECG_TYPE.EXERCISE)
+            else if (ecgType == ECG_TYPE.STRESS)
             {
                 Util.Instance.createStressAnalysisThread(CurrentXmlFileName).Start();
                 Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
@@ -397,7 +397,7 @@ namespace BspUniform1
         private void partialAnalyze(string suffix, Boolean overwrite)
         {
 
-            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.EXERCISE);
+            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.STRESS);
             if (latestFile.Length == 0)
             {
                 return;
@@ -481,7 +481,7 @@ namespace BspUniform1
 
         private void ExportAllStressDataToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            handleExport(ECG_TYPE.EXERCISE);
+            handleExport(ECG_TYPE.STRESS);
         }
 
         private void ExportAllRestDataToolStripMenuItem_Click(object sender, EventArgs e)
@@ -497,7 +497,7 @@ namespace BspUniform1
                 MessageBox.Show("没有设置数据文件路径。");
                 return;
             }
-            string targetExcelFileName = ecgType == ECG_TYPE.EXERCISE ? "export.xlsx" : "exportRest.xlsx";
+            string targetExcelFileName = ecgType == ECG_TYPE.STRESS ? "export.xlsx" : "exportRest.xlsx";
             bool hasBackLash = path.EndsWith("\\");
             DialogResult result = MessageBox.Show("数据将导出到路径:" + path + (hasBackLash ? "" : "\\") + targetExcelFileName + ",如有此文件，将被覆盖。", "提示", MessageBoxButtons.OKCancel);
 
@@ -512,7 +512,7 @@ namespace BspUniform1
             List<FileInfo> bspFiles = null;
             if (hasFile)
             {
-                if (ecgType == ECG_TYPE.EXERCISE)
+                if (ecgType == ECG_TYPE.STRESS)
                 {
                     bspFiles = info.GetFiles()
                     .Where(x => (x.FullName.ToLower().Contains("bsp")))
@@ -540,7 +540,7 @@ namespace BspUniform1
             {
                 return;
             }
-            if (ecgType == ECG_TYPE.EXERCISE)
+            if (ecgType == ECG_TYPE.STRESS)
             {
                 exportStressBsp(targetExcelFileName, bspFiles);
             }
@@ -982,7 +982,7 @@ namespace BspUniform1
 
         private void RestDataReAnalyzeToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            RestReAnalyzer restReAnalyzer = new RestReAnalyzer();
+            ReAnalyzer restReAnalyzer = new ReAnalyzer();
             restReAnalyzer.ShowDialog();
         }
 
@@ -1015,7 +1015,7 @@ namespace BspUniform1
 
         private void toolStripMenuItem9_Click(object sender, EventArgs e)
         {
-            RestReAnalyzer restReAnalyzer = new RestReAnalyzer();
+            ReAnalyzer restReAnalyzer = new ReAnalyzer();
             restReAnalyzer.Show();
         }
     }
