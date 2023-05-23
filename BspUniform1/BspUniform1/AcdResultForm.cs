@@ -1368,6 +1368,7 @@ namespace BspUniform1
                     Worksheet sheetDoctorConclusion = workbook.Worksheets[1];
                     string page2FirstRow = string.Format("姓名：   {0}          性别：   {1}           年龄：   {2}",this.result.name,this.result.Gender,this.result.Age);
                     sheetDoctorConclusion["A1"].Text = page2FirstRow;
+                    this.result.MedicineIn48H = this.result.MedicineIn48H == null ? "" : this.result.MedicineIn48H;
                     sheetDoctorConclusion["A2"].Text = string.Format("48小时内用药：{0}", this.result.MedicineIn48H.Trim().Length == 0 ? "无" : this.result.MedicineIn48H.Trim()); //TODO change it
                     sheetDoctorConclusion["A5"].Text = this.result.pastHeartConclution == null ? "" : this.result.pastHeartConclution;
                     sheetDoctorConclusion["A7"].Text = this.result.exerciseHeartConclution == null ? "" : this.result.exerciseHeartConclution;
