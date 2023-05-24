@@ -39,6 +39,8 @@
 
   <ItemGroup>
     <PackageReference Include="alglib.net" Version="3.18.2" />
+    <PackageReference Include="ECGConversion" Version="3.0.0" />
+    <PackageReference Include="ECGCpluginaECG" Version="3.0.0" />
     <PackageReference Include="Enums.NET" Version="4.0.0" />
     <PackageReference Include="FreeSpire.PDF" Version="8.6.0" />
     <PackageReference Include="FreeSpire.XLS" Version="12.7.0" />

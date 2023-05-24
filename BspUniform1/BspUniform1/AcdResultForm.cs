@@ -15,6 +15,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using BspUniform1.bspFileFormat;
+using ECGConversion;
 using EnumsNET;
 using Newtonsoft.Json;
 using NPOI.SS.Formula.Functions;
@@ -22,7 +23,12 @@ using NPOI.SS.UserModel;
 using NPOI.XSSF.Streaming.Values;
 using Spire.Xls;
 using static alglib;
+
+using ECGConversion.ECGDemographics;
+using ECGConversion.ECGSignals;
+using ECGConversion.ECGManagementSystem;
 using Timer = System.Windows.Forms.Timer;
+using ECGConversion.ECGGlobalMeasurements;
 
 namespace BspUniform1
 {
@@ -125,7 +131,7 @@ namespace BspUniform1
             ExportExcelItemRest exportExcelItemRest = (ExportExcelItemRest)this.exportExcelItem;
             this.result.targetHr = "未知";
             this.result.name = exportExcelItemRest.Name;
-            this.result.execiseTime = exportExcelItemRest.AverageOfAllLeadsMaxVoltage;
+            //this.result.execiseTime = exportExcelItemRest.AverageOfAllLeadsMaxVoltage;
             this.result.maxOutputPower = exportExcelItemRest.MaxPower;
             this.result.QrsDuration = exportExcelItemRest.QrsDuration;
             this.result.restAverageOfLimb = exportExcelItemRest.getAverageOfMaxVoltageOfLimbLeads();
@@ -133,8 +139,8 @@ namespace BspUniform1
             this.result.restAverageOfChest = exportExcelItemRest.getAverageOfMaxVoltageOfChestLeads();
             this.result.restAverageOf12Leads = exportExcelItemRest.AverageOfAllLeadsMaxVoltage;
 
-            this.result.items.Add(getPositiveLeadsFromExcelItemRest());
-            this.result.items.Add(getBorderLineLeadsFromExcelItemRest()); // need to be corrected
+            // this.result.items.Add(getPositiveLeadsFromExcelItemRest());
+            // this.result.items.Add(getBorderLineLeadsFromExcelItemRest()); // need to be corrected
             this.result.items.Add(getHMILeadsFromExcelItem());
             this.result.items.Add(getPeakVoltageItem());
             this.result.items.Add(getWaveTypeRest());
@@ -476,6 +482,7 @@ namespace BspUniform1
             createTimer();
 
             // add all components to the panel
+            this.panelFirstPageMain.Controls.Add(this.panelRestForFirstPage);
             this.panelFirstPageMain.Controls.Add(this.panelForPageOneInput);
             //  this.panel1.Controls.Add(this.textBoxDiagnosis);
             //  this.panel1.Controls.Add(this.textBoxTargetHr);
@@ -598,18 +605,36 @@ namespace BspUniform1
                     this.result.name = exportExcelItemRest.Name;
                 }
 
-                this.labelMaxHr.Text = "心率：";
-                this.labelExerciseTime.Text = "平均电压：";
-                this.buttonPreStep.Visible = false;
+                var ECGReader = new UnknownECGReader();
+                IECGFormat format = ECGReader.Read(Program.mainForm.CurrentXmlFileName);
+                GlobalMeasurements gms;
+                int ventRate = 0;
+                if ((format.GlobalMeasurements != null)
+                    && (format.GlobalMeasurements.getGlobalMeasurements(out gms) == 0)
+                    && (gms.measurment != null)
+                    && (gms.measurment.Length > 0)
+                    && (gms.measurment[0] != null))
+                {
+                    ventRate = (gms.VentRate == GlobalMeasurement.NoValue) ? 0 : (int)gms.VentRate;
+                }
+
+
+                this.label16.Visible = false;
+                this.textBoxTargetHr.Visible = false;
+                this.panelRestForFirstPage.Visible = true;
+                this.panelForPageOneInput.Visible = false;
+                this.panelRestForFirstPage.Location = this.panelForPageOneInput.Location;
                 this.buttonNextStep.Visible = false;
 
-                this.labelPercentageOfBlock.Visible = false;
-                this.progressBar1.Visible = false;
-                //this.AnnCorrectBtn.Visible = false;
-                this.labelAiResult.Visible = false;
-                this.textBoxDiagnosis.Visible = false;
+                this.result.RestHr = ventRate.ToString();
 
-                // this.labelRestAverageOf12Leads.Visible = true;
+                this.textBoxRestHrForRest.DataBindings.Add("Text", this.result, "RestHr", false, DataSourceUpdateMode.OnPropertyChanged);
+                this.textBoxRestQrsTime.DataBindings.Add("Text", this.result, "QrsDuration", false, DataSourceUpdateMode.OnPropertyChanged);
+                this.textBoxRestMaxPower.DataBindings.Add("Text", this.result, "maxOutputPower", false, DataSourceUpdateMode.OnPropertyChanged);
+                this.textBoxRestPeakAve.DataBindings.Add("Text", this.result, "restAverageOf12Leads", false, DataSourceUpdateMode.OnPropertyChanged);
+                this.textBoxRestLimberAve.DataBindings.Add("Text", this.result, "restAverageOfLimb", false, DataSourceUpdateMode.OnPropertyChanged);
+                this.textBoxRestPeakDiff.DataBindings.Add("Text", this.result, "restDifferOf12Leads", false, DataSourceUpdateMode.OnPropertyChanged);
+                this.textBoxRestChestAve.DataBindings.Add("Text", this.result, "restAverageOfChest", false, DataSourceUpdateMode.OnPropertyChanged);
             }
             else if (type == ECG_TYPE.STRESS)
             {
@@ -633,6 +658,13 @@ namespace BspUniform1
                 this.labelAiResult.Visible = true;
                 this.textBoxDiagnosis.Visible = true;
                 this.printResult.Visible = false;
+
+                this.panelRestForFirstPage.Visible = false;
+                this.panelForPageOneInput.Visible = true;
+
+                this.label16.Visible = true;
+                this.textBoxTargetHr.Visible = true;
+                this.buttonNextStep.Visible = true;
             }
         }
     
@@ -1729,6 +1761,11 @@ namespace BspUniform1
         }
 
         private void textBoxExerciseHeartConclution_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void textBox4_TextChanged(object sender, EventArgs e)
         {
 
         }

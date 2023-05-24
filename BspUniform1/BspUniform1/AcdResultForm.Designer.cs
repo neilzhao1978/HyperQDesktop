@@ -35,6 +35,8 @@
             this.panelSecondPage = new System.Windows.Forms.Panel();
             this.textBoxExerciseHeartConclution = new System.Windows.Forms.TextBox();
             this.groupBoxECG = new System.Windows.Forms.GroupBox();
+            this.textBoxMedicineIn48H = new System.Windows.Forms.TextBox();
+            this.label22 = new System.Windows.Forms.Label();
             this.textBoxPastHeartConclution = new System.Windows.Forms.TextBox();
             this.groupBoxCV = new System.Windows.Forms.GroupBox();
             this.radioButtonIsNotNarrow = new System.Windows.Forms.RadioButton();
@@ -125,30 +127,36 @@
             this.V5 = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.V6 = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.labelAiResult = new System.Windows.Forms.Label();
-            this.labelMaxHr = new System.Windows.Forms.Label();
             this.labelExerciseTime = new System.Windows.Forms.Label();
             this.textBoxDiagnosis = new System.Windows.Forms.TextBox();
-            this.textBoxMaxHr = new System.Windows.Forms.TextBox();
             this.textBoxExerciseDuration = new System.Windows.Forms.TextBox();
             this.textBoxQRSDuration = new System.Windows.Forms.TextBox();
             this.labelMaxVoltage = new System.Windows.Forms.Label();
             this.labelQrsTime = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
-            this.label3 = new System.Windows.Forms.Label();
             this.textBoxMaxO2 = new System.Windows.Forms.TextBox();
             this.label4 = new System.Windows.Forms.Label();
             this.textBoxMinBP = new System.Windows.Forms.TextBox();
-            this.label5 = new System.Windows.Forms.Label();
             this.textBoxFAI = new System.Windows.Forms.TextBox();
             this.label10 = new System.Windows.Forms.Label();
-            this.textBoxMET = new System.Windows.Forms.TextBox();
-            this.textBoxMaxBP = new System.Windows.Forms.TextBox();
-            this.label9 = new System.Windows.Forms.Label();
             this.label8 = new System.Windows.Forms.Label();
-            this.textBoxHrPercent = new System.Windows.Forms.TextBox();
-            this.label6 = new System.Windows.Forms.Label();
-            this.textBoxDuke = new System.Windows.Forms.TextBox();
             this.panelFirstPageMain = new System.Windows.Forms.Panel();
+            this.panelRestForFirstPage = new System.Windows.Forms.Panel();
+            this.textBoxRestPeakAve = new System.Windows.Forms.TextBox();
+            this.textBoxRestHrForRest = new System.Windows.Forms.TextBox();
+            this.textBoxRestMaxPower = new System.Windows.Forms.TextBox();
+            this.label26 = new System.Windows.Forms.Label();
+            this.label29 = new System.Windows.Forms.Label();
+            this.textBoxRestChestAve = new System.Windows.Forms.TextBox();
+            this.label32 = new System.Windows.Forms.Label();
+            this.textBoxRestLimberAve = new System.Windows.Forms.TextBox();
+            this.label34 = new System.Windows.Forms.Label();
+            this.textBoxRestPeakDiff = new System.Windows.Forms.TextBox();
+            this.label36 = new System.Windows.Forms.Label();
+            this.label37 = new System.Windows.Forms.Label();
+            this.label38 = new System.Windows.Forms.Label();
+            this.textBoxRestQrsTime = new System.Windows.Forms.TextBox();
+            this.textBox14 = new System.Windows.Forms.TextBox();
             this.panelForPageOneInput = new System.Windows.Forms.Panel();
             this.textBoxMaxOutputPower = new System.Windows.Forms.TextBox();
             this.textBoxRestHr = new System.Windows.Forms.TextBox();
@@ -156,8 +164,16 @@
             this.label16 = new System.Windows.Forms.Label();
             this.buttonReset = new System.Windows.Forms.Button();
             this.acdResultBindingSource = new System.Windows.Forms.BindingSource(this.components);
-            this.label22 = new System.Windows.Forms.Label();
-            this.textBoxMedicineIn48H = new System.Windows.Forms.TextBox();
+            this.textBoxDuke = new System.Windows.Forms.TextBox();
+            this.label9 = new System.Windows.Forms.Label();
+            this.textBoxMaxBP = new System.Windows.Forms.TextBox();
+            this.label6 = new System.Windows.Forms.Label();
+            this.textBoxMET = new System.Windows.Forms.TextBox();
+            this.label3 = new System.Windows.Forms.Label();
+            this.textBoxHrPercent = new System.Windows.Forms.TextBox();
+            this.labelMaxHr = new System.Windows.Forms.Label();
+            this.textBoxMaxHr = new System.Windows.Forms.TextBox();
+            this.label5 = new System.Windows.Forms.Label();
             this.panelSecondPage.SuspendLayout();
             this.groupBoxECG.SuspendLayout();
             this.groupBoxCV.SuspendLayout();
@@ -167,6 +183,7 @@
             this.groupBoxST.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.panelFirstPageMain.SuspendLayout();
+            this.panelRestForFirstPage.SuspendLayout();
             this.panelForPageOneInput.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.acdResultBindingSource)).BeginInit();
             this.SuspendLayout();
@@ -240,6 +257,22 @@
             this.groupBoxECG.TabIndex = 110;
             this.groupBoxECG.TabStop = false;
             this.groupBoxECG.Text = "静息段ECG分析";
+            // 
+            // textBoxMedicineIn48H
+            // 
+            this.textBoxMedicineIn48H.Location = new System.Drawing.Point(126, 21);
+            this.textBoxMedicineIn48H.Name = "textBoxMedicineIn48H";
+            this.textBoxMedicineIn48H.Size = new System.Drawing.Size(459, 21);
+            this.textBoxMedicineIn48H.TabIndex = 7;
+            // 
+            // label22
+            // 
+            this.label22.AutoSize = true;
+            this.label22.Location = new System.Drawing.Point(9, 25);
+            this.label22.Name = "label22";
+            this.label22.Size = new System.Drawing.Size(113, 12);
+            this.label22.TabIndex = 6;
+            this.label22.Text = "48小时内用药名称：";
             // 
             // textBoxPastHeartConclution
             // 
@@ -1139,15 +1172,6 @@
             this.labelAiResult.Text = "结论：";
             this.labelAiResult.Visible = false;
             // 
-            // labelMaxHr
-            // 
-            this.labelMaxHr.AutoSize = true;
-            this.labelMaxHr.Location = new System.Drawing.Point(226, 14);
-            this.labelMaxHr.Name = "labelMaxHr";
-            this.labelMaxHr.Size = new System.Drawing.Size(89, 12);
-            this.labelMaxHr.TabIndex = 9;
-            this.labelMaxHr.Text = "最大心率比值：";
-            // 
             // labelExerciseTime
             // 
             this.labelExerciseTime.AutoSize = true;
@@ -1164,13 +1188,6 @@
             this.textBoxDiagnosis.Name = "textBoxDiagnosis";
             this.textBoxDiagnosis.Size = new System.Drawing.Size(462, 42);
             this.textBoxDiagnosis.TabIndex = 5;
-            // 
-            // textBoxMaxHr
-            // 
-            this.textBoxMaxHr.Location = new System.Drawing.Point(119, 11);
-            this.textBoxMaxHr.Name = "textBoxMaxHr";
-            this.textBoxMaxHr.Size = new System.Drawing.Size(86, 21);
-            this.textBoxMaxHr.TabIndex = 27;
             // 
             // textBoxExerciseDuration
             // 
@@ -1213,15 +1230,6 @@
             this.label2.TabIndex = 36;
             this.label2.Text = "静息心率：";
             // 
-            // label3
-            // 
-            this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(429, 13);
-            this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(89, 12);
-            this.label3.TabIndex = 38;
-            this.label3.Text = "最大运动当量：";
-            // 
             // textBoxMaxO2
             // 
             this.textBoxMaxO2.Location = new System.Drawing.Point(118, 108);
@@ -1245,15 +1253,6 @@
             this.textBoxMinBP.Size = new System.Drawing.Size(86, 21);
             this.textBoxMinBP.TabIndex = 41;
             // 
-            // label5
-            // 
-            this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(36, 17);
-            this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(65, 12);
-            this.label5.TabIndex = 42;
-            this.label5.Text = "最大心率：";
-            // 
             // textBoxFAI
             // 
             this.textBoxFAI.Location = new System.Drawing.Point(321, 108);
@@ -1270,29 +1269,6 @@
             this.label10.TabIndex = 44;
             this.label10.Text = "最大耗氧量：";
             // 
-            // textBoxMET
-            // 
-            this.textBoxMET.Location = new System.Drawing.Point(524, 10);
-            this.textBoxMET.Name = "textBoxMET";
-            this.textBoxMET.Size = new System.Drawing.Size(86, 21);
-            this.textBoxMET.TabIndex = 45;
-            // 
-            // textBoxMaxBP
-            // 
-            this.textBoxMaxBP.Location = new System.Drawing.Point(524, 75);
-            this.textBoxMaxBP.Name = "textBoxMaxBP";
-            this.textBoxMaxBP.Size = new System.Drawing.Size(86, 21);
-            this.textBoxMaxBP.TabIndex = 46;
-            // 
-            // label9
-            // 
-            this.label9.AutoSize = true;
-            this.label9.Location = new System.Drawing.Point(453, 112);
-            this.label9.Name = "label9";
-            this.label9.Size = new System.Drawing.Size(65, 12);
-            this.label9.TabIndex = 47;
-            this.label9.Text = "Duke评分：";
-            // 
             // label8
             // 
             this.label8.AutoSize = true;
@@ -1302,37 +1278,159 @@
             this.label8.TabIndex = 48;
             this.label8.Text = "FAI（%）：";
             // 
-            // textBoxHrPercent
-            // 
-            this.textBoxHrPercent.Location = new System.Drawing.Point(321, 11);
-            this.textBoxHrPercent.Name = "textBoxHrPercent";
-            this.textBoxHrPercent.Size = new System.Drawing.Size(86, 21);
-            this.textBoxHrPercent.TabIndex = 49;
-            // 
-            // label6
-            // 
-            this.label6.AutoSize = true;
-            this.label6.Location = new System.Drawing.Point(441, 79);
-            this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(77, 12);
-            this.label6.TabIndex = 50;
-            this.label6.Text = "最高血压值：";
-            // 
-            // textBoxDuke
-            // 
-            this.textBoxDuke.Location = new System.Drawing.Point(524, 108);
-            this.textBoxDuke.Name = "textBoxDuke";
-            this.textBoxDuke.Size = new System.Drawing.Size(86, 21);
-            this.textBoxDuke.TabIndex = 51;
-            // 
             // panelFirstPageMain
             // 
+            this.panelFirstPageMain.Controls.Add(this.panelRestForFirstPage);
             this.panelFirstPageMain.Controls.Add(this.dataGridView1);
             this.panelFirstPageMain.Controls.Add(this.panelForPageOneInput);
             this.panelFirstPageMain.Location = new System.Drawing.Point(2, 51);
             this.panelFirstPageMain.Name = "panelFirstPageMain";
             this.panelFirstPageMain.Size = new System.Drawing.Size(627, 703);
             this.panelFirstPageMain.TabIndex = 26;
+            // 
+            // panelRestForFirstPage
+            // 
+            this.panelRestForFirstPage.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panelRestForFirstPage.Controls.Add(this.textBoxRestPeakAve);
+            this.panelRestForFirstPage.Controls.Add(this.textBoxRestHrForRest);
+            this.panelRestForFirstPage.Controls.Add(this.textBoxRestMaxPower);
+            this.panelRestForFirstPage.Controls.Add(this.label26);
+            this.panelRestForFirstPage.Controls.Add(this.label29);
+            this.panelRestForFirstPage.Controls.Add(this.textBoxRestChestAve);
+            this.panelRestForFirstPage.Controls.Add(this.label32);
+            this.panelRestForFirstPage.Controls.Add(this.textBoxRestLimberAve);
+            this.panelRestForFirstPage.Controls.Add(this.label34);
+            this.panelRestForFirstPage.Controls.Add(this.textBoxRestPeakDiff);
+            this.panelRestForFirstPage.Controls.Add(this.label36);
+            this.panelRestForFirstPage.Controls.Add(this.label37);
+            this.panelRestForFirstPage.Controls.Add(this.label38);
+            this.panelRestForFirstPage.Controls.Add(this.textBoxRestQrsTime);
+            this.panelRestForFirstPage.Controls.Add(this.textBox14);
+            this.panelRestForFirstPage.Location = new System.Drawing.Point(0, 457);
+            this.panelRestForFirstPage.Name = "panelRestForFirstPage";
+            this.panelRestForFirstPage.Size = new System.Drawing.Size(627, 143);
+            this.panelRestForFirstPage.TabIndex = 53;
+            // 
+            // textBoxRestPeakAve
+            // 
+            this.textBoxRestPeakAve.Location = new System.Drawing.Point(174, 81);
+            this.textBoxRestPeakAve.Name = "textBoxRestPeakAve";
+            this.textBoxRestPeakAve.Size = new System.Drawing.Size(86, 21);
+            this.textBoxRestPeakAve.TabIndex = 28;
+            // 
+            // textBoxRestHrForRest
+            // 
+            this.textBoxRestHrForRest.Location = new System.Drawing.Point(173, 14);
+            this.textBoxRestHrForRest.Name = "textBoxRestHrForRest";
+            this.textBoxRestHrForRest.Size = new System.Drawing.Size(86, 21);
+            this.textBoxRestHrForRest.TabIndex = 37;
+            // 
+            // textBoxRestMaxPower
+            // 
+            this.textBoxRestMaxPower.Location = new System.Drawing.Point(475, 47);
+            this.textBoxRestMaxPower.Name = "textBoxRestMaxPower";
+            this.textBoxRestMaxPower.Size = new System.Drawing.Size(86, 21);
+            this.textBoxRestMaxPower.TabIndex = 29;
+            this.textBoxRestMaxPower.TextChanged += new System.EventHandler(this.textBox4_TextChanged);
+            // 
+            // label26
+            // 
+            this.label26.AutoSize = true;
+            this.label26.Location = new System.Drawing.Point(405, 53);
+            this.label26.Name = "label26";
+            this.label26.Size = new System.Drawing.Size(65, 12);
+            this.label26.TabIndex = 21;
+            this.label26.Text = "最大功率：";
+            // 
+            // label29
+            // 
+            this.label29.AutoSize = true;
+            this.label29.Location = new System.Drawing.Point(333, 120);
+            this.label29.Name = "label29";
+            this.label29.Size = new System.Drawing.Size(137, 12);
+            this.label29.TabIndex = 50;
+            this.label29.Text = "胸导联峰值电压平均值：";
+            // 
+            // textBoxRestChestAve
+            // 
+            this.textBoxRestChestAve.Location = new System.Drawing.Point(475, 114);
+            this.textBoxRestChestAve.Name = "textBoxRestChestAve";
+            this.textBoxRestChestAve.Size = new System.Drawing.Size(86, 21);
+            this.textBoxRestChestAve.TabIndex = 46;
+            // 
+            // label32
+            // 
+            this.label32.AutoSize = true;
+            this.label32.Location = new System.Drawing.Point(58, 121);
+            this.label32.Name = "label32";
+            this.label32.Size = new System.Drawing.Size(113, 12);
+            this.label32.TabIndex = 44;
+            this.label32.Text = "12导联峰值电压差：";
+            // 
+            // textBoxRestLimberAve
+            // 
+            this.textBoxRestLimberAve.Location = new System.Drawing.Point(475, 81);
+            this.textBoxRestLimberAve.Name = "textBoxRestLimberAve";
+            this.textBoxRestLimberAve.Size = new System.Drawing.Size(86, 21);
+            this.textBoxRestLimberAve.TabIndex = 41;
+            // 
+            // label34
+            // 
+            this.label34.AutoSize = true;
+            this.label34.Location = new System.Drawing.Point(321, 87);
+            this.label34.Name = "label34";
+            this.label34.Size = new System.Drawing.Size(149, 12);
+            this.label34.TabIndex = 40;
+            this.label34.Text = "肢体导联峰值电压平均值：";
+            // 
+            // textBoxRestPeakDiff
+            // 
+            this.textBoxRestPeakDiff.Location = new System.Drawing.Point(174, 114);
+            this.textBoxRestPeakDiff.Name = "textBoxRestPeakDiff";
+            this.textBoxRestPeakDiff.Size = new System.Drawing.Size(86, 21);
+            this.textBoxRestPeakDiff.TabIndex = 39;
+            // 
+            // label36
+            // 
+            this.label36.AutoSize = true;
+            this.label36.Location = new System.Drawing.Point(102, 23);
+            this.label36.Name = "label36";
+            this.label36.Size = new System.Drawing.Size(65, 12);
+            this.label36.TabIndex = 36;
+            this.label36.Text = "静息心率：";
+            // 
+            // label37
+            // 
+            this.label37.AutoSize = true;
+            this.label37.Location = new System.Drawing.Point(64, 54);
+            this.label37.Name = "label37";
+            this.label37.Size = new System.Drawing.Size(107, 12);
+            this.label37.TabIndex = 32;
+            this.label37.Text = "QRS持续时间(ms)：";
+            // 
+            // label38
+            // 
+            this.label38.AutoSize = true;
+            this.label38.Location = new System.Drawing.Point(34, 88);
+            this.label38.Name = "label38";
+            this.label38.Size = new System.Drawing.Size(137, 12);
+            this.label38.TabIndex = 31;
+            this.label38.Text = "12导联峰值电压平均值：";
+            // 
+            // textBoxRestQrsTime
+            // 
+            this.textBoxRestQrsTime.Location = new System.Drawing.Point(174, 47);
+            this.textBoxRestQrsTime.Name = "textBoxRestQrsTime";
+            this.textBoxRestQrsTime.Size = new System.Drawing.Size(86, 21);
+            this.textBoxRestQrsTime.TabIndex = 30;
+            // 
+            // textBox14
+            // 
+            this.textBox14.Location = new System.Drawing.Point(155, 643);
+            this.textBox14.Multiline = true;
+            this.textBox14.Name = "textBox14";
+            this.textBox14.Size = new System.Drawing.Size(462, 42);
+            this.textBox14.TabIndex = 5;
             // 
             // panelForPageOneInput
             // 
@@ -1412,21 +1510,85 @@
             // 
             this.acdResultBindingSource.DataSource = typeof(BspUniform1.bspFileFormat.AcdResult);
             // 
-            // label22
+            // textBoxDuke
             // 
-            this.label22.AutoSize = true;
-            this.label22.Location = new System.Drawing.Point(9, 25);
-            this.label22.Name = "label22";
-            this.label22.Size = new System.Drawing.Size(113, 12);
-            this.label22.TabIndex = 6;
-            this.label22.Text = "48小时内用药名称：";
+            this.textBoxDuke.Location = new System.Drawing.Point(524, 108);
+            this.textBoxDuke.Name = "textBoxDuke";
+            this.textBoxDuke.Size = new System.Drawing.Size(86, 21);
+            this.textBoxDuke.TabIndex = 51;
             // 
-            // textBoxMedicineIn48H
+            // label9
             // 
-            this.textBoxMedicineIn48H.Location = new System.Drawing.Point(126, 21);
-            this.textBoxMedicineIn48H.Name = "textBoxMedicineIn48H";
-            this.textBoxMedicineIn48H.Size = new System.Drawing.Size(459, 21);
-            this.textBoxMedicineIn48H.TabIndex = 7;
+            this.label9.AutoSize = true;
+            this.label9.Location = new System.Drawing.Point(453, 112);
+            this.label9.Name = "label9";
+            this.label9.Size = new System.Drawing.Size(65, 12);
+            this.label9.TabIndex = 47;
+            this.label9.Text = "Duke评分：";
+            // 
+            // textBoxMaxBP
+            // 
+            this.textBoxMaxBP.Location = new System.Drawing.Point(524, 75);
+            this.textBoxMaxBP.Name = "textBoxMaxBP";
+            this.textBoxMaxBP.Size = new System.Drawing.Size(86, 21);
+            this.textBoxMaxBP.TabIndex = 46;
+            // 
+            // label6
+            // 
+            this.label6.AutoSize = true;
+            this.label6.Location = new System.Drawing.Point(441, 79);
+            this.label6.Name = "label6";
+            this.label6.Size = new System.Drawing.Size(77, 12);
+            this.label6.TabIndex = 50;
+            this.label6.Text = "最高血压值：";
+            // 
+            // textBoxMET
+            // 
+            this.textBoxMET.Location = new System.Drawing.Point(524, 10);
+            this.textBoxMET.Name = "textBoxMET";
+            this.textBoxMET.Size = new System.Drawing.Size(86, 21);
+            this.textBoxMET.TabIndex = 45;
+            // 
+            // label3
+            // 
+            this.label3.AutoSize = true;
+            this.label3.Location = new System.Drawing.Point(429, 13);
+            this.label3.Name = "label3";
+            this.label3.Size = new System.Drawing.Size(89, 12);
+            this.label3.TabIndex = 38;
+            this.label3.Text = "最大运动当量：";
+            // 
+            // textBoxHrPercent
+            // 
+            this.textBoxHrPercent.Location = new System.Drawing.Point(321, 11);
+            this.textBoxHrPercent.Name = "textBoxHrPercent";
+            this.textBoxHrPercent.Size = new System.Drawing.Size(86, 21);
+            this.textBoxHrPercent.TabIndex = 49;
+            // 
+            // labelMaxHr
+            // 
+            this.labelMaxHr.AutoSize = true;
+            this.labelMaxHr.Location = new System.Drawing.Point(226, 14);
+            this.labelMaxHr.Name = "labelMaxHr";
+            this.labelMaxHr.Size = new System.Drawing.Size(89, 12);
+            this.labelMaxHr.TabIndex = 9;
+            this.labelMaxHr.Text = "最大心率比值：";
+            // 
+            // textBoxMaxHr
+            // 
+            this.textBoxMaxHr.Location = new System.Drawing.Point(119, 11);
+            this.textBoxMaxHr.Name = "textBoxMaxHr";
+            this.textBoxMaxHr.Size = new System.Drawing.Size(86, 21);
+            this.textBoxMaxHr.TabIndex = 27;
+            // 
+            // label5
+            // 
+            this.label5.AutoSize = true;
+            this.label5.Location = new System.Drawing.Point(36, 17);
+            this.label5.Name = "label5";
+            this.label5.Size = new System.Drawing.Size(65, 12);
+            this.label5.TabIndex = 42;
+            this.label5.Text = "最大心率：";
             // 
             // AcdResultForm
             // 
@@ -1449,8 +1611,8 @@
             this.Controls.Add(this.button1);
             this.Controls.Add(this.textBoxName);
             this.Controls.Add(this.label1);
-            this.Controls.Add(this.panelSecondPage);
             this.Controls.Add(this.panelFirstPageMain);
+            this.Controls.Add(this.panelSecondPage);
             this.MaximizeBox = false;
             this.Name = "AcdResultForm";
             this.ShowIcon = false;
@@ -1474,6 +1636,8 @@
             this.groupBoxST.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
             this.panelFirstPageMain.ResumeLayout(false);
+            this.panelRestForFirstPage.ResumeLayout(false);
+            this.panelRestForFirstPage.PerformLayout();
             this.panelForPageOneInput.ResumeLayout(false);
             this.panelForPageOneInput.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.acdResultBindingSource)).EndInit();
@@ -1561,29 +1725,19 @@
         private System.Windows.Forms.Label labelAiResult;
         private System.Windows.Forms.ProgressBar progressBar1;
         private System.Windows.Forms.Label labelPercentageOfBlock;
-        private System.Windows.Forms.Label labelMaxHr;
         private System.Windows.Forms.Label labelExerciseTime;
         private System.Windows.Forms.TextBox textBoxDiagnosis;
-        private System.Windows.Forms.TextBox textBoxMaxHr;
         private System.Windows.Forms.TextBox textBoxExerciseDuration;
         private System.Windows.Forms.TextBox textBoxQRSDuration;
         private System.Windows.Forms.Label labelMaxVoltage;
         private System.Windows.Forms.Label labelQrsTime;
         private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.Label label3;
         private System.Windows.Forms.TextBox textBoxMaxO2;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.TextBox textBoxMinBP;
-        private System.Windows.Forms.Label label5;
         private System.Windows.Forms.TextBox textBoxFAI;
         private System.Windows.Forms.Label label10;
-        private System.Windows.Forms.TextBox textBoxMET;
-        private System.Windows.Forms.TextBox textBoxMaxBP;
-        private System.Windows.Forms.Label label9;
         private System.Windows.Forms.Label label8;
-        private System.Windows.Forms.TextBox textBoxHrPercent;
-        private System.Windows.Forms.Label label6;
-        private System.Windows.Forms.TextBox textBoxDuke;
         private System.Windows.Forms.Panel panelFirstPageMain;
         private System.Windows.Forms.Panel panelForPageOneInput;
         private System.Windows.Forms.TextBox textBoxMaxOutputPower;
@@ -1613,5 +1767,31 @@
         private System.Windows.Forms.RadioButton radioButtonNearFailure;
         private System.Windows.Forms.TextBox textBoxMedicineIn48H;
         private System.Windows.Forms.Label label22;
+        private System.Windows.Forms.Panel panelRestForFirstPage;
+        private System.Windows.Forms.TextBox textBoxRestPeakAve;
+        private System.Windows.Forms.TextBox textBoxRestHrForRest;
+        private System.Windows.Forms.TextBox textBoxRestMaxPower;
+        private System.Windows.Forms.Label label26;
+        private System.Windows.Forms.Label label29;
+        private System.Windows.Forms.TextBox textBoxRestChestAve;
+        private System.Windows.Forms.Label label32;
+        private System.Windows.Forms.TextBox textBoxRestLimberAve;
+        private System.Windows.Forms.Label label34;
+        private System.Windows.Forms.TextBox textBoxRestPeakDiff;
+        private System.Windows.Forms.Label label36;
+        private System.Windows.Forms.Label label37;
+        private System.Windows.Forms.Label label38;
+        private System.Windows.Forms.TextBox textBoxRestQrsTime;
+        private System.Windows.Forms.TextBox textBox14;
+        private System.Windows.Forms.TextBox textBoxDuke;
+        private System.Windows.Forms.Label label6;
+        private System.Windows.Forms.TextBox textBoxHrPercent;
+        private System.Windows.Forms.Label label9;
+        private System.Windows.Forms.TextBox textBoxMaxBP;
+        private System.Windows.Forms.TextBox textBoxMET;
+        private System.Windows.Forms.Label label5;
+        private System.Windows.Forms.Label label3;
+        private System.Windows.Forms.TextBox textBoxMaxHr;
+        private System.Windows.Forms.Label labelMaxHr;
     }
 }
