@@ -187,7 +187,7 @@ namespace BspUniform1
             }
 
             pro.Start();
-            if(waitFinish)
+            if(waitFinish || forPrint)
             {
                 pro.WaitForExit();
             }

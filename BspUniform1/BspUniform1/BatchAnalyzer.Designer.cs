@@ -125,7 +125,7 @@ namespace BspUniform1
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.Name = "BatchAnalyzer";
-            this.Text = "BatchAnalyzer";
+            this.Text = "批量分析";
             this.ResumeLayout(false);
             this.PerformLayout();
 

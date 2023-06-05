@@ -53,7 +53,7 @@ namespace BspUniform1
         public string HyperqExePath { get => hyperqExePath; set => hyperqExePath = value; }
         public string LatestFile { get => latestFile; set => latestFile = value; }
         public MainForm MyParentForm { get => myParentForm; set => myParentForm = value; }
-
+        
         public AcdResultForm()
         {
             InitializeComponent();
@@ -129,8 +129,10 @@ namespace BspUniform1
         private void exportRestExcelItemToResult()
         {
             ExportExcelItemRest exportExcelItemRest = (ExportExcelItemRest)this.exportExcelItem;
-            this.result.targetHr = "未知";
+            
             this.result.name = exportExcelItemRest.Name;
+            this.result.Age = exportExcelItemRest.Age;
+            this.result.Gender = exportExcelItemRest.Gender;
             //this.result.execiseTime = exportExcelItemRest.AverageOfAllLeadsMaxVoltage;
             this.result.maxOutputPower = exportExcelItemRest.MaxPower;
             this.result.QrsDuration = exportExcelItemRest.QrsDuration;
@@ -143,7 +145,7 @@ namespace BspUniform1
             // this.result.items.Add(getBorderLineLeadsFromExcelItemRest()); // need to be corrected
             this.result.items.Add(getHMILeadsFromExcelItem());
             this.result.items.Add(getPeakVoltageItem());
-            this.result.items.Add(getWaveTypeRest());
+            // this.result.items.Add(getWaveTypeRest());
             this.result.items.Add(getNoiseLeadsFromExcelItemRest());
         }
 
@@ -1451,7 +1453,7 @@ namespace BspUniform1
                     workbook.LoadFromStream(fsRead);
 
                     Worksheet sheet0 = workbook.Worksheets[0];
-                    sheet0["D3"].Text = this.result.targetHr;
+                    sheet0["D3"].Text = this.result.RestHr;
                     sheet0["D4"].Text = this.result.QrsDuration;
                     sheet0["D5"].Text = this.result.maxOutputPower;
                     sheet0["D6"].Text = this.result.restAverageOf12Leads;
@@ -1461,13 +1463,12 @@ namespace BspUniform1
 
                     for (int i = 0; i <= (((short)LeadName.V6)); i++)
                     {
-                        sheet0[increaseChar('D', i) + (10)].Text = getResultItemValueByNameAndLeadName("阳性导联", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (11)].Text = getResultItemValueByNameAndLeadName("临界导联", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (12)].Text = getResultItemValueByNameAndLeadName("高频形态指数(HFMI)", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (13)].Text = getResultItemValueByNameAndLeadName("各导联峰值电压", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (14)].Text = getResultItemValueByNameAndLeadName("波形", LeadName.I + i);
-                        sheet0[increaseChar('D', i) + (15)].Text = getResultItemValueByNameAndLeadName("噪声导联", LeadName.I + i);
-
+                        // sheet0[increaseChar('D', i) + (10)].Text = getResultItemValueByNameAndLeadName("阳性导联", LeadName.I + i);
+                        // sheet0[increaseChar('D', i) + (11)].Text = getResultItemValueByNameAndLeadName("临界导联", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (10)].Text = getResultItemValueByNameAndLeadName("高频形态指数(HFMI)", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (11)].Text = getResultItemValueByNameAndLeadName("各导联峰值电压", LeadName.I + i);
+                        // sheet0[increaseChar('D', i) + (12)].Text = getResultItemValueByNameAndLeadName("波形", LeadName.I + i);
+                        sheet0[increaseChar('D', i) + (12)].Text = getResultItemValueByNameAndLeadName("噪声导联", LeadName.I + i);
                     }
 
                     sheet0["A16"].Text = this.result.conclution == null ? "" : this.result.conclution;
