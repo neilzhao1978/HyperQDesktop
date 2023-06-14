@@ -269,6 +269,12 @@ namespace BspUniform1
             float maxValue = floats[floats.Count - 1]; 
             return intString(maxValue); 
         }
+
+        public List<float> getHeartRateCurve()
+        {
+            return longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
+        } 
+
         public string getMaxHeartRatePercentage(int age)
         {
             int percentage = getHrPercentage(age);
@@ -374,7 +380,6 @@ namespace BspUniform1
         private int relativeReductionThresholdForYoungHit = 55;
         private int relativeReductionThresholdForYoungNotHit = 50;
 
-
         private int getRelativeReductionThreshold(int age, int hrPercentage)
         {
             bool thresholdForOldHit = (age >= ageThreshold) && (hrPercentage >= hrPercentageThreshold);
@@ -427,7 +432,6 @@ namespace BspUniform1
             }
             return tuple;
         }
-
 
         private bool isPositiveLead(HyperQTestLeadResult hyperQTestLeadResult)
         {
@@ -666,9 +670,8 @@ namespace BspUniform1
                 return "0.0";
             }
             return intString(newCurve.Min(), 2);
-
-
         }
+        
         public string getMinimumVoltageTime(LeadName leadName) 
         {
             List<float> curveAverage = getCurve(leadName);
@@ -721,7 +724,8 @@ namespace BspUniform1
                 {
                     float val = float.Parse(allDatas[i].Trim());
                     floats.Add(val);
-                } catch (Exception e)
+                }
+                catch (Exception e)
                 {
                     continue;
                 }
@@ -735,7 +739,7 @@ namespace BspUniform1
             return HR_LIMIT - age;
         }
 
-        internal string getMaxPower()
+        internal string getMaxPower(out float maxOfAllLeadMax)
         {
             List<float> allMaxVoltag = new List<float>(NUMBER_LEAD);
             for(int i = 0; i < NUMBER_LEAD; i++)
@@ -745,18 +749,18 @@ namespace BspUniform1
                 float leadMax = curve.Max();
                 allMaxVoltag.Add(leadMax);
             }
-            float maxOfAllLeadMax = allMaxVoltag.Max();
+            maxOfAllLeadMax = allMaxVoltag.Max();
             
             return intString(maxOfAllLeadMax, 2);
 
         }
 
-        internal string getExerciseTime()
+        internal string getExerciseTime(out int startStress, out int startRecovery)
         {
             try
             {
-                int startStress = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
-                int startRecovery = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+                startStress = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+                startRecovery = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
                 int exerciseTime = startRecovery - startStress;
                 int min = exerciseTime / 60;
                 int second = exerciseTime % 60;
@@ -764,6 +768,8 @@ namespace BspUniform1
             }
             catch (Exception err)
             {
+                startStress = 0;
+                startRecovery = 0;
                 return "未知";
             }
         }

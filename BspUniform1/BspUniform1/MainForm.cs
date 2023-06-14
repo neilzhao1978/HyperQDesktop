@@ -3,8 +3,10 @@ using Microsoft.Win32;
 using NPOI.HPSF;
 using NPOI.OpenXml4Net.OPC;
 using NPOI.SS.Formula;
+using NPOI.SS.Formula.Functions;
 using NPOI.SS.UserModel;
 using NPOI.XSSF.UserModel;
+using ScottPlot;
 using Spire.Xls;
 using System;
 using System.Collections.Generic;
@@ -31,7 +33,12 @@ namespace BspUniform1
         private System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
         private string currentXmlFileName = "";
-        public string CurrentXmlFileName { get => currentXmlFileName; set => currentXmlFileName = value; }
+        public string CurrentXmlFileName { get => currentXmlFileName; 
+            set  { 
+                currentXmlFileName = value;
+                this.hyperQ趋势图ToolStripMenuItem.Visible = currentXmlFileName != null && currentXmlFileName.Length > 0 && Util.Instance.GetFileType(currentXmlFileName) == ECG_TYPE.STRESS;
+            } 
+        }
 
         private string currentJsonFileName = "";
         public string CurrentJsonFileName { get => currentJsonFileName; set => currentJsonFileName = value; }
@@ -140,8 +147,8 @@ namespace BspUniform1
                 Util.Instance.createStressAnalysisThread(CurrentXmlFileName).Start();
                 Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
                 Thread thread = Util.Instance.StartAcdThread( CurrentBspFileName, CurrentJsonFileName);
-
-                CurrentExportExcelItem = Util.Instance.parseBspfile(CurrentBspFileName);
+                HyperQTest hyperQTest = null;
+                CurrentExportExcelItem = Util.Instance.parseBspfile(CurrentBspFileName, out hyperQTest);
                 thread.Join();
                 //showAcdResultFormOfFile();
             }
@@ -149,6 +156,7 @@ namespace BspUniform1
             {
                 MessageBox.Show("Something is wrong if you see me.");
             }
+            
         }
 
         private void createAnEmptyJsonFile(string jsonFileName)
@@ -801,7 +809,8 @@ namespace BspUniform1
                 try
                 {
                     fi = bspFiles[i];
-                    ExportExcelItem exportExcelItem = Util.Instance.parseBspfile(fi.FullName);
+                    HyperQTest hyperQTest = null;
+                    ExportExcelItem exportExcelItem = Util.Instance.parseBspfile(fi.FullName, out hyperQTest);
                     excelItems.Add(exportExcelItem);
                 }
                 catch (Exception err)
@@ -1018,6 +1027,12 @@ namespace BspUniform1
         {
             ReAnalyzer restReAnalyzer = new ReAnalyzer();
             restReAnalyzer.Show();
+        }
+
+        private void hyperQ趋势图ToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            HyperqTrends hyperqTrends = new HyperqTrends();
+            hyperqTrends.Show();
         }
     }
 }

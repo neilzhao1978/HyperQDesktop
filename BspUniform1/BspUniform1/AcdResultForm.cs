@@ -597,7 +597,6 @@ namespace BspUniform1
             radioButtonStP.DataBindings.Add("Checked", this.result, "StPositive", false, DataSourceUpdateMode.OnPropertyChanged);
             radioButtonStSemiP.DataBindings.Add("Checked", this.result, "StSemiPositive", false, DataSourceUpdateMode.OnPropertyChanged);
 
-
             ECG_TYPE type = Util.Instance.GetFileType(Program.mainForm.CurrentXmlFileName);
             if (type == ECG_TYPE.REST)
             {
@@ -1406,8 +1405,8 @@ namespace BspUniform1
                     sheetDoctorConclusion["A2"].Text = string.Format("48小时内用药：{0}", this.result.MedicineIn48H.Trim().Length == 0 ? "无" : this.result.MedicineIn48H.Trim()); //TODO change it
                     sheetDoctorConclusion["A5"].Text = this.result.pastHeartConclution == null ? "" : this.result.pastHeartConclution;
                     sheetDoctorConclusion["A7"].Text = this.result.exerciseHeartConclution == null ? "" : this.result.exerciseHeartConclution;
-                    sheetDoctorConclusion["A9"].Text = this.result.NarrowDescription == null ? "" : this.result.NarrowDescription;
-                    sheetDoctorConclusion["A11"].Text = this.result.MIDescription == null ? "" : this.result.MIDescription;
+                    sheetDoctorConclusion["A9"].Text = this.result.MIDescription == null ? "" : this.result.MIDescription;
+                    sheetDoctorConclusion["A11"].Text = this.result.NarrowDescription == null ? "" : this.result.NarrowDescription;
                     sheetDoctorConclusion["A13"].Text = this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription;
 
                     sheetDoctorConclusion.PageSetup.Orientation = PageOrientationType.Landscape;

@@ -88,8 +88,6 @@ namespace BspUniform1
                     .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > Util.THRESHOLD_OF_REST_ECG_FILE_SIZE)
                     .ToList();
             }
-
-
             if (files == null || files.Count == 0)
             {
                 return "";
@@ -604,12 +602,12 @@ namespace BspUniform1
             }
         }
         
-        public ExportExcelItem parseBspfile(string fullName)
+        public ExportExcelItem parseBspfile(string fullName,out HyperQTest hyperQTest)
         {
             ExportExcelItem exportExcelItem = new ExportExcelItem();
             string contents = File.ReadAllText(fullName);
             contents = contents.Replace("NaN", "0");
-            HyperQTest hyperQTest = DeSerializer<HyperQTest>(contents);
+            hyperQTest = DeSerializer<HyperQTest>(contents);
             // TODO test if the hyperQTest has the lead result node. If not, create and populate it.
             if (hyperQTest.LeadResults == null)
             {
@@ -623,14 +621,18 @@ namespace BspUniform1
             exportExcelItem.Age = age;
             exportExcelItem.Height = hyperQTest.PatientInfos.PatientInfo.Height.val.ToString();
             exportExcelItem.Weight = hyperQTest.PatientInfos.PatientInfo.Weight.val.ToString();
-            exportExcelItem.ExerciseTime = hyperQTest.getExerciseTime();
+            int startExecise = 0;
+            int startRecovery = 0;
+            exportExcelItem.ExerciseTime = hyperQTest.getExerciseTime(out startExecise, out startRecovery);
             exportExcelItem.MaxHeartRate = hyperQTest.getMaxHeartRate();
+            exportExcelItem.hrCurve = hyperQTest.getHeartRateCurve();
 
             exportExcelItem.PostpeakRecoveryHeartRate = hyperQTest.getPostpeakRecoveryHeartRate();
             exportExcelItem.AverageRestHeartRate = hyperQTest.getAverageRestHeartRate();
             exportExcelItem.MaxHeartRatePercentage = hyperQTest.getMaxHeartRatePercentage(int.Parse(age));
             exportExcelItem.QrsDuration = hyperQTest.getQrsDuration();
-            exportExcelItem.MaxPower = hyperQTest.getMaxPower();
+            float maxPower = 0.0f;
+            exportExcelItem.MaxPower = hyperQTest.getMaxPower(out maxPower);
             exportExcelItem.NumberOfPositives = hyperQTest.getNumberOfPositives();
             exportExcelItem.PositiveLeads = hyperQTest.getPositiveLeads();
 
@@ -747,7 +749,19 @@ namespace BspUniform1
             exportExcelItem.V6MinimumVoltageTime = hyperQTest.getMinimumVoltageTime(LeadName.V6);
             exportExcelItem.V6AverageVoltage = hyperQTest.getAverageVoltage(LeadName.V6);
 
-
+            exportExcelItem.curveI = hyperQTest.getCurve(LeadName.I);
+            exportExcelItem.curveII = hyperQTest.getCurve(LeadName.II);
+            exportExcelItem.curveIII = hyperQTest.getCurve(LeadName.III);
+            exportExcelItem.curveAVF = hyperQTest.getCurve(LeadName.aVF);
+            exportExcelItem.curveAVL = hyperQTest.getCurve(LeadName.aVL);
+            exportExcelItem.curveAVR = hyperQTest.getCurve(LeadName.aVR);            
+            exportExcelItem.curveV1 = hyperQTest.getCurve(LeadName.V1);
+            exportExcelItem.curveV2 = hyperQTest.getCurve(LeadName.V2);
+            exportExcelItem.curveV3 = hyperQTest.getCurve(LeadName.V3);
+            exportExcelItem.curveV4 = hyperQTest.getCurve(LeadName.V4);
+            exportExcelItem.curveV5 = hyperQTest.getCurve(LeadName.V5);
+            exportExcelItem.curveV6 = hyperQTest.getCurve(LeadName.V6);
+            
             return exportExcelItem;
         }
         public bool AcdPathConfiged()

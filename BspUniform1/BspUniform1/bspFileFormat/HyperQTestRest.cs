@@ -721,8 +721,10 @@ namespace BspUniform1.bspFileFormat
 
         internal string getQrsDuration()
         {
-            List<float> curve = getCurve(LeadName.I);
-            return curve.Count.ToString();
+            sbyte qrsPos1String = this.AnalysisTestInfos.AnalysisTestInfo.QRSPos1.val;
+            byte qrsPos2String = this.AnalysisTestInfos.AnalysisTestInfo.QRSPos2.val;
+            int qrsDuration = (qrsPos2String  - qrsPos1String) + 1;
+            return qrsDuration.ToString();
         }
     }
 

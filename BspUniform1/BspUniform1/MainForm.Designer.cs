@@ -40,6 +40,7 @@ namespace BspUniform1
             this.数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.数据批量分析ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.静息数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.hyperQ趋势图ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.startSetting = new System.Windows.Forms.Button();
             this.help = new System.Windows.Forms.Button();
             this.panel1 = new System.Windows.Forms.Panel();
@@ -97,9 +98,10 @@ namespace BspUniform1
             this.分析恢复期高频ToolStripMenuItem,
             this.数据批量导出ToolStripMenuItem,
             this.数据批量分析ToolStripMenuItem,
-            this.静息数据批量导出ToolStripMenuItem});
+            this.静息数据批量导出ToolStripMenuItem,
+            this.hyperQ趋势图ToolStripMenuItem});
             this.contextMenuStrip1.Name = "contextMenuStrip1";
-            this.contextMenuStrip1.Size = new System.Drawing.Size(173, 136);
+            this.contextMenuStrip1.Size = new System.Drawing.Size(173, 158);
             this.contextMenuStrip1.Opening += new System.ComponentModel.CancelEventHandler(this.contextMenuStrip1_Opening);
             // 
             // toolStripMenuItem2
@@ -143,6 +145,13 @@ namespace BspUniform1
             this.静息数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
             this.静息数据批量导出ToolStripMenuItem.Text = "静息数据批量导出";
             this.静息数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllRestDataToolStripMenuItem_Click);
+            // 
+            // hyperQ趋势图ToolStripMenuItem
+            // 
+            this.hyperQ趋势图ToolStripMenuItem.Name = "hyperQ趋势图ToolStripMenuItem";
+            this.hyperQ趋势图ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.hyperQ趋势图ToolStripMenuItem.Text = "HyperQ趋势图";
+            this.hyperQ趋势图ToolStripMenuItem.Click += new System.EventHandler(this.hyperQ趋势图ToolStripMenuItem_Click);
             // 
             // startSetting
             // 
@@ -309,6 +318,7 @@ namespace BspUniform1
         private System.Windows.Forms.Button buttonPrint;
         private System.Windows.Forms.ContextMenuStrip contextMenuStrip2;
         private System.Windows.Forms.ToolStripMenuItem toolStripMenuItem9;
+        private System.Windows.Forms.ToolStripMenuItem hyperQ趋势图ToolStripMenuItem;
     }
 }
 

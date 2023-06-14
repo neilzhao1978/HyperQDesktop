@@ -78,9 +78,9 @@ namespace BspUniform1
             }
             for (int i = 0; i < list1.Count; i++)
             {
-                if (!list1[i].Equals(list2[i]))
+                if (list1[i].Equals(list2[i]))
                 {
-                    return false;
+                    continue;
                 }
             }
             return true;
@@ -158,7 +158,8 @@ namespace BspUniform1
                 Thread thread = Util.Instance.StartAcdThread(wantedBspFileName, wantedJsonFileName);
                 Program.mainForm.CurrentBspFileName = wantedBspFileName;
                 Program.mainForm.CurrentJsonFileName = wantedJsonFileName;
-                Program.mainForm.CurrentExportExcelItem = Util.Instance.parseBspfile(wantedBspFileName);
+                HyperQTest hyperQTest = null;
+                Program.mainForm.CurrentExportExcelItem = Util.Instance.parseBspfile(wantedBspFileName, out hyperQTest);
                 //thread.Join();
             }
             Program.mainForm.CurrentXmlFileName = abosulteFilePath;

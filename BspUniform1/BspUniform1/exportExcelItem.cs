@@ -139,6 +139,21 @@ namespace BspUniform1
         private string v6MinimumVoltage;
         private string v6MinimumVoltageTime;
         private string v6AverageVoltage;
+
+        public List<float> curveI;
+        public List<float> curveII;
+        public List<float> curveIII;
+        public List<float> curveAVL;
+        public List<float> curveAVR;
+        public List<float> curveAVF;
+        public List<float> curveV1;
+        public List<float> curveV2;
+        public List<float> curveV3;
+        public List<float> curveV4;
+        public List<float> curveV5;
+        public List<float> curveV6;
+
+        public List<float> hrCurve;
         
         public ExportExcelItem()
         {
