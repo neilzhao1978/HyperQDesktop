@@ -88,20 +88,38 @@ namespace BspUniform1
                 plot.Plot.Remove(item);
             }
 
-            createXLable(dy, out xPositions, out xLabels);
-            plot.Plot.XAxis.ManualTickPositions(xPositions, xLabels);
             float maxPower;
             hyperQTest.getMaxPower(out maxPower);
             int startExecise = 0;
             int startRecovery = 0;
             hyperQTest.getExerciseTime(out startExecise, out startRecovery);
+
+            plot.Plot.AddHorizontalSpan(-5, startExecise / 10);
+            plot.Plot.AddHorizontalSpan(startExecise / 10, startRecovery / 10);
+            plot.Plot.AddHorizontalSpan(startRecovery / 10, dy.Length + 5);
+            createXLable(dy, out xPositions, out xLabels);
+            plot.Plot.XAxis.ManualTickPositions(xPositions, xLabels);
+
             plot.Plot.SetAxisLimits(-5, dy.Length + 5, 0, maxPower + 1);
 
-            plot.Plot.AddHorizontalSpan(-5, startExecise/10, Color.Coral);
-            plot.Plot.AddHorizontalSpan(startExecise / 10, startRecovery / 10);
-            plot.Plot.AddHorizontalSpan(startRecovery/10, dy.Length + 5);
-            //plot.Plot.AddScatter(xs, sin, label: "sin");
-            plot.Plot.AddSignal(System.Array.ConvertAll(dy, d => (double)d));
+            Color lineColor = Color.Blue;
+
+            if (hyperQTest.IsPositiveLead(leadName))
+            {
+                lineColor = Color.Red;
+            }
+
+            if (hyperQTest.IsBorderLead(leadName))
+            {
+                lineColor = Color.Yellow;
+            }
+
+            if (hyperQTest.IsNoiseLead(leadName))
+            {
+                lineColor = Color.Gray;
+            }
+
+            plot.Plot.AddSignal(System.Array.ConvertAll(dy, d => (double)d),1, lineColor);
 
             if (this.checkBoxShowHrCurve.Checked)
             {
@@ -112,9 +130,35 @@ namespace BspUniform1
 
                 plot.Plot.RightAxis.Ticks(true);
                 plot.Plot.RightAxis.Color(Color.Green);
-                plot.Plot.RightAxis.Label("心率");
+                plot.Plot.RightAxis.Label(leadName.ToString());
             }
 
+            if (this.checkBoxShowRoiLine.Checked)
+            {
+                Double targetHr = Double.Parse(this.exportExcelItem.TargetHr);
+                var hlineA = plot.Plot.AddHorizontalLine(targetHr);
+                hlineA.YAxisIndex = 1;
+                hlineA.PositionLabel = true;
+                hlineA.PositionLabelOppositeAxis = true;
+                hlineA.PositionLabelBackground = hlineA.Color;
+            }
+
+            if (this.checkBoxShowDecrease.Checked)
+            {
+                var abs = hyperQTest.getAbsoluteDeclineValue(leadName);
+                var rel = hyperQTest.getRelativeDeclineValue(leadName);
+                var label = String.Format("\u2193{0}%({1}μV)", rel, abs);
+                Annotation annotation = new Annotation() { Label = label, Alignment = Alignment.UpperLeft };
+                annotation.BackgroundColor = Color.Azure;
+
+                annotation.Font.Name = "宋体";
+                annotation.Font.Size = 20;
+                plot.Plot.Add(annotation);
+            }
+            plot.Plot.XAxis.Grid(false);
+            plot.Plot.Grid(color: Color.FromArgb(50, Color.Green));
+            plot.Plot.Grid(lineStyle: LineStyle.Dot);
+            plot.Plot.Grid(onTop: true);
             plot.Refresh();
         }
 
@@ -160,6 +204,21 @@ namespace BspUniform1
         }
 
         private void checkBoxShowHrCurve_CheckedChanged(object sender, EventArgs e)
+        {
+            this.checkBoxShowRoiLine.Enabled = checkBoxShowHrCurve.Checked;
+            if (!checkBoxShowHrCurve.Checked)
+            {
+                this.checkBoxShowRoiLine.Checked = false;
+            }
+            renderTrends(this.hyperQTest);
+        }
+
+        private void checkBoxShowRoiLine_CheckedChanged(object sender, EventArgs e)
+        {
+            renderTrends(this.hyperQTest);
+        }
+
+        private void checkBoxShowDecrease_CheckedChanged(object sender, EventArgs e)
         {
             renderTrends(this.hyperQTest);
         }

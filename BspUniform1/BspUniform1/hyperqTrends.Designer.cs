@@ -48,6 +48,8 @@
             this.labelHeadInfo = new System.Windows.Forms.Label();
             this.panel4 = new System.Windows.Forms.Panel();
             this.checkBoxShowHrCurve = new System.Windows.Forms.CheckBox();
+            this.checkBoxShowRoiLine = new System.Windows.Forms.CheckBox();
+            this.checkBoxShowDecrease = new System.Windows.Forms.CheckBox();
             this.panel1.SuspendLayout();
             this.panel2.SuspendLayout();
             this.panel3.SuspendLayout();
@@ -219,6 +221,8 @@
             // panel4
             // 
             this.panel4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel4.Controls.Add(this.checkBoxShowDecrease);
+            this.panel4.Controls.Add(this.checkBoxShowRoiLine);
             this.panel4.Controls.Add(this.checkBoxShowHrCurve);
             this.panel4.Location = new System.Drawing.Point(1589, 2);
             this.panel4.Name = "panel4";
@@ -235,6 +239,31 @@
             this.checkBoxShowHrCurve.Text = "叠加心率曲线";
             this.checkBoxShowHrCurve.UseVisualStyleBackColor = true;
             this.checkBoxShowHrCurve.CheckedChanged += new System.EventHandler(this.checkBoxShowHrCurve_CheckedChanged);
+            // 
+            // checkBoxShowRoiLine
+            // 
+            this.checkBoxShowRoiLine.AutoSize = true;
+            this.checkBoxShowRoiLine.Enabled = false;
+            this.checkBoxShowRoiLine.Location = new System.Drawing.Point(11, 94);
+            this.checkBoxShowRoiLine.Name = "checkBoxShowRoiLine";
+            this.checkBoxShowRoiLine.Size = new System.Drawing.Size(78, 16);
+            this.checkBoxShowRoiLine.TabIndex = 1;
+            this.checkBoxShowRoiLine.Text = "显示ROI线";
+            this.checkBoxShowRoiLine.UseVisualStyleBackColor = true;
+            this.checkBoxShowRoiLine.CheckedChanged += new System.EventHandler(this.checkBoxShowRoiLine_CheckedChanged);
+            // 
+            // checkBoxShowDecrease
+            // 
+            this.checkBoxShowDecrease.AutoSize = true;
+            this.checkBoxShowDecrease.Checked = true;
+            this.checkBoxShowDecrease.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.checkBoxShowDecrease.Location = new System.Drawing.Point(11, 128);
+            this.checkBoxShowDecrease.Name = "checkBoxShowDecrease";
+            this.checkBoxShowDecrease.Size = new System.Drawing.Size(84, 16);
+            this.checkBoxShowDecrease.TabIndex = 2;
+            this.checkBoxShowDecrease.Text = "显示下降值";
+            this.checkBoxShowDecrease.UseVisualStyleBackColor = true;
+            this.checkBoxShowDecrease.CheckedChanged += new System.EventHandler(this.checkBoxShowDecrease_CheckedChanged);
             // 
             // HyperqTrends
             // 
@@ -284,5 +313,7 @@
         private System.Windows.Forms.Panel panel4;
         private System.Windows.Forms.Label labelHeadInfo2;
         private System.Windows.Forms.CheckBox checkBoxShowHrCurve;
+        private System.Windows.Forms.CheckBox checkBoxShowRoiLine;
+        private System.Windows.Forms.CheckBox checkBoxShowDecrease;
     }
 }

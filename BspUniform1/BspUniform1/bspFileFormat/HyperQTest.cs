@@ -8,6 +8,7 @@ using NPOI.SS.UserModel;
 using NPOI.SS.Formula.Functions;
 using EnumsNET;
 using NPOI.HPSF;
+using NPOI.Util;
 
 namespace BspUniform1
 {
@@ -352,6 +353,21 @@ namespace BspUniform1
             return number.ToString();
         }
 
+        public bool IsPositiveLead(LeadName leadName)
+        {
+            return isPositiveLead(this.leadResultsField[(int)leadName]);
+        }
+
+        public bool IsNoiseLead(LeadName leadName)
+        {
+            return isNoiseLead(this.leadResultsField[(int)leadName]);
+        }
+
+        public bool IsBorderLead(LeadName leadName)
+        {
+            return isBorderLead(this.leadResultsField[(int)leadName]);
+        }
+
         private int getAbsReductionThr()
         {
             if(this.stressTestHistorysField.StressTestHistory.AbsReductionThr == null)
@@ -432,7 +448,7 @@ namespace BspUniform1
             }
             return tuple;
         }
-
+                
         private bool isPositiveLead(HyperQTestLeadResult hyperQTestLeadResult)
         {
             bool goodSignal = decimal.ToDouble(hyperQTestLeadResult.SignalQuality.val) > 0.5;
