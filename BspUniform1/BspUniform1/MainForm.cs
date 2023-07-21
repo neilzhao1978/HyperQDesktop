@@ -137,7 +137,8 @@ namespace BspUniform1
                 CurrentBspFileName = CurrentBspFileName.Replace(pureFileNameWithoutSuffix, newFileName);
 
                 Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
-                CurrentExportExcelItem = Util.Instance.parseRestBspfile(CurrentBspFileName);
+                BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null; 
+                CurrentExportExcelItem = Util.Instance.parseRestBspfile(CurrentBspFileName, out hyperQRestTest);
                 createAnEmptyJsonFile(CurrentJsonFileName);
 
                 //showAcdResultFormOfFile();
@@ -366,7 +367,6 @@ namespace BspUniform1
                 return;
             }
             partialAnalyze(FileExtractor.REST_SUFFIX, false);
-
         }
 
         private void toolStripMenuItem3_Click(object sender, EventArgs e)
@@ -402,24 +402,25 @@ namespace BspUniform1
 
         }
 
-        private void partialAnalyze(string suffix, Boolean overwrite)
+        public string partialAnalyze(string suffix, Boolean overwrite, Boolean quiet = false)
         {
 
-            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.STRESS);
+            string latestFile = CurrentXmlFileName;
             if (latestFile.Length == 0)
             {
-                return;
+                MessageBox.Show("请先打开一个测试。");
+                return "";
             }
             FileInfo fileInfo = new FileInfo(latestFile);
             if (!fileInfo.Exists)
             {
-                MessageBox.Show("文件不存在，请联系系统管理员。");
-                return;
+                MessageBox.Show("请确认是否删除了打开的文件。");
+                return "";
             }
 
             string recoverPeriodFileName = getPeroidFile(latestFile, suffix, overwrite);
-            Util.Instance.openRest(recoverPeriodFileName);
-
+            Util.Instance.openRest(recoverPeriodFileName,false, quiet);
+            return recoverPeriodFileName;
         }
 
         private string getPeroidFile(string sourceFile, string suffix, Boolean overwrite)
@@ -434,7 +435,7 @@ namespace BspUniform1
 
             FileExtractor.GetInstance.getExerciseRange();
 
-            string targetFileName = getTargetFileNameIfExists(sourceFile, suffix);
+            string targetFileName = Util.Instance.getTargetFileNameIfExists(sourceFile, suffix);
             bool alreadyHasFile = targetFileName.Length != 0;
             if (alreadyHasFile)
             {
@@ -456,28 +457,7 @@ namespace BspUniform1
             return recoverPeriodFileName;
         }
 
-        private static string getTargetFileNameIfExists(string sourceFile, string suffix)
-        {
-            string md5 = FileExtractor.GetMD5HashFromFile(sourceFile);
 
-            FileInfo sourceFileInfo = new FileInfo(sourceFile);
-            string path = sourceFileInfo.DirectoryName + "/" + md5 + "/";
-            if (!Directory.Exists(path))
-            {
-                return "";
-            }
-
-            string destinationFileName = path + sourceFileInfo.Name.Replace(".", suffix + ".");
-            FileInfo destinationFileNameFileInfo = new FileInfo(destinationFileName);
-            if (destinationFileNameFileInfo.Exists)
-            {
-                return destinationFileName;
-            }
-            else
-            {
-                return "";
-            }
-        }
 
         private const int BSP_EXERCISE_FILE_SIZE_THRESHOLD = 700 * 1024;
 
@@ -567,7 +547,8 @@ namespace BspUniform1
                 try
                 {
                     fi = bspFiles[i];
-                    ExportExcelItemRest exportExcelItem = Util.Instance.parseRestBspfile(fi.FullName);
+                    BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null;
+                    ExportExcelItemRest exportExcelItem = Util.Instance.parseRestBspfile(fi.FullName, out hyperQRestTest);
                     excelItems.Add(exportExcelItem);
                 }
                 catch (Exception err)
@@ -1032,6 +1013,7 @@ namespace BspUniform1
         private void hyperQ趋势图ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             HyperqTrends hyperqTrends = new HyperqTrends();
+            Util.Instance.KillProcess("HyperQAnalysis");
             hyperqTrends.Show();
         }
     }

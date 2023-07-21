@@ -47,9 +47,11 @@
             this.labelHeadInfo2 = new System.Windows.Forms.Label();
             this.labelHeadInfo = new System.Windows.Forms.Label();
             this.panel4 = new System.Windows.Forms.Panel();
-            this.checkBoxShowHrCurve = new System.Windows.Forms.CheckBox();
-            this.checkBoxShowRoiLine = new System.Windows.Forms.CheckBox();
+            this.showRest = new System.Windows.Forms.CheckBox();
+            this.saveToPdf = new System.Windows.Forms.Button();
             this.checkBoxShowDecrease = new System.Windows.Forms.CheckBox();
+            this.checkBoxShowRoiLine = new System.Windows.Forms.CheckBox();
+            this.checkBoxShowHrCurve = new System.Windows.Forms.CheckBox();
             this.panel1.SuspendLayout();
             this.panel2.SuspendLayout();
             this.panel3.SuspendLayout();
@@ -221,6 +223,8 @@
             // panel4
             // 
             this.panel4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel4.Controls.Add(this.showRest);
+            this.panel4.Controls.Add(this.saveToPdf);
             this.panel4.Controls.Add(this.checkBoxShowDecrease);
             this.panel4.Controls.Add(this.checkBoxShowRoiLine);
             this.panel4.Controls.Add(this.checkBoxShowHrCurve);
@@ -229,28 +233,26 @@
             this.panel4.Size = new System.Drawing.Size(112, 908);
             this.panel4.TabIndex = 15;
             // 
-            // checkBoxShowHrCurve
+            // showRest
             // 
-            this.checkBoxShowHrCurve.AutoSize = true;
-            this.checkBoxShowHrCurve.Location = new System.Drawing.Point(11, 52);
-            this.checkBoxShowHrCurve.Name = "checkBoxShowHrCurve";
-            this.checkBoxShowHrCurve.Size = new System.Drawing.Size(96, 16);
-            this.checkBoxShowHrCurve.TabIndex = 0;
-            this.checkBoxShowHrCurve.Text = "叠加心率曲线";
-            this.checkBoxShowHrCurve.UseVisualStyleBackColor = true;
-            this.checkBoxShowHrCurve.CheckedChanged += new System.EventHandler(this.checkBoxShowHrCurve_CheckedChanged);
+            this.showRest.AutoSize = true;
+            this.showRest.Location = new System.Drawing.Point(11, 161);
+            this.showRest.Name = "showRest";
+            this.showRest.Size = new System.Drawing.Size(72, 16);
+            this.showRest.TabIndex = 4;
+            this.showRest.Text = "静息Rest";
+            this.showRest.UseVisualStyleBackColor = true;
+            this.showRest.CheckedChanged += new System.EventHandler(this.checkBox1_CheckedChanged);
             // 
-            // checkBoxShowRoiLine
+            // saveToPdf
             // 
-            this.checkBoxShowRoiLine.AutoSize = true;
-            this.checkBoxShowRoiLine.Enabled = false;
-            this.checkBoxShowRoiLine.Location = new System.Drawing.Point(11, 94);
-            this.checkBoxShowRoiLine.Name = "checkBoxShowRoiLine";
-            this.checkBoxShowRoiLine.Size = new System.Drawing.Size(78, 16);
-            this.checkBoxShowRoiLine.TabIndex = 1;
-            this.checkBoxShowRoiLine.Text = "显示ROI线";
-            this.checkBoxShowRoiLine.UseVisualStyleBackColor = true;
-            this.checkBoxShowRoiLine.CheckedChanged += new System.EventHandler(this.checkBoxShowRoiLine_CheckedChanged);
+            this.saveToPdf.Location = new System.Drawing.Point(11, 821);
+            this.saveToPdf.Name = "saveToPdf";
+            this.saveToPdf.Size = new System.Drawing.Size(84, 28);
+            this.saveToPdf.TabIndex = 3;
+            this.saveToPdf.Text = "保存为PDF";
+            this.saveToPdf.UseVisualStyleBackColor = true;
+            this.saveToPdf.Click += new System.EventHandler(this.saveToPdf_Click);
             // 
             // checkBoxShowDecrease
             // 
@@ -264,6 +266,29 @@
             this.checkBoxShowDecrease.Text = "显示下降值";
             this.checkBoxShowDecrease.UseVisualStyleBackColor = true;
             this.checkBoxShowDecrease.CheckedChanged += new System.EventHandler(this.checkBoxShowDecrease_CheckedChanged);
+            // 
+            // checkBoxShowRoiLine
+            // 
+            this.checkBoxShowRoiLine.AutoSize = true;
+            this.checkBoxShowRoiLine.Enabled = false;
+            this.checkBoxShowRoiLine.Location = new System.Drawing.Point(11, 94);
+            this.checkBoxShowRoiLine.Name = "checkBoxShowRoiLine";
+            this.checkBoxShowRoiLine.Size = new System.Drawing.Size(78, 16);
+            this.checkBoxShowRoiLine.TabIndex = 1;
+            this.checkBoxShowRoiLine.Text = "显示ROI线";
+            this.checkBoxShowRoiLine.UseVisualStyleBackColor = true;
+            this.checkBoxShowRoiLine.CheckedChanged += new System.EventHandler(this.checkBoxShowRoiLine_CheckedChanged);
+            // 
+            // checkBoxShowHrCurve
+            // 
+            this.checkBoxShowHrCurve.AutoSize = true;
+            this.checkBoxShowHrCurve.Location = new System.Drawing.Point(11, 52);
+            this.checkBoxShowHrCurve.Name = "checkBoxShowHrCurve";
+            this.checkBoxShowHrCurve.Size = new System.Drawing.Size(96, 16);
+            this.checkBoxShowHrCurve.TabIndex = 0;
+            this.checkBoxShowHrCurve.Text = "叠加心率曲线";
+            this.checkBoxShowHrCurve.UseVisualStyleBackColor = true;
+            this.checkBoxShowHrCurve.CheckedChanged += new System.EventHandler(this.checkBoxShowHrCurve_CheckedChanged);
             // 
             // HyperqTrends
             // 
@@ -315,5 +340,7 @@
         private System.Windows.Forms.CheckBox checkBoxShowHrCurve;
         private System.Windows.Forms.CheckBox checkBoxShowRoiLine;
         private System.Windows.Forms.CheckBox checkBoxShowDecrease;
+        private System.Windows.Forms.Button saveToPdf;
+        private System.Windows.Forms.CheckBox showRest;
     }
 }

@@ -104,6 +104,37 @@ namespace BspUniform1.bspFileFormat
             }
         }
 
+        private const int REST_SIGNAL_LENTH = 500;
+        public List<float> getSignal(LeadName leadName)
+        {
+            string raw = this.RestHQDatas.RestHQData.ECGHFData.val;
+
+            string[] splitted = raw.Split(' ');
+
+            List<float> hfData = new List<float>(REST_SIGNAL_LENTH);
+            int leadPosition = (int)leadName;
+            string[] sub = SubArray(splitted, leadPosition * REST_SIGNAL_LENTH+50, REST_SIGNAL_LENTH-100);
+            for (int i = 0; i < sub.Length; i++)
+            {
+                string temp = sub[i];
+                float f = float.Parse(temp);
+                hfData.Add(f);
+            }
+            return hfData;
+        }
+
+        public  string[] SubArray(string[] data, int index, int length)
+        {
+            string[] result = new string[length];
+            Array.Copy(data, index, result, 0, length);
+            return result;
+        }
+
+        public List<float> getEnvelope(LeadName leadName)
+        {
+            return getCurve(leadName);
+        }
+
         private List<float> getCurve(LeadName leadName)
         {
             string raw = this.RestHQDatas.RestHQData.EnvelopeData.val;

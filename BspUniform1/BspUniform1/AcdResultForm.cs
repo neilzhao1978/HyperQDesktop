@@ -518,7 +518,7 @@ namespace BspUniform1
             this.textBoxDiagnosis.DataBindings.Add("Text", this.result, "diagnosis", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.result.pastHeartConclution = "参见运动负荷检测报告相关页";
-            this.result.exerciseHeartConclution = "详情参见运动负荷检测报告相关页";
+            // this.result.exerciseHeartConclution = "详情参见运动负荷检测报告相关页";
 
             this.textBoxPastHeartConclution.DataBindings.Add("Text", this.result, "pastHeartConclution", false, DataSourceUpdateMode.OnPropertyChanged);
             this.textBoxExerciseHeartConclution.DataBindings.Add("Text", this.result, "exerciseHeartConclution", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -551,7 +551,8 @@ namespace BspUniform1
             this.radioButtonMILow.DataBindings.Add("Checked", this.result, "MIdegreeLow", false, DataSourceUpdateMode.OnPropertyChanged);
             this.radioButtonMIMiddle.DataBindings.Add("Checked", this.result, "MIdegreeMiddle", false, DataSourceUpdateMode.OnPropertyChanged);
             this.radioButtonMIHeavy.DataBindings.Add("Checked", this.result, "MIdegreeHeavy", false, DataSourceUpdateMode.OnPropertyChanged);
-
+            this.radioButtonMIVital.DataBindings.Add("Checked", this.result, "MiDegreeVital", false, DataSourceUpdateMode.OnPropertyChanged);
+            
             this.checkBoxMicroButtom.DataBindings.Add("Checked", this.result, "HeartButtom", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxMicroFlank.DataBindings.Add("Checked", this.result, "HeartFlank", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxMicroFrontSeparator.DataBindings.Add("Checked", this.result, "HeartFrontSeparator", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -911,7 +912,6 @@ namespace BspUniform1
 
             this.result.miDegree = riskDesc;
 
-
             this.result.MiReasonMicor = false;
             this.result.MiReasonNarrow = false;
             this.result.MiReasonOther = false;
@@ -922,12 +922,12 @@ namespace BspUniform1
             this.result.HeartFront = false;
             this.result.HeartBack = false;
 
-            if (!this.result.IsCvNarrow && positiveCount > 0)
-            {
-                this.result.MiReasonMicor = true;
-            }
+            //if (!this.result.IsCvNarrow && positiveCount > 0)
+            //{
+               //  this.result.MiReasonMicor = true;
+            //}
 
-            this.result.MiReasonNarrow = this.result.IsCvNarrow;
+            // this.result.MiReasonNarrow = this.result.IsCvNarrow;
 
             if (positiveCount>= DescriptionCode.MiRiskLimit)
             {
@@ -1013,7 +1013,7 @@ namespace BspUniform1
 
             this.result.SpecialWvLeadName = convertLeadNamesToString(correctedWaveLeadNames);
             this.result.IsCvNarrow = correctedWaveLeadNames.Count > 0;
-            this.result.MiReasonNarrow = this.result.IsCvNarrow;
+            // this.result.MiReasonNarrow = this.result.IsCvNarrow;
             if (!this.result.IsCvNarrow)
             {
                 return;
@@ -1154,7 +1154,7 @@ namespace BspUniform1
 
         private void preStepButton_Click(object sender, EventArgs e)
         {
-            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
+            string latestFile = Program.mainForm.CurrentXmlFileName; 
             ECG_TYPE type = Util.Instance.GetFileType(latestFile);
             if (type == ECG_TYPE.REST)
             {
@@ -1326,7 +1326,7 @@ namespace BspUniform1
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
-        private static int Table_Data_Begin_Line_Num = 9;
+        private static int Table_Data_Begin_Line_Num = 10;
         private void WriteResult2ExcelAndPrint(string targetExcelFileName)
         {
 
@@ -1357,14 +1357,20 @@ namespace BspUniform1
                     workbook.LoadFromStream(fsRead);
 
                     Worksheet sheet0 = workbook.Worksheets[0];
-                    sheet0["C1"].Text = result.name;
-                    sheet0["E1"].Text = result.Gender;
-                    sheet0["H1"].Text = result.Age;
-                    // sheet0["D3"].Text = string.Format("{0}({1})",this.result.MaxHr,this.result.MaxHrPercentage);
-                    sheet0["D4"].Text = (220-int.Parse(result.Age))+""; sheet0["J4"].Text = string.Format("{0}",(int)((220 - int.Parse(result.Age)) * 0.85));
-                    sheet0["D5"].Text = this.result.MaxHr; sheet0["J5"].Text = this.result.MaxHrPercentage;
-                    sheet0["D6"].Text = this.result.execiseTime;
-                    sheet0["D7"].Text = this.result.QrsDuration;
+                    sheet0["A1"].Text = sheet0["A1"].Text + result.name;
+                    sheet0["D1"].Text = sheet0["D1"].Text + result.Gender;
+                    sheet0["J1"].Text = sheet0["J1"].Text + result.Age;
+
+                    this.result.MedicineIn48H = this.result.MedicineIn48H == null ? "" : this.result.MedicineIn48H;
+                    sheet0["A2"].Text = string.Format(sheet0["A2"].Text, this.result.MedicineIn48H.Trim().Length == 0 ? "无" : this.result.MedicineIn48H.Trim());  // Text contains {0}
+
+                    sheet0["D5"].Text = (220-int.Parse(result.Age))+""; 
+                    sheet0["J5"].Text = string.Format("{0}",(int)((220 - int.Parse(result.Age)) * 0.85));
+                    
+                    sheet0["D6"].Text = this.result.MaxHr; 
+                    sheet0["J6"].Text = this.result.MaxHrPercentage;
+                    sheet0["D7"].Text = this.result.execiseTime;
+                    sheet0["D8"].Text = this.result.QrsDuration;
 
                     for (int i = 0; i <= (((short)LeadName.V6)); i++)
                     {
@@ -1378,11 +1384,7 @@ namespace BspUniform1
                         sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 7)].Text = getResultItemValueByNameAndLeadName("噪声导联", LeadName.I + i);
                     }
 
-                    // sheet0["A16"].Text = this.result.conclution == null ? "" : this.result.conclution;
-
-                    sheet0.PageSetup.Orientation = PageOrientationType.Landscape;
-                    sheet0.PageSetup.IsFitToPage = true;
-
+                    sheet0["A18"].Text = this.result.conclution == null ? "" : this.result.conclution;
                     /*
                     Worksheet sheet1 = workbook.Worksheets[1];
 
@@ -1397,20 +1399,18 @@ namespace BspUniform1
                     sheet1.PageSetup.Orientation = PageOrientationType.Landscape;
                     sheet1.PageSetup.IsFitToPage = true;
                     */
+                    sheet0["A22"].Text = string.Format(sheet0["A22"].Text, this.result.ExerciseHeartConclution == null ? "" : this.result.ExerciseHeartConclution);
+                    sheet0["A24"].Text = string.Format(sheet0["A24"].Text, this.result.MIDescription == null ? "" : this.result.MIDescription);
+                    sheet0["A26"].Text = string.Format(sheet0["A26"].Text, this.result.NarrowDescription == null ? "" : this.result.NarrowDescription);
+                    //sheetDoctorConclusion["A5"].Text = this.result.pastHeartConclution == null ? "" : this.result.pastHeartConclution;
+                    //sheetDoctorConclusion["A7"].Text = this.result.exerciseHeartConclution == null ? "" : this.result.exerciseHeartConclution;
+                    // sheetDoctorConclusion["A9"].Text = this.result.MIDescription == null ? "" : this.result.MIDescription;
+                    // sheetDoctorConclusion["A11"].Text = this.result.NarrowDescription == null ? "" : this.result.NarrowDescription;
+                    sheet0["A28"].Text = string.Format(sheet0["A28"].Text, this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription);
+                    // sheetDoctorConclusion["A13"].Text = this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription;
 
-                    Worksheet sheetDoctorConclusion = workbook.Worksheets[1];
-                    string page2FirstRow = string.Format("姓名：   {0}          性别：   {1}           年龄：   {2}",this.result.name,this.result.Gender,this.result.Age);
-                    sheetDoctorConclusion["A1"].Text = page2FirstRow;
-                    this.result.MedicineIn48H = this.result.MedicineIn48H == null ? "" : this.result.MedicineIn48H;
-                    sheetDoctorConclusion["A2"].Text = string.Format("48小时内用药：{0}", this.result.MedicineIn48H.Trim().Length == 0 ? "无" : this.result.MedicineIn48H.Trim()); //TODO change it
-                    sheetDoctorConclusion["A5"].Text = this.result.pastHeartConclution == null ? "" : this.result.pastHeartConclution;
-                    sheetDoctorConclusion["A7"].Text = this.result.exerciseHeartConclution == null ? "" : this.result.exerciseHeartConclution;
-                    sheetDoctorConclusion["A9"].Text = this.result.MIDescription == null ? "" : this.result.MIDescription;
-                    sheetDoctorConclusion["A11"].Text = this.result.NarrowDescription == null ? "" : this.result.NarrowDescription;
-                    sheetDoctorConclusion["A13"].Text = this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription;
-
-                    sheetDoctorConclusion.PageSetup.Orientation = PageOrientationType.Landscape;
-                    sheetDoctorConclusion.PageSetup.IsFitToPage = true;
+                    sheet0.PageSetup.Orientation = PageOrientationType.Portrait;
+                    sheet0.PageSetup.IsFitToPage = true;
                     workbook.SaveToFile(targetExcelFileName);
                     workbook.PrintDocument.Print();
                 }
@@ -1740,7 +1740,7 @@ namespace BspUniform1
             this.result.CorrectedPositiveLeadNames = Util.Instance.SetToString(correctedPositiveLeadNames);
             this.result.CorrectedBorderLineLeadNames = Util.Instance.SetToString(correctedBorderLineLeadNames);
 
-            this.result.StNagetive = true;
+
             
             generateThirdContent();
             generateFourthContent();
@@ -1766,6 +1766,31 @@ namespace BspUniform1
         }
 
         private void textBox4_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void radioButtonStSemiP_CheckedChanged(object sender, EventArgs e)
+        {
+            this.result.stStatue = 2;
+        }
+
+        private void radioButtonStN_CheckedChanged(object sender, EventArgs e)
+        {
+            this.result.stStatue = 0; 
+        }
+
+        private void radioButtonStP_CheckedChanged(object sender, EventArgs e)
+        {
+            this.result.stStatue = 1;
+        }
+
+        private void radioButtonMIHeavy_CheckedChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void textBoxPositiveLeadName_TextChanged(object sender, EventArgs e)
         {
 
         }

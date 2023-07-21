@@ -291,6 +291,42 @@ namespace BspUniform1.Properties {
         }
         
         /// <summary>
+        ///   查找类似 &lt;!DOCTYPE html&gt;
+        ///&lt;html&gt;
+        ///&lt;head&gt;
+        ///	&lt;title&gt;HTML Table&lt;/title&gt;
+        ///	&lt;style type=&quot;text/css&quot;&gt;
+        ///		table {
+        ///			border-collapse: collapse;
+        ///			width: 100%;
+        ///			height: 100%;
+        ///			page-break-inside: avoid;
+        ///		}
+        ///		td {
+        ///			border: 1px solid black;
+        ///			padding: 5px;
+        ///			text-align: center;
+        ///		}
+        ///		td img {
+        ///			display: block;
+        ///			margin-left: auto;
+        ///			margin-right: auto;
+        ///			max-width: 100%;
+        ///			max-height: 100%;
+        ///		}
+        ///		td:nth-child(odd) {
+        ///			background-color: #f2f2f2;
+        ///		}
+        ///		table.text {
+        ///			border-collapse: collaps [字符串的其余部分被截断]&quot;; 的本地化字符串。
+        /// </summary>
+        internal static string pageTemplateToPdf {
+            get {
+                return ResourceManager.GetString("pageTemplateToPdf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找 System.Drawing.Bitmap 类型的本地化资源。
         /// </summary>
         internal static System.Drawing.Bitmap yonghuming {

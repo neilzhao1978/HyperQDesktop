@@ -13,7 +13,5 @@ namespace BspUniform1.bspFileFormat
         NOISY = 2,
         UNKNOWN = 3,
         BORDERLINE = 4
-
-
     }
 }

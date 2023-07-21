@@ -134,7 +134,16 @@ namespace BspUniform1.bspFileFormat
         /// <summary>
         /// 
         /// </summary>
-        public string exerciseHeartConclution { get; set; }
+        public string ExerciseHeartConclution { 
+            get
+            {
+                if (StNagetive) return "阴性"; 
+                if (StPositive) return "阳性" ;
+                if (StSemiPositive) return "可疑阳性";
+                return "";
+            }
+        }
+
         /// <summary>
         /// 
         /// </summary>
@@ -218,7 +227,7 @@ namespace BspUniform1.bspFileFormat
         public bool MiDegreeLow { get => miDegree == 1; set => SetProperty(ref miDegree, value ? 1 : -1); }
         public bool MiDegreeMiddle { get => miDegree == 2; set => SetProperty(ref miDegree, value ? 2 : -1); }
         public bool MiDegreeHeavy { get => miDegree == 3; set => SetProperty(ref miDegree, value ? 3 : -1); }
-
+        public bool MiDegreeVital { get => miDegree == 4; set => SetProperty(ref miDegree, value ? 4 : -1); }
 
         private bool miReasonNarrow = false;
         public bool MiReasonNarrow { get => miReasonNarrow; set => SetProperty(ref miReasonNarrow, value); }
@@ -259,19 +268,19 @@ namespace BspUniform1.bspFileFormat
             {
                 if (NarrowLess50)
                 {
-                    return "轻度";
+                    return "≤50%";
                 }
                 else if (Narrow25to75)
                 {
-                    return "中度";
+                    return "25-69%";
                 }
                 else if (NarrowBig75)
                 {
-                    return "重度";
+                    return "≥70%";
                 }
                 else
                 {
-                    return "其他程度";
+                    return "未知";
                 }
             }
         }
@@ -317,7 +326,7 @@ namespace BspUniform1.bspFileFormat
                     // a+c+d+b&e
                     narrowDesc += String.Format("{0}导联存在疑似冠脉狭窄波形。" +
                         "{1}导联最大振幅下降比例为{2}。" +
-                        "考虑存在{3}冠脉狭窄可能。", SpecialWvLeadName, MaxRelLeadName, MaxDecrease, NarrowDegreeInChinese);
+                        "考虑（位置：{3}）存在冠脉狭窄{4}可能。", SpecialWvLeadName, MaxRelLeadName, MaxDecrease, MiPositionInChinese, NarrowDegreeInChinese);
                 }
                 else
                 {
@@ -334,6 +343,7 @@ namespace BspUniform1.bspFileFormat
             {
                 if (PositiveLeadName == null)
                     return "";
+                /*
                 int nubmerOfPositiveAndBorderlineLead = 0;
                 if (PositiveLeadName.Trim().Length > 0)
                 {
@@ -344,7 +354,7 @@ namespace BspUniform1.bspFileFormat
                 {
                     return "未出现阳性、临界导联，考虑排除较严重心肌缺血可能。";
                 }
-
+                */
                 string reason = "";
                 if (MiReasonMicor || MiReasonNarrow || MiReasonOther)
                 {
@@ -358,35 +368,39 @@ namespace BspUniform1.bspFileFormat
                 }
 
                 string miDesc = "";
-                if(this.CorrectedPositiveLeadNames.Length>0)
+                if(this.PositiveLeadName.Length>0)
                 {
-                    miDesc += "存在阳性导联：" + this.CorrectedPositiveLeadNames + "，";
+                    var number = this.PositiveLeadName.Split(',').Length;
+                    miDesc += string.Format("存在{0}条导联阳性/临界," , number);
                 } 
                 else
                 {
                     if(PositiveLeadName!=null && PositiveLeadName.Length>0)
                     {
-                        miDesc += "存在阳性导联：" + this.PositiveLeadName + "，";
+                        var number = this.CorrectedPositiveLeadNames.Split(',').Length;
+                        miDesc += string.Format("存在{0}条导联阳性/临界,", number);
                     }
                 }
 
-                if (this.CorrectedBorderLineLeadNames.Length > 0)
-                {
-                    miDesc += "存在临界导联：" + this.CorrectedBorderLineLeadNames + "，";
-                }
+                //if (this.CorrectedBorderLineLeadNames.Length > 0)
+                //{
+                //    miDesc += "存在临界导联：" + this.CorrectedBorderLineLeadNames + "，";
+                //}
 
-                if (position.Length > 0)
-                {
-                    miDesc += String.Format("考虑在{0}存在{1}心肌缺血可能，", position, MiDegreeInChinese);
-                }
-                
+                miDesc += MiDegreeInChinese;
+
                 if (reason.Length > 0)
                 {
-                    miDesc += String.Format("考虑缺血原因为{0}，", reason);
+                    miDesc += String.Format("考虑缺血原因为{0}。", reason);
                 }
-                miDesc = miDesc.TrimEnd('，');
-                miDesc += "。";
 
+
+                var maxHrperc = float.Parse(MaxHrPercentage.Trim('%'));
+                if(maxHrperc<85)
+                {
+                    miDesc += "\r\n";
+                    miDesc += "（备注：在运动负荷状态下，未达到目标心率，考虑若达到目标心率风险程度随之增加）";
+                }
 
                 return miDesc;
             }
@@ -415,20 +429,27 @@ namespace BspUniform1.bspFileFormat
         {
             get
             {
-
+                if(MiDegreeOther)
+                {
+                    return "考虑存在心肌缺血风险偏低。";
+                }
                 if (MiDegreeLow)
                 {
-                    return "轻度";
+                    return "考虑存在心肌缺血风险。";
                 }
                 if (MiDegreeMiddle)
                 {
-                    return "中度";
+                    return "考虑存在轻度心肌缺血风险。";
                 }
                 if (MiDegreeHeavy)
                 {
-                    return "重度";
+                    return "考虑存在心肌缺血风险偏高。";
                 }
-                return "其他程度";
+                if (MiDegreeVital)
+                {
+                    return "考虑存在严重心肌缺血风险。";
+                }
+                return "";
             }
         }
         private string MiPositionInChinese

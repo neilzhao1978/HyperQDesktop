@@ -339,9 +339,7 @@ namespace Helper
                             }
 
                         }
-
                     }
-
                     XmlAttribute xmlAttribute = xmldocument.CreateAttribute(attributeName);
                     xmlAttribute.Value = value;
                     xmlnode.Attributes.Append(xmlAttribute);
@@ -409,7 +407,6 @@ namespace Helper
         /// <returns></returns>
 
         public bool UpdateNode(string xPath, string nodeName, string innerText)
-
         {
             bool isSuccess = false;
             bool isExisitNode = false;
@@ -434,10 +431,7 @@ namespace Helper
                 throw err;
             }
             return isSuccess;
-
         }
-
-
 
         /// <summary>
         /// 删除指定节点名称为nodeName的所有节点，如果该节点有子节点，则不能删除
@@ -489,8 +483,6 @@ namespace Helper
         public bool UpdateChildNode( string xPath, string nodeName, string childName, string innerText)
         {
             bool isSuccess = false;
-
-
             try
             {
                 XmlNode xmlnode = xmldocument.SelectSingleNode(xPath);

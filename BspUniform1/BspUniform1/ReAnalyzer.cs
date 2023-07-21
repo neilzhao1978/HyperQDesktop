@@ -146,7 +146,8 @@ namespace BspUniform1
                 File.WriteAllText(wantedJsonFileName, "{}");
 
                 Program.mainForm.CurrentJsonFileName = wantedJsonFileName;
-                Program.mainForm.CurrentExportExcelItem = Util.Instance.parseRestBspfile(bspFileNameAfterConversion);
+                BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null;
+                Program.mainForm.CurrentExportExcelItem = Util.Instance.parseRestBspfile(bspFileNameAfterConversion, out hyperQRestTest);
             } 
             else
             {

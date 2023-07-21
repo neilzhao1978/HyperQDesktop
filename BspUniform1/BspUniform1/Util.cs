@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -204,7 +205,7 @@ namespace BspUniform1
             }
             if (targetFile.Contains(" "))
             {
-                MessageBox.Show("文件名中存在空格。");
+                MessageBox.Show("文件夹或文件名中存在空格。");
                 return;
             }
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
@@ -321,7 +322,77 @@ namespace BspUniform1
             result = result.TrimEnd(',');
             return result;
         }
+        public string ConvertImageToBase64(string imagePath)
+        {
+            Image image = Image.FromFile(imagePath);
+            using (MemoryStream ms = new MemoryStream())
+            {
+                image.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                byte[] imageBytes = ms.ToArray();
+                string base64String = Convert.ToBase64String(imageBytes);
+                return base64String;
+            }
+        }
 
+        private bool isFileLocked(string fileName)
+        {
+            FileStream stream = null;
+            try
+            {
+                stream = File.Open(fileName, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException)
+            {
+                return true;
+            }
+            finally
+            {
+                if (stream != null)
+                    stream.Close();
+            }
+            return false;
+        }
+
+        private void waitWhenFileisLocked(string fileName, int timeLimitation = 60)
+        {
+            int time = 0;
+            while (time < timeLimitation * 10 )
+            {
+                if (!isFileLocked(fileName))
+                {
+                    return ;
+                }
+                Application.DoEvents();
+                Thread.Sleep(100);
+                time++;
+            }
+            throw new Exception("File is locked");
+        }
+
+
+        public string getTargetFileNameIfExists(string sourceFile, string suffix)
+        {
+            waitWhenFileisLocked(sourceFile);
+            string md5 = FileExtractor.GetMD5HashFromFile(sourceFile);
+
+            FileInfo sourceFileInfo = new FileInfo(sourceFile);
+            string path = sourceFileInfo.DirectoryName + "/" + md5 + "/";
+            if (!Directory.Exists(path))
+            {
+                return "";
+            }
+
+            string destinationFileName = path + sourceFileInfo.Name.Replace(".", suffix + ".");
+            FileInfo destinationFileNameFileInfo = new FileInfo(destinationFileName);
+            if (destinationFileNameFileInfo.Exists)
+            {
+                return destinationFileName;
+            }
+            else
+            {
+                return "";
+            }
+        }
         public void openStress(string targetFile, bool forPrint = false)
         {
             string hyperQStressExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
@@ -381,12 +452,12 @@ namespace BspUniform1
             return string.Format(" -i \"{0}\" -o \"{1}\"", input, output);
         }
 
-        public ExportExcelItemRest parseRestBspfile(string fullName)
+        public ExportExcelItemRest parseRestBspfile(string fullName, out BspUniform1.bspFileFormat.HyperQTest hyperQRestTest)
         {
             ExportExcelItemRest exportExcelItemRest = new ExportExcelItemRest();
             string contents = File.ReadAllText(fullName);
             contents = contents.Replace("NaN", "0");
-            BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = DeSerializer<BspUniform1.bspFileFormat.HyperQTest>(contents);
+            hyperQRestTest = DeSerializer<BspUniform1.bspFileFormat.HyperQTest>(contents);
             exportExcelItemRest.Name = hyperQRestTest.PatientInfos.PatientInfo.FirstName.val;
             exportExcelItemRest.StartTime = hyperQRestTest.AnalysisTestInfos.AnalysisTestInfo.StartTime.val.ToString();
             exportExcelItemRest.Gender = hyperQRestTest.PatientInfos.PatientInfo.IsMale.val.Contains("True") ? "男" : "女";
