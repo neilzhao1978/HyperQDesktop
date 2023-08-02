@@ -50,6 +50,7 @@ namespace BspUniform1
             this.textBoxAcdPath = new System.Windows.Forms.TextBox();
             this.label7 = new System.Windows.Forms.Label();
             this.button5 = new System.Windows.Forms.Button();
+            this.button6 = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // EdanPath
@@ -147,6 +148,8 @@ namespace BspUniform1
             this.label4.Size = new System.Drawing.Size(173, 12);
             this.label4.TabIndex = 9;
             this.label4.Text = "修改设置后请保存并重启程序！";
+            this.label4.Click += new System.EventHandler(this.label4_Click);
+            this.label4.DoubleClick += new System.EventHandler(this.label4_DoubleClick);
             // 
             // button1
             // 
@@ -259,6 +262,13 @@ namespace BspUniform1
             this.button5.UseVisualStyleBackColor = true;
             this.button5.Click += new System.EventHandler(this.button5_Click);
             // 
+            // button6
+            // 
+            this.button6.Location = new System.Drawing.Point(0, 0);
+            this.button6.Name = "button6";
+            this.button6.Size = new System.Drawing.Size(75, 23);
+            this.button6.TabIndex = 0;
+            // 
             // Setting
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
@@ -319,6 +329,7 @@ namespace BspUniform1
         private System.Windows.Forms.TextBox textBoxAcdPath;
         private System.Windows.Forms.Label label7;
         private System.Windows.Forms.Button button5;
+        private System.Windows.Forms.Button button6;
     }
 }
 

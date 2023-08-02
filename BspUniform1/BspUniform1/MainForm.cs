@@ -171,9 +171,11 @@ namespace BspUniform1
             {
                 return;
             }
+            Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentJsonFileName, TimeLimitation);
             // test if the json file exist
             if (!Util.Instance.IsFileExists(CurrentJsonFileName))
             {
+                MessageBox.Show(String.Format("没有找到对应的Json文件:{0}，请删除bsp文件，重新分析。",CurrentJsonFileName));
                 return;
             }
             if (this.acdResultForm == null || this.acdResultForm.IsDisposed)

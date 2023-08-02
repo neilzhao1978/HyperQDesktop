@@ -456,28 +456,33 @@ namespace BspUniform1.bspFileFormat
         {
             get
             {
-                string reason = "";
+                string place = "";
                 if (HeartButtom)
                 {
-                    reason += "下壁，";
-                }
+                    place += "下壁，";
+                } 
                 if (HeartFlank)
                 {
-                    reason += "侧壁，";
+                    place += "侧壁，";
                 }
                 if (HeartFrontSeparator)
                 {
-                    reason += "前间壁，";
+                    place += "前间壁，";
                 }
                 if (HeartFront)
                 {
-                    reason += "前壁，";
+                    place += "前壁，";
                 }
                 if (HeartBack)
                 {
-                    reason += "后壁，";
+                    place += "后壁，";
                 }
-                return reason.TrimEnd('，');
+                 place = place.TrimEnd('，');
+                if(place.Length==0)
+                {
+                    place = "待定";
+                }
+                return place;
             }
         }
 

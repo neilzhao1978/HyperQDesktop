@@ -3,6 +3,8 @@ using System.Configuration;
 using System.Windows.Forms;
 using System.Data.SQLite;
 using System.IO;
+using BspUniform1.bspFileFormat;
+using System.Drawing;
 
 namespace BspUniform1
 {
@@ -62,7 +64,7 @@ namespace BspUniform1
         private void EdanPath_Click(object sender, EventArgs e)
         {
             string edanPath = SelectFile();
-            if(edanPath.Length>0)
+            if (edanPath.Length > 0)
             {
                 this.textBoxEdanPath.Text = edanPath;
                 cfg.AppSettings.Settings["EdanPath"].Value = edanPath;
@@ -72,7 +74,7 @@ namespace BspUniform1
         private void HyperQPath_Click(object sender, EventArgs e)
         {
             string hyperQPath = SelectFile();
-            if(hyperQPath.Length > 0)
+            if (hyperQPath.Length > 0)
             {
                 this.textBoxStressHyperQPath.Text = hyperQPath;
                 cfg.AppSettings.Settings["HyperQPath"].Value = hyperQPath;
@@ -82,7 +84,7 @@ namespace BspUniform1
         private void filePathSetting_Click(object sender, EventArgs e)
         {
             string filePath = SelectPath();
-            if(filePath.Length > 0)
+            if (filePath.Length > 0)
             {
                 this.textBoxFilePath.Text = filePath;
                 cfg.AppSettings.Settings["FilePath"].Value = filePath;
@@ -92,7 +94,7 @@ namespace BspUniform1
         private void userDb_Click(object sender, EventArgs e)
         {
             string filePath = SelectPath();
-            if(filePath.Length > 0 )
+            if (filePath.Length > 0)
             {
                 // this.userDbPath.Text = filePath;
                 // cfg.AppSettings.Settings["UserDb"].Value = filePath;
@@ -142,7 +144,7 @@ namespace BspUniform1
 
             SQLiteConnectionStringBuilder connectionStringBuilder = new SQLiteConnectionStringBuilder();
 
-            string dbString = "data source=" + dbFile ;
+            string dbString = "data source=" + dbFile;
 
             connectionStringBuilder.DataSource = dbString;
             connectionStringBuilder.Password = "ZYSW@2021";
@@ -194,5 +196,67 @@ namespace BspUniform1
                 cfg.AppSettings.Settings["AcdAnalysisPath"].Value = AcdAnalysiserPath;
             }
         }
+
+        private void label4_DoubleClick(object sender, EventArgs e)
+        {
+            string input = getEncryptyedResourceText();
+            string pass = "bspresources";
+            string output = StringCipher.Decrypt(input, pass);
+            string replacedText = output.Replace("HyperQ总结不可用", "HyperQ置信度下降");
+            string encryptedText = StringCipher.Encrypt(replacedText, pass);
+            writeEncryptyedResourceText(encryptedText);
+        }
+        private string writeEncryptyedResourceText(string encryptedText)
+        {
+            string resourceFileName = getResourceFileName();
+            File.WriteAllText(resourceFileName, encryptedText);
+            return resourceFileName;
+        }
+        private string getEncryptyedResourceText()
+        {
+            string resourceFileName = getResourceFileName();
+            string encryptedText = readfile(resourceFileName);
+            return encryptedText;
+        }
+
+        private string getResourceFileName()
+        {
+            string getFileDirectory(string file)
+            {
+                return Path.GetDirectoryName(file);
+            }
+            string fullFileName = cfg.AppSettings.Settings["HyperQPath"].Value;
+            if (String.IsNullOrEmpty(fullFileName))
+            {
+                MessageBox.Show("Please select a valid HyperQ directory", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            string dir = getFileDirectory(fullFileName);
+            string resourceFileName = dir + "\\Resources\\Resources.cn.lang";
+            return resourceFileName;
+        }
+
+        private string readfile(string fileName)
+
+        {
+            string text = "";
+            try
+            {
+                using (StreamReader streamReader = new StreamReader(fileName))
+                {
+                    text = streamReader.ReadToEnd();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+            return text;
+        }
+
+        private void label4_Click(object sender, EventArgs e)
+        {
+
+        }
     }
+        
 }
