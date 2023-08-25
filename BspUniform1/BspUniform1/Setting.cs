@@ -149,9 +149,7 @@ namespace BspUniform1
             connectionStringBuilder.DataSource = dbString;
             connectionStringBuilder.Password = "ZYSW@2021";
             cn.ConnectionString = connectionStringBuilder.ToString();
-
             cn.Open();
-
             SQLiteCommand cmd = new SQLiteCommand();
             cmd.Connection = cn;
             cmd.CommandText = "CREATE TABLE user(用户名 varchar(16) primary key,密码 varchar(16), 角色 varchar(16) )";
@@ -159,8 +157,6 @@ namespace BspUniform1
 
             cn.Close();
         }
-
-
 
         private void Edit_Click(object sender, EventArgs e)
         {

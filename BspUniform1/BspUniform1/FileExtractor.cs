@@ -64,11 +64,8 @@ namespace BspUniform1
 
         public Tuple<int,int> getExerciseRange()
         {
-
-
             string xPathOfExerciseWithNamespace = addNamespageIntoPath(NAME_SPACE_PREFIX, EXERCISE_RANG_PATH);
             XmlNode xmlNode = XmlHelper.GetInstance.GetXmlNode(xPathOfExerciseWithNamespace, nsmgr);
-
 
             XmlAttribute xmlAttribute = xmlNode.LastChild.Attributes["value"];
            //  XmlAttribute xmlAttribute = xmlNode.Attributes["value"];
@@ -134,7 +131,6 @@ namespace BspUniform1
         {
 
         }
-
         public string getRestPeriodFile(string targetFile)
         {
             return null; 

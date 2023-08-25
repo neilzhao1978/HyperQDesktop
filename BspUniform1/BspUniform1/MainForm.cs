@@ -36,7 +36,7 @@ namespace BspUniform1
         public string CurrentXmlFileName { get => currentXmlFileName; 
             set  { 
                 currentXmlFileName = value;
-                this.hyperQ趋势图ToolStripMenuItem.Visible = currentXmlFileName != null && currentXmlFileName.Length > 0 && Util.Instance.GetFileType(currentXmlFileName) == ECG_TYPE.STRESS;
+                this.hyperQ趋势图ToolStripMenuItem.Visible = currentXmlFileName != null && currentXmlFileName.Length > 0;
             } 
         }
 
@@ -145,7 +145,7 @@ namespace BspUniform1
             }
             else if (ecgType == ECG_TYPE.STRESS)
             {
-                Util.Instance.createStressAnalysisThread(CurrentXmlFileName).Start();
+                Util.Instance.createStressAnalysisThread(CurrentXmlFileName,false).Start();
                 Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
                 Thread thread = Util.Instance.StartAcdThread( CurrentBspFileName, CurrentJsonFileName);
                 HyperQTest hyperQTest = null;
@@ -157,7 +157,6 @@ namespace BspUniform1
             {
                 MessageBox.Show("Something is wrong if you see me.");
             }
-            
         }
 
         private void createAnEmptyJsonFile(string jsonFileName)
@@ -1014,9 +1013,26 @@ namespace BspUniform1
 
         private void hyperQ趋势图ToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            HyperqTrends hyperqTrends = new HyperqTrends();
-            Util.Instance.KillProcess("HyperQAnalysis");
-            hyperqTrends.Show();
+            bool isAnyFileOpened = this.CurrentXmlFileName.Length > 0;
+            if (!isAnyFileOpened)
+            {
+                MessageBox.Show("请先打开一个xml文件");
+                return;
+            }
+            ECG_TYPE ecgType = Util.Instance.GetFileType(this.CurrentXmlFileName);
+            if (ecgType == ECG_TYPE.STRESS)
+            {
+                HyperqTrends hyperqTrends = new HyperqTrends();
+                Util.Instance.KillProcess("HyperQAnalysis");
+                hyperqTrends.Show();
+            }
+            else
+            {
+                HyperqRestWave hyperqRestWave = new HyperqRestWave();
+                Util.Instance.KillProcess("HyperQAnalysisRest");
+                hyperqRestWave.Show();
+            }
+
         }
     }
 }

@@ -41,11 +41,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="bspFileFormat\HyperQTest_1.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="Resources\printTemplate.xlsx" />
     <None Remove="Resources\printTemplate_rest.xlsx" />
     <None Remove="Resources\template.xlsx" />
 	<None Remove="Resources\template_rest.xlsx" />
-	<None Remove="Resources\pageTemplateToPdf.html" />	  
+	<None Remove="Resources\pageTemplateToPdf.html" />
+	<None Remove="Resources\pageTemplateToPdfRest.html" />
   </ItemGroup>
 
   <ItemGroup>
@@ -58,6 +63,7 @@
     <EmbeddedResource Include="Resources\template.xlsx" />
 	<EmbeddedResource Include="Resources\template_rest.xlsx" />
 	<EmbeddedResource Include="Resources\pageTemplateToPdf.html" />
+	<EmbeddedResource Include="Resources\pageTemplateToPdfRest.html" />
   </ItemGroup>
 
   <ItemGroup>
@@ -87,6 +93,9 @@
 
   <ItemGroup>
     <Compile Update="About.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="HyperqRestWave.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="Properties\Resources.Designer.cs">

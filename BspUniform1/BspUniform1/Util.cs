@@ -125,6 +125,39 @@ namespace BspUniform1
             }
         }
 
+        public void OpenRestEcg(string targetFile)
+        {
+            // get target file type 
+            ECG_TYPE type = GetFileType(targetFile);
+            if (type == ECG_TYPE.STRESS)
+            {
+                MessageBox.Show("The file is a stress ECG file. Please select a rest ECG file.");
+                return;
+            }
+
+            // get current exe file path
+            string exePath = Assembly.GetExecutingAssembly().Location;
+
+            string ecgExeFilePath = Path.Combine(Path.GetDirectoryName(exePath), @"ecgview1.exe");
+
+            Process pro = new Process();
+            string workpath = Path.GetDirectoryName(exePath);
+
+            pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.CreateNoWindow = true;
+            pro.StartInfo.ErrorDialog = false;
+            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+
+            pro.StartInfo.WorkingDirectory = workpath;
+            pro.StartInfo.FileName = ecgExeFilePath;
+
+            pro.StartInfo.Verb = "runas";
+            string arguments = string.Format(" --xmlfile {0} ", targetFile);
+            pro.StartInfo.Arguments = arguments;
+            pro.Start();
+            
+        }
+
         public string ChangeInputFilenameSuffix(string inputfileName, string newSuffix)
         {
             string suffix = getFileNameSuffix(inputfileName).ToLower();
@@ -250,7 +283,6 @@ namespace BspUniform1
 
         public Thread createStressAnalysisThread(string targetFile = null, bool toPrint = false )
         {
-            string hyperqRestExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
             Thread thread = null;
             if (targetFile == null)
             {

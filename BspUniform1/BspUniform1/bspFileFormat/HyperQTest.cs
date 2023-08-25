@@ -263,12 +263,13 @@ namespace BspUniform1
             }
             return string.Format("{0:f2}", f);
         }
-        public string getMaxHeartRate() 
+        public string getMaxHeartRate()
         {
             List<float> floats = longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
             floats.Sort();
-            float maxValue = floats[floats.Count - 1]; 
-            return intString(maxValue); 
+            float maxValue = floats[floats.Count - 1];
+            double temp = Math.Floor((double)maxValue);
+            return intString((float)temp); 
         }
 
         public List<float> getHeartRateCurve()
@@ -287,7 +288,8 @@ namespace BspUniform1
             List<float> hrFloats = longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
             hrFloats.Sort();
             float maxValue = hrFloats[hrFloats.Count - 1];
-            int percentage = (int)(maxValue / getTargetHr(age) * 100.0);
+            double temp = Math.Floor((double)maxValue);
+            int percentage = (int)(temp / getTargetHr(age) * 100.0);
             return percentage;
         }
 

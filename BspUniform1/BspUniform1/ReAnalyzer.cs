@@ -173,7 +173,7 @@ namespace BspUniform1
                 Util.Instance.openStress(targetFile);
             }
             ).Start();
-        } 
+        }
 
         public void startRestThread(string targetFile, bool isAnalyzed)
         {

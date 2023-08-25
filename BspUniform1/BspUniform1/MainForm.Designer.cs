@@ -151,7 +151,6 @@ namespace BspUniform1
             this.hyperQ趋势图ToolStripMenuItem.Name = "hyperQ趋势图ToolStripMenuItem";
             this.hyperQ趋势图ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.hyperQ趋势图ToolStripMenuItem.Text = "HyperQ趋势图";
-            this.hyperQ趋势图ToolStripMenuItem.Visible = false;
             this.hyperQ趋势图ToolStripMenuItem.Click += new System.EventHandler(this.hyperQ趋势图ToolStripMenuItem_Click);
             // 
             // startSetting

@@ -50,13 +50,12 @@
             this.radioButtonNarrowOther = new System.Windows.Forms.RadioButton();
             this.label17 = new System.Windows.Forms.Label();
             this.radioButtonNarrowLess25 = new System.Windows.Forms.RadioButton();
-            this.checkBoxMicroButtom = new System.Windows.Forms.CheckBox();
             this.radioButtonNarrow25to75 = new System.Windows.Forms.RadioButton();
             this.checkBoxMicroFlank = new System.Windows.Forms.CheckBox();
             this.radioButtonNarrowBig75 = new System.Windows.Forms.RadioButton();
             this.textBoxCoronaryStenosis = new System.Windows.Forms.TextBox();
             this.checkBoxMicroFrontSeparator = new System.Windows.Forms.CheckBox();
-            this.checkBoxZzg = new System.Windows.Forms.CheckBox();
+            this.checkBoxDJZ = new System.Windows.Forms.CheckBox();
             this.label19 = new System.Windows.Forms.Label();
             this.checkBoxMicroFront = new System.Windows.Forms.CheckBox();
             this.labelRelatedVessle = new System.Windows.Forms.Label();
@@ -67,10 +66,6 @@
             this.groupBoxMI = new System.Windows.Forms.GroupBox();
             this.radioButtonMIVital = new System.Windows.Forms.RadioButton();
             this.textBoxPositiveLeadName = new System.Windows.Forms.TextBox();
-            this.checkBoxReasonMIOther = new System.Windows.Forms.CheckBox();
-            this.checkBoxReasonMIMicro = new System.Windows.Forms.CheckBox();
-            this.checkBoxReasonMINarrow = new System.Windows.Forms.CheckBox();
-            this.label12 = new System.Windows.Forms.Label();
             this.radioButtonMIOther = new System.Windows.Forms.RadioButton();
             this.label18 = new System.Windows.Forms.Label();
             this.radioButtonMIHeavy = new System.Windows.Forms.RadioButton();
@@ -174,6 +169,11 @@
             this.textBoxTargetHr = new System.Windows.Forms.TextBox();
             this.label16 = new System.Windows.Forms.Label();
             this.buttonReset = new System.Windows.Forms.Button();
+            this.checkBoxMicroButtom = new System.Windows.Forms.CheckBox();
+            this.checkBoxReasonMIMicro = new System.Windows.Forms.CheckBox();
+            this.checkBoxReasonMINarrow = new System.Windows.Forms.CheckBox();
+            this.label12 = new System.Windows.Forms.Label();
+            this.checkBoxReasonMIOther = new System.Windows.Forms.CheckBox();
             this.acdResultBindingSource = new System.Windows.Forms.BindingSource(this.components);
             this.panelSecondPage.SuspendLayout();
             this.groupBoxECG.SuspendLayout();
@@ -228,6 +228,7 @@
             this.panelSecondPage.Size = new System.Drawing.Size(627, 703);
             this.panelSecondPage.TabIndex = 31;
             this.panelSecondPage.Visible = false;
+            this.panelSecondPage.VisibleChanged += new System.EventHandler(this.panelSecondPage_VisibleChanged);
             this.panelSecondPage.Paint += new System.Windows.Forms.PaintEventHandler(this.panel2_Paint);
             // 
             // textBoxExerciseHeartConclution
@@ -294,9 +295,9 @@
             this.groupBoxCV.Controls.Add(this.textBoxSpecialWvLeadName);
             this.groupBoxCV.Controls.Add(this.label27);
             this.groupBoxCV.Controls.Add(this.panelNarrowRelated);
-            this.groupBoxCV.Location = new System.Drawing.Point(15, 376);
+            this.groupBoxCV.Location = new System.Drawing.Point(15, 340);
             this.groupBoxCV.Name = "groupBoxCV";
-            this.groupBoxCV.Size = new System.Drawing.Size(591, 159);
+            this.groupBoxCV.Size = new System.Drawing.Size(591, 201);
             this.groupBoxCV.TabIndex = 112;
             this.groupBoxCV.TabStop = false;
             this.groupBoxCV.Text = "高频QRS冠脉狭窄数据分析";
@@ -342,7 +343,7 @@
             // label27
             // 
             this.label27.AutoSize = true;
-            this.label27.Location = new System.Drawing.Point(22, 24);
+            this.label27.Location = new System.Drawing.Point(8, 24);
             this.label27.Name = "label27";
             this.label27.Size = new System.Drawing.Size(113, 12);
             this.label27.TabIndex = 103;
@@ -355,23 +356,27 @@
             this.panelNarrowRelated.Controls.Add(this.radioButtonNarrowOther);
             this.panelNarrowRelated.Controls.Add(this.label17);
             this.panelNarrowRelated.Controls.Add(this.radioButtonNarrowLess25);
-            this.panelNarrowRelated.Controls.Add(this.checkBoxMicroButtom);
             this.panelNarrowRelated.Controls.Add(this.radioButtonNarrow25to75);
-            this.panelNarrowRelated.Controls.Add(this.checkBoxMicroFlank);
             this.panelNarrowRelated.Controls.Add(this.radioButtonNarrowBig75);
             this.panelNarrowRelated.Controls.Add(this.textBoxCoronaryStenosis);
-            this.panelNarrowRelated.Controls.Add(this.checkBoxMicroFrontSeparator);
-            this.panelNarrowRelated.Controls.Add(this.checkBoxZzg);
-            this.panelNarrowRelated.Controls.Add(this.label19);
-            this.panelNarrowRelated.Controls.Add(this.checkBoxMicroFront);
+            this.panelNarrowRelated.Controls.Add(this.checkBoxDJZ);
             this.panelNarrowRelated.Controls.Add(this.labelRelatedVessle);
             this.panelNarrowRelated.Controls.Add(this.checkBoxLCx);
-            this.panelNarrowRelated.Controls.Add(this.checkBoxMicroBack);
             this.panelNarrowRelated.Controls.Add(this.checkBoxLAD);
             this.panelNarrowRelated.Controls.Add(this.checkBoxRCA);
+            this.panelNarrowRelated.Controls.Add(this.checkBoxMicroButtom);
+            this.panelNarrowRelated.Controls.Add(this.checkBoxMicroFlank);
+            this.panelNarrowRelated.Controls.Add(this.checkBoxMicroFrontSeparator);
+            this.panelNarrowRelated.Controls.Add(this.label19);
+            this.panelNarrowRelated.Controls.Add(this.checkBoxMicroFront);
+            this.panelNarrowRelated.Controls.Add(this.checkBoxMicroBack);
+            this.panelNarrowRelated.Controls.Add(this.checkBoxReasonMIOther);
+            this.panelNarrowRelated.Controls.Add(this.checkBoxReasonMIMicro);
+            this.panelNarrowRelated.Controls.Add(this.checkBoxReasonMINarrow);
+            this.panelNarrowRelated.Controls.Add(this.label12);
             this.panelNarrowRelated.Location = new System.Drawing.Point(6, 45);
             this.panelNarrowRelated.Name = "panelNarrowRelated";
-            this.panelNarrowRelated.Size = new System.Drawing.Size(581, 114);
+            this.panelNarrowRelated.Size = new System.Drawing.Size(581, 156);
             this.panelNarrowRelated.TabIndex = 106;
             // 
             // textBoxMaxDecrease
@@ -385,7 +390,7 @@
             // label25
             // 
             this.label25.AutoSize = true;
-            this.label25.Location = new System.Drawing.Point(7, 7);
+            this.label25.Location = new System.Drawing.Point(8, 7);
             this.label25.Name = "label25";
             this.label25.Size = new System.Drawing.Size(89, 12);
             this.label25.TabIndex = 101;
@@ -394,7 +399,7 @@
             // radioButtonNarrowOther
             // 
             this.radioButtonNarrowOther.AutoSize = true;
-            this.radioButtonNarrowOther.Location = new System.Drawing.Point(453, 5);
+            this.radioButtonNarrowOther.Location = new System.Drawing.Point(285, 32);
             this.radioButtonNarrowOther.Name = "radioButtonNarrowOther";
             this.radioButtonNarrowOther.Size = new System.Drawing.Size(47, 16);
             this.radioButtonNarrowOther.TabIndex = 90;
@@ -404,7 +409,7 @@
             // label17
             // 
             this.label17.AutoSize = true;
-            this.label17.Location = new System.Drawing.Point(165, 7);
+            this.label17.Location = new System.Drawing.Point(8, 34);
             this.label17.Name = "label17";
             this.label17.Size = new System.Drawing.Size(65, 12);
             this.label17.TabIndex = 51;
@@ -413,27 +418,17 @@
             // radioButtonNarrowLess25
             // 
             this.radioButtonNarrowLess25.AutoSize = true;
-            this.radioButtonNarrowLess25.Location = new System.Drawing.Point(243, 5);
+            this.radioButtonNarrowLess25.Location = new System.Drawing.Point(75, 32);
             this.radioButtonNarrowLess25.Name = "radioButtonNarrowLess25";
             this.radioButtonNarrowLess25.Size = new System.Drawing.Size(47, 16);
             this.radioButtonNarrowLess25.TabIndex = 73;
             this.radioButtonNarrowLess25.Text = "轻度";
             this.radioButtonNarrowLess25.UseVisualStyleBackColor = true;
             // 
-            // checkBoxMicroButtom
-            // 
-            this.checkBoxMicroButtom.AutoSize = true;
-            this.checkBoxMicroButtom.Location = new System.Drawing.Point(100, 34);
-            this.checkBoxMicroButtom.Name = "checkBoxMicroButtom";
-            this.checkBoxMicroButtom.Size = new System.Drawing.Size(48, 16);
-            this.checkBoxMicroButtom.TabIndex = 92;
-            this.checkBoxMicroButtom.Text = "下壁";
-            this.checkBoxMicroButtom.UseVisualStyleBackColor = true;
-            // 
             // radioButtonNarrow25to75
             // 
             this.radioButtonNarrow25to75.AutoSize = true;
-            this.radioButtonNarrow25to75.Location = new System.Drawing.Point(313, 5);
+            this.radioButtonNarrow25to75.Location = new System.Drawing.Point(145, 32);
             this.radioButtonNarrow25to75.Name = "radioButtonNarrow25to75";
             this.radioButtonNarrow25to75.Size = new System.Drawing.Size(47, 16);
             this.radioButtonNarrow25to75.TabIndex = 74;
@@ -443,7 +438,7 @@
             // checkBoxMicroFlank
             // 
             this.checkBoxMicroFlank.AutoSize = true;
-            this.checkBoxMicroFlank.Location = new System.Drawing.Point(328, 34);
+            this.checkBoxMicroFlank.Location = new System.Drawing.Point(406, 107);
             this.checkBoxMicroFlank.Name = "checkBoxMicroFlank";
             this.checkBoxMicroFlank.Size = new System.Drawing.Size(48, 16);
             this.checkBoxMicroFlank.TabIndex = 91;
@@ -453,7 +448,7 @@
             // radioButtonNarrowBig75
             // 
             this.radioButtonNarrowBig75.AutoSize = true;
-            this.radioButtonNarrowBig75.Location = new System.Drawing.Point(383, 5);
+            this.radioButtonNarrowBig75.Location = new System.Drawing.Point(215, 32);
             this.radioButtonNarrowBig75.Name = "radioButtonNarrowBig75";
             this.radioButtonNarrowBig75.Size = new System.Drawing.Size(47, 16);
             this.radioButtonNarrowBig75.TabIndex = 75;
@@ -462,11 +457,11 @@
             // 
             // textBoxCoronaryStenosis
             // 
-            this.textBoxCoronaryStenosis.Location = new System.Drawing.Point(2, 58);
+            this.textBoxCoronaryStenosis.Location = new System.Drawing.Point(4, 79);
             this.textBoxCoronaryStenosis.Multiline = true;
             this.textBoxCoronaryStenosis.Name = "textBoxCoronaryStenosis";
             this.textBoxCoronaryStenosis.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.textBoxCoronaryStenosis.Size = new System.Drawing.Size(579, 51);
+            this.textBoxCoronaryStenosis.Size = new System.Drawing.Size(572, 74);
             this.textBoxCoronaryStenosis.TabIndex = 7;
             this.textBoxCoronaryStenosis.Text = "结论产生方式：数据 + 结果。如：存在阳性导联：V1，V2，V3。左回旋支存在狭窄可能。最大降幅60%，狭窄程度为75%。\r\n若此处判断狭窄为否，且存在阳性/临界" +
     "导联，则判断微循环障碍\r\n";
@@ -474,7 +469,7 @@
             // checkBoxMicroFrontSeparator
             // 
             this.checkBoxMicroFrontSeparator.AutoSize = true;
-            this.checkBoxMicroFrontSeparator.Location = new System.Drawing.Point(208, 34);
+            this.checkBoxMicroFrontSeparator.Location = new System.Drawing.Point(242, 110);
             this.checkBoxMicroFrontSeparator.Name = "checkBoxMicroFrontSeparator";
             this.checkBoxMicroFrontSeparator.Size = new System.Drawing.Size(60, 16);
             this.checkBoxMicroFrontSeparator.TabIndex = 62;
@@ -483,19 +478,18 @@
             // 
             // checkBoxZzg
             // 
-            this.checkBoxZzg.AutoSize = true;
-            this.checkBoxZzg.Location = new System.Drawing.Point(213, 75);
-            this.checkBoxZzg.Name = "checkBoxZzg";
-            this.checkBoxZzg.Size = new System.Drawing.Size(60, 16);
-            this.checkBoxZzg.TabIndex = 102;
-            this.checkBoxZzg.Text = "左主干";
-            this.checkBoxZzg.UseVisualStyleBackColor = true;
-            this.checkBoxZzg.Visible = false;
+            this.checkBoxDJZ.AutoSize = true;
+            this.checkBoxDJZ.Location = new System.Drawing.Point(77, 55);
+            this.checkBoxDJZ.Name = "checkBoxZzg";
+            this.checkBoxDJZ.Size = new System.Drawing.Size(120, 16);
+            this.checkBoxDJZ.TabIndex = 102;
+            this.checkBoxDJZ.Text = "左前降支的对角支";
+            this.checkBoxDJZ.UseVisualStyleBackColor = true;
             // 
             // label19
             // 
             this.label19.AutoSize = true;
-            this.label19.Location = new System.Drawing.Point(29, 33);
+            this.label19.Location = new System.Drawing.Point(15, 111);
             this.label19.Name = "label19";
             this.label19.Size = new System.Drawing.Size(65, 12);
             this.label19.TabIndex = 60;
@@ -504,7 +498,7 @@
             // checkBoxMicroFront
             // 
             this.checkBoxMicroFront.AutoSize = true;
-            this.checkBoxMicroFront.Location = new System.Drawing.Point(154, 34);
+            this.checkBoxMicroFront.Location = new System.Drawing.Point(160, 109);
             this.checkBoxMicroFront.Name = "checkBoxMicroFront";
             this.checkBoxMicroFront.Size = new System.Drawing.Size(48, 16);
             this.checkBoxMicroFront.TabIndex = 61;
@@ -514,28 +508,26 @@
             // labelRelatedVessle
             // 
             this.labelRelatedVessle.AutoSize = true;
-            this.labelRelatedVessle.Location = new System.Drawing.Point(140, 79);
+            this.labelRelatedVessle.Location = new System.Drawing.Point(8, 57);
             this.labelRelatedVessle.Name = "labelRelatedVessle";
             this.labelRelatedVessle.Size = new System.Drawing.Size(65, 12);
             this.labelRelatedVessle.TabIndex = 49;
             this.labelRelatedVessle.Text = "关联血管: ";
-            this.labelRelatedVessle.Visible = false;
             // 
             // checkBoxLCx
             // 
             this.checkBoxLCx.AutoSize = true;
-            this.checkBoxLCx.Location = new System.Drawing.Point(287, 75);
+            this.checkBoxLCx.Location = new System.Drawing.Point(410, 55);
             this.checkBoxLCx.Name = "checkBoxLCx";
             this.checkBoxLCx.Size = new System.Drawing.Size(72, 16);
             this.checkBoxLCx.TabIndex = 53;
             this.checkBoxLCx.Text = "左回旋支";
             this.checkBoxLCx.UseVisualStyleBackColor = true;
-            this.checkBoxLCx.Visible = false;
             // 
             // checkBoxMicroBack
             // 
             this.checkBoxMicroBack.AutoSize = true;
-            this.checkBoxMicroBack.Location = new System.Drawing.Point(274, 34);
+            this.checkBoxMicroBack.Location = new System.Drawing.Point(330, 107);
             this.checkBoxMicroBack.Name = "checkBoxMicroBack";
             this.checkBoxMicroBack.Size = new System.Drawing.Size(48, 16);
             this.checkBoxMicroBack.TabIndex = 63;
@@ -545,33 +537,27 @@
             // checkBoxLAD
             // 
             this.checkBoxLAD.AutoSize = true;
-            this.checkBoxLAD.Location = new System.Drawing.Point(373, 75);
+            this.checkBoxLAD.Location = new System.Drawing.Point(216, 55);
             this.checkBoxLAD.Name = "checkBoxLAD";
             this.checkBoxLAD.Size = new System.Drawing.Size(72, 16);
             this.checkBoxLAD.TabIndex = 54;
             this.checkBoxLAD.Text = "左前降支";
             this.checkBoxLAD.UseVisualStyleBackColor = true;
-            this.checkBoxLAD.Visible = false;
             // 
             // checkBoxRCA
             // 
             this.checkBoxRCA.AutoSize = true;
-            this.checkBoxRCA.Location = new System.Drawing.Point(459, 75);
+            this.checkBoxRCA.Location = new System.Drawing.Point(307, 55);
             this.checkBoxRCA.Name = "checkBoxRCA";
-            this.checkBoxRCA.Size = new System.Drawing.Size(72, 16);
+            this.checkBoxRCA.Size = new System.Drawing.Size(84, 16);
             this.checkBoxRCA.TabIndex = 55;
-            this.checkBoxRCA.Text = "右冠血管";
+            this.checkBoxRCA.Text = "右冠状动脉";
             this.checkBoxRCA.UseVisualStyleBackColor = true;
-            this.checkBoxRCA.Visible = false;
             // 
             // groupBoxMI
             // 
             this.groupBoxMI.Controls.Add(this.radioButtonMIVital);
             this.groupBoxMI.Controls.Add(this.textBoxPositiveLeadName);
-            this.groupBoxMI.Controls.Add(this.checkBoxReasonMIOther);
-            this.groupBoxMI.Controls.Add(this.checkBoxReasonMIMicro);
-            this.groupBoxMI.Controls.Add(this.checkBoxReasonMINarrow);
-            this.groupBoxMI.Controls.Add(this.label12);
             this.groupBoxMI.Controls.Add(this.radioButtonMIOther);
             this.groupBoxMI.Controls.Add(this.label18);
             this.groupBoxMI.Controls.Add(this.radioButtonMIHeavy);
@@ -581,7 +567,7 @@
             this.groupBoxMI.Controls.Add(this.textBoxMyocardialIschemiaLeveal);
             this.groupBoxMI.Location = new System.Drawing.Point(15, 222);
             this.groupBoxMI.Name = "groupBoxMI";
-            this.groupBoxMI.Size = new System.Drawing.Size(592, 137);
+            this.groupBoxMI.Size = new System.Drawing.Size(592, 112);
             this.groupBoxMI.TabIndex = 113;
             this.groupBoxMI.TabStop = false;
             this.groupBoxMI.Text = "高频QRS心肌缺血数据分析";
@@ -589,7 +575,7 @@
             // radioButtonMIVital
             // 
             this.radioButtonMIVital.AutoSize = true;
-            this.radioButtonMIVital.Location = new System.Drawing.Point(286, 51);
+            this.radioButtonMIVital.Location = new System.Drawing.Point(539, 19);
             this.radioButtonMIVital.Name = "radioButtonMIVital";
             this.radioButtonMIVital.Size = new System.Drawing.Size(47, 16);
             this.radioButtonMIVital.TabIndex = 111;
@@ -598,56 +584,17 @@
             // 
             // textBoxPositiveLeadName
             // 
-            this.textBoxPositiveLeadName.Location = new System.Drawing.Point(101, 23);
+            this.textBoxPositiveLeadName.Location = new System.Drawing.Point(101, 17);
             this.textBoxPositiveLeadName.Name = "textBoxPositiveLeadName";
             this.textBoxPositiveLeadName.Size = new System.Drawing.Size(158, 21);
             this.textBoxPositiveLeadName.TabIndex = 110;
             this.textBoxPositiveLeadName.Text = "V1, V2, V3";
             this.textBoxPositiveLeadName.TextChanged += new System.EventHandler(this.textBoxPositiveLeadName_TextChanged);
             // 
-            // checkBoxReasonMIOther
-            // 
-            this.checkBoxReasonMIOther.AutoSize = true;
-            this.checkBoxReasonMIOther.Location = new System.Drawing.Point(520, 25);
-            this.checkBoxReasonMIOther.Name = "checkBoxReasonMIOther";
-            this.checkBoxReasonMIOther.Size = new System.Drawing.Size(48, 16);
-            this.checkBoxReasonMIOther.TabIndex = 96;
-            this.checkBoxReasonMIOther.Text = "其他";
-            this.checkBoxReasonMIOther.UseVisualStyleBackColor = true;
-            // 
-            // checkBoxReasonMIMicro
-            // 
-            this.checkBoxReasonMIMicro.AutoSize = true;
-            this.checkBoxReasonMIMicro.Location = new System.Drawing.Point(437, 25);
-            this.checkBoxReasonMIMicro.Name = "checkBoxReasonMIMicro";
-            this.checkBoxReasonMIMicro.Size = new System.Drawing.Size(60, 16);
-            this.checkBoxReasonMIMicro.TabIndex = 95;
-            this.checkBoxReasonMIMicro.Text = "微循环";
-            this.checkBoxReasonMIMicro.UseVisualStyleBackColor = true;
-            // 
-            // checkBoxReasonMINarrow
-            // 
-            this.checkBoxReasonMINarrow.AutoSize = true;
-            this.checkBoxReasonMINarrow.Location = new System.Drawing.Point(342, 25);
-            this.checkBoxReasonMINarrow.Name = "checkBoxReasonMINarrow";
-            this.checkBoxReasonMINarrow.Size = new System.Drawing.Size(72, 16);
-            this.checkBoxReasonMINarrow.TabIndex = 94;
-            this.checkBoxReasonMINarrow.Text = "冠脉狭窄";
-            this.checkBoxReasonMINarrow.UseVisualStyleBackColor = true;
-            // 
-            // label12
-            // 
-            this.label12.AutoSize = true;
-            this.label12.Location = new System.Drawing.Point(268, 27);
-            this.label12.Name = "label12";
-            this.label12.Size = new System.Drawing.Size(65, 12);
-            this.label12.TabIndex = 93;
-            this.label12.Text = "缺血原因: ";
-            // 
             // radioButtonMIOther
             // 
             this.radioButtonMIOther.AutoSize = true;
-            this.radioButtonMIOther.Location = new System.Drawing.Point(78, 51);
+            this.radioButtonMIOther.Location = new System.Drawing.Point(331, 19);
             this.radioButtonMIOther.Name = "radioButtonMIOther";
             this.radioButtonMIOther.Size = new System.Drawing.Size(47, 16);
             this.radioButtonMIOther.TabIndex = 90;
@@ -657,7 +604,7 @@
             // label18
             // 
             this.label18.AutoSize = true;
-            this.label18.Location = new System.Drawing.Point(6, 27);
+            this.label18.Location = new System.Drawing.Point(6, 21);
             this.label18.Name = "label18";
             this.label18.Size = new System.Drawing.Size(95, 12);
             this.label18.TabIndex = 59;
@@ -666,7 +613,7 @@
             // radioButtonMIHeavy
             // 
             this.radioButtonMIHeavy.AutoSize = true;
-            this.radioButtonMIHeavy.Location = new System.Drawing.Point(234, 51);
+            this.radioButtonMIHeavy.Location = new System.Drawing.Point(487, 19);
             this.radioButtonMIHeavy.Name = "radioButtonMIHeavy";
             this.radioButtonMIHeavy.Size = new System.Drawing.Size(47, 16);
             this.radioButtonMIHeavy.TabIndex = 88;
@@ -677,7 +624,7 @@
             // radioButtonMIMiddle
             // 
             this.radioButtonMIMiddle.AutoSize = true;
-            this.radioButtonMIMiddle.Location = new System.Drawing.Point(182, 51);
+            this.radioButtonMIMiddle.Location = new System.Drawing.Point(435, 19);
             this.radioButtonMIMiddle.Name = "radioButtonMIMiddle";
             this.radioButtonMIMiddle.Size = new System.Drawing.Size(47, 16);
             this.radioButtonMIMiddle.TabIndex = 87;
@@ -687,7 +634,7 @@
             // label23
             // 
             this.label23.AutoSize = true;
-            this.label23.Location = new System.Drawing.Point(8, 55);
+            this.label23.Location = new System.Drawing.Point(266, 21);
             this.label23.Name = "label23";
             this.label23.Size = new System.Drawing.Size(65, 12);
             this.label23.TabIndex = 85;
@@ -696,7 +643,7 @@
             // radioButtonMILow
             // 
             this.radioButtonMILow.AutoSize = true;
-            this.radioButtonMILow.Location = new System.Drawing.Point(130, 51);
+            this.radioButtonMILow.Location = new System.Drawing.Point(383, 19);
             this.radioButtonMILow.Name = "radioButtonMILow";
             this.radioButtonMILow.Size = new System.Drawing.Size(47, 16);
             this.radioButtonMILow.TabIndex = 89;
@@ -705,7 +652,7 @@
             // 
             // textBoxMyocardialIschemiaLeveal
             // 
-            this.textBoxMyocardialIschemiaLeveal.Location = new System.Drawing.Point(6, 72);
+            this.textBoxMyocardialIschemiaLeveal.Location = new System.Drawing.Point(6, 46);
             this.textBoxMyocardialIschemiaLeveal.Multiline = true;
             this.textBoxMyocardialIschemiaLeveal.Name = "textBoxMyocardialIschemiaLeveal";
             this.textBoxMyocardialIschemiaLeveal.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
@@ -1608,6 +1555,59 @@
             this.buttonReset.Visible = false;
             this.buttonReset.Click += new System.EventHandler(this.buttonReset_Click);
             // 
+            // checkBoxMicroButtom
+            // 
+            this.checkBoxMicroButtom.AutoSize = true;
+            this.checkBoxMicroButtom.Location = new System.Drawing.Point(84, 109);
+            this.checkBoxMicroButtom.Name = "checkBoxMicroButtom";
+            this.checkBoxMicroButtom.Size = new System.Drawing.Size(48, 16);
+            this.checkBoxMicroButtom.TabIndex = 92;
+            this.checkBoxMicroButtom.Text = "下壁";
+            this.checkBoxMicroButtom.UseVisualStyleBackColor = true;
+            // 
+            // checkBoxReasonMIMicro
+            // 
+            this.checkBoxReasonMIMicro.AutoSize = true;
+            this.checkBoxReasonMIMicro.Location = new System.Drawing.Point(190, 107);
+            this.checkBoxReasonMIMicro.Name = "checkBoxReasonMIMicro";
+            this.checkBoxReasonMIMicro.Size = new System.Drawing.Size(90, 16);
+            this.checkBoxReasonMIMicro.TabIndex = 105;
+            this.checkBoxReasonMIMicro.Text = "微循环/其他";
+            this.checkBoxReasonMIMicro.UseVisualStyleBackColor = true;
+            this.checkBoxReasonMIMicro.Visible = false;
+            // 
+            // checkBoxReasonMINarrow
+            // 
+            this.checkBoxReasonMINarrow.AutoSize = true;
+            this.checkBoxReasonMINarrow.Location = new System.Drawing.Point(105, 107);
+            this.checkBoxReasonMINarrow.Name = "checkBoxReasonMINarrow";
+            this.checkBoxReasonMINarrow.Size = new System.Drawing.Size(72, 16);
+            this.checkBoxReasonMINarrow.TabIndex = 104;
+            this.checkBoxReasonMINarrow.Text = "冠脉狭窄";
+            this.checkBoxReasonMINarrow.UseVisualStyleBackColor = true;
+            this.checkBoxReasonMINarrow.Visible = false;
+            // 
+            // label12
+            // 
+            this.label12.AutoSize = true;
+            this.label12.Location = new System.Drawing.Point(36, 109);
+            this.label12.Name = "label12";
+            this.label12.Size = new System.Drawing.Size(65, 12);
+            this.label12.TabIndex = 103;
+            this.label12.Text = "缺血原因: ";
+            this.label12.Visible = false;
+            // 
+            // checkBoxReasonMIOther
+            // 
+            this.checkBoxReasonMIOther.AutoSize = true;
+            this.checkBoxReasonMIOther.Location = new System.Drawing.Point(371, 107);
+            this.checkBoxReasonMIOther.Name = "checkBoxReasonMIOther";
+            this.checkBoxReasonMIOther.Size = new System.Drawing.Size(48, 16);
+            this.checkBoxReasonMIOther.TabIndex = 106;
+            this.checkBoxReasonMIOther.Text = "其他";
+            this.checkBoxReasonMIOther.UseVisualStyleBackColor = true;
+            this.checkBoxReasonMIOther.Visible = false;
+            // 
             // acdResultBindingSource
             // 
             this.acdResultBindingSource.DataSource = typeof(BspUniform1.bspFileFormat.AcdResult);
@@ -1768,12 +1768,7 @@
         private System.Windows.Forms.Panel panelNarrowRelated;
         private System.Windows.Forms.RadioButton radioButtonIsNotNarrow;
         private System.Windows.Forms.RadioButton radioButtonMIOther;
-        private System.Windows.Forms.CheckBox checkBoxMicroButtom;
         private System.Windows.Forms.CheckBox checkBoxMicroFlank;
-        private System.Windows.Forms.Label label12;
-        private System.Windows.Forms.CheckBox checkBoxReasonMIMicro;
-        private System.Windows.Forms.CheckBox checkBoxReasonMINarrow;
-        private System.Windows.Forms.CheckBox checkBoxReasonMIOther;
         private System.Windows.Forms.TextBox textBoxInitAverageVoltageOnChest;
         private System.Windows.Forms.TextBox textBoxInitAverageVoltageOnlimb;
         private System.Windows.Forms.Label label14;
@@ -1782,7 +1777,7 @@
         private System.Windows.Forms.Label label16;
         private System.Windows.Forms.Button buttonReset;
         private System.Windows.Forms.RadioButton radioButtonStSemiP;
-        private System.Windows.Forms.CheckBox checkBoxZzg;
+        private System.Windows.Forms.CheckBox checkBoxDJZ;
         private System.Windows.Forms.TextBox textBoxPositiveLeadName;
         private System.Windows.Forms.Label label20;
         private System.Windows.Forms.Panel panel1;
@@ -1816,5 +1811,10 @@
         private System.Windows.Forms.TextBox textBoxMaxHr;
         private System.Windows.Forms.Label labelMaxHr;
         private System.Windows.Forms.RadioButton radioButtonMIVital;
+        private System.Windows.Forms.CheckBox checkBoxReasonMIMicro;
+        private System.Windows.Forms.CheckBox checkBoxReasonMINarrow;
+        private System.Windows.Forms.Label label12;
+        private System.Windows.Forms.CheckBox checkBoxMicroButtom;
+        private System.Windows.Forms.CheckBox checkBoxReasonMIOther;
     }
 }

@@ -130,7 +130,7 @@ namespace BspUniform1.bspFileFormat
             return result;
         }
 
-        public List<float> getEnvelope(LeadName leadName)
+        public List<float> getEnvolope(LeadName leadName)
         {
             return getCurve(leadName);
         }

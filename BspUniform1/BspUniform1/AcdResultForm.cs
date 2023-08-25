@@ -29,6 +29,7 @@ using ECGConversion.ECGSignals;
 using ECGConversion.ECGManagementSystem;
 using Timer = System.Windows.Forms.Timer;
 using ECGConversion.ECGGlobalMeasurements;
+using System.Drawing.Printing;
 
 namespace BspUniform1
 {
@@ -538,14 +539,14 @@ namespace BspUniform1
             this.checkBoxLAD.DataBindings.Add("Checked", this.result, "RelatedVessleLAD", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxLCx.DataBindings.Add("Checked", this.result, "RelatedVessleLCx", false, DataSourceUpdateMode.OnPropertyChanged);
             this.checkBoxRCA.DataBindings.Add("Checked", this.result, "RelatedVessleRCA", false, DataSourceUpdateMode.OnPropertyChanged);
-            this.checkBoxZzg.DataBindings.Add("Checked", this.result, "RelatedVessleZzg", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxDJZ.DataBindings.Add("Checked", this.result, "RelatedVessleDJZ", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.radioButtonNarrowLess25.DataBindings.Add("Checked", this.result, "NarrowLess50", false, DataSourceUpdateMode.OnPropertyChanged);
             this.radioButtonNarrow25to75.DataBindings.Add("Checked", this.result, "Narrow25to75", false, DataSourceUpdateMode.OnPropertyChanged);
             this.radioButtonNarrowBig75.DataBindings.Add("Checked", this.result,  "NarrowBig75", false, DataSourceUpdateMode.OnPropertyChanged);
             this.radioButtonNarrowOther.DataBindings.Add("Checked", this.result,  "NarrowOther", false, DataSourceUpdateMode.OnPropertyChanged);
 
-            textBoxPositiveLeadName.DataBindings.Add("Text", this.result, "PositiveLeadName", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxPositiveLeadName.DataBindings.Add("Text", this.result, "PositiveLeadName", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.radioButtonMIOther.DataBindings.Add("Checked", this.result, "MIdegreeOther", false, DataSourceUpdateMode.OnPropertyChanged);
             this.radioButtonMILow.DataBindings.Add("Checked", this.result, "MIdegreeLow", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -735,14 +736,18 @@ namespace BspUniform1
 
         private void nextBtn_Click(object sender, EventArgs e)
         {
-
-
             correctedPositiveLeadNames = getCorrectedLeadNames("阳性导联");
             correctedBorderLineLeadNames = getCorrectedLeadNames("临界导联");
             correctedWaveLeadNames = getCorrectedLeadNames("波形");
 
             this.result.CorrectedPositiveLeadNames = Util.Instance.SetToString(correctedPositiveLeadNames);
             this.result.CorrectedBorderLineLeadNames = Util.Instance.SetToString(correctedBorderLineLeadNames);
+            this.result.SpecialWvLeadName = Util.Instance.SetToString(correctedWaveLeadNames);
+
+            HashSet<LeadName> borderAndPositiveLeadNames = new HashSet<LeadName>();
+            borderAndPositiveLeadNames.UnionWith(correctedPositiveLeadNames);
+            borderAndPositiveLeadNames.UnionWith(correctedBorderLineLeadNames);
+            this.result.PositiveLeadName = Util.Instance.SetToString(borderAndPositiveLeadNames);
 
             if (!this.result.ManualSaved)
             {
@@ -750,12 +755,12 @@ namespace BspUniform1
                 this.result.RelatedVessleLCx = false;
                 this.result.RelatedVessleDJZ = false;
                 this.result.RelatedVessleLAD = false;
-                this.result.RelatedVessleZZG = false;
+                // this.result.RelatedVessleZZG = false;
                 this.result.NarrowOther = true;
 
-                generateThirdContent();
-                generateFourthContent();
-                generateFifthContent();
+                generateNarrowContent();
+                generateMiContent();
+                generateFunctionalContent();
             }
 
 
@@ -770,7 +775,7 @@ namespace BspUniform1
 
         private string formatFloatWith2Decimal(float f) { return String.Format("{0:0.00}", f); }
 
-        private void generateFifthContent()
+        private void generateFunctionalContent()
         {
             ExportExcelItem exportExcelItem = (ExportExcelItem)this.exportExcelItem;
             this.result.InitAverageVoltage = formatFloatWith2Decimal(getInitVoltage());
@@ -901,7 +906,7 @@ namespace BspUniform1
         }
 
 
-        private void generateFourthContent()
+        private void generateMiContent()
         {
             HashSet<LeadName> borderAndPositiveLeadNames = new HashSet<LeadName>();
             borderAndPositiveLeadNames.UnionWith(correctedPositiveLeadNames);
@@ -910,11 +915,12 @@ namespace BspUniform1
             int positiveCount = borderAndPositiveLeadNames.Count;
             DescriptionCode.MiRiskDescDic.TryGetValue(positiveCount, out int riskDesc);
 
-            this.result.miDegree = riskDesc;
+            Int32 x = riskDesc;
+            this.result.MiDegree = x;
 
-            this.result.MiReasonMicor = false;
-            this.result.MiReasonNarrow = false;
-            this.result.MiReasonOther = false;
+            //this.result.MiReasonMicor = false;
+            //this.result.MiReasonNarrow = false;
+            //this.result.MiReasonOther = false;
 
             this.result.HeartButtom = false;
             this.result.HeartFlank = false;
@@ -927,7 +933,7 @@ namespace BspUniform1
                //  this.result.MiReasonMicor = true;
             //}
 
-            // this.result.MiReasonNarrow = this.result.IsCvNarrow;
+
 
             if (positiveCount>= DescriptionCode.MiRiskLimit)
             {
@@ -1008,12 +1014,13 @@ namespace BspUniform1
             return result.TrimEnd(',');
         }
 
-        private void generateThirdContent()
+        private void generateNarrowContent()
         {
 
             this.result.SpecialWvLeadName = convertLeadNamesToString(correctedWaveLeadNames);
             this.result.IsCvNarrow = correctedWaveLeadNames.Count > 0;
-            // this.result.MiReasonNarrow = this.result.IsCvNarrow;
+            this.result.MiReasonNarrow = this.result.IsCvNarrow;
+            this.result.MiReasonMicor = !this.result.IsCvNarrow;
             if (!this.result.IsCvNarrow)
             {
                 return;
@@ -1210,7 +1217,7 @@ namespace BspUniform1
 
         static private List<string> HeadWithPositiveOrNagetive = new List<string>() { "阳性导联", "临界导联", "噪声导联" };
         static private List<string> HeadWithWaveType = new List<string>() { "波形" };
-        static private List<string> AllWaveType = new List<string>() { "U", "L", "V", "" };
+        static private List<string> AllWaveType = new List<string>() { "U", "L", "V", "其他", "" };
         static private List<string> AllWaveTypeRest = new List<string>() { "单峰", "双峰", "三峰", "波浪","前低后高", "前高后低","" };
 
         private string getContentOfHeader(DataGridViewCellEventArgs e)
@@ -1262,12 +1269,7 @@ namespace BspUniform1
             }
             if (doesFirstCellContainStrings(HeadWithWaveType, firstCellContent))
             {
-                string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
-                if (latestFile == null)
-                {
-                    return;
-                }
-                ECG_TYPE type = Util.Instance.GetFileType(latestFile);
+                ECG_TYPE type = Util.Instance.GetFileType(Program.mainForm.CurrentXmlFileName);
 
                 List<string> waveType = type == ECG_TYPE.STRESS ? AllWaveType : AllWaveTypeRest;
 
@@ -1326,7 +1328,7 @@ namespace BspUniform1
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
-        private static int Table_Data_Begin_Line_Num = 10;
+        private static int Table_Data_Begin_Line_Num = 11;
         private void WriteResult2ExcelAndPrint(string targetExcelFileName)
         {
 
@@ -1369,8 +1371,9 @@ namespace BspUniform1
                     
                     sheet0["D6"].Text = this.result.MaxHr; 
                     sheet0["J6"].Text = this.result.MaxHrPercentage;
-                    sheet0["D7"].Text = this.result.execiseTime;
-                    sheet0["D8"].Text = this.result.QrsDuration;
+                    sheet0["D7"].Text = this.result.RestHr;
+                    sheet0["D8"].Text = this.result.execiseTime;
+                    sheet0["D9"].Text = this.result.QrsDuration;
 
                     for (int i = 0; i <= (((short)LeadName.V6)); i++)
                     {
@@ -1383,35 +1386,26 @@ namespace BspUniform1
                         sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 6)].Text = getResultItemValueByNameAndLeadName("初始电压", LeadName.I + i);
                         sheet0[increaseChar('D', i) + (Table_Data_Begin_Line_Num + 7)].Text = getResultItemValueByNameAndLeadName("噪声导联", LeadName.I + i);
                     }
-
-                    sheet0["A18"].Text = this.result.conclution == null ? "" : this.result.conclution;
-                    /*
-                    Worksheet sheet1 = workbook.Worksheets[1];
-
-                    sheet1["D6"].Text = this.result.RestHr == null ? "" : this.result.RestHr;
-                    sheet1["D7"].Text = this.result.MinBP == null ? "" : this.result.MinBP;
-                    sheet1["D8"].Text = this.result.MaxBP == null ? "" : this.result.MaxBP;
-                    sheet1["D9"].Text = this.result.MaxMets == null ? "" : this.result.MaxMets;
-                    sheet1["D10"].Text = this.result.MaxO2Consume == null ? "" : this.result.MaxO2Consume;
-                    sheet1["D11"].Text = this.result.DukeRate == null ? "" : this.result.DukeRate;
-                    sheet1["D12"].Text = this.result.FAT == null ? "" : this.result.FAT;
-                    
-                    sheet1.PageSetup.Orientation = PageOrientationType.Landscape;
-                    sheet1.PageSetup.IsFitToPage = true;
-                    */
-                    sheet0["A22"].Text = string.Format(sheet0["A22"].Text, this.result.ExerciseHeartConclution == null ? "" : this.result.ExerciseHeartConclution);
-                    sheet0["A24"].Text = string.Format(sheet0["A24"].Text, this.result.MIDescription == null ? "" : this.result.MIDescription);
-                    sheet0["A26"].Text = string.Format(sheet0["A26"].Text, this.result.NarrowDescription == null ? "" : this.result.NarrowDescription);
-                    //sheetDoctorConclusion["A5"].Text = this.result.pastHeartConclution == null ? "" : this.result.pastHeartConclution;
-                    //sheetDoctorConclusion["A7"].Text = this.result.exerciseHeartConclution == null ? "" : this.result.exerciseHeartConclution;
-                    // sheetDoctorConclusion["A9"].Text = this.result.MIDescription == null ? "" : this.result.MIDescription;
-                    // sheetDoctorConclusion["A11"].Text = this.result.NarrowDescription == null ? "" : this.result.NarrowDescription;
-                    sheet0["A28"].Text = string.Format(sheet0["A28"].Text, this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription);
-                    // sheetDoctorConclusion["A13"].Text = this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription;
-
+                    string conclution = this.result.conclution == null ? "" : this.result.conclution;
+                    sheet0["A19"].Text = string.Format(sheet0["A19"].Text, conclution.Trim().Length == 0 ? "" : conclution.Trim());  // Text contains {0}
+                    sheet0["A23"].Text = string.Format(sheet0["A23"].Text, this.result.ExerciseHeartConclution == null ? "" : this.result.ExerciseHeartConclution);
+                    sheet0["A26"].Text = string.Format(sheet0["A26"].Text, this.result.MIDescription == null ? "" : this.result.MIDescription);
+                    float PercentageToFload(string percentag)
+                    {
+                        percentag = percentag.TrimEnd('%');
+                        return float.Parse(percentag);
+                    }
+                    float hrPercentag = PercentageToFload(this.result.MaxHrPercentage);
+                    if (hrPercentag>=85)
+                    {
+                        sheet0["A27"].RowHeight = 0;
+                    }
+                    sheet0["A29"].Text = string.Format(sheet0["A29"].Text, this.result.NarrowDescription == null ? "" : this.result.NarrowDescription);
+                    sheet0["A32"].Text = string.Format(sheet0["A32"].Text, this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription);
                     sheet0.PageSetup.Orientation = PageOrientationType.Portrait;
                     sheet0.PageSetup.IsFitToPage = true;
                     workbook.SaveToFile(targetExcelFileName);
+                    workbook.PrintDocument.PrintController = new StandardPrintController();
                     workbook.PrintDocument.Print();
                 }
                 catch (Exception e)
@@ -1742,9 +1736,9 @@ namespace BspUniform1
 
 
             
-            generateThirdContent();
-            generateFourthContent();
-            generateFifthContent();
+            generateNarrowContent();
+            generateMiContent();
+            generateFunctionalContent();
             // refreshAllControls();
         }
 
@@ -1793,6 +1787,10 @@ namespace BspUniform1
         private void textBoxPositiveLeadName_TextChanged(object sender, EventArgs e)
         {
 
+        }
+
+        private void panelSecondPage_VisibleChanged(object sender, EventArgs e)
+        {
         }
     }
 }

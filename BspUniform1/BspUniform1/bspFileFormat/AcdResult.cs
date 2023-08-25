@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace BspUniform1.bspFileFormat
 {
-    public class DataItem
+    public class DataItem 
     {
         private string name;
         private string iValue;
@@ -140,7 +140,7 @@ namespace BspUniform1.bspFileFormat
                 if (StNagetive) return "阴性"; 
                 if (StPositive) return "阳性" ;
                 if (StSemiPositive) return "可疑阳性";
-                return "";
+                return "待定";
             }
         }
 
@@ -181,7 +181,7 @@ namespace BspUniform1.bspFileFormat
             return false;
         }
 
-        public int stStatue = -1;
+        public int stStatue = 0;
 
         public bool StNagetive { get => stStatue == 0; set => SetProperty(ref stStatue, value ? 0 : -1); }
         public bool StPositive { get => stStatue == 1; set => SetProperty(ref stStatue, value ? 1 : -1); }
@@ -206,8 +206,8 @@ namespace BspUniform1.bspFileFormat
         public bool RelatedVessleDJZ { get => relatedVessleDJZ; set => SetProperty(ref relatedVessleDJZ, value); }
 
 
-        private bool relatedVessleZzg = false;
-        public bool RelatedVessleZZG { get => relatedVessleZzg; set => SetProperty(ref relatedVessleZzg, value); }
+        // private bool relatedVessleZzg = false;
+        // public bool RelatedVessleZZG { get => relatedVessleZzg; set => SetProperty(ref relatedVessleZzg, value); }
 
         public int narrowPercent = -1;
 
@@ -218,16 +218,24 @@ namespace BspUniform1.bspFileFormat
 
         public string PositiveLeadName
         {
-            get; set;
+            get => positiveLeadName; set => SetProperty(ref positiveLeadName, value);
         }
+        private string positiveLeadName = "";
 
-        public int miDegree = -1;
+
+        private Int32 miDegree = -1;
+
+        public int MiDegree
+        {
+            get => miDegree;
+            set => SetProperty(ref miDegree, value);
+        }
         
-        public bool MiDegreeOther { get => miDegree == 0; set => SetProperty(ref miDegree, value ? 0 : -1); }
-        public bool MiDegreeLow { get => miDegree == 1; set => SetProperty(ref miDegree, value ? 1 : -1); }
-        public bool MiDegreeMiddle { get => miDegree == 2; set => SetProperty(ref miDegree, value ? 2 : -1); }
-        public bool MiDegreeHeavy { get => miDegree == 3; set => SetProperty(ref miDegree, value ? 3 : -1); }
-        public bool MiDegreeVital { get => miDegree == 4; set => SetProperty(ref miDegree, value ? 4 : -1); }
+        public bool MiDegreeOther { get => MiDegree == 0 ; set => SetProperty(ref miDegree, value ? 0 : -1); }
+        public bool MiDegreeLow { get => MiDegree == 1; set => SetProperty(ref miDegree, value ? 1 : -1); }
+        public bool MiDegreeMiddle { get => MiDegree == 2; set => SetProperty(ref miDegree, value ? 2 : -1); }
+        public bool MiDegreeHeavy { get => MiDegree == 3; set => SetProperty(ref miDegree, value ? 3 : -1); }
+        public bool MiDegreeVital { get => MiDegree == 4; set => SetProperty(ref miDegree, value ? 4 : -1); }
 
         private bool miReasonNarrow = false;
         public bool MiReasonNarrow { get => miReasonNarrow; set => SetProperty(ref miReasonNarrow, value); }
@@ -300,17 +308,18 @@ namespace BspUniform1.bspFileFormat
                 }
                 if (RelatedVessleRCA)
                 {
-                    vessleName += "右冠血管，";
+                    vessleName += "右冠状动脉，";
                 }
                 if (RelatedVessleDJZ)
                 {
-                    vessleName += "对角支，";
+                    vessleName += "左前降支的对角支，";
                 }
+                /*
                 if (RelatedVessleZZG)
                 {
-                    vessleName += "左主干，";
+                    vessleName += "左前降支的对角支，";
                 }
-
+                */
                 return vessleName.TrimEnd('，');
             }
         }
@@ -324,13 +333,20 @@ namespace BspUniform1.bspFileFormat
                 if (IsCvNarrow)
                 {
                     // a+c+d+b&e
-                    narrowDesc += String.Format("{0}导联存在疑似冠脉狭窄波形。" +
-                        "{1}导联最大振幅下降比例为{2}。" +
-                        "考虑（位置：{3}）存在冠脉狭窄{4}可能。", SpecialWvLeadName, MaxRelLeadName, MaxDecrease, MiPositionInChinese, NarrowDegreeInChinese);
+                    narrowDesc += String.Format("存在疑似冠脉狭窄波形。" +
+                        "最大振幅下降比例为{0}。" +
+                        "考虑{1}存在冠脉狭窄{2}可能。",  MaxDecrease, RelatedVessleInChinese, NarrowDegreeInChinese);
                 }
                 else
                 {
-                    narrowDesc = "未出现疑似狭窄波形导联，考虑排除较严重冠脉狭窄可能。";
+                    if(PositiveLeadName == null || PositiveLeadName.Length == 0)
+                    {
+                        narrowDesc = "未出现疑似冠脉狭窄波形，考虑存在冠脉狭窄可能较小。";
+                    }
+                    else
+                    {
+                        narrowDesc = "未出现疑似冠脉狭窄波形，考虑冠脉狭窄可能较小，存在冠脉微循环障碍或其他因素引起心肌缺血。。";
+                    }
                     return narrowDesc;
                 }
                 return narrowDesc;
@@ -341,8 +357,8 @@ namespace BspUniform1.bspFileFormat
         {
             get
             {
-                if (PositiveLeadName == null)
-                    return "";
+                ///if (PositiveLeadName == null)
+                //    return "";
                 /*
                 int nubmerOfPositiveAndBorderlineLead = 0;
                 if (PositiveLeadName.Trim().Length > 0)
@@ -354,7 +370,7 @@ namespace BspUniform1.bspFileFormat
                 {
                     return "未出现阳性、临界导联，考虑排除较严重心肌缺血可能。";
                 }
-                */
+                
                 string reason = "";
                 if (MiReasonMicor || MiReasonNarrow || MiReasonOther)
                 {
@@ -371,37 +387,38 @@ namespace BspUniform1.bspFileFormat
                 if(this.PositiveLeadName.Length>0)
                 {
                     var number = this.PositiveLeadName.Split(',').Length;
-                    miDesc += string.Format("存在{0}条导联阳性/临界," , number);
+                    // miDesc += string.Format("存在{0}条导联阳性/临界," , number);
                 } 
                 else
                 {
                     if(PositiveLeadName!=null && PositiveLeadName.Length>0)
                     {
                         var number = this.CorrectedPositiveLeadNames.Split(',').Length;
-                        miDesc += string.Format("存在{0}条导联阳性/临界,", number);
+                        // miDesc += string.Format("存在{0}条导联阳性/临界,", number);
                     }
                 }
-
+                */
                 //if (this.CorrectedBorderLineLeadNames.Length > 0)
                 //{
                 //    miDesc += "存在临界导联：" + this.CorrectedBorderLineLeadNames + "，";
                 //}
 
-                miDesc += MiDegreeInChinese;
-
+                string miDesc = MiDegreeInChinese;
+                /*
                 if (reason.Length > 0)
                 {
                     miDesc += String.Format("考虑缺血原因为{0}。", reason);
                 }
+                */
 
-
+                /*(
                 var maxHrperc = float.Parse(MaxHrPercentage.Trim('%'));
                 if(maxHrperc<85)
                 {
                     miDesc += "\r\n";
                     miDesc += "（备注：在运动负荷状态下，未达到目标心率，考虑若达到目标心率风险程度随之增加）";
                 }
-
+                */
                 return miDesc;
             }
         }
@@ -449,7 +466,7 @@ namespace BspUniform1.bspFileFormat
                 {
                     return "考虑存在严重心肌缺血风险。";
                 }
-                return "";
+                return "心肌缺血风险未知。";
             }
         }
         private string MiPositionInChinese

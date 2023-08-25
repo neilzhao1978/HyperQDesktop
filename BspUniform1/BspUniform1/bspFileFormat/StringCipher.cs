@@ -58,7 +58,7 @@ namespace BspUniform1.bspFileFormat
                 byte[] bytes = rfc2898DeriveBytes.GetBytes(32);
                 using (RijndaelManaged rijndaelManaged = new RijndaelManaged())
                 {
-                    rijndaelManaged.BlockSize = 256;
+                    // rijndaelManaged.BlockSize = 256;
                     rijndaelManaged.Mode = CipherMode.CBC;
                     rijndaelManaged.Padding = PaddingMode.PKCS7;
                     using (ICryptoTransform cryptoTransform = rijndaelManaged.CreateDecryptor(bytes, rgbIV))

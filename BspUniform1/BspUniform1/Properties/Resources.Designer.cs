@@ -294,35 +294,65 @@ namespace BspUniform1.Properties {
         ///   查找类似 &lt;!DOCTYPE html&gt;
         ///&lt;html&gt;
         ///&lt;head&gt;
-        ///	&lt;title&gt;HTML Table&lt;/title&gt;
-        ///	&lt;style type=&quot;text/css&quot;&gt;
-        ///		table {
-        ///			border-collapse: collapse;
-        ///			width: 100%;
-        ///			height: 100%;
-        ///			page-break-inside: avoid;
-        ///		}
-        ///		td {
-        ///			border: 1px solid black;
-        ///			padding: 5px;
-        ///			text-align: center;
-        ///		}
-        ///		td img {
-        ///			display: block;
-        ///			margin-left: auto;
-        ///			margin-right: auto;
-        ///			max-width: 100%;
-        ///			max-height: 100%;
-        ///		}
-        ///		td:nth-child(odd) {
-        ///			background-color: #f2f2f2;
-        ///		}
-        ///		table.text {
-        ///			border-collapse: collaps [字符串的其余部分被截断]&quot;; 的本地化字符串。
+        ///    &lt;title&gt;HTML Table&lt;/title&gt;
+        ///    &lt;style type=&quot;text/css&quot;&gt;
+        ///        @page {
+        ///            size: A4 portrait;
+        ///        }
+        ///        
+        ///        table {
+        ///            border-collapse: collapse;
+        ///            width: 200px;
+        ///            height: 50%;
+        ///            page-break-inside: avoid;
+        ///        }
+        ///
+        ///        td {
+        ///            border: 1px solid black;
+        ///            padding: 5px;
+        ///            text-align: center;
+        ///        }
+        ///
+        ///        td img {
+        ///            display: block;
+        ///            mar [字符串的其余部分被截断]&quot;; 的本地化字符串。
         /// </summary>
         internal static string pageTemplateToPdf {
             get {
                 return ResourceManager.GetString("pageTemplateToPdf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 &lt;!DOCTYPE html&gt;
+        ///&lt;html&gt;
+        ///&lt;head&gt;
+        ///    &lt;title&gt;HTML Table&lt;/title&gt;
+        ///    &lt;style type=&quot;text/css&quot;&gt;
+        ///        @page {
+        ///            size: A4 portrait;
+        ///        }
+        ///        
+        ///        table {
+        ///            border-collapse: collapse;
+        ///            width: 200px;
+        ///            height: 50%;
+        ///            page-break-inside: avoid;
+        ///        }
+        ///
+        ///        td {
+        ///            border: 1px solid black;
+        ///            padding: 5px;
+        ///            text-align: center;
+        ///        }
+        ///
+        ///        td img {
+        ///            display: block;
+        ///            mar [字符串的其余部分被截断]&quot;; 的本地化字符串。
+        /// </summary>
+        internal static string pageTemplateToPdfRest {
+            get {
+                return ResourceManager.GetString("pageTemplateToPdfRest", resourceCulture);
             }
         }
         
