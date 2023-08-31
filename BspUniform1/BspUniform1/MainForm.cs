@@ -116,6 +116,8 @@ namespace BspUniform1
                 return;
             }
 
+            this.setLabelDataPath(CurrentXmlFileName);
+
             waitWhenFileLocked(CurrentXmlFileName);
             CurrentBspFileName = Util.Instance.ChangeInputFilenameSuffix(CurrentXmlFileName, "_bsp");
             
@@ -257,7 +259,7 @@ namespace BspUniform1
 
         public void setLabelDataPath(string dataPath)
         {
-            this.labelDataPath.Text = "当前数据路径：" + dataPath;
+            this.labelDataPath.Text = "数据：" + dataPath ;
         }
 
         private bool isAdmin(User user)

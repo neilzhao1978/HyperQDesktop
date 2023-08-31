@@ -532,7 +532,17 @@ namespace BspUniform1
             this.radioButtonIsNarrow.DataBindings.Add("Checked", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
             this.radioButtonIsNotNarrow.DataBindings.Add("Checked", this.result, "IsCvNotNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
 
-            this.panelNarrowRelated.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+            // this.panelNarrowRelated.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.checkBoxLAD.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxLCx.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxRCA.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.checkBoxDJZ.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+
+            this.radioButtonNarrowLess25.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.radioButtonNarrow25to75.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.radioButtonNarrowBig75.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.radioButtonNarrowOther.DataBindings.Add("Enabled", this.result, "IsCvNarrow", false, DataSourceUpdateMode.OnPropertyChanged);
 
             this.textBoxMaxDecrease.DataBindings.Add("Text", this.result, "MaxDecrease", false, DataSourceUpdateMode.OnPropertyChanged);
 
@@ -582,7 +592,7 @@ namespace BspUniform1
             radioButtonNearFailure.DataBindings.Add("Checked", this.result, "HeartFunctionNearFailur", false, DataSourceUpdateMode.OnPropertyChanged);
 
 
-            this.textBoxmyocardialIschemiaPositionLeveal.DataBindings.Add("Text", this.result, "HeartFunctionDescription", false, DataSourceUpdateMode.OnPropertyChanged);
+            this.textBoxHeartFunctional.DataBindings.Add("Text", this.result, "HeartFunctionDescription", false, DataSourceUpdateMode.OnPropertyChanged);
             this.dataGridView1.DataSource = this.result.items;
 
             this.textBoxRestHr.DataBindings.Add("Text", this.result, "RestHr", false, DataSourceUpdateMode.OnPropertyChanged);
@@ -749,19 +759,18 @@ namespace BspUniform1
             borderAndPositiveLeadNames.UnionWith(correctedBorderLineLeadNames);
             this.result.PositiveLeadName = Util.Instance.SetToString(borderAndPositiveLeadNames);
 
-            if (!this.result.ManualSaved)
-            {
-                this.result.RelatedVessleRCA = false;
-                this.result.RelatedVessleLCx = false;
-                this.result.RelatedVessleDJZ = false;
-                this.result.RelatedVessleLAD = false;
-                // this.result.RelatedVessleZZG = false;
-                this.result.NarrowOther = true;
 
-                generateNarrowContent();
-                generateMiContent();
-                generateFunctionalContent();
-            }
+            this.result.RelatedVessleRCA = false;
+            this.result.RelatedVessleLCx = false;
+            this.result.RelatedVessleDJZ = false;
+            this.result.RelatedVessleLAD = false;
+            // this.result.RelatedVessleZZG = false;
+            this.result.NarrowOther = true;
+
+            generateNarrowContent();
+            generateMiContent();
+            generateFunctionalContent();
+            
 
 
             this.panelFirstPageMain.Visible = false;
@@ -1388,8 +1397,10 @@ namespace BspUniform1
                     }
                     string conclution = this.result.conclution == null ? "" : this.result.conclution;
                     sheet0["A19"].Text = string.Format(sheet0["A19"].Text, conclution.Trim().Length == 0 ? "" : conclution.Trim());  // Text contains {0}
-                    sheet0["A23"].Text = string.Format(sheet0["A23"].Text, this.result.ExerciseHeartConclution == null ? "" : this.result.ExerciseHeartConclution);
-                    sheet0["A26"].Text = string.Format(sheet0["A26"].Text, this.result.MIDescription == null ? "" : this.result.MIDescription);
+
+                    sheet0["A23"].Text = string.Format(sheet0["A23"].Text, this.textBoxExerciseHeartConclution.Text);
+                    // sheet0["A23"].Text = string.Format(sheet0["A23"].Text, this.result.ExerciseHeartConclution == null ? "" : this.result.ExerciseHeartConclution);
+                    sheet0["A26"].Text = string.Format(sheet0["A26"].Text, this.textBoxMyocardialIschemiaLeveal.Text);
                     float PercentageToFload(string percentag)
                     {
                         percentag = percentag.TrimEnd('%');
@@ -1400,8 +1411,8 @@ namespace BspUniform1
                     {
                         sheet0["A27"].RowHeight = 0;
                     }
-                    sheet0["A29"].Text = string.Format(sheet0["A29"].Text, this.result.NarrowDescription == null ? "" : this.result.NarrowDescription);
-                    sheet0["A32"].Text = string.Format(sheet0["A32"].Text, this.result.HeartFunctionDescription == null ? "" : this.result.HeartFunctionDescription);
+                    sheet0["A29"].Text = string.Format(sheet0["A29"].Text, this.textBoxCoronaryStenosis.Text);
+                    sheet0["A32"].Text = string.Format(sheet0["A32"].Text, this.textBoxHeartFunctional.Text);
                     sheet0.PageSetup.Orientation = PageOrientationType.Portrait;
                     sheet0.PageSetup.IsFitToPage = true;
                     workbook.SaveToFile(targetExcelFileName);
@@ -1668,7 +1679,7 @@ namespace BspUniform1
 
         private void checkBox18_CheckedChanged(object sender, EventArgs e)
         {
-            this.textBoxmyocardialIschemiaPositionLeveal.Text = "考虑心肌下壁存在微循环障碍可能,程度轻微";
+            this.textBoxHeartFunctional.Text = "考虑心肌下壁存在微循环障碍可能,程度轻微";
         }
 
         private void panel2_Paint(object sender, PaintEventArgs e)
@@ -1676,10 +1687,6 @@ namespace BspUniform1
 
         }
 
-        private void textBoxPastHeartConclution_TextChanged(object sender, EventArgs e)
-        {
-
-        }
 
         private void AnnCorrectBtn_Click(object sender, EventArgs e)
         {
@@ -1777,20 +1784,6 @@ namespace BspUniform1
         private void radioButtonStP_CheckedChanged(object sender, EventArgs e)
         {
             this.result.stStatue = 1;
-        }
-
-        private void radioButtonMIHeavy_CheckedChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void textBoxPositiveLeadName_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void panelSecondPage_VisibleChanged(object sender, EventArgs e)
-        {
         }
     }
 }

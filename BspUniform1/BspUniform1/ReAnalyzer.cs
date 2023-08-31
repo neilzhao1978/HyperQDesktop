@@ -65,6 +65,8 @@ namespace BspUniform1
             {
                 newList.Add(new XmlFileInfo(info.文件名, info.产生时间, info.是否已分析, info.类型));
             }
+            // sort the newList by 产生时间 desc
+            newList = newList.OrderByDescending(x => x.产生时间).ToList();
             return newList;
         }
 
@@ -117,10 +119,12 @@ namespace BspUniform1
         
         private void dataGridView1_CellMouseDoubleClick(object sender, DataGridViewCellMouseEventArgs e)
         {
+
             string fileName = this.dataGridView1.CurrentRow.Cells[0].Value.ToString();
             bool isAnalyzed = (bool)this.dataGridView1.CurrentRow.Cells[2].Value;
             string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
             string abosulteFilePath = filePath + "\\" + fileName;
+            Program.mainForm.setLabelDataPath(abosulteFilePath);
             if (!isAnalyzed) 
             {
                 DialogResult result = MessageBox.Show("分析可能导致点数消耗，确定要继续吗？", "提示", MessageBoxButtons.OKCancel);

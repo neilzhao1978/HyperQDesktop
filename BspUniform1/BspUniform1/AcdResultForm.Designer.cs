@@ -51,18 +51,23 @@
             this.label17 = new System.Windows.Forms.Label();
             this.radioButtonNarrowLess25 = new System.Windows.Forms.RadioButton();
             this.radioButtonNarrow25to75 = new System.Windows.Forms.RadioButton();
-            this.checkBoxMicroFlank = new System.Windows.Forms.CheckBox();
             this.radioButtonNarrowBig75 = new System.Windows.Forms.RadioButton();
             this.textBoxCoronaryStenosis = new System.Windows.Forms.TextBox();
-            this.checkBoxMicroFrontSeparator = new System.Windows.Forms.CheckBox();
             this.checkBoxDJZ = new System.Windows.Forms.CheckBox();
-            this.label19 = new System.Windows.Forms.Label();
-            this.checkBoxMicroFront = new System.Windows.Forms.CheckBox();
             this.labelRelatedVessle = new System.Windows.Forms.Label();
             this.checkBoxLCx = new System.Windows.Forms.CheckBox();
-            this.checkBoxMicroBack = new System.Windows.Forms.CheckBox();
             this.checkBoxLAD = new System.Windows.Forms.CheckBox();
             this.checkBoxRCA = new System.Windows.Forms.CheckBox();
+            this.checkBoxMicroButtom = new System.Windows.Forms.CheckBox();
+            this.checkBoxMicroFlank = new System.Windows.Forms.CheckBox();
+            this.checkBoxMicroFrontSeparator = new System.Windows.Forms.CheckBox();
+            this.label19 = new System.Windows.Forms.Label();
+            this.checkBoxMicroFront = new System.Windows.Forms.CheckBox();
+            this.checkBoxMicroBack = new System.Windows.Forms.CheckBox();
+            this.checkBoxReasonMIOther = new System.Windows.Forms.CheckBox();
+            this.checkBoxReasonMIMicro = new System.Windows.Forms.CheckBox();
+            this.checkBoxReasonMINarrow = new System.Windows.Forms.CheckBox();
+            this.label12 = new System.Windows.Forms.Label();
             this.groupBoxMI = new System.Windows.Forms.GroupBox();
             this.radioButtonMIVital = new System.Windows.Forms.RadioButton();
             this.textBoxPositiveLeadName = new System.Windows.Forms.TextBox();
@@ -90,7 +95,7 @@
             this.textBoxInitAverageVoltage = new System.Windows.Forms.TextBox();
             this.label24 = new System.Windows.Forms.Label();
             this.label21 = new System.Windows.Forms.Label();
-            this.textBoxmyocardialIschemiaPositionLeveal = new System.Windows.Forms.TextBox();
+            this.textBoxHeartFunctional = new System.Windows.Forms.TextBox();
             this.panel1 = new System.Windows.Forms.Panel();
             this.groupBoxST = new System.Windows.Forms.GroupBox();
             this.radioButtonStSemiP = new System.Windows.Forms.RadioButton();
@@ -169,11 +174,6 @@
             this.textBoxTargetHr = new System.Windows.Forms.TextBox();
             this.label16 = new System.Windows.Forms.Label();
             this.buttonReset = new System.Windows.Forms.Button();
-            this.checkBoxMicroButtom = new System.Windows.Forms.CheckBox();
-            this.checkBoxReasonMIMicro = new System.Windows.Forms.CheckBox();
-            this.checkBoxReasonMINarrow = new System.Windows.Forms.CheckBox();
-            this.label12 = new System.Windows.Forms.Label();
-            this.checkBoxReasonMIOther = new System.Windows.Forms.CheckBox();
             this.acdResultBindingSource = new System.Windows.Forms.BindingSource(this.components);
             this.panelSecondPage.SuspendLayout();
             this.groupBoxECG.SuspendLayout();
@@ -228,7 +228,6 @@
             this.panelSecondPage.Size = new System.Drawing.Size(627, 703);
             this.panelSecondPage.TabIndex = 31;
             this.panelSecondPage.Visible = false;
-            this.panelSecondPage.VisibleChanged += new System.EventHandler(this.panelSecondPage_VisibleChanged);
             this.panelSecondPage.Paint += new System.Windows.Forms.PaintEventHandler(this.panel2_Paint);
             // 
             // textBoxExerciseHeartConclution
@@ -285,7 +284,6 @@
             this.textBoxPastHeartConclution.Size = new System.Drawing.Size(577, 34);
             this.textBoxPastHeartConclution.TabIndex = 5;
             this.textBoxPastHeartConclution.Text = "参见运动负荷检测报告相关内容";
-            this.textBoxPastHeartConclution.TextChanged += new System.EventHandler(this.textBoxPastHeartConclution_TextChanged);
             // 
             // groupBoxCV
             // 
@@ -435,16 +433,6 @@
             this.radioButtonNarrow25to75.Text = "中度";
             this.radioButtonNarrow25to75.UseVisualStyleBackColor = true;
             // 
-            // checkBoxMicroFlank
-            // 
-            this.checkBoxMicroFlank.AutoSize = true;
-            this.checkBoxMicroFlank.Location = new System.Drawing.Point(406, 107);
-            this.checkBoxMicroFlank.Name = "checkBoxMicroFlank";
-            this.checkBoxMicroFlank.Size = new System.Drawing.Size(48, 16);
-            this.checkBoxMicroFlank.TabIndex = 91;
-            this.checkBoxMicroFlank.Text = "侧壁";
-            this.checkBoxMicroFlank.UseVisualStyleBackColor = true;
-            // 
             // radioButtonNarrowBig75
             // 
             this.radioButtonNarrowBig75.AutoSize = true;
@@ -466,44 +454,15 @@
             this.textBoxCoronaryStenosis.Text = "结论产生方式：数据 + 结果。如：存在阳性导联：V1，V2，V3。左回旋支存在狭窄可能。最大降幅60%，狭窄程度为75%。\r\n若此处判断狭窄为否，且存在阳性/临界" +
     "导联，则判断微循环障碍\r\n";
             // 
-            // checkBoxMicroFrontSeparator
-            // 
-            this.checkBoxMicroFrontSeparator.AutoSize = true;
-            this.checkBoxMicroFrontSeparator.Location = new System.Drawing.Point(242, 110);
-            this.checkBoxMicroFrontSeparator.Name = "checkBoxMicroFrontSeparator";
-            this.checkBoxMicroFrontSeparator.Size = new System.Drawing.Size(60, 16);
-            this.checkBoxMicroFrontSeparator.TabIndex = 62;
-            this.checkBoxMicroFrontSeparator.Text = "前间壁";
-            this.checkBoxMicroFrontSeparator.UseVisualStyleBackColor = true;
-            // 
-            // checkBoxZzg
+            // checkBoxDJZ
             // 
             this.checkBoxDJZ.AutoSize = true;
             this.checkBoxDJZ.Location = new System.Drawing.Point(77, 55);
-            this.checkBoxDJZ.Name = "checkBoxZzg";
+            this.checkBoxDJZ.Name = "checkBoxDJZ";
             this.checkBoxDJZ.Size = new System.Drawing.Size(120, 16);
             this.checkBoxDJZ.TabIndex = 102;
             this.checkBoxDJZ.Text = "左前降支的对角支";
             this.checkBoxDJZ.UseVisualStyleBackColor = true;
-            // 
-            // label19
-            // 
-            this.label19.AutoSize = true;
-            this.label19.Location = new System.Drawing.Point(15, 111);
-            this.label19.Name = "label19";
-            this.label19.Size = new System.Drawing.Size(65, 12);
-            this.label19.TabIndex = 60;
-            this.label19.Text = "缺血位置: ";
-            // 
-            // checkBoxMicroFront
-            // 
-            this.checkBoxMicroFront.AutoSize = true;
-            this.checkBoxMicroFront.Location = new System.Drawing.Point(160, 109);
-            this.checkBoxMicroFront.Name = "checkBoxMicroFront";
-            this.checkBoxMicroFront.Size = new System.Drawing.Size(48, 16);
-            this.checkBoxMicroFront.TabIndex = 61;
-            this.checkBoxMicroFront.Text = "前壁";
-            this.checkBoxMicroFront.UseVisualStyleBackColor = true;
             // 
             // labelRelatedVessle
             // 
@@ -524,16 +483,6 @@
             this.checkBoxLCx.Text = "左回旋支";
             this.checkBoxLCx.UseVisualStyleBackColor = true;
             // 
-            // checkBoxMicroBack
-            // 
-            this.checkBoxMicroBack.AutoSize = true;
-            this.checkBoxMicroBack.Location = new System.Drawing.Point(330, 107);
-            this.checkBoxMicroBack.Name = "checkBoxMicroBack";
-            this.checkBoxMicroBack.Size = new System.Drawing.Size(48, 16);
-            this.checkBoxMicroBack.TabIndex = 63;
-            this.checkBoxMicroBack.Text = "后壁";
-            this.checkBoxMicroBack.UseVisualStyleBackColor = true;
-            // 
             // checkBoxLAD
             // 
             this.checkBoxLAD.AutoSize = true;
@@ -553,6 +502,108 @@
             this.checkBoxRCA.TabIndex = 55;
             this.checkBoxRCA.Text = "右冠状动脉";
             this.checkBoxRCA.UseVisualStyleBackColor = true;
+            // 
+            // checkBoxMicroButtom
+            // 
+            this.checkBoxMicroButtom.AutoSize = true;
+            this.checkBoxMicroButtom.Location = new System.Drawing.Point(84, 109);
+            this.checkBoxMicroButtom.Name = "checkBoxMicroButtom";
+            this.checkBoxMicroButtom.Size = new System.Drawing.Size(48, 16);
+            this.checkBoxMicroButtom.TabIndex = 92;
+            this.checkBoxMicroButtom.Text = "下壁";
+            this.checkBoxMicroButtom.UseVisualStyleBackColor = true;
+            // 
+            // checkBoxMicroFlank
+            // 
+            this.checkBoxMicroFlank.AutoSize = true;
+            this.checkBoxMicroFlank.Location = new System.Drawing.Point(406, 107);
+            this.checkBoxMicroFlank.Name = "checkBoxMicroFlank";
+            this.checkBoxMicroFlank.Size = new System.Drawing.Size(48, 16);
+            this.checkBoxMicroFlank.TabIndex = 91;
+            this.checkBoxMicroFlank.Text = "侧壁";
+            this.checkBoxMicroFlank.UseVisualStyleBackColor = true;
+            // 
+            // checkBoxMicroFrontSeparator
+            // 
+            this.checkBoxMicroFrontSeparator.AutoSize = true;
+            this.checkBoxMicroFrontSeparator.Location = new System.Drawing.Point(242, 110);
+            this.checkBoxMicroFrontSeparator.Name = "checkBoxMicroFrontSeparator";
+            this.checkBoxMicroFrontSeparator.Size = new System.Drawing.Size(60, 16);
+            this.checkBoxMicroFrontSeparator.TabIndex = 62;
+            this.checkBoxMicroFrontSeparator.Text = "前间壁";
+            this.checkBoxMicroFrontSeparator.UseVisualStyleBackColor = true;
+            // 
+            // label19
+            // 
+            this.label19.AutoSize = true;
+            this.label19.Location = new System.Drawing.Point(15, 111);
+            this.label19.Name = "label19";
+            this.label19.Size = new System.Drawing.Size(65, 12);
+            this.label19.TabIndex = 60;
+            this.label19.Text = "缺血位置: ";
+            // 
+            // checkBoxMicroFront
+            // 
+            this.checkBoxMicroFront.AutoSize = true;
+            this.checkBoxMicroFront.Location = new System.Drawing.Point(160, 109);
+            this.checkBoxMicroFront.Name = "checkBoxMicroFront";
+            this.checkBoxMicroFront.Size = new System.Drawing.Size(48, 16);
+            this.checkBoxMicroFront.TabIndex = 61;
+            this.checkBoxMicroFront.Text = "前壁";
+            this.checkBoxMicroFront.UseVisualStyleBackColor = true;
+            // 
+            // checkBoxMicroBack
+            // 
+            this.checkBoxMicroBack.AutoSize = true;
+            this.checkBoxMicroBack.Location = new System.Drawing.Point(330, 107);
+            this.checkBoxMicroBack.Name = "checkBoxMicroBack";
+            this.checkBoxMicroBack.Size = new System.Drawing.Size(48, 16);
+            this.checkBoxMicroBack.TabIndex = 63;
+            this.checkBoxMicroBack.Text = "后壁";
+            this.checkBoxMicroBack.UseVisualStyleBackColor = true;
+            // 
+            // checkBoxReasonMIOther
+            // 
+            this.checkBoxReasonMIOther.AutoSize = true;
+            this.checkBoxReasonMIOther.Location = new System.Drawing.Point(371, 107);
+            this.checkBoxReasonMIOther.Name = "checkBoxReasonMIOther";
+            this.checkBoxReasonMIOther.Size = new System.Drawing.Size(48, 16);
+            this.checkBoxReasonMIOther.TabIndex = 106;
+            this.checkBoxReasonMIOther.Text = "其他";
+            this.checkBoxReasonMIOther.UseVisualStyleBackColor = true;
+            this.checkBoxReasonMIOther.Visible = false;
+            // 
+            // checkBoxReasonMIMicro
+            // 
+            this.checkBoxReasonMIMicro.AutoSize = true;
+            this.checkBoxReasonMIMicro.Location = new System.Drawing.Point(190, 107);
+            this.checkBoxReasonMIMicro.Name = "checkBoxReasonMIMicro";
+            this.checkBoxReasonMIMicro.Size = new System.Drawing.Size(90, 16);
+            this.checkBoxReasonMIMicro.TabIndex = 105;
+            this.checkBoxReasonMIMicro.Text = "微循环/其他";
+            this.checkBoxReasonMIMicro.UseVisualStyleBackColor = true;
+            this.checkBoxReasonMIMicro.Visible = false;
+            // 
+            // checkBoxReasonMINarrow
+            // 
+            this.checkBoxReasonMINarrow.AutoSize = true;
+            this.checkBoxReasonMINarrow.Location = new System.Drawing.Point(105, 107);
+            this.checkBoxReasonMINarrow.Name = "checkBoxReasonMINarrow";
+            this.checkBoxReasonMINarrow.Size = new System.Drawing.Size(72, 16);
+            this.checkBoxReasonMINarrow.TabIndex = 104;
+            this.checkBoxReasonMINarrow.Text = "冠脉狭窄";
+            this.checkBoxReasonMINarrow.UseVisualStyleBackColor = true;
+            this.checkBoxReasonMINarrow.Visible = false;
+            // 
+            // label12
+            // 
+            this.label12.AutoSize = true;
+            this.label12.Location = new System.Drawing.Point(36, 109);
+            this.label12.Name = "label12";
+            this.label12.Size = new System.Drawing.Size(65, 12);
+            this.label12.TabIndex = 103;
+            this.label12.Text = "缺血原因: ";
+            this.label12.Visible = false;
             // 
             // groupBoxMI
             // 
@@ -589,7 +640,6 @@
             this.textBoxPositiveLeadName.Size = new System.Drawing.Size(158, 21);
             this.textBoxPositiveLeadName.TabIndex = 110;
             this.textBoxPositiveLeadName.Text = "V1, V2, V3";
-            this.textBoxPositiveLeadName.TextChanged += new System.EventHandler(this.textBoxPositiveLeadName_TextChanged);
             // 
             // radioButtonMIOther
             // 
@@ -619,7 +669,6 @@
             this.radioButtonMIHeavy.TabIndex = 88;
             this.radioButtonMIHeavy.Text = "中度";
             this.radioButtonMIHeavy.UseVisualStyleBackColor = true;
-            this.radioButtonMIHeavy.CheckedChanged += new System.EventHandler(this.radioButtonMIHeavy_CheckedChanged);
             // 
             // radioButtonMIMiddle
             // 
@@ -678,7 +727,7 @@
             this.groupBoxEst.Controls.Add(this.textBoxInitAverageVoltage);
             this.groupBoxEst.Controls.Add(this.label24);
             this.groupBoxEst.Controls.Add(this.label21);
-            this.groupBoxEst.Controls.Add(this.textBoxmyocardialIschemiaPositionLeveal);
+            this.groupBoxEst.Controls.Add(this.textBoxHeartFunctional);
             this.groupBoxEst.Controls.Add(this.panel1);
             this.groupBoxEst.Location = new System.Drawing.Point(15, 547);
             this.groupBoxEst.Name = "groupBoxEst";
@@ -830,15 +879,15 @@
             this.label21.TabIndex = 67;
             this.label21.Text = "初始电压均值";
             // 
-            // textBoxmyocardialIschemiaPositionLeveal
+            // textBoxHeartFunctional
             // 
-            this.textBoxmyocardialIschemiaPositionLeveal.Location = new System.Drawing.Point(6, 72);
-            this.textBoxmyocardialIschemiaPositionLeveal.Multiline = true;
-            this.textBoxmyocardialIschemiaPositionLeveal.Name = "textBoxmyocardialIschemiaPositionLeveal";
-            this.textBoxmyocardialIschemiaPositionLeveal.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.textBoxmyocardialIschemiaPositionLeveal.Size = new System.Drawing.Size(581, 60);
-            this.textBoxmyocardialIschemiaPositionLeveal.TabIndex = 8;
-            this.textBoxmyocardialIschemiaPositionLeveal.Text = "初始电压为8，最大电压为12，QRS间隙为122，心脏功能可能偏弱。";
+            this.textBoxHeartFunctional.Location = new System.Drawing.Point(6, 72);
+            this.textBoxHeartFunctional.Multiline = true;
+            this.textBoxHeartFunctional.Name = "textBoxHeartFunctional";
+            this.textBoxHeartFunctional.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.textBoxHeartFunctional.Size = new System.Drawing.Size(581, 60);
+            this.textBoxHeartFunctional.TabIndex = 8;
+            this.textBoxHeartFunctional.Text = "初始电压为8，最大电压为12，QRS间隙为122，心脏功能可能偏弱。";
             // 
             // panel1
             // 
@@ -942,6 +991,7 @@
             this.save.TabIndex = 33;
             this.save.Text = "保存修改";
             this.save.UseVisualStyleBackColor = true;
+            this.save.Visible = false;
             this.save.Click += new System.EventHandler(this.saveButton_Click);
             // 
             // needHyperTrends
@@ -1555,59 +1605,6 @@
             this.buttonReset.Visible = false;
             this.buttonReset.Click += new System.EventHandler(this.buttonReset_Click);
             // 
-            // checkBoxMicroButtom
-            // 
-            this.checkBoxMicroButtom.AutoSize = true;
-            this.checkBoxMicroButtom.Location = new System.Drawing.Point(84, 109);
-            this.checkBoxMicroButtom.Name = "checkBoxMicroButtom";
-            this.checkBoxMicroButtom.Size = new System.Drawing.Size(48, 16);
-            this.checkBoxMicroButtom.TabIndex = 92;
-            this.checkBoxMicroButtom.Text = "下壁";
-            this.checkBoxMicroButtom.UseVisualStyleBackColor = true;
-            // 
-            // checkBoxReasonMIMicro
-            // 
-            this.checkBoxReasonMIMicro.AutoSize = true;
-            this.checkBoxReasonMIMicro.Location = new System.Drawing.Point(190, 107);
-            this.checkBoxReasonMIMicro.Name = "checkBoxReasonMIMicro";
-            this.checkBoxReasonMIMicro.Size = new System.Drawing.Size(90, 16);
-            this.checkBoxReasonMIMicro.TabIndex = 105;
-            this.checkBoxReasonMIMicro.Text = "微循环/其他";
-            this.checkBoxReasonMIMicro.UseVisualStyleBackColor = true;
-            this.checkBoxReasonMIMicro.Visible = false;
-            // 
-            // checkBoxReasonMINarrow
-            // 
-            this.checkBoxReasonMINarrow.AutoSize = true;
-            this.checkBoxReasonMINarrow.Location = new System.Drawing.Point(105, 107);
-            this.checkBoxReasonMINarrow.Name = "checkBoxReasonMINarrow";
-            this.checkBoxReasonMINarrow.Size = new System.Drawing.Size(72, 16);
-            this.checkBoxReasonMINarrow.TabIndex = 104;
-            this.checkBoxReasonMINarrow.Text = "冠脉狭窄";
-            this.checkBoxReasonMINarrow.UseVisualStyleBackColor = true;
-            this.checkBoxReasonMINarrow.Visible = false;
-            // 
-            // label12
-            // 
-            this.label12.AutoSize = true;
-            this.label12.Location = new System.Drawing.Point(36, 109);
-            this.label12.Name = "label12";
-            this.label12.Size = new System.Drawing.Size(65, 12);
-            this.label12.TabIndex = 103;
-            this.label12.Text = "缺血原因: ";
-            this.label12.Visible = false;
-            // 
-            // checkBoxReasonMIOther
-            // 
-            this.checkBoxReasonMIOther.AutoSize = true;
-            this.checkBoxReasonMIOther.Location = new System.Drawing.Point(371, 107);
-            this.checkBoxReasonMIOther.Name = "checkBoxReasonMIOther";
-            this.checkBoxReasonMIOther.Size = new System.Drawing.Size(48, 16);
-            this.checkBoxReasonMIOther.TabIndex = 106;
-            this.checkBoxReasonMIOther.Text = "其他";
-            this.checkBoxReasonMIOther.UseVisualStyleBackColor = true;
-            this.checkBoxReasonMIOther.Visible = false;
-            // 
             // acdResultBindingSource
             // 
             this.acdResultBindingSource.DataSource = typeof(BspUniform1.bspFileFormat.AcdResult);
@@ -1676,7 +1673,7 @@
         private System.Windows.Forms.Button buttonPreStep;
         private System.Windows.Forms.Button buttonNextStep;
         private System.Windows.Forms.TextBox textBoxMyocardialIschemiaLeveal;
-        private System.Windows.Forms.TextBox textBoxmyocardialIschemiaPositionLeveal;
+        private System.Windows.Forms.TextBox textBoxHeartFunctional;
         private System.Windows.Forms.TextBox textBoxCoronaryStenosis;
         private System.Windows.Forms.TextBox textBoxExerciseHeartConclution;
         private System.Windows.Forms.TextBox textBoxPastHeartConclution;

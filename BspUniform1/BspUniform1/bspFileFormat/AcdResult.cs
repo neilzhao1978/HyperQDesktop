@@ -345,7 +345,7 @@ namespace BspUniform1.bspFileFormat
                     }
                     else
                     {
-                        narrowDesc = "未出现疑似冠脉狭窄波形，考虑冠脉狭窄可能较小，存在冠脉微循环障碍或其他因素引起心肌缺血。。";
+                        narrowDesc = "未出现疑似冠脉狭窄波形，考虑冠脉狭窄可能较小，存在冠脉微循环障碍或其他因素引起心肌缺血。";
                     }
                     return narrowDesc;
                 }
