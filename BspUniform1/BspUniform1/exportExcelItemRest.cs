@@ -218,6 +218,45 @@ namespace BspUniform1
         private string v6ThirdValleyVoltage;
         private string v6ThirdValleyVoltageTime;
 
+        private string iAverageVoltage;
+        private string iiAverageVoltage;
+        private string iiiAverageVoltage;
+        private string avrAverageVoltage;
+        private string avlAverageVoltage;
+        private string avfAverageVoltage;
+        private string v1AverageVoltage;
+        private string v2AverageVoltage;
+        private string v3AverageVoltage;
+        private string v4AverageVoltage;
+        private string v5AverageVoltage;
+        private string v6AverageVoltage;
+
+        private string iShadowArea;
+        private string iiShadowArea;
+        private string iiiShadowArea;
+        private string avrShadowArea;
+        private string avlShadowArea;
+        private string avfShadowArea;
+        private string v1ShadowArea;
+        private string v2ShadowArea;
+        private string v3ShadowArea;
+        private string v4ShadowArea;
+        private string v5ShadowArea;
+        private string v6ShadowArea;
+
+        private string iRazArea;
+        private string iiRazArea;
+        private string iiiRazArea;
+        private string avrRazArea;
+        private string avlRazArea;
+        private string avfRazArea;
+        private string v1RazArea;
+        private string v2RazArea;
+        private string v3RazArea;
+        private string v4RazArea;
+        private string v5RazArea;
+        private string v6RazArea;
+
         public ExportExcelItemRest()
         {
         }
@@ -421,6 +460,42 @@ namespace BspUniform1
         public string SumOfAllLeadMax { get => sumOfAllLeadMax; set => sumOfAllLeadMax = value; }
         public string MaximumVoltageDifference { get => maximumVoltageDifference; set => maximumVoltageDifference = value; }
         public string StartTime { get => startTime; set => startTime = value; }
+        public string IAverageVoltage { get => iAverageVoltage; set => iAverageVoltage = value; }
+        public string IiAverageVoltage { get => iiAverageVoltage; set => iiAverageVoltage = value; }
+        public string IiiAverageVoltage { get => iiiAverageVoltage; set => iiiAverageVoltage = value; }
+        public string AvrAverageVoltage { get => avrAverageVoltage; set => avrAverageVoltage = value; }
+        public string AvlAverageVoltage { get => avlAverageVoltage; set => avlAverageVoltage = value; }
+        public string AvfAverageVoltage { get => avfAverageVoltage; set => avfAverageVoltage = value; }
+        public string V1AverageVoltage { get => v1AverageVoltage; set => v1AverageVoltage = value; }
+        public string V2AverageVoltage { get => v2AverageVoltage; set => v2AverageVoltage = value; }
+        public string V3AverageVoltage { get => v3AverageVoltage; set => v3AverageVoltage = value; }
+        public string V4AverageVoltage { get => v4AverageVoltage; set => v4AverageVoltage = value; }
+        public string V5AverageVoltage { get => v5AverageVoltage; set => v5AverageVoltage = value; }
+        public string V6AverageVoltage { get => v6AverageVoltage; set => v6AverageVoltage = value; }
+        public string IShadowArea { get => iShadowArea; set => iShadowArea = value; }
+        public string IiShadowArea { get => iiShadowArea; set => iiShadowArea = value; }
+        public string IiiShadowArea { get => iiiShadowArea; set => iiiShadowArea = value; }
+        public string AvrShadowArea { get => avrShadowArea; set => avrShadowArea = value; }
+        public string AvlShadowArea { get => avlShadowArea; set => avlShadowArea = value; }
+        public string AvfShadowArea { get => avfShadowArea; set => avfShadowArea = value; }
+        public string V1ShadowArea { get => v1ShadowArea; set => v1ShadowArea = value; }
+        public string V2ShadowArea { get => v2ShadowArea; set => v2ShadowArea = value; }
+        public string V3ShadowArea { get => v3ShadowArea; set => v3ShadowArea = value; }
+        public string V4ShadowArea { get => v4ShadowArea; set => v4ShadowArea = value; }
+        public string V5ShadowArea { get => v5ShadowArea; set => v5ShadowArea = value; }
+        public string V6ShadowArea { get => v6ShadowArea; set => v6ShadowArea = value; }
+        public string IRazArea { get => iRazArea; set => iRazArea = value; }
+        public string IiRazArea { get => iiRazArea; set => iiRazArea = value; }
+        public string IiiRazArea { get => iiiRazArea; set => iiiRazArea = value; }
+        public string AvrRazArea { get => avrRazArea; set => avrRazArea = value; }
+        public string AvlRazArea { get => avlRazArea; set => avlRazArea = value; }
+        public string AvfRazArea { get => avfRazArea; set => avfRazArea = value; }
+        public string V1RazArea { get => v1RazArea; set => v1RazArea = value; }
+        public string V2RazArea { get => v2RazArea; set => v2RazArea = value; }
+        public string V3RazArea { get => v3RazArea; set => v3RazArea = value; }
+        public string V4RazArea { get => v4RazArea; set => v4RazArea = value; }
+        public string V5RazArea { get => v5RazArea; set => v5RazArea = value; }
+        public string V6RazArea { get => v6RazArea; set => v6RazArea = value; }
 
         public ECG_TYPE getEcgType()
         {

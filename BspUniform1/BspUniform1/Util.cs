@@ -499,14 +499,15 @@ namespace BspUniform1
             exportExcelItemRest.Height = hyperQRestTest.PatientInfos.PatientInfo.Height.val.ToString();
             exportExcelItemRest.Weight = hyperQRestTest.PatientInfos.PatientInfo.Weight.val.ToString();
             exportExcelItemRest.TestDuration = hyperQRestTest.getDuration();
-            exportExcelItemRest.QrsDuration = hyperQRestTest.getQrsDuration();
             exportExcelItemRest.MaxPower = hyperQRestTest.getMaxPower();
+            exportExcelItemRest.QrsDuration = hyperQRestTest.getQrsDuration();
             exportExcelItemRest.NumberOfPositives = hyperQRestTest.getNumberOfPositives().ToString();
             exportExcelItemRest.PositiveLeads = hyperQRestTest.getPostiveLeadsName();
             exportExcelItemRest.NumberOfBorderLine = hyperQRestTest.getNumberOfBorderLine().ToString();
             exportExcelItemRest.BorderLineLeads = hyperQRestTest.getBorderLineLeads();
             exportExcelItemRest.NoiseLeads = hyperQRestTest.getNoiseLeads();
             exportExcelItemRest.HyperQConclusions = hyperQRestTest.getHyperQConclusions();
+            
             exportExcelItemRest.AverageOfAllLeadsMaxVoltage = hyperQRestTest.getAverageOfAllLeadsMaxVoltage();
             exportExcelItemRest.SumOfAllLeadMax = hyperQRestTest.getAccumulationOfAllLeadMax();
             exportExcelItemRest.MaximumVoltageDifference = hyperQRestTest.getMaximumVoltageDifference();
@@ -679,6 +680,47 @@ namespace BspUniform1
             exportExcelItemRest.V6ThirdPeakVoltage = hyperQRestTest.getThirdPeakVoltage(LeadName.V6);
             exportExcelItemRest.V6ThirdPeakVoltageTime = hyperQRestTest.getThirdPeakVoltageTime(LeadName.V6);
 
+            exportExcelItemRest.IAverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.I);
+            exportExcelItemRest.IiAverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.II);
+            exportExcelItemRest.IiiAverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.III);
+            exportExcelItemRest.AvrAverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.aVR);
+            exportExcelItemRest.AvlAverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.aVL);
+            exportExcelItemRest.AvfAverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.aVF);
+            exportExcelItemRest.V1AverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.V1);
+            exportExcelItemRest.V2AverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.V2);
+            exportExcelItemRest.V3AverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.V3);
+            exportExcelItemRest.V4AverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.V4);
+            exportExcelItemRest.V5AverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.V5);
+            exportExcelItemRest.V6AverageVoltage = hyperQRestTest.getEnvolopeAverange(LeadName.V6);
+
+            exportExcelItemRest.IShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.I);
+            exportExcelItemRest.IiShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.II);
+            exportExcelItemRest.IiiShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.III);
+            exportExcelItemRest.AvrShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.aVR);
+            exportExcelItemRest.AvlShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.aVL);
+            exportExcelItemRest.AvfShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.aVF);
+            exportExcelItemRest.V1ShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.V1);
+            exportExcelItemRest.V2ShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.V2);
+            exportExcelItemRest.V3ShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.V3);
+            exportExcelItemRest.V4ShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.V4);
+            exportExcelItemRest.V5ShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.V5);
+            exportExcelItemRest.V6ShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.V6);
+
+            exportExcelItemRest.IRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.I);
+            exportExcelItemRest.IiRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.II);
+            exportExcelItemRest.IiiRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.III);
+            exportExcelItemRest.AvrRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.aVR);
+            exportExcelItemRest.AvlRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.aVL);
+            exportExcelItemRest.AvfRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.aVF);
+            exportExcelItemRest.V1RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V1);
+            exportExcelItemRest.V2RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V2);
+            exportExcelItemRest.V3RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V3);
+            exportExcelItemRest.V4RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V4);
+            exportExcelItemRest.V5RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V5);
+            exportExcelItemRest.V6RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V6);
+            
+
+
             return exportExcelItemRest;
         }
 
@@ -739,7 +781,11 @@ namespace BspUniform1
             exportExcelItem.NumberOfPositives = hyperQTest.getNumberOfPositives();
             exportExcelItem.PositiveLeads = hyperQTest.getPositiveLeads();
 
+
+            exportExcelItem.NumberOfBorders = hyperQTest.getNumberOfBorders();
             exportExcelItem.BorderLeads = hyperQTest.getBorderLeads();
+
+            exportExcelItem.NumberOfNoise = hyperQTest.getNumberOfNoise();
             exportExcelItem.NoiseLeads = hyperQTest.getNoiseLeads();
 
             exportExcelItem.HyperQConclusions = hyperQTest.getHyperQConclusions();
@@ -864,7 +910,100 @@ namespace BspUniform1
             exportExcelItem.curveV4 = hyperQTest.getCurve(LeadName.V4);
             exportExcelItem.curveV5 = hyperQTest.getCurve(LeadName.V5);
             exportExcelItem.curveV6 = hyperQTest.getCurve(LeadName.V6);
-            
+
+            exportExcelItem.IRestVoltage = hyperQTest.getRestVoltage(LeadName.I);
+            exportExcelItem.IiRestVoltage = hyperQTest.getRestVoltage(LeadName.II);
+            exportExcelItem.IiiRestVoltage = hyperQTest.getRestVoltage(LeadName.III);
+            exportExcelItem.AvfRestVoltage = hyperQTest.getRestVoltage(LeadName.aVF);
+            exportExcelItem.AvlRestVoltage = hyperQTest.getRestVoltage(LeadName.aVL);
+            exportExcelItem.AvrRestVoltage = hyperQTest.getRestVoltage(LeadName.aVR);
+            exportExcelItem.V1RestVoltage = hyperQTest.getRestVoltage(LeadName.V1);
+            exportExcelItem.V2RestVoltage = hyperQTest.getRestVoltage(LeadName.V2);
+            exportExcelItem.V3RestVoltage = hyperQTest.getRestVoltage(LeadName.V3);
+            exportExcelItem.V4RestVoltage = hyperQTest.getRestVoltage(LeadName.V4);
+            exportExcelItem.V5RestVoltage = hyperQTest.getRestVoltage(LeadName.V5);
+            exportExcelItem.V6RestVoltage = hyperQTest.getRestVoltage(LeadName.V6);
+
+            exportExcelItem.IExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.I);
+            exportExcelItem.IiExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.II);
+            exportExcelItem.IiiExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.III);
+            exportExcelItem.AvfExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.aVF);
+            exportExcelItem.AvlExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.aVL);
+            exportExcelItem.AvrExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.aVR);
+            exportExcelItem.V1ExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.V1);
+            exportExcelItem.V2ExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.V2);
+            exportExcelItem.V3ExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.V3);
+            exportExcelItem.V4ExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.V4);
+            exportExcelItem.V5ExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.V5);
+            exportExcelItem.V6ExerciseVoltage = hyperQTest.getExerciseVoltage(LeadName.V6);
+
+            exportExcelItem.IRecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.I);
+            exportExcelItem.IiRecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.II);
+            exportExcelItem.IiiRecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.III);
+            exportExcelItem.AvfRecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.aVF);
+            exportExcelItem.AvlRecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.aVL);
+            exportExcelItem.AvrRecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.aVR);
+            exportExcelItem.V1RecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.V1);
+            exportExcelItem.V2RecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.V2);
+            exportExcelItem.V3RecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.V3);
+            exportExcelItem.V4RecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.V4);
+            exportExcelItem.V5RecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.V5);
+            exportExcelItem.V6RecoveryVoltage = hyperQTest.getRecoveryVoltage(LeadName.V6);
+
+            exportExcelItem.IMaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.I);
+            exportExcelItem.IiMaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.II);
+            exportExcelItem.IiiMaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.III);
+            exportExcelItem.AvfMaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.aVF);
+            exportExcelItem.AvlMaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.aVL);
+            exportExcelItem.AvrMaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.aVR);
+            exportExcelItem.V1MaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.V1);
+            exportExcelItem.V2MaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.V2);
+            exportExcelItem.V3MaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.V3);
+            exportExcelItem.V4MaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.V4);
+            exportExcelItem.V5MaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.V5);
+            exportExcelItem.V6MaxInRoiVoltage = hyperQTest.getMaxValueInRoi(LeadName.V6);
+
+            exportExcelItem.IMinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.I);
+            exportExcelItem.IiMinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.II);
+            exportExcelItem.IiiMinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.III);
+            exportExcelItem.AvfMinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.aVF);
+            exportExcelItem.AvlMinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.aVL);
+            exportExcelItem.AvrMinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.aVR);
+            exportExcelItem.V1MinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.V1);
+            exportExcelItem.V2MinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.V2);
+            exportExcelItem.V3MinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.V3);
+            exportExcelItem.V4MinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.V4);
+            exportExcelItem.V5MinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.V5);
+            exportExcelItem.V6MinInRoiVoltage = hyperQTest.getMinValueInRoi(LeadName.V6);
+
+            //////////////////
+            exportExcelItem.IMaxInRoiVoltageReversed    = hyperQTest.getMaxValueBeforMinInRoi(LeadName.I);
+            exportExcelItem.IiMaxInRoiVoltageReversed   = hyperQTest.getMaxValueBeforMinInRoi(LeadName.II);
+            exportExcelItem.IiiMaxInRoiVoltageReversed  = hyperQTest.getMaxValueBeforMinInRoi(LeadName.III);
+            exportExcelItem.AvfMaxInRoiVoltageReversed  = hyperQTest.getMaxValueBeforMinInRoi(LeadName.aVF);
+            exportExcelItem.AvlMaxInRoiVoltageReversed  = hyperQTest.getMaxValueBeforMinInRoi(LeadName.aVL);
+            exportExcelItem.AvrMaxInRoiVoltageReversed  = hyperQTest.getMaxValueBeforMinInRoi(LeadName.aVR);
+            exportExcelItem.V1MaxInRoiVoltageReversed   = hyperQTest.getMaxValueBeforMinInRoi(LeadName.V1);
+            exportExcelItem.V2MaxInRoiVoltageReversed   = hyperQTest.getMaxValueBeforMinInRoi(LeadName.V2);
+            exportExcelItem.V3MaxInRoiVoltageReversed   = hyperQTest.getMaxValueBeforMinInRoi(LeadName.V3);
+            exportExcelItem.V4MaxInRoiVoltageReversed   = hyperQTest.getMaxValueBeforMinInRoi(LeadName.V4);
+            exportExcelItem.V5MaxInRoiVoltageReversed   = hyperQTest.getMaxValueBeforMinInRoi(LeadName.V5);
+            exportExcelItem.V6MaxInRoiVoltageReversed   = hyperQTest.getMaxValueBeforMinInRoi(LeadName.V6);
+
+            exportExcelItem.IMinInRoiVoltageReversed    = hyperQTest.getMinValueFirstInRoi(LeadName.I);
+            exportExcelItem.IiMinInRoiVoltageReversed   = hyperQTest.getMinValueFirstInRoi(LeadName.II);
+            exportExcelItem.IiiMinInRoiVoltageReversed  = hyperQTest.getMinValueFirstInRoi(LeadName.III);
+            exportExcelItem.AvfMinInRoiVoltageReversed  = hyperQTest.getMinValueFirstInRoi(LeadName.aVF);
+            exportExcelItem.AvlMinInRoiVoltageReversed  = hyperQTest.getMinValueFirstInRoi(LeadName.aVL);
+            exportExcelItem.AvrMinInRoiVoltageReversed  = hyperQTest.getMinValueFirstInRoi(LeadName.aVR);
+            exportExcelItem.V1MinInRoiVoltageReversed   = hyperQTest.getMinValueFirstInRoi(LeadName.V1);
+            exportExcelItem.V2MinInRoiVoltageReversed   = hyperQTest.getMinValueFirstInRoi(LeadName.V2);
+            exportExcelItem.V3MinInRoiVoltageReversed   = hyperQTest.getMinValueFirstInRoi(LeadName.V3);
+            exportExcelItem.V4MinInRoiVoltageReversed   = hyperQTest.getMinValueFirstInRoi(LeadName.V4);
+            exportExcelItem.V5MinInRoiVoltageReversed   = hyperQTest.getMinValueFirstInRoi(LeadName.V5);
+            exportExcelItem.V6MinInRoiVoltageReversed   = hyperQTest.getMinValueFirstInRoi(LeadName.V6);
+            //////////////////
+
             return exportExcelItem;
         }
         public bool AcdPathConfiged()

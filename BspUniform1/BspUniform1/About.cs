@@ -54,7 +54,7 @@ namespace BspUniform1
             this.Name = "About";
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "版本号：V1.0.0";
+            this.Text = "版本号：V1.0.0(20230919)";
             this.Load += new System.EventHandler(this.About_Load);
             this.ResumeLayout(false);
 

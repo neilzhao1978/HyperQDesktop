@@ -26,12 +26,14 @@ namespace BspUniform1
         private void RestReAnalyzer_Load(object sender, EventArgs e)
         {
             Control.CheckForIllegalCrossThreadCalls = false;
+            getDiskFiles();
             loadFileInfoIntoDataView();
         }
 
         private IList<XmlFileInfo> olderFileInfo = new List<XmlFileInfo>();
 
-        private void loadFileInfoIntoDataView()
+        private List<System.IO.FileInfo> rawXmlFiles = null;
+        private void getDiskFiles()
         {
             string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
 
@@ -42,20 +44,63 @@ namespace BspUniform1
                 return;
             }
 
-            List<System.IO.FileInfo> rawXmlFiles = null;
-
             rawXmlFiles = info.GetFiles()
-                .Where(x => (x.Extension.ToLower().Contains("xml")) 
-                && x.Length > Util.THRESHOLD_OF_REST_ECG_FILE_SIZE )
+                .Where(x => (x.Extension.ToLower().Contains("xml"))
+                && x.Length > Util.THRESHOLD_OF_REST_ECG_FILE_SIZE)
                 .ToList();
-
+        }
+        
+        private void loadFileInfoIntoDataView()
+        {
             IList<XmlFileInfo> currentList = fileList2RestFileInfo(rawXmlFiles);
-            if(!isSameList(olderFileInfo,currentList))
+
+            currentList = filterByUserChoice(currentList);
+
+            // olderFileInfo = deepCopyList(currentList);
+            this.dataGridView1.DataSource = currentList;
+            this.dataGridView1.Update();
+
+        }
+
+        private IList<XmlFileInfo> filterByUserChoice( IList<XmlFileInfo> currentList)
+        {
+            if (this.textBoxFileName.Text != null && this.textBoxFileName.Text.Length > 0)
             {
-                olderFileInfo = deepCopyList(currentList);
-                this.dataGridView1.DataSource = olderFileInfo;
-                this.dataGridView1.Update();
+                currentList = currentList.Where(x => x.文件名.Contains(this.textBoxFileName.Text)).ToList();
             }
+
+            List<XmlFileInfo> newList = new List<XmlFileInfo>();
+            if (this.checkBoxAnalyzed.Checked)
+            {
+                newList.AddRange(currentList.Where(x => (x.是否已分析 == true)).ToList());
+            }
+
+            if (this.checkBoxUnanalyzed.Checked)
+            {
+                newList.AddRange(currentList.Where(x => (x.是否已分析 == false)).ToList());
+            }
+            
+            List<XmlFileInfo> resultList = new List<XmlFileInfo>();
+            if(this.checkBoxRest.Checked)
+            {
+                resultList.AddRange(newList.Where(x => (x.类型 == ECG_TYPE.REST)).ToList());
+            }
+            if(this.checkBoxStress.Checked)
+            {
+                resultList.AddRange(newList.Where(x => (x.类型 == ECG_TYPE.STRESS)).ToList());
+            }
+            
+            if (this.radioButtonTimeAsc.Checked)
+            {
+                resultList = resultList.OrderBy(x => x.产生时间).ToList();
+            }
+
+            if (this.radioButtonTimeDesc.Checked)
+            {
+                resultList = resultList.OrderBy(x => x.产生时间).Reverse().ToList();
+            }
+
+            return resultList;
         }
 
         private IList<XmlFileInfo> deepCopyList(IList<XmlFileInfo> list)
@@ -72,8 +117,8 @@ namespace BspUniform1
 
         private Boolean isSameList(IList<XmlFileInfo> list1, IList<XmlFileInfo> list2)
         {
-            list1.OrderBy(x => x.文件名);
-            list2.OrderBy(x => x.文件名);
+            //list1.OrderBy(x => x.文件名);
+            //list2.OrderBy(x => x.文件名);
             if (list1.Count != list2.Count)
             {
                 return false;
@@ -84,6 +129,7 @@ namespace BspUniform1
                 {
                     continue;
                 }
+                return false;
             }
             return true;
         }
@@ -190,17 +236,39 @@ namespace BspUniform1
 
         private void timer1_Tick(object sender, EventArgs e)
         {
+            getDiskFiles();
             loadFileInfoIntoDataView();
         }
 
         private void button2_Click(object sender, EventArgs e)
         {
-            loadFileInfoIntoDataView();
         }
 
         private void button1_Click(object sender, EventArgs e)
         {
             this.Close();
+        }
+
+        private void textBox1_TextChanged(object sender, EventArgs e)
+        {
+            this.placeHolderFileName.Visible = this.textBoxFileName.Text == "";
+            loadFileInfoIntoDataView();
+        }
+
+        private void textBox1_Click(object sender, EventArgs e)
+        {
+            this.placeHolderFileName.Visible = false;
+        }
+
+        private void CheckedChanged(object sender, EventArgs e)
+        {
+            loadFileInfoIntoDataView();
+        }
+
+        private void buttonRefresh_Click(object sender, EventArgs e)
+        {
+            getDiskFiles();
+            loadFileInfoIntoDataView();
         }
     }
 

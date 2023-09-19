@@ -3,9 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Web.Caching;
 using EnumsNET;
 using MathNet.Numerics.Interpolation;
 using MathNet.Numerics.LinearAlgebra.Double;
+using NPOI.POIFS.Properties;
+using NPOI.SS.Formula.Functions;
 using static alglib;
 
 namespace BspUniform1.bspFileFormat
@@ -133,6 +136,21 @@ namespace BspUniform1.bspFileFormat
         public List<float> getEnvolope(LeadName leadName)
         {
             return getCurve(leadName);
+        }
+
+        public string getEnvolopeAverange(LeadName leadName)
+        {
+            return string.Format("{0:f2}", getCurve(leadName).Average());
+        }
+
+        public float getEnvolopeSum(LeadName leadName)
+        {
+            return getCurve(leadName).Sum();
+        }
+
+        public string getShadowAreaOfEnolope(LeadName leadName)
+        {
+            return string.Format("{0:f2}", getEnvolopeSum(leadName) * 2);
         }
 
         private List<float> getCurve(LeadName leadName)
@@ -507,6 +525,57 @@ namespace BspUniform1.bspFileFormat
             return extreamMinDicSorted;
         }
 
+        enum SHADOW_DIRECTION
+        {
+            LEFT = -1,
+            RIGHT = 1
+        }
+
+        private SHADOW_DIRECTION getShadowDirection(KeyValuePair<int, double> top, KeyValuePair<int, double> value)
+        {
+            if(value.Key > top.Key)
+            {
+                return SHADOW_DIRECTION.LEFT;
+            }
+            else
+            {
+                return SHADOW_DIRECTION.RIGHT;
+            }
+        }
+
+        public string calcRazByExtreamValue(LeadName leadName)
+        {
+            Dictionary<int, double> extreamMaxDicSorted = getOrderedExtreamMax(leadName);
+            if (extreamMaxDicSorted.Count > 2)
+            {
+                var temp = extreamMaxDicSorted.OrderBy(x => x.Value).Reverse();
+                var top = temp.ElementAt(0);
+                var second = temp.ElementAt(1);
+                //var third = extreamMaxDicSorted.ElementAt(2);
+                float shadowArea = 0.0f;
+                
+                SHADOW_DIRECTION shadowDirection = getShadowDirection(top, second);
+                List<float> curve = getCurve(leadName);
+                for (int i = second.Key; second.Value >= curve[i]; i = i + ((int)shadowDirection) )
+                {
+                    shadowArea += ((float)second.Value-curve[i]);
+                }
+                return string.Format("{0:f2}", shadowArea);
+
+                /*
+                shadowDirection = getShadowDirection(top, third);
+                for (int i = second.Key; second.Value >= curve[i]; i = +((int)shadowDirection))
+                {
+                    shadowArea += curve[i];
+                }
+                */
+            }
+            else
+            {
+                return "";
+            }
+        }            
+        
         internal string getFirstPeakVoltage(LeadName leadName)
         {
             Dictionary<int, double> extreamMaxDicSorted = getOrderedExtreamMax(leadName);
@@ -514,8 +583,8 @@ namespace BspUniform1.bspFileFormat
             {
                 return "";
             }
-            var firtPair = extreamMaxDicSorted.ElementAt(0);
-            return intString((float)firtPair.Value,2);
+            var firstPair = extreamMaxDicSorted.ElementAt(0);
+            return intString((float)firstPair.Value,2);
         }
 
         internal string getFirstPeakVoltageTime(LeadName leadName)
