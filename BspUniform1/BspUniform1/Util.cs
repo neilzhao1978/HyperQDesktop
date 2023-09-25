@@ -718,8 +718,6 @@ namespace BspUniform1
             exportExcelItemRest.V4RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V4);
             exportExcelItemRest.V5RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V5);
             exportExcelItemRest.V6RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V6);
-            
-
 
             return exportExcelItemRest;
         }

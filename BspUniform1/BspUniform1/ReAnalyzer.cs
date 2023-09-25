@@ -90,14 +90,17 @@ namespace BspUniform1
                 resultList.AddRange(newList.Where(x => (x.类型 == ECG_TYPE.STRESS)).ToList());
             }
             
+            // convert time string to date
+
+
             if (this.radioButtonTimeAsc.Checked)
             {
-                resultList = resultList.OrderBy(x => x.产生时间).ToList();
+                resultList = resultList.OrderBy(x => x.RealDateTime).ToList();
             }
 
             if (this.radioButtonTimeDesc.Checked)
             {
-                resultList = resultList.OrderBy(x => x.产生时间).Reverse().ToList();
+                resultList = resultList.OrderBy(x => x.RealDateTime).Reverse().ToList();
             }
 
             return resultList;
@@ -144,7 +147,7 @@ namespace BspUniform1
                 bool isAnalyzed = getIsAnalyzed(fileWithoutExtension);
                 ECG_TYPE type = Util.Instance.GetFileType(fileInfos[i].FullName);
                 XmlFileInfo restFileInfo = new XmlFileInfo(fileInfos[i].Name, 
-                    fileInfos[i].CreationTime.ToString(), isAnalyzed, type);
+                    fileInfos[i].CreationTime.ToString("yyyy-MM-dd hh:mm:ss"), isAnalyzed, type);
                 list.Add(restFileInfo);
             }
 
@@ -290,5 +293,9 @@ namespace BspUniform1
         public string 产生时间 { get => time; set => time = value; }
         public bool 是否已分析 { get => analyzed; set => analyzed = value; }
         public ECG_TYPE 类型 { get => type; set => type = value; }
+
+        public DateTime RealDateTime { get =>
+                DateTime.ParseExact(产生时间, "yyyy-MM-dd hh:mm:ss", System.Globalization.CultureInfo.CurrentCulture)
+                ;}
     }
 }
