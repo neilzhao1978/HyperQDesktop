@@ -37,7 +37,7 @@ namespace BspUniform1
             set  { 
                 currentXmlFileName = value;
                 this.hyperQ趋势图ToolStripMenuItem.Visible = currentXmlFileName != null && currentXmlFileName.Length > 0;
-            } 
+            }
         }
 
         private string currentJsonFileName = "";
@@ -139,10 +139,16 @@ namespace BspUniform1
                 CurrentBspFileName = CurrentBspFileName.Replace(pureFileNameWithoutSuffix, newFileName);
 
                 Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
+
+                // TODO analysis rest wave type.
+                string jsonFile;
+                Thread thread2 = Util.Instance.StartRestWaveRecgThread(CurrentBspFileName, out jsonFile);
                 BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null; 
                 CurrentExportExcelItem = Util.Instance.parseRestBspfile(CurrentBspFileName, out hyperQRestTest);
-                createAnEmptyJsonFile(CurrentJsonFileName);
-
+                if(thread2!=null)
+                {
+                    thread2.Join();
+                }
                 //showAcdResultFormOfFile();
             }
             else if (ecgType == ECG_TYPE.STRESS)
@@ -402,7 +408,6 @@ namespace BspUniform1
                 return;
             }
             partialAnalyze(FileExtractor.RECOVER_SUFFIX, false);
-
         }
 
         public string partialAnalyze(string suffix, Boolean overwrite, Boolean quiet = false)
@@ -420,16 +425,69 @@ namespace BspUniform1
                 MessageBox.Show("请确认是否删除了打开的文件。");
                 return "";
             }
-
-            string recoverPeriodFileName = getPeroidFile(latestFile, suffix, overwrite);
+            bool alreadyDone = false;
+            string recoverPeriodFileName = getPeroidFile(latestFile, suffix, overwrite, out alreadyDone);
             Util.Instance.openRest(recoverPeriodFileName,false, quiet);
             return recoverPeriodFileName;
         }
 
-        private string getPeroidFile(string sourceFile, string suffix, Boolean overwrite)
+        public void batchPartialAnalyze(string suffix, Boolean overwrite, Boolean quiet = false)
+        {
+            // get current data path
+            bool hasFilePath = this.cfg.AppSettings.Settings["FilePath"] != null;
+            if (!hasFilePath)
+            {
+                MessageBox.Show("没有设置数据文件路径。");
+                return ;
+            }
+            string dataPath = this.cfg.AppSettings.Settings["FilePath"].Value;
+
+            // get all xml files
+            DirectoryInfo dir = new DirectoryInfo(dataPath);
+            FileInfo[] files = dir.GetFiles("*.xml");
+            if (files.Length == 0)
+            {
+                MessageBox.Show("没有找到xml文件。");
+                return;
+            }
+            
+            List<FileInfo> largeFiles = new List<FileInfo>();
+            int count = 0;
+            foreach (FileInfo file in files)
+            {
+                try
+                {
+                    if (file.Length > 20 * 1024 * 1024)
+                    {
+                        bool alreadyDone = false;
+                        string recoverPeriodFileName = getPeroidFile(file.FullName, suffix, overwrite, out alreadyDone);
+                        if (!alreadyDone)
+                        {
+                            Util.Instance.openRest(recoverPeriodFileName, false, quiet);
+                        }
+                    }
+                    count++;
+                    if (count > 50)
+                    {
+                        string regPath1 = Application.StartupPath + @"\restReg.reg";
+                        string regPath2 = Application.StartupPath + @"\stressReg.reg";
+                        Util.Instance.ExecuteReg(regPath1);
+                        Util.Instance.ExecuteReg(regPath2);
+                        count = 0;
+                    }
+                }catch
+                {
+                    continue;
+                }
+
+            }
+            return;
+        }
+
+        private string getPeroidFile(string sourceFile, string suffix, Boolean overwrite,out Boolean alreadyDone)
         {
             FileExtractor.GetInstance.openFile(sourceFile);
-
+            alreadyDone = false;
             if (!FileExtractor.GetInstance.isEdanFile())
             {
                 MessageBox.Show("不支持的文件格式，请联系系统管理员。");
@@ -440,6 +498,7 @@ namespace BspUniform1
 
             string targetFileName = Util.Instance.getTargetFileNameIfExists(sourceFile, suffix);
             bool alreadyHasFile = targetFileName.Length != 0;
+            alreadyDone = alreadyHasFile;
             if (alreadyHasFile)
             {
                 if (overwrite)
@@ -451,7 +510,6 @@ namespace BspUniform1
                 {
                     return targetFileName;
                 }
-
             }
 
             string recoverPeriodFileName = FileExtractor.GetInstance.duplicateXmlFile(sourceFile, suffix);
@@ -460,10 +518,7 @@ namespace BspUniform1
             return recoverPeriodFileName;
         }
 
-
-
         private const int BSP_EXERCISE_FILE_SIZE_THRESHOLD = 700 * 1024;
-
 
         private void contextMenuStrip1_Opening(object sender, System.ComponentModel.CancelEventArgs e)
         {
@@ -537,6 +592,8 @@ namespace BspUniform1
             }
             else if (ecgType == ECG_TYPE.REST)
             {
+                // add message bump
+
                 exportRestBsp(targetExcelFileName, bspFiles);
             }
         }
@@ -1227,6 +1284,16 @@ namespace BspUniform1
                 hyperqRestWave.Show();
             }
 
+        }
+
+        private void 批量分析静息期高频ToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show("程序将从路径中所有的运动心电数据中提取静息阶段的心电图，并展示其高频部分，将消耗点数。你确定要开始吗？", "提示", MessageBoxButtons.OKCancel);
+            if (DialogResult.Cancel == result)
+            {
+                return;
+            }
+            batchPartialAnalyze(FileExtractor.REST_SUFFIX, false,true);
         }
     }
 }

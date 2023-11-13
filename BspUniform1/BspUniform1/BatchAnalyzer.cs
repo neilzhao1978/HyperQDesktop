@@ -49,7 +49,7 @@ namespace BspUniform1
                 MessageBox.Show("数据路径没有设置好,请先设置。");
             }
             string filePath = cfg.AppSettings.Settings["FilePath"].Value;
-
+            
             clearBspFile(filePath);
             clearCoventedFile(filePath);
 
@@ -164,6 +164,8 @@ namespace BspUniform1
                         Thread t = Util.Instance.createRestAnalysisThread(xmlFiles[i].FullName, false, true);
                         t.Start();
                         t.Join(); // i know it is stupid.
+                        string regPath1 = Application.StartupPath + @"\restReg.reg";
+                        Util.Instance.ExecuteReg(regPath1);
                     } else
                     {
                         // do nothing

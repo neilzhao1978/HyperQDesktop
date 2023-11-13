@@ -21,6 +21,7 @@ namespace BspUniform1
         public const string EdanExeFileName = "ECG Workstation.exe";
         public const string AcdAnalysisExeFileName = "bsp.exe";
         public const string MiAnalysisExeFileName = "bsp_mi.exe";
+        public const string RestDataWaveRecog = "rest_data_wave_recog.exe";
         public const int THRESHOLD_OF_REST_ECG_FILE_SIZE = 3 * 1024 * 1024;
         public const int THRESHOLD_OF_EXE_ECG_FILE_SIZE = 30 * 1024 * 1024;
 
@@ -459,7 +460,43 @@ namespace BspUniform1
             thread.Start();
             return thread;
         }
-        
+
+        public Thread StartRestWaveRecgThread(string bspFilname, out string jsonFileName)
+        {
+            // remove path from bspFilename
+            string bspFilenameTemp = Path.GetFileName(bspFilname);
+            string waveTypeJsonFileName = Path.GetDirectoryName(bspFilname) + "\\" + "rest_wave_result-" + Path.GetFileNameWithoutExtension(bspFilenameTemp) + ".json";
+            jsonFileName = waveTypeJsonFileName;
+            //test if the json file exists
+            if (File.Exists(waveTypeJsonFileName))
+            {
+                return null;
+            }
+
+            Thread thread = new Thread(() => startRestWaveRecgAnalysis(RestDataWaveRecog, bspFilname));
+            thread.Start();
+            return thread;
+        }
+
+        private void startRestWaveRecgAnalysis(string restWaveAnalysisPath, string inputfile)
+        {
+            Process pro = new Process();//打开程序B
+            string workpath = Path.GetDirectoryName(restWaveAnalysisPath);
+
+            pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
+            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
+            pro.StartInfo.ErrorDialog = false;
+            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+
+            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
+            pro.StartInfo.FileName = restWaveAnalysisPath; //启动的程序路径
+            // pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.Verb = "runas";
+            pro.StartInfo.Arguments = string.Format(" --bspfile \"{0}\"", inputfile);
+            pro.Start();
+            pro.WaitForExit();
+        }
+
         private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
         {
             Process pro = new Process();//打开程序B
@@ -1009,6 +1046,15 @@ namespace BspUniform1
             if (this.cfg.AppSettings.Settings["AcdAnalysisPath"] == null) return false;
             string acdPath = this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
             return acdPath != null && acdPath.Length > 0;
+        }
+
+        public void ExecuteReg(string regPath)
+        {
+            if (File.Exists(regPath))
+            {
+                regPath = @"""" + regPath + @"""";
+                Process.Start("regedit", string.Format(" /s {0}", regPath));
+            }
         }
 
         public string AcdExeFile

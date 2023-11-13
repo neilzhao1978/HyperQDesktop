@@ -49,19 +49,13 @@ namespace BspUniform1
                 && x.Length > Util.THRESHOLD_OF_REST_ECG_FILE_SIZE)
                 .ToList();
         }
-        
         private void loadFileInfoIntoDataView()
         {
             IList<XmlFileInfo> currentList = fileList2RestFileInfo(rawXmlFiles);
-
             currentList = filterByUserChoice(currentList);
-
-            // olderFileInfo = deepCopyList(currentList);
             this.dataGridView1.DataSource = currentList;
             this.dataGridView1.Update();
-
         }
-
         private IList<XmlFileInfo> filterByUserChoice( IList<XmlFileInfo> currentList)
         {
             if (this.textBoxFileName.Text != null && this.textBoxFileName.Text.Length > 0)
@@ -137,9 +131,13 @@ namespace BspUniform1
             return true;
         }
 
-
         private IList<XmlFileInfo> fileList2RestFileInfo(List<System.IO.FileInfo> fileInfos)
         {
+            if (fileInfos == null || fileInfos.Count == 0)
+            {
+                return new List<XmlFileInfo>();
+            }
+
             IList<XmlFileInfo> list = new List<XmlFileInfo>();
             for(int i = 0;  i<fileInfos.Count; i ++ )
             {
@@ -196,12 +194,20 @@ namespace BspUniform1
                 
                 Program.mainForm.CurrentBspFileName = bspFileNameAfterConversion;
 
+                // TODO analysis rest wave type.
+                string waveTypeJsonFile;
+                Thread thread2 = Util.Instance.StartRestWaveRecgThread(bspFileNameAfterConversion, out waveTypeJsonFile);
+
                 File.WriteAllText(wantedJsonFileName, "{}");
 
                 Program.mainForm.CurrentJsonFileName = wantedJsonFileName;
                 BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null;
                 Program.mainForm.CurrentExportExcelItem = Util.Instance.parseRestBspfile(bspFileNameAfterConversion, out hyperQRestTest);
-            } 
+                if (thread2 != null)
+                {
+                    thread2.Join();
+                }
+            }
             else
             {
                 startExcersiceThread(abosulteFilePath);

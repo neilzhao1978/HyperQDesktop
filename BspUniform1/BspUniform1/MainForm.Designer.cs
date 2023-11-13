@@ -51,6 +51,7 @@ namespace BspUniform1
             this.labelDataPath = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.statusStrip1 = new System.Windows.Forms.StatusStrip();
+            this.批量分析静息期高频ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.contextMenuStrip1.SuspendLayout();
             this.panel1.SuspendLayout();
             this.contextMenuStrip2.SuspendLayout();
@@ -94,6 +95,7 @@ namespace BspUniform1
             // 
             this.contextMenuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.toolStripMenuItem2,
+            this.批量分析静息期高频ToolStripMenuItem,
             this.toolStripMenuItem3,
             this.分析恢复期高频ToolStripMenuItem,
             this.数据批量导出ToolStripMenuItem,
@@ -101,55 +103,55 @@ namespace BspUniform1
             this.静息数据批量导出ToolStripMenuItem,
             this.hyperQ趋势图ToolStripMenuItem});
             this.contextMenuStrip1.Name = "contextMenuStrip1";
-            this.contextMenuStrip1.Size = new System.Drawing.Size(173, 158);
+            this.contextMenuStrip1.Size = new System.Drawing.Size(185, 202);
             this.contextMenuStrip1.Opening += new System.ComponentModel.CancelEventHandler(this.contextMenuStrip1_Opening);
             // 
             // toolStripMenuItem2
             // 
             this.toolStripMenuItem2.Name = "toolStripMenuItem2";
-            this.toolStripMenuItem2.Size = new System.Drawing.Size(172, 22);
+            this.toolStripMenuItem2.Size = new System.Drawing.Size(184, 22);
             this.toolStripMenuItem2.Text = "分析静息期高频";
             this.toolStripMenuItem2.Click += new System.EventHandler(this.toolStripMenuItem2_Click);
             // 
             // toolStripMenuItem3
             // 
             this.toolStripMenuItem3.Name = "toolStripMenuItem3";
-            this.toolStripMenuItem3.Size = new System.Drawing.Size(172, 22);
+            this.toolStripMenuItem3.Size = new System.Drawing.Size(184, 22);
             this.toolStripMenuItem3.Text = "分析运动期高频";
             this.toolStripMenuItem3.Click += new System.EventHandler(this.toolStripMenuItem3_Click);
             // 
             // 分析恢复期高频ToolStripMenuItem
             // 
             this.分析恢复期高频ToolStripMenuItem.Name = "分析恢复期高频ToolStripMenuItem";
-            this.分析恢复期高频ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.分析恢复期高频ToolStripMenuItem.Size = new System.Drawing.Size(184, 22);
             this.分析恢复期高频ToolStripMenuItem.Text = "分析恢复期高频";
             this.分析恢复期高频ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem4_Click);
             // 
             // 数据批量导出ToolStripMenuItem
             // 
             this.数据批量导出ToolStripMenuItem.Name = "数据批量导出ToolStripMenuItem";
-            this.数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(184, 22);
             this.数据批量导出ToolStripMenuItem.Text = "运动数据批量导出";
             this.数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllStressDataToolStripMenuItem_Click);
             // 
             // 数据批量分析ToolStripMenuItem
             // 
             this.数据批量分析ToolStripMenuItem.Name = "数据批量分析ToolStripMenuItem";
-            this.数据批量分析ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.数据批量分析ToolStripMenuItem.Size = new System.Drawing.Size(184, 22);
             this.数据批量分析ToolStripMenuItem.Text = "数据批量分析";
             this.数据批量分析ToolStripMenuItem.Click += new System.EventHandler(this.batchAnalyseToolStripMenuItem_Click);
             // 
             // 静息数据批量导出ToolStripMenuItem
             // 
             this.静息数据批量导出ToolStripMenuItem.Name = "静息数据批量导出ToolStripMenuItem";
-            this.静息数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.静息数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(184, 22);
             this.静息数据批量导出ToolStripMenuItem.Text = "静息数据批量导出";
             this.静息数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllRestDataToolStripMenuItem_Click);
             // 
             // hyperQ趋势图ToolStripMenuItem
             // 
             this.hyperQ趋势图ToolStripMenuItem.Name = "hyperQ趋势图ToolStripMenuItem";
-            this.hyperQ趋势图ToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.hyperQ趋势图ToolStripMenuItem.Size = new System.Drawing.Size(184, 22);
             this.hyperQ趋势图ToolStripMenuItem.Text = "HyperQ趋势图";
             this.hyperQ趋势图ToolStripMenuItem.Click += new System.EventHandler(this.hyperQ趋势图ToolStripMenuItem_Click);
             // 
@@ -269,6 +271,13 @@ namespace BspUniform1
             this.statusStrip1.TabIndex = 9;
             this.statusStrip1.Text = "statusStrip1";
             // 
+            // 批量分析静息期高频ToolStripMenuItem
+            // 
+            this.批量分析静息期高频ToolStripMenuItem.Name = "批量分析静息期高频ToolStripMenuItem";
+            this.批量分析静息期高频ToolStripMenuItem.Size = new System.Drawing.Size(184, 22);
+            this.批量分析静息期高频ToolStripMenuItem.Text = "批量分析静息期高频";
+            this.批量分析静息期高频ToolStripMenuItem.Click += new System.EventHandler(this.批量分析静息期高频ToolStripMenuItem_Click);
+            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
@@ -319,6 +328,7 @@ namespace BspUniform1
         private System.Windows.Forms.ContextMenuStrip contextMenuStrip2;
         private System.Windows.Forms.ToolStripMenuItem toolStripMenuItem9;
         private System.Windows.Forms.ToolStripMenuItem hyperQ趋势图ToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem 批量分析静息期高频ToolStripMenuItem;
     }
 }
 
