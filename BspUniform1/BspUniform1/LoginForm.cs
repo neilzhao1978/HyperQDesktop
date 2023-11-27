@@ -225,7 +225,7 @@ namespace BspUniform1
             //{
             //    MessageBox.Show("请求失败！");
             //    return;
-           // }
+            //}
             //var jsonReturnRoot = JsonConvert.DeserializeObject<JsonReturnRoot<String>>(response.Content);
             //if (jsonReturnRoot.data[0].Equals("success"))
             //{

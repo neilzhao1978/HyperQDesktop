@@ -27,6 +27,7 @@ using iText.Html2pdf.Css.Apply.Impl;
 using iText.StyledXmlParser.Css.Media;
 using System.Resources;
 using System.Diagnostics;
+using iText.Commons.Utils;
 
 namespace BspUniform1
 {
@@ -40,6 +41,9 @@ namespace BspUniform1
         private ExportExcelItem exportExcelItem = null;
         private HyperQTest hyperQTest = null;
 
+        private string bspfileName = "";
+        public string BspFileName { get => bspfileName; set => bspfileName = value; }
+
         private void hyperqTrends_Load(object sender, EventArgs e)
         {
             ShowHyperqStressTrend();
@@ -47,7 +51,10 @@ namespace BspUniform1
 
         private void ShowHyperqStressTrend()
         {
-            var bspfileName = Program.mainForm.CurrentBspFileName;
+            if(StringUtil.Equals(this.bspfileName, ""))
+            {
+                bspfileName = Program.mainForm.CurrentBspFileName;
+            }
             var bspfileLoaded = bspfileName != null && bspfileName.Length > 0;
             if (!bspfileLoaded)
             {

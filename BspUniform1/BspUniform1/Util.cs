@@ -1,4 +1,6 @@
 ﻿using BspUniform1.bspFileFormat;
+using LibGit2Sharp;
+using LinkDotNet.NUniqueHardwareID;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -7,12 +9,15 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
 using System.Xml.Serialization;
+using Configuration = System.Configuration.Configuration;
+
 namespace BspUniform1
 {
     internal class Util
@@ -49,6 +54,12 @@ namespace BspUniform1
             throw new ArgumentException();
         }
 
+        public string getMachineCode()
+        {
+            var hardwareIdGenerator = new UniqueHardwareId();
+            return hardwareIdGenerator.CalculateHardwareId(SHA256.Create());
+        }
+
         public string getLatestEcgFile(ECG_TYPE type)
         {
             string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
@@ -59,6 +70,11 @@ namespace BspUniform1
                 return "";
             }
             return latestFile;
+        }
+
+        public void RepositoryClone()
+        {
+            Repository.Clone("https://e.coding.net/serverless-100010408279/bsplicense/bspLicense.git", @"./Resources");
         }
 
         private string searchLatestFile(string path, ECG_TYPE type)
@@ -1065,6 +1081,14 @@ namespace BspUniform1
                 return acdPath;
             }
         }
+
+        public string getAssemblyPath()
+        {
+            string modulePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+            modulePath = modulePath.Substring(0, modulePath.LastIndexOf('\\'));
+            return modulePath;
+        }
+        
         public string MiAnnExeFile
         {
             get

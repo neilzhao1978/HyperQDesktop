@@ -1,0 +1,147 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="12.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" DefaultTargets="Build">
+  <PropertyGroup>
+    <ProjectType>local</ProjectType>
+    <ProjectVersion>7.10.377</ProjectVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{05F222DD-8CF4-4297-9633-DC0DD5C6516C}</ProjectGuid>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <AssemblyName>HyperQAnalysis</AssemblyName>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <IsWebBootstrapper>false</IsWebBootstrapper>
+    <TargetFrameworkProfile />
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
+    <PublishUrl>publish\</PublishUrl>
+    <Install>true</Install>
+    <InstallFrom>Disk</InstallFrom>
+    <UpdateEnabled>false</UpdateEnabled>
+    <UpdateMode>Foreground</UpdateMode>
+    <UpdateInterval>7</UpdateInterval>
+    <UpdateIntervalUnits>Days</UpdateIntervalUnits>
+    <UpdatePeriodically>false</UpdatePeriodically>
+    <UpdateRequired>false</UpdateRequired>
+    <MapFileExtensions>true</MapFileExtensions>
+    <ApplicationRevision>0</ApplicationRevision>
+    <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
+    <UseApplicationTrust>false</UseApplicationTrust>
+    <BootstrapperEnabled>true</BootstrapperEnabled>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>TRACE;DEBUG</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup>
+    <StartupObject />
+  </PropertyGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+  <ItemGroup>
+    <Reference Include="AlgorithmInterface, Version=1.0.7936.34612, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\AlgorithmInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="BSPResources, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\BSPResources.dll</HintPath>
+    </Reference>
+    <Reference Include="CommonUtils, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\CommonUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="DAQInterface, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\DAQInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="GUIUtils, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\GUIUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="License">
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\License.dll</HintPath>
+    </Reference>
+    <Reference Include="log4net">
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="MySql.Data, Version=6.7.9.0, Culture=neutral, PublicKeyToken=c5687fc88969c44d, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\MySql.Data.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json, Version=9.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="PdfSharp, Version=1.32.3057.0, Culture=neutral, PublicKeyToken=f94615aa0424f9eb, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\PdfSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="PdfSharp.Charting, Version=1.32.3057.0, Culture=neutral, PublicKeyToken=f94615aa0424f9eb, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\PdfSharp.Charting.dll</HintPath>
+    </Reference>
+    <Reference Include="Persistence, Version=1.0.7936.36443, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\Persistence.dll</HintPath>
+    </Reference>
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms.DataVisualization" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Core" />
+    <Compile Include="AssemblyInfo.cs" />
+    <Compile Include="EventData.cs" />
+    <Compile Include="Global.cs" />
+    <Compile Include="HyperQAnalysis\AveECGHandler.cs" />
+    <Compile Include="HyperQAnalysis\BaseDataHandler.cs" />
+    <Compile Include="HyperQAnalysis\EngineConstants.cs" />
+    <Compile Include="HyperQAnalysis\ExerciseEcgHandler.cs" />
+    <Compile Include="HyperQAnalysis\LeadResultHandler.cs" />
+    <Compile Include="HyperQAnalysis\MatchFiles.cs" />
+    <Compile Include="HyperQAnalysis\DataManager.cs" />
+    <Compile Include="HyperQAnalysis\HQHandler.cs" />
+    <Compile Include="HyperQAnalysis\HRHandler.cs" />
+    <Compile Include="HyperQAnalysis\IDataHandler.cs" />
+    <Compile Include="HyperQAnalysis\HyperQLauncher.cs" />
+    <Compile Include="HyperQAnalysis\StoreTests.cs" />
+    <Compile Include="HyperQAnalysis\TestManager.cs" />
+    <Compile Include="HyperQAnalysis\Properties\Resources.cs" />
+    <Compile Include="HyperQAnalysis\Properties\Settings.cs" />
+    <Compile Include="HyperQAnalysis\TestMetaData.cs" />
+    <Compile Include="HyperQAnalysis\TestMetaDataParsers\BeecardiaMetaDataParser.cs" />
+    <Compile Include="HyperQAnalysis\TestMetaDataParsers\LandComMetaDataParser.cs" />
+    <Compile Include="HyperQAnalysis\TestMetaDataParsers\MetaData.cs" />
+    <Compile Include="HyperQAnalysis\TestMetaDataParsers\SchillerMetaDataParser.cs" />
+    <Compile Include="HyperQAnalysis\TestMetaDataParsers\TestMetaDataParser.cs" />
+    <Compile Include="HyperQAnalysis\TestMetaDataParsers\BiomedicalMetaDataParser.cs" />
+    <Compile Include="HyperQAnalysis\TestMetaDataParsers\EdanMetaDataParser.cs" />
+    <Compile Include="HyperQAnalysis\Events\AnalyzedDataEvent.cs" />
+    <Compile Include="HyperQAnalysis\Events\BaseEvent.cs" />
+    <Compile Include="HyperQAnalysis\Events\EventsManager.cs" />
+    <Compile Include="HyperQAnalysis\Events\HQDataEvent.cs" />
+    <Compile Include="HyperQAnalysis\Events\RepeatAnalyzedDataEvent.cs" />
+    <Compile Include="HyperQAnalysis\Settings\Localization.cs" />
+    <Compile Include="HyperQAnalysis\Settings\BSPAppSettings.cs" />
+    <Compile Include="HyperQAnalysis\Resources\Constants.cs" />
+    <Compile Include="HyperQAnalysis\Resources\Resource.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <BootstrapperPackage Include="Microsoft.Net.Framework.3.5.SP1">
+      <Visible>False</Visible>
+      <ProductName>.NET Framework 3.5 SP1</ProductName>
+      <Install>false</Install>
+    </BootstrapperPackage>
+  </ItemGroup>
+</Project>

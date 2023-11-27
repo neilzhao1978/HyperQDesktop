@@ -8,36 +8,44 @@
     <PlatformTarget>AnyCPU</PlatformTarget>
     <ApplicationIcon>Resources\withName.ico</ApplicationIcon>
     <Platforms>AnyCPU;x64;x86</Platforms>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
     <Prefer32Bit>false</Prefer32Bit>
     <PlatformTarget>x86</PlatformTarget>
+    <Optimize>False</Optimize>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x86'">
     <Prefer32Bit>false</Prefer32Bit>
     <PlatformTarget>x86</PlatformTarget>
+    <Optimize>False</Optimize>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Prefer32Bit>false</Prefer32Bit>
     <PlatformTarget>x86</PlatformTarget>
+    <Optimize>False</Optimize>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
     <Prefer32Bit>false</Prefer32Bit>
     <PlatformTarget>x86</PlatformTarget>
+    <Optimize>True</Optimize>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x86'">
     <Prefer32Bit>false</Prefer32Bit>
     <PlatformTarget>x86</PlatformTarget>
+    <Optimize>True</Optimize>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Prefer32Bit>false</Prefer32Bit>
     <PlatformTarget>x86</PlatformTarget>
+    <Optimize>True</Optimize>
   </PropertyGroup>
 
   <ItemGroup>
@@ -76,7 +84,9 @@
     <PackageReference Include="itext7.bouncy-castle-adapter" Version="8.0.0" />
     <PackageReference Include="itext7.bouncy-castle-fips-adapter" Version="8.0.0" />
     <PackageReference Include="itext7.pdfhtml" Version="5.0.0" />
-    <PackageReference Include="log4net" Version="2.0.13" />
+    <PackageReference Include="LibGit2Sharp" Version="0.28.0" />
+    <PackageReference Include="LinkDotNet.NUniqueHardwareID" Version="0.4.1" />
+    <PackageReference Include="log4net" Version="1.2.10" />
     <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
     <PackageReference Include="Newtonsoft.Json.Bson" Version="1.0.2" />
     <PackageReference Include="NPOI" Version="2.4.1" />
@@ -88,6 +98,39 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="AlgorithmInterface">
+      <HintPath>bin\Debug\net48\AlgorithmInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="BSPAccess">
+      <HintPath>bin\Debug\net48\BSPAccess.dll</HintPath>
+    </Reference>
+    <Reference Include="BSPResources">
+      <HintPath>bin\Debug\net48\BSPResources.dll</HintPath>
+    </Reference>
+    <Reference Include="BSP_Engine_Algorithm">
+      <HintPath>bin\Debug\net48\BSP_Engine_Algorithm.dll</HintPath>
+    </Reference>
+    <Reference Include="CommonUtils">
+      <HintPath>bin\Debug\net48\CommonUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="DAQInterface">
+      <HintPath>bin\Debug\net48\DAQInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="GUIUtils">
+      <HintPath>bin\Debug\net48\GUIUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="License">
+      <HintPath>bin\Debug\net48\License.dll</HintPath>
+    </Reference>
+    <Reference Include="log4net">
+      <HintPath>bin\Debug\net48\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="MortaraAccess">
+      <HintPath>bin\Debug\net48\MortaraAccess.dll</HintPath>
+    </Reference>
+    <Reference Include="Persistence">
+      <HintPath>bin\Debug\net48\Persistence.dll</HintPath>
+    </Reference>
     <Reference Include="System.Configuration" />
   </ItemGroup>
 
@@ -107,6 +150,9 @@
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
       <AutoGen>True</AutoGen>
       <DependentUpon>Settings.settings</DependentUpon>
+    </Compile>
+    <Compile Update="DataBrowser.cs">
+      <SubType>Form</SubType>
     </Compile>
     <Compile Update="Setting.cs">
       <SubType>Form</SubType>
@@ -128,6 +174,14 @@
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="License\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperQStressEngine\HyperQAnalysis.csproj" />
   </ItemGroup>
 
 </Project>

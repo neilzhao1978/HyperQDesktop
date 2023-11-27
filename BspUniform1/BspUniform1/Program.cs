@@ -1,16 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-
 namespace BspUniform1
 {
+    using System;
+    using System.Configuration;
+    using System.Diagnostics;
+    using System.Text;
+    using System.Windows.Forms;
+
     static class Program
     {
-
         public static User currentUser = new User();
         public static string hyperqExecFileName = "HyperQAnalysis";
         public static string hyperqRestExecFileName = "HyperQAnalysisRest";
@@ -18,8 +15,10 @@ namespace BspUniform1
         public static string bspUniform = "BspUniform1";
         public static StringBuilder allMsg = new StringBuilder();
         public static MainForm mainForm = null;
+        public static MDIParent1 mdiHyperQ = null;
         public static log4net.ILog log = log4net.LogManager.GetLogger("SysRFLogger");
 
+        private static System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
         /// <summary>
         ///  The main entry point for the application.
         /// </summary>
@@ -43,15 +42,23 @@ namespace BspUniform1
             if (loginForm.DialogResult == DialogResult.OK)
             {
                 loginForm.Dispose();
-                mainForm = new MainForm();
-                Application.Run(mainForm);
+                string newUI = Program.cfg.AppSettings.Settings["NewUI"].Value;
+                if(newUI.Equals("true"))
+                {
+                    mdiHyperQ = new MDIParent1();
+                    Application.Run(mdiHyperQ);
+                }
+                else
+                {
+                    mainForm = new MainForm();
+                    Application.Run(mainForm);
+                }
             }
             else if (loginForm.DialogResult == DialogResult.Cancel)
             {
                 loginForm.Dispose();
                 return;
             }
-
         }
 
         static public int getProccessNum(string proccessName)

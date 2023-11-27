@@ -45,21 +45,39 @@ namespace BspUniform1
             ShowHyperqRestQrs();
         }
 
+        private string sourceFileName = "";
+        public string SourceFileName
+        {
+            get => sourceFileName; set => sourceFileName = value;
+        }
+
+        private string bspfileName = "";
+        public string BspfileName
+        {
+            get => bspfileName; set => bspfileName = value;
+        }
+
         private void ShowHyperqRestQrs()
         {
-            string sourceFileName = Program.mainForm.CurrentXmlFileName;
+            if(this.sourceFileName.Length == 0)
+            {
+                sourceFileName = Program.mainForm.CurrentXmlFileName;
+            }
             if (!File.Exists(sourceFileName))
             {
                 return;
             }
+            if(this.bspfileName.Length == 0)
+            {
+                this.bspfileName = Program.mainForm.CurrentBspFileName;
+            }
+
             ECG_TYPE ecgType = Util.Instance.GetFileType(sourceFileName);
             if(ecgType != ECG_TYPE.REST)
             {
                 MessageBox.Show("当前文件不是静息心电图文件");
                 return;
             }
-
-            var bspfileName = Program.mainForm.CurrentBspFileName;
             var bspfileLoaded = bspfileName != null && bspfileName.Length > 0;
             if (!bspfileLoaded)
             {
@@ -226,8 +244,6 @@ namespace BspUniform1
             List<double> curveList = new List<double>(curve);
             return getMaxPosion(curveList);
         }
-            
-
 
         private void renderDataInForm(BspUniform1.bspFileFormat.HyperQTest hyperQTestRest, LeadName leadName, ref FormsPlot plot)
         {
@@ -301,7 +317,7 @@ namespace BspUniform1
             if(this.checkBoxEcg.Checked)
             {
                 Util.Instance.KillProcess("ecgview1");
-                Util.Instance.OpenRestEcg(Program.mainForm.CurrentXmlFileName);
+                Util.Instance.OpenRestEcg(sourceFileName);
             } else
             {
                 Util.Instance.KillProcess("ecgview1");
