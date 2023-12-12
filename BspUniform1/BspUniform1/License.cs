@@ -225,7 +225,7 @@ namespace BspUniform1
         {
             CredentialsHandler credHandler = (_url, _user, _cred) => creds;
 
-            var co = new CloneOptions { CredentialsProvider = credHandler };
+            var co = new CloneOptions {  };// todo error here.
 
             var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
             Repository.Clone(repoUrl, absoluteRepoPath, co);

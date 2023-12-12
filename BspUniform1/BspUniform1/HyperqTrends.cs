@@ -1,5 +1,5 @@
 ﻿using BspUniform1.bspFileFormat;
-using MathNet.Numerics;
+
 using ScottPlot;
 using ScottPlot.Plottable;
 using System;
@@ -8,26 +8,14 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-using iText.Html2pdf;
-using NPOI.SS.Formula.Functions;
-using iText.Html2pdf.Resolver.Font;
+
 using System.Configuration;
 using System.Reflection;
 using System.Text;
-using iText.Html2pdf.Attach;
-using iText.Layout;
-using iText.StyledXmlParser.Node;
-using iText.Html2pdf.Attach.Impl.Tags;
-using iText.Kernel.Geom;
-using iText.Kernel.Pdf;
-using System.Security.Policy;
-using System.Threading;
-using iText.Html2pdf.Attach.Impl;
-using iText.Html2pdf.Css.Apply.Impl;
-using iText.StyledXmlParser.Css.Media;
-using System.Resources;
-using System.Diagnostics;
+
 using iText.Commons.Utils;
+using SelectPdf;
+using System.Web;
 
 namespace BspUniform1
 {
@@ -270,26 +258,28 @@ namespace BspUniform1
 
         private void saveToPdf_Click(object sender, EventArgs e)
         {
-            var provider = new DefaultFontProvider(true, true, true);
-
             string pdfDest = getSaveFileName("pdf文件(*.pdf) | *.pdf");
+            if (StringUtil.Equals(pdfDest, ""))
+            {
+                return;
+            }
             Assembly assm = this.GetType().Assembly;
             using (Stream fsRead = assm.GetManifestResourceStream("BspUniform1.Resources.pageTemplateToPdf.html"))
             {
                 string htmlTemplate = ReadStringFromStream(fsRead);
                 StringBuilder sb = new StringBuilder(htmlTemplate);
-                string imageHtmlI = this.formsPlotI.Plot.GetImageHTML();
-                string imageHtmlII = this.formsPlotIi.Plot.GetImageHTML();
-                string imageHtmlIII = this.formsPlotIii.Plot.GetImageHTML();
-                string imageHtmlAVR = this.formsPlotAVR.Plot.GetImageHTML();
-                string imageHtmlAVL = this.formsPlotAVL.Plot.GetImageHTML();
-                string imageHtmlAVF = this.formsPlotAVF.Plot.GetImageHTML();
-                string imageHtmlV1 = this.formsPlotV1.Plot.GetImageHTML();
-                string imageHtmlV2 = this.formsPlotV2.Plot.GetImageHTML();
-                string imageHtmlV3 = this.formsPlotV3.Plot.GetImageHTML();
-                string imageHtmlv4 = this.formsPlotV4.Plot.GetImageHTML();
-                string imageHtmlV5 = this.formsPlotV5.Plot.GetImageHTML();
-                string imageHtmlV6 = this.formsPlotV6.Plot.GetImageHTML();
+                string imageHtmlI = this.formsPlotI.Plot.GetImageHtml();
+                string imageHtmlII = this.formsPlotIi.Plot.GetImageHtml();
+                string imageHtmlIII = this.formsPlotIii.Plot.GetImageHtml();
+                string imageHtmlAVR = this.formsPlotAVR.Plot.GetImageHtml();
+                string imageHtmlAVL = this.formsPlotAVL.Plot.GetImageHtml();
+                string imageHtmlAVF = this.formsPlotAVF.Plot.GetImageHtml();
+                string imageHtmlV1 = this.formsPlotV1.Plot.GetImageHtml();
+                string imageHtmlV2 = this.formsPlotV2.Plot.GetImageHtml();
+                string imageHtmlV3 = this.formsPlotV3.Plot.GetImageHtml();
+                string imageHtmlv4 = this.formsPlotV4.Plot.GetImageHtml();
+                string imageHtmlV5 = this.formsPlotV5.Plot.GetImageHtml();
+                string imageHtmlV6 = this.formsPlotV6.Plot.GetImageHtml();
 
                 string trimDateTime(string dataTime) { return dataTime.Substring(0, dataTime.LastIndexOf(" ")); }
                 string result = sb.Replace("img#1", imageHtmlI)
@@ -325,27 +315,21 @@ namespace BspUniform1
                 string htmlFileName = replaceExtention(pdfDest, ".html");
                 // save the result to file
                 File.WriteAllText(htmlFileName, result);
-                System.IO.FileInfo fi = new FileInfo(pdfDest);  //例 outFile = "d:\newQuotation.pdf"
-                PdfWriter writer = new PdfWriter(fi);
-
-                PdfDocument pdf = new PdfDocument(writer);
-                PageSize a4 = PageSize.A4;
-                a4.ApplyMargins(20, 20, 20, 20, false);     //if true the rectangle will expand, otherwise it will shrink
-                pdf.SetDefaultPageSize(a4);
-                ConverterProperties prop = new ConverterProperties();
+                System.IO.FileInfo fi = new FileInfo(pdfDest); 
                 
-                prop.SetFontProvider(provider);
-                var p = new DefaultTagWorkerFactory();
-                var css = new DefaultCssApplierFactory();
-                MediaDeviceDescription mediaDeviceDescription
-                    = new MediaDeviceDescription(MediaType.PRINT);
-                mediaDeviceDescription.SetWidth(a4.GetWidth());
-                prop.SetMediaDeviceDescription(mediaDeviceDescription);
-                prop.SetTagWorkerFactory(p);
-                prop.SetCssApplierFactory(css);
-
-                HtmlConverter.ConvertToPdf(result, pdf, prop);
+                var doc = SetPdfDocument(result);
+                doc.Save(pdfDest);
             }
+        }
+
+        private PdfDocument SetPdfDocument(string html)
+        {
+            var converter = new HtmlToPdf();
+            converter.Options.PdfPageSize = PdfPageSize.A4;
+            converter.Options.PdfPageOrientation = PdfPageOrientation.Portrait; 
+            html = HttpUtility.HtmlDecode(html);
+
+            return converter.ConvertHtmlString(html);
         }
 
         private string getDataPathFromConf()

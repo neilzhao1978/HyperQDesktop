@@ -38,7 +38,7 @@
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Prefer32Bit>false</Prefer32Bit>
+    <Prefer32Bit>true</Prefer32Bit>
   </PropertyGroup>
   <PropertyGroup>
     <StartupObject />
@@ -49,9 +49,53 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\AlgorithmInterface.dll</HintPath>
     </Reference>
+    <Reference Include="BSPAccess, Version=1.0.7830.32133, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\BSPAccess.dll</HintPath>
+    </Reference>
     <Reference Include="BSPResources, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\BSPResources.dll</HintPath>
+    </Reference>
+    <Reference Include="BSP_Engine_Algorithm, Version=0.0.0.0, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\BSP_Engine_Algorithm.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.Designer, Version=7.0.4259.29021, Culture=neutral, PublicKeyToken=a1878e2052c08dce, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\ChartFX.Designer.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms, Version=7.0.4259.29043, Culture=neutral, PublicKeyToken=a1878e2052c08dce, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\ChartFX.WinForms.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Adornments, Version=7.0.4259.29005, Culture=neutral, PublicKeyToken=a1878e2052c08dce, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\ChartFX.WinForms.Adornments.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Annotation, Version=7.0.4259.29142, Culture=neutral, PublicKeyToken=a1878e2052c08dce, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\ChartFX.WinForms.Annotation.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Base, Version=7.0.4259.28993, Culture=neutral, PublicKeyToken=a1878e2052c08dce, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\ChartFX.WinForms.Base.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Data, Version=7.0.4259.29087, Culture=neutral, PublicKeyToken=a1878e2052c08dce, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\ChartFX.WinForms.Data.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Wrapper, Version=7.0.1500.0, Culture=neutral, PublicKeyToken=a1878e2052c08dce, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\ChartFX.WinForms.Wrapper.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Wrapper.Exporter, Version=7.0.1500.0, Culture=neutral, PublicKeyToken=a1878e2052c08dce, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\ChartFX.WinForms.Wrapper.Exporter.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.Wizard, Version=7.0.4259.29021, Culture=neutral, PublicKeyToken=a1878e2052c08dce, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\ChartFX.Wizard.dll</HintPath>
     </Reference>
     <Reference Include="CommonUtils, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
       <SpecificVersion>False</SpecificVersion>
@@ -65,11 +109,21 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\GUIUtils.dll</HintPath>
     </Reference>
-    <Reference Include="License">
+    <Reference Include="ICSharpCode.SharpZipLib, Version=0.85.1.271, Culture=neutral, PublicKeyToken=1b03e6acf1164f73, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\ICSharpCode.SharpZipLib.dll</HintPath>
+    </Reference>
+    <Reference Include="License, Version=0.0.0.0, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
       <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\License.dll</HintPath>
     </Reference>
-    <Reference Include="log4net">
+    <Reference Include="log4net, Version=1.2.10.0, Culture=neutral, PublicKeyToken=1b44e1d426115821">
+      <SpecificVersion>False</SpecificVersion>
       <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="MortaraAccess, Version=1.0.3431.26775, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\MortaraAccess.dll</HintPath>
     </Reference>
     <Reference Include="MySql.Data, Version=6.7.9.0, Culture=neutral, PublicKeyToken=c5687fc88969c44d, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>

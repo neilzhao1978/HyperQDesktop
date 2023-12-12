@@ -1,4 +1,5 @@
 ﻿using BspUniform1.bspFileFormat;
+using HyperQAnalysis;
 using LibGit2Sharp;
 using LinkDotNet.NUniqueHardwareID;
 using System;
@@ -27,6 +28,7 @@ namespace BspUniform1
         public const string AcdAnalysisExeFileName = "bsp.exe";
         public const string MiAnalysisExeFileName = "bsp_mi.exe";
         public const string RestDataWaveRecog = "rest_data_wave_recog.exe";
+        public const string RestCalcEngine = "./restlib/HyperQAnalysisRest.exe";
         public const int THRESHOLD_OF_REST_ECG_FILE_SIZE = 3 * 1024 * 1024;
         public const int THRESHOLD_OF_EXE_ECG_FILE_SIZE = 30 * 1024 * 1024;
 
@@ -114,9 +116,32 @@ namespace BspUniform1
             return newestFile.FullName;
         }
 
+        private string getHyperQRestExePath()
+        {
+            bool newUI = this.cfg.AppSettings.Settings["NewUI"].Value == "true";
+            if (newUI)
+            {
+                // get current module path
+                string path = Assembly.GetExecutingAssembly().Location;
+                string dir = Path.GetDirectoryName(path);
+                string hyperQRestExePath = Path.Combine(dir, RestCalcEngine);
+                return hyperQRestExePath;
+            }
+            else
+            {
+                string path = this.cfg.AppSettings.Settings["HyperQRestExePath"].Value;
+                if (path.Length == 0)
+                {
+                    MessageBox.Show("请先设置HyperQRest.exe的路径");
+                    return "";
+                }
+                return path;
+            }
+        }
+
         public Thread createRestAnalysisThread(string targetFile = null, bool toPrint = false, bool quiet = false)
         {
-            string hyperqRestExePath = this.cfg.AppSettings.Settings["HyperQRestPath"].Value;
+            string hyperqRestExePath = getHyperQRestExePath();
             Thread thread = null;
             if (targetFile == null)
             {
@@ -127,16 +152,32 @@ namespace BspUniform1
             return thread;
         }
 
+        private bool isNewUI()
+        {
+            try
+            {
+                return this.cfg.AppSettings.Settings["NewUI"].Value == "true";
+            }
+            catch (Exception e )
+            {
+                return false;
+            }
+        }
+        
         public void openRest(string targetFile, bool forPrint = false, bool quiet = false)
         {
             bool fileAlreadyConverted = isFileConverted(targetFile);
-            if(fileAlreadyConverted)
+            if(!fileAlreadyConverted)
             {
-                openConvertedRest(targetFile, forPrint, quiet);
+                convertRest(targetFile);
+            }
+
+            if (this.isNewUI())
+            {
+                openConvertedRest(targetFile);
             }
             else
             {
-                convertRest(targetFile);
                 bool waitFinish = true;
                 openConvertedRest(targetFile, forPrint, quiet, waitFinish);
             }
@@ -172,7 +213,6 @@ namespace BspUniform1
             string arguments = string.Format(" --xmlfile {0} ", targetFile);
             pro.StartInfo.Arguments = arguments;
             pro.Start();
-            
         }
 
         public string ChangeInputFilenameSuffix(string inputfileName, string newSuffix)
@@ -242,9 +282,40 @@ namespace BspUniform1
             }
         }
 
+        private void openConvertedRest(string targetFile)
+        {
+
+            string hyperqRestExePath = getHyperQRestExePath();
+            Process pro = new Process();
+            string workpath = Path.GetDirectoryName(hyperqRestExePath);
+
+            pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.CreateNoWindow = true;
+            pro.StartInfo.ErrorDialog = false;
+            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+
+            pro.StartInfo.WorkingDirectory = workpath;
+            pro.StartInfo.FileName = hyperqRestExePath;
+            // pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.Verb = "runas";
+
+            string pureFileName = Path.GetFileName(targetFile);
+            // remove suffix
+            string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
+
+            string newXmlFileName = "new_" + pureFileNameWithoutSuffix + ".xml";
+
+            newXmlFileName = targetFile.Replace(pureFileName, newXmlFileName);
+
+            pro.StartInfo.Arguments = " -x \"" + newXmlFileName + "\"" ;
+            pro.Start();
+            pro.WaitForExit();
+
+        }
+
         private void convertRest(string targetFile)
         {
-            string hyperqRestExePath = cfg.AppSettings.Settings["HyperQRestPath"].Value;
+            string hyperqRestExePath = getHyperQRestExePath();
 
             Process pro = new Process();
             string workpath = Path.GetDirectoryName(hyperqRestExePath);
@@ -442,6 +513,14 @@ namespace BspUniform1
                 return "";
             }
         }
+
+        public void openStressByDll(string targetFile)
+        {
+            string bspFile;
+            TestManager.GetInstance().PrepareMetaData(targetFile);
+            TestManager.GetInstance().Run(targetFile, targetFile, null, 100, out bspFile);
+        }
+
         public void openStress(string targetFile, bool forPrint = false)
         {
             string hyperQStressExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;

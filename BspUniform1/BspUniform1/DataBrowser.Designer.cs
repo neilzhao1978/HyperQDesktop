@@ -32,14 +32,14 @@ namespace BspUniform1
             this.dataGridView1 = new System.Windows.Forms.DataGridView();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
             this.buttonRefresh = new System.Windows.Forms.Button();
-            this.radioButtonTimeDesc = new System.Windows.Forms.RadioButton();
-            this.radioButtonTimeAsc = new System.Windows.Forms.RadioButton();
             this.placeHolderFileName = new System.Windows.Forms.Label();
             this.textBoxFileName = new System.Windows.Forms.TextBox();
-            this.panel1 = new System.Windows.Forms.Panel();
             this.panel2 = new System.Windows.Forms.Panel();
             this.checkBoxAnalyzed = new System.Windows.Forms.CheckBox();
+            this.radioButtonTimeDesc = new System.Windows.Forms.RadioButton();
             this.checkBoxUnanalyzed = new System.Windows.Forms.CheckBox();
+            this.radioButtonTimeAsc = new System.Windows.Forms.RadioButton();
+            this.panel1 = new System.Windows.Forms.Panel();
             this.panel3 = new System.Windows.Forms.Panel();
             this.checkBoxStress = new System.Windows.Forms.CheckBox();
             this.checkBoxRest = new System.Windows.Forms.CheckBox();
@@ -54,14 +54,14 @@ namespace BspUniform1
             this.dataGridView1.AllowUserToOrderColumns = true;
             this.dataGridView1.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.AllCells;
             this.dataGridView1.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.dataGridView1.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.dataGridView1.Location = new System.Drawing.Point(0, 93);
             this.dataGridView1.Name = "dataGridView1";
             this.dataGridView1.ReadOnly = true;
             this.dataGridView1.RowTemplate.Height = 23;
-            this.dataGridView1.Size = new System.Drawing.Size(317, 735);
+            this.dataGridView1.Size = new System.Drawing.Size(318, 735);
             this.dataGridView1.TabIndex = 1;
             this.dataGridView1.CellMouseDoubleClick += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.dataGridView1_CellMouseDoubleClick);
-            this.dataGridView1.Dock = System.Windows.Forms.DockStyle.Bottom;
             // 
             // groupBox1
             // 
@@ -87,32 +87,6 @@ namespace BspUniform1
             this.buttonRefresh.UseVisualStyleBackColor = true;
             this.buttonRefresh.Click += new System.EventHandler(this.buttonRefresh_Click);
             // 
-            // radioButtonTimeDesc
-            // 
-            this.radioButtonTimeDesc.AutoSize = true;
-            this.radioButtonTimeDesc.Location = new System.Drawing.Point(0, 25);
-            this.radioButtonTimeDesc.Name = "radioButtonTimeDesc";
-            this.radioButtonTimeDesc.Size = new System.Drawing.Size(71, 16);
-            this.radioButtonTimeDesc.TabIndex = 7;
-            this.radioButtonTimeDesc.Text = "时间降序";
-            this.radioButtonTimeDesc.UseVisualStyleBackColor = true;
-            this.radioButtonTimeDesc.Visible = false;
-            this.radioButtonTimeDesc.CheckedChanged += new System.EventHandler(this.CheckedChanged);
-            // 
-            // radioButtonTimeAsc
-            // 
-            this.radioButtonTimeAsc.AutoSize = true;
-            this.radioButtonTimeAsc.Checked = true;
-            this.radioButtonTimeAsc.Location = new System.Drawing.Point(0, 2);
-            this.radioButtonTimeAsc.Name = "radioButtonTimeAsc";
-            this.radioButtonTimeAsc.Size = new System.Drawing.Size(71, 16);
-            this.radioButtonTimeAsc.TabIndex = 6;
-            this.radioButtonTimeAsc.TabStop = true;
-            this.radioButtonTimeAsc.Text = "时间升序";
-            this.radioButtonTimeAsc.UseVisualStyleBackColor = true;
-            this.radioButtonTimeAsc.Visible = false;
-            this.radioButtonTimeAsc.CheckedChanged += new System.EventHandler(this.CheckedChanged);
-            // 
             // placeHolderFileName
             // 
             this.placeHolderFileName.AutoSize = true;
@@ -133,14 +107,6 @@ namespace BspUniform1
             this.textBoxFileName.TabIndex = 0;
             this.textBoxFileName.Click += new System.EventHandler(this.textBox1_Click);
             this.textBoxFileName.TextChanged += new System.EventHandler(this.textBox1_TextChanged);
-            // 
-            // panel1
-            // 
-            this.panel1.Location = new System.Drawing.Point(0, -3);
-            this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(81, 45);
-            this.panel1.TabIndex = 8;
-            this.panel1.Visible = false;
             // 
             // panel2
             // 
@@ -168,6 +134,18 @@ namespace BspUniform1
             this.checkBoxAnalyzed.UseVisualStyleBackColor = true;
             this.checkBoxAnalyzed.CheckedChanged += new System.EventHandler(this.CheckedChanged);
             // 
+            // radioButtonTimeDesc
+            // 
+            this.radioButtonTimeDesc.AutoSize = true;
+            this.radioButtonTimeDesc.Location = new System.Drawing.Point(0, 25);
+            this.radioButtonTimeDesc.Name = "radioButtonTimeDesc";
+            this.radioButtonTimeDesc.Size = new System.Drawing.Size(71, 16);
+            this.radioButtonTimeDesc.TabIndex = 7;
+            this.radioButtonTimeDesc.Text = "时间降序";
+            this.radioButtonTimeDesc.UseVisualStyleBackColor = true;
+            this.radioButtonTimeDesc.Visible = false;
+            this.radioButtonTimeDesc.CheckedChanged += new System.EventHandler(this.CheckedChanged);
+            // 
             // checkBoxUnanalyzed
             // 
             this.checkBoxUnanalyzed.AutoSize = true;
@@ -180,6 +158,28 @@ namespace BspUniform1
             this.checkBoxUnanalyzed.Text = "未分析";
             this.checkBoxUnanalyzed.UseVisualStyleBackColor = true;
             this.checkBoxUnanalyzed.CheckedChanged += new System.EventHandler(this.CheckedChanged);
+            // 
+            // radioButtonTimeAsc
+            // 
+            this.radioButtonTimeAsc.AutoSize = true;
+            this.radioButtonTimeAsc.Checked = true;
+            this.radioButtonTimeAsc.Location = new System.Drawing.Point(0, 2);
+            this.radioButtonTimeAsc.Name = "radioButtonTimeAsc";
+            this.radioButtonTimeAsc.Size = new System.Drawing.Size(71, 16);
+            this.radioButtonTimeAsc.TabIndex = 6;
+            this.radioButtonTimeAsc.TabStop = true;
+            this.radioButtonTimeAsc.Text = "时间升序";
+            this.radioButtonTimeAsc.UseVisualStyleBackColor = true;
+            this.radioButtonTimeAsc.Visible = false;
+            this.radioButtonTimeAsc.CheckedChanged += new System.EventHandler(this.CheckedChanged);
+            // 
+            // panel1
+            // 
+            this.panel1.Location = new System.Drawing.Point(0, -3);
+            this.panel1.Name = "panel1";
+            this.panel1.Size = new System.Drawing.Size(81, 45);
+            this.panel1.TabIndex = 8;
+            this.panel1.Visible = false;
             // 
             // panel3
             // 
@@ -223,10 +223,11 @@ namespace BspUniform1
             this.ClientSize = new System.Drawing.Size(318, 828);
             this.Controls.Add(this.groupBox1);
             this.Controls.Add(this.dataGridView1);
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
             this.Name = "DataBrowser";
             this.Text = "数据浏览分析";
+            this.TopMost = true;
             this.Load += new System.EventHandler(this.RestReAnalyzer_Load);
+            this.Shown += new System.EventHandler(this.DataBrowser_Shown);
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).EndInit();
             this.groupBox1.ResumeLayout(false);
             this.groupBox1.PerformLayout();

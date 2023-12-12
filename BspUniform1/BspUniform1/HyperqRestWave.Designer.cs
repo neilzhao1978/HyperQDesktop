@@ -204,7 +204,7 @@
             this.panel4.Controls.Add(this.saveToPdf);
             this.panel4.Controls.Add(this.checkBoxShowEnvolope);
             this.panel4.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.panel4.Location = new System.Drawing.Point(0, 824);
+            this.panel4.Location = new System.Drawing.Point(0, 829);
             this.panel4.Name = "panel4";
             this.panel4.Size = new System.Drawing.Size(1545, 46);
             this.panel4.TabIndex = 15;
@@ -249,7 +249,7 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoSize = true;
             this.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.ClientSize = new System.Drawing.Size(1545, 870);
+            this.ClientSize = new System.Drawing.Size(1545, 875);
             this.Controls.Add(this.panel4);
             this.Controls.Add(this.panel3);
             this.Controls.Add(this.panel1);

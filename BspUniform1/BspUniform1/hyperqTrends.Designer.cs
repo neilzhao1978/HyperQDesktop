@@ -41,26 +41,23 @@
             this.formsPlotAVF = new ScottPlot.FormsPlot();
             this.formsPlotIii = new ScottPlot.FormsPlot();
             this.panel1 = new System.Windows.Forms.Panel();
-            this.panel2 = new System.Windows.Forms.Panel();
-            this.labelBasicInfo = new System.Windows.Forms.Label();
             this.panel3 = new System.Windows.Forms.Panel();
             this.labelHeadInfo2 = new System.Windows.Forms.Label();
             this.labelHeadInfo = new System.Windows.Forms.Label();
-            this.panel4 = new System.Windows.Forms.Panel();
             this.showRest = new System.Windows.Forms.CheckBox();
             this.saveToPdf = new System.Windows.Forms.Button();
             this.checkBoxShowDecrease = new System.Windows.Forms.CheckBox();
             this.checkBoxShowRoiLine = new System.Windows.Forms.CheckBox();
             this.checkBoxShowHrCurve = new System.Windows.Forms.CheckBox();
+            this.panel4 = new System.Windows.Forms.Panel();
             this.panel1.SuspendLayout();
-            this.panel2.SuspendLayout();
             this.panel3.SuspendLayout();
             this.panel4.SuspendLayout();
             this.SuspendLayout();
             // 
             // formsPlotI
             // 
-            this.formsPlotI.Location = new System.Drawing.Point(12, 11);
+            this.formsPlotI.Location = new System.Drawing.Point(-1, -1);
             this.formsPlotI.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotI.Name = "formsPlotI";
             this.formsPlotI.Size = new System.Drawing.Size(381, 241);
@@ -68,7 +65,7 @@
             // 
             // formsPlotAVR
             // 
-            this.formsPlotAVR.Location = new System.Drawing.Point(408, 11);
+            this.formsPlotAVR.Location = new System.Drawing.Point(386, -1);
             this.formsPlotAVR.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotAVR.Name = "formsPlotAVR";
             this.formsPlotAVR.Size = new System.Drawing.Size(381, 241);
@@ -76,7 +73,7 @@
             // 
             // formsPlotV1
             // 
-            this.formsPlotV1.Location = new System.Drawing.Point(804, 11);
+            this.formsPlotV1.Location = new System.Drawing.Point(773, 2);
             this.formsPlotV1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotV1.Name = "formsPlotV1";
             this.formsPlotV1.Size = new System.Drawing.Size(381, 241);
@@ -84,7 +81,7 @@
             // 
             // formsPlotV4
             // 
-            this.formsPlotV4.Location = new System.Drawing.Point(1200, 11);
+            this.formsPlotV4.Location = new System.Drawing.Point(1160, 2);
             this.formsPlotV4.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotV4.Name = "formsPlotV4";
             this.formsPlotV4.Size = new System.Drawing.Size(381, 241);
@@ -92,7 +89,7 @@
             // 
             // formsPlotV5
             // 
-            this.formsPlotV5.Location = new System.Drawing.Point(1200, 258);
+            this.formsPlotV5.Location = new System.Drawing.Point(1160, 244);
             this.formsPlotV5.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotV5.Name = "formsPlotV5";
             this.formsPlotV5.Size = new System.Drawing.Size(381, 241);
@@ -100,7 +97,7 @@
             // 
             // formsPlotV2
             // 
-            this.formsPlotV2.Location = new System.Drawing.Point(804, 258);
+            this.formsPlotV2.Location = new System.Drawing.Point(773, 244);
             this.formsPlotV2.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotV2.Name = "formsPlotV2";
             this.formsPlotV2.Size = new System.Drawing.Size(381, 241);
@@ -108,7 +105,7 @@
             // 
             // formsPlotAVL
             // 
-            this.formsPlotAVL.Location = new System.Drawing.Point(408, 258);
+            this.formsPlotAVL.Location = new System.Drawing.Point(386, 244);
             this.formsPlotAVL.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotAVL.Name = "formsPlotAVL";
             this.formsPlotAVL.Size = new System.Drawing.Size(381, 241);
@@ -116,7 +113,7 @@
             // 
             // formsPlotIi
             // 
-            this.formsPlotIi.Location = new System.Drawing.Point(12, 256);
+            this.formsPlotIi.Location = new System.Drawing.Point(-1, 244);
             this.formsPlotIi.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotIi.Name = "formsPlotIi";
             this.formsPlotIi.Size = new System.Drawing.Size(381, 241);
@@ -124,7 +121,7 @@
             // 
             // formsPlotV6
             // 
-            this.formsPlotV6.Location = new System.Drawing.Point(1200, 505);
+            this.formsPlotV6.Location = new System.Drawing.Point(1160, 489);
             this.formsPlotV6.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotV6.Name = "formsPlotV6";
             this.formsPlotV6.Size = new System.Drawing.Size(381, 241);
@@ -132,7 +129,7 @@
             // 
             // formsPlotV3
             // 
-            this.formsPlotV3.Location = new System.Drawing.Point(804, 505);
+            this.formsPlotV3.Location = new System.Drawing.Point(773, 489);
             this.formsPlotV3.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotV3.Name = "formsPlotV3";
             this.formsPlotV3.Size = new System.Drawing.Size(381, 241);
@@ -140,7 +137,7 @@
             // 
             // formsPlotAVF
             // 
-            this.formsPlotAVF.Location = new System.Drawing.Point(408, 505);
+            this.formsPlotAVF.Location = new System.Drawing.Point(386, 489);
             this.formsPlotAVF.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotAVF.Name = "formsPlotAVF";
             this.formsPlotAVF.Size = new System.Drawing.Size(381, 241);
@@ -148,7 +145,7 @@
             // 
             // formsPlotIii
             // 
-            this.formsPlotIii.Location = new System.Drawing.Point(12, 505);
+            this.formsPlotIii.Location = new System.Drawing.Point(-1, 489);
             this.formsPlotIii.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.formsPlotIii.Name = "formsPlotIii";
             this.formsPlotIii.Size = new System.Drawing.Size(381, 241);
@@ -171,26 +168,8 @@
             this.panel1.Controls.Add(this.formsPlotI);
             this.panel1.Location = new System.Drawing.Point(2, 55);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(1585, 763);
+            this.panel1.Size = new System.Drawing.Size(1542, 721);
             this.panel1.TabIndex = 12;
-            // 
-            // panel2
-            // 
-            this.panel2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.panel2.Controls.Add(this.labelBasicInfo);
-            this.panel2.Location = new System.Drawing.Point(2, 824);
-            this.panel2.Name = "panel2";
-            this.panel2.Size = new System.Drawing.Size(1585, 86);
-            this.panel2.TabIndex = 13;
-            // 
-            // labelBasicInfo
-            // 
-            this.labelBasicInfo.AutoSize = true;
-            this.labelBasicInfo.Location = new System.Drawing.Point(10, 15);
-            this.labelBasicInfo.Name = "labelBasicInfo";
-            this.labelBasicInfo.Size = new System.Drawing.Size(41, 12);
-            this.labelBasicInfo.TabIndex = 0;
-            this.labelBasicInfo.Text = "label1";
             // 
             // panel3
             // 
@@ -199,7 +178,7 @@
             this.panel3.Controls.Add(this.labelHeadInfo);
             this.panel3.Location = new System.Drawing.Point(2, 2);
             this.panel3.Name = "panel3";
-            this.panel3.Size = new System.Drawing.Size(1585, 47);
+            this.panel3.Size = new System.Drawing.Size(1542, 47);
             this.panel3.TabIndex = 14;
             // 
             // labelHeadInfo2
@@ -220,23 +199,10 @@
             this.labelHeadInfo.TabIndex = 0;
             this.labelHeadInfo.Text = "姓名：";
             // 
-            // panel4
-            // 
-            this.panel4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.panel4.Controls.Add(this.showRest);
-            this.panel4.Controls.Add(this.saveToPdf);
-            this.panel4.Controls.Add(this.checkBoxShowDecrease);
-            this.panel4.Controls.Add(this.checkBoxShowRoiLine);
-            this.panel4.Controls.Add(this.checkBoxShowHrCurve);
-            this.panel4.Location = new System.Drawing.Point(1589, 2);
-            this.panel4.Name = "panel4";
-            this.panel4.Size = new System.Drawing.Size(112, 908);
-            this.panel4.TabIndex = 15;
-            // 
             // showRest
             // 
             this.showRest.AutoSize = true;
-            this.showRest.Location = new System.Drawing.Point(11, 161);
+            this.showRest.Location = new System.Drawing.Point(352, 15);
             this.showRest.Name = "showRest";
             this.showRest.Size = new System.Drawing.Size(72, 16);
             this.showRest.TabIndex = 4;
@@ -246,7 +212,7 @@
             // 
             // saveToPdf
             // 
-            this.saveToPdf.Location = new System.Drawing.Point(11, 821);
+            this.saveToPdf.Location = new System.Drawing.Point(444, 8);
             this.saveToPdf.Name = "saveToPdf";
             this.saveToPdf.Size = new System.Drawing.Size(84, 28);
             this.saveToPdf.TabIndex = 3;
@@ -259,7 +225,7 @@
             this.checkBoxShowDecrease.AutoSize = true;
             this.checkBoxShowDecrease.Checked = true;
             this.checkBoxShowDecrease.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.checkBoxShowDecrease.Location = new System.Drawing.Point(11, 128);
+            this.checkBoxShowDecrease.Location = new System.Drawing.Point(251, 15);
             this.checkBoxShowDecrease.Name = "checkBoxShowDecrease";
             this.checkBoxShowDecrease.Size = new System.Drawing.Size(84, 16);
             this.checkBoxShowDecrease.TabIndex = 2;
@@ -271,7 +237,7 @@
             // 
             this.checkBoxShowRoiLine.AutoSize = true;
             this.checkBoxShowRoiLine.Enabled = false;
-            this.checkBoxShowRoiLine.Location = new System.Drawing.Point(11, 94);
+            this.checkBoxShowRoiLine.Location = new System.Drawing.Point(153, 15);
             this.checkBoxShowRoiLine.Name = "checkBoxShowRoiLine";
             this.checkBoxShowRoiLine.Size = new System.Drawing.Size(78, 16);
             this.checkBoxShowRoiLine.TabIndex = 1;
@@ -282,7 +248,7 @@
             // checkBoxShowHrCurve
             // 
             this.checkBoxShowHrCurve.AutoSize = true;
-            this.checkBoxShowHrCurve.Location = new System.Drawing.Point(11, 52);
+            this.checkBoxShowHrCurve.Location = new System.Drawing.Point(40, 15);
             this.checkBoxShowHrCurve.Name = "checkBoxShowHrCurve";
             this.checkBoxShowHrCurve.Size = new System.Drawing.Size(96, 16);
             this.checkBoxShowHrCurve.TabIndex = 0;
@@ -290,24 +256,36 @@
             this.checkBoxShowHrCurve.UseVisualStyleBackColor = true;
             this.checkBoxShowHrCurve.CheckedChanged += new System.EventHandler(this.checkBoxShowHrCurve_CheckedChanged);
             // 
+            // panel4
+            // 
+            this.panel4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel4.Controls.Add(this.saveToPdf);
+            this.panel4.Controls.Add(this.checkBoxShowHrCurve);
+            this.panel4.Controls.Add(this.showRest);
+            this.panel4.Controls.Add(this.checkBoxShowRoiLine);
+            this.panel4.Controls.Add(this.checkBoxShowDecrease);
+            this.panel4.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.panel4.Location = new System.Drawing.Point(0, 780);
+            this.panel4.Name = "panel4";
+            this.panel4.Size = new System.Drawing.Size(1545, 45);
+            this.panel4.TabIndex = 16;
+            // 
             // HyperqTrends
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1702, 911);
-            this.Controls.Add(this.panel4);
+            this.ClientSize = new System.Drawing.Size(1545, 825);
             this.Controls.Add(this.panel3);
-            this.Controls.Add(this.panel2);
             this.Controls.Add(this.panel1);
+            this.Controls.Add(this.panel4);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
+            this.Location = new System.Drawing.Point(350, 0);
             this.MaximizeBox = false;
             this.Name = "HyperqTrends";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "趋势图";
             this.Load += new System.EventHandler(this.hyperqTrends_Load);
             this.panel1.ResumeLayout(false);
-            this.panel2.ResumeLayout(false);
-            this.panel2.PerformLayout();
             this.panel3.ResumeLayout(false);
             this.panel3.PerformLayout();
             this.panel4.ResumeLayout(false);
@@ -331,16 +309,14 @@
         private ScottPlot.FormsPlot formsPlotAVF;
         private ScottPlot.FormsPlot formsPlotIii;
         private System.Windows.Forms.Panel panel1;
-        private System.Windows.Forms.Panel panel2;
-        private System.Windows.Forms.Label labelBasicInfo;
         private System.Windows.Forms.Panel panel3;
         private System.Windows.Forms.Label labelHeadInfo;
-        private System.Windows.Forms.Panel panel4;
         private System.Windows.Forms.Label labelHeadInfo2;
         private System.Windows.Forms.CheckBox checkBoxShowHrCurve;
         private System.Windows.Forms.CheckBox checkBoxShowRoiLine;
         private System.Windows.Forms.CheckBox checkBoxShowDecrease;
         private System.Windows.Forms.Button saveToPdf;
         private System.Windows.Forms.CheckBox showRest;
+        private System.Windows.Forms.Panel panel4;
     }
 }

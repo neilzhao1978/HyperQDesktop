@@ -21,12 +21,18 @@ namespace BspUniform1
         {
             InitializeComponent();
         }
-        
+        System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         private void RestReAnalyzer_Load(object sender, EventArgs e)
         {
+
+            // start a timer and fire once after 2 seconds
+
+             timer.Interval = 10;
+             timer.Tick += new EventHandler(timer1_Tick);
+             timer.Start();  
+
             Control.CheckForIllegalCrossThreadCalls = false;
-            getDiskFiles();
-            loadFileInfoIntoDataView();
+
         }
 
         private IList<XmlFileInfo> olderFileInfo = new List<XmlFileInfo>();
@@ -54,6 +60,7 @@ namespace BspUniform1
             currentList = filterByUserChoice(currentList);
             this.dataGridView1.DataSource = currentList;
             this.dataGridView1.Update();
+            this.dataGridView1.Refresh();
         }
         private IList<XmlFileInfo> filterByUserChoice( IList<XmlFileInfo> currentList)
         {
@@ -179,14 +186,16 @@ namespace BspUniform1
             {
                 string wantedJsonFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, ".json");
                 string bspFileNameAfterConversion = filePath + "\\" + "new_" + Path.GetFileNameWithoutExtension(abosulteFilePath) + "_bsp";
-                
-                Thread thread = Util.Instance.createRestAnalysisThread(abosulteFilePath,false,true);
-                thread.Start();
-                
-                Util.Instance.WaitForFileReadyWithTimeLimitation(bspFileNameAfterConversion, timeLimitation);
-                
-                Program.mdiHyperQ.CurrentBspFileName = bspFileNameAfterConversion;
 
+                if (!File.Exists(bspFileNameAfterConversion))
+                {
+                    Thread thread = Util.Instance.createRestAnalysisThread(abosulteFilePath, false, true);
+                    thread.Start();
+                }
+
+                Util.Instance.WaitForFileReadyWithTimeLimitation(bspFileNameAfterConversion, timeLimitation);
+                Program.mdiHyperQ.CurrentBspFileName = bspFileNameAfterConversion;
+                
                 // TODO analysis rest wave type.
                 string waveTypeJsonFile;
                 Thread thread2 = Util.Instance.StartRestWaveRecgThread(bspFileNameAfterConversion, out waveTypeJsonFile);
@@ -196,23 +205,31 @@ namespace BspUniform1
                 Program.mdiHyperQ.CurrentJsonFileName = wantedJsonFileName;
                 BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null;
                 Program.mdiHyperQ.CurrentExportExcelItem = Util.Instance.parseRestBspfile(bspFileNameAfterConversion, out hyperQRestTest);
-                if (thread2 != null)
-                {
-                    thread2.Join();
-                }
+
                 HyperqRestWave hyperqRestWave = new HyperqRestWave();
                 hyperqRestWave.StartPosition = FormStartPosition.Manual;
                 hyperqRestWave.BspfileName = bspFileNameAfterConversion;
                 hyperqRestWave.SourceFileName = abosulteFilePath;
                 hyperqRestWave.MdiParent = this.MdiParent;
                 hyperqRestWave.Show();
+                /*    
+                if (thread2 != null)
+                {
+                    thread2.Join();
+                }*/
+
             }
             else
             {
-                startExcersiceThread(abosulteFilePath);
+                
                 string wantedBspFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, "_bsp");
+                if (!File.Exists(wantedBspFileName))
+                {
+                    Util.Instance.openStressByDll(abosulteFilePath);
+                    // startExcersiceThread(abosulteFilePath);
+                }
                 string wantedJsonFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, ".json");
-                Util.Instance.WaitForFileReadyWithTimeLimitation(wantedBspFileName, timeLimitation);
+                // Util.Instance.WaitForFileReadyWithTimeLimitation(wantedBspFileName, timeLimitation);
                 Thread thread = Util.Instance.StartAcdThread(wantedBspFileName, wantedJsonFileName);
                 Program.mdiHyperQ.CurrentBspFileName = wantedBspFileName;
                 Program.mdiHyperQ.CurrentJsonFileName = wantedJsonFileName;
@@ -220,8 +237,10 @@ namespace BspUniform1
                 Program.mdiHyperQ.CurrentExportExcelItem = Util.Instance.parseBspfile(wantedBspFileName, out hyperQTest);
 
                 HyperqTrends hyperqTrends = new HyperqTrends();
+                hyperqTrends.StartPosition = FormStartPosition.Manual;
                 hyperqTrends.MdiParent = this.MdiParent;
                 hyperqTrends.BspFileName = wantedBspFileName;
+                hyperqTrends.MdiParent = this.MdiParent;
                 hyperqTrends.Show();
                 //thread.Join();
             }
@@ -250,6 +269,8 @@ namespace BspUniform1
         {
             getDiskFiles();
             loadFileInfoIntoDataView();
+            timer.Stop();
+            timer.Dispose();
         }
 
         private void button2_Click(object sender, EventArgs e)
@@ -281,6 +302,10 @@ namespace BspUniform1
         {
             getDiskFiles();
             loadFileInfoIntoDataView();
+        }
+
+        private void DataBrowser_Shown(object sender, EventArgs e)
+        {
         }
     }
 
