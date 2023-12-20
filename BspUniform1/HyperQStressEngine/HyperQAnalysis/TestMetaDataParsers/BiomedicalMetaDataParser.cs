@@ -2,7 +2,7 @@
 using System.IO;
 using System.Xml;
 using CommonUtils;
-using log4net;
+ 
 using Persistence.DataObj;
 
 namespace HyperQAnalysis.TestMetaDataParsers

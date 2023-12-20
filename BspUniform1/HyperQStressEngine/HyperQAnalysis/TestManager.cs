@@ -4,7 +4,7 @@
     using HyperQAnalysis.Settings;
     using HyperQAnalysis.TestMetaDataParsers;
     using License;
-    using log4net;
+     
     using Persistence.DataObj;
     using System;
     using System.Collections;

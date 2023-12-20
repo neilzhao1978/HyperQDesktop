@@ -9,6 +9,7 @@ using NPOI.SS.Formula.Functions;
 using EnumsNET;
 using NPOI.HPSF;
 using NPOI.Util;
+using System.Net;
 
 namespace BspUniform1
 {
@@ -75,54 +76,33 @@ namespace BspUniform1
 
         private float getMinValue(LeadName leadName)
         {
-            return getRoiRange(leadName).Min(t=>(t>0.01f)?t:float.MaxValue);
+            return getWholeRange(leadName).Min(t=>(t>0.01f)?t:float.MaxValue);
         }
 
-        private List<float> getRoiRange(LeadName leadName)
+        private List<float> getWholeRange(LeadName leadName)
         {
-            int startStress = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
-            int startRecovery = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
-            int startPoint = startStress + this.StressTestHistorys.StressTestHistory.OnSet.val;
-            startPoint = startPoint > 0? startPoint: 0;
-            int endPoint = startRecovery + this.StressTestHistorys.StressTestHistory.OffSet.val;
-
-            startPoint /= 10;
-            endPoint /= 10;
-
-            if (startPoint < 0 || endPoint < 0 || startPoint > endPoint)
-            {
-                return null;
-            }
-
-            List<float> roiRange = this.getCurve(leadName).GetRange(startPoint, endPoint - startPoint);
-            return roiRange;
+            List<float> wholeRange = getCurve(leadName);
+            return wholeRange;
         }
 
-        private int getMinPlace(LeadName leadName)
+        public int getMinTimeInWholeRange(LeadName leadName)
         {
-            List<float> roiRange = getRoiRange(leadName);
-            float minValue = getMinValue(leadName);
-            return searchPlace(roiRange, minValue); 
+            List<float> wholeRange = getWholeRange(leadName);
+            float minValue = wholeRange.Min(t => (t > 0.01f) ? t : float.MaxValue);
+            return searchPlace(wholeRange, minValue) * 10; 
         }
 
-        private int getMaxPlace(LeadName leadName)
+        public int getMaxTimeInWholeRange(LeadName leadName)
         {
-            List<float> roiRange = getRoiRange(leadName);
-            float minValue = getMinValue(leadName);
-            return searchPlace(roiRange, minValue);
+            List<float> wholeRange = getWholeRange(leadName);
+            float maxValue = wholeRange.Max();
+            return searchPlace(wholeRange, maxValue) * 10;
         }
 
         private int searchPlace(List<float> findList, float findValue)
         {
             int place = findList.FindLastIndex(x => x == findValue);
             return place;
-        }
-
-        private List<float> getMaxRoiRange(LeadName leadName)
-        {
-            List<float> roiRange = getRoiRange(leadName);
-
-            return roiRange;
         }
 
         private int getWholeTestDuration()
@@ -135,40 +115,31 @@ namespace BspUniform1
 
         private float getMaxValue(LeadName leadName)
         {
-            List<float> maxRoiRange = getMaxRoiRange(leadName);
+            List<float> maxRoiRange = getWholeRange(leadName);
             return maxRoiRange.Max();
         }
-        
-        public string getMaxValueInRoi(LeadName leadName)
+
+        public string getMaxValueInWholeRange(LeadName leadName)
         {
             return string.Format("{0:f2}", getMaxValue(leadName));
             
         }
-        public string getMinValueInRoi(LeadName leadName)
+        public string getMinValueInWholeRange(LeadName leadName)
         {
-            List<float> roiRange = getRoiRange(leadName);
-            var maxValue = roiRange.Max();
-            int place = searchPlace(roiRange, maxValue);
-            var temp = roiRange.GetRange(place, roiRange.Count - place);
-            if (temp.Count==0) {
-                return string.Format("{0:f2}", 0.00f);
-            }
-
-            float min = roiRange.GetRange(place, roiRange.Count - place).Min();
-            
+            float min = getWholeRange(leadName).Min(t => (t > 0.01f) ? t : float.MaxValue);
             return string.Format("{0:f2}", min);
         }
 
         public string getMinValueFirstInRoi(LeadName leadName)
         {
-            List<float> roiRange = getRoiRange(leadName);
+            List<float> roiRange = getWholeRange(leadName);
             var minValue = roiRange.Min();
             return string.Format("{0:f2}", minValue);
         }
 
         public string getMaxValueBeforMinInRoi(LeadName leadName)
         {
-            List<float> roiRange = getRoiRange(leadName);
+            List<float> roiRange = getWholeRange(leadName);
             var minValue = roiRange.Min();
             int place = searchPlace(roiRange, minValue);
             var temp = roiRange.GetRange(0, place + 1);
@@ -643,8 +614,6 @@ namespace BspUniform1
             {
                 return "";
             }
-
-
         }
         public string getAbsoluteDeclineValue(LeadName leadName) 
         {
@@ -794,7 +763,7 @@ namespace BspUniform1
             {
                 return "0s";
             }
-            return intString(newCurve.Average());
+            return intString(newCurve.Average(),2);
         }
 
         public string getInitialVoltage(LeadName leadName) 
@@ -812,18 +781,90 @@ namespace BspUniform1
             if(restCurve .Count <= 0)
             {
                 return "nan";
-            } 
+            }
 
             float initialVoltage = restCurve.Average();
             return intString(initialVoltage,2);
         }
         
-        public string getRestVoltage(LeadName leadName)
+        public string getRestAverageVoltage(LeadName leadName)
         {
             return getInitialVoltage(leadName);
         }
 
-        public string getExerciseVoltage(LeadName leadName)
+        public float getRestMaxVoltage(LeadName leadName)
+        {
+            int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            if (startStressTime <= 0)
+            {
+                startStressTime = DEFAULT_START_STRESS_TIME;
+            }
+            int startPoint = startStressTime / 10;
+            List<float> curve = getCurve(leadName);
+            List<float> restCurve = curve.GetRange(0, startPoint);
+
+            restCurve.RemoveAll(r => r < NEAR_ZERO);
+            if (restCurve.Count <= 0)
+            {
+                return 0;
+            }
+
+            float maxVoltage = restCurve.Max();
+            return maxVoltage;
+        }
+
+        public int getRestMaxVoltageTime(LeadName leadName)
+        {
+            int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            if (startStressTime <= 0)
+            {
+                startStressTime = DEFAULT_START_STRESS_TIME;
+            }
+            int startPoint = startStressTime / 10;
+            List<float> curve = getCurve(leadName);
+            List<float> restCurve = curve.GetRange(0, startPoint);
+
+            var restMaxVoltage = getRestMaxVoltage(leadName);
+            return searchPlace(restCurve, restMaxVoltage) * 10;
+        }
+
+        public float getRestMinVoltage(LeadName leadName)
+        {
+            int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            if (startStressTime <= 0)
+            {
+                startStressTime = DEFAULT_START_STRESS_TIME;
+            }
+            int startPoint = startStressTime / 10;
+            List<float> curve = getCurve(leadName);
+            List<float> restCurve = curve.GetRange(0, startPoint);
+
+            restCurve.RemoveAll(r => r < NEAR_ZERO);
+            if (restCurve.Count <= 0)
+            {
+                return 0;
+            }
+
+            float minVoltage = restCurve.Min();
+            return minVoltage;
+        }
+
+        public int getRestMinVoltageTime(LeadName leadName)
+        {
+            int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            if (startStressTime <= 0)
+            {
+                startStressTime = DEFAULT_START_STRESS_TIME;
+            }
+            int startPoint = startStressTime / 10;
+            List<float> curve = getCurve(leadName);
+            List<float> restCurve = curve.GetRange(0, startPoint);
+
+            var restMinVoltage = getRestMinVoltage(leadName);
+            return searchPlace(restCurve, restMinVoltage) * 10;
+        }
+
+        public string getExerciseAverageVoltage(LeadName leadName)
         {
             int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
             if (startStressTime <= 0)
@@ -841,7 +882,7 @@ namespace BspUniform1
 
             int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
             List<float> curve = getCurve(leadName);
-            List<float> exeCurve = curve.GetRange(startPoint, allPointNumber - startPoint);
+            List<float> exeCurve = curve.GetRange(startPoint, endPoint - startPoint + 1);
 
             exeCurve.RemoveAll(r => r < NEAR_ZERO);
             if (exeCurve.Count <= 0)
@@ -853,21 +894,112 @@ namespace BspUniform1
             return intString(initialVoltage, 2);
         }
 
-        public string getRecoveryVoltage(LeadName leadName)
+        public float getExerciseMaxVoltage(LeadName leadName)
         {
-
+            int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            if (startStressTime <= 0)
+            {
+                startStressTime = DEFAULT_START_STRESS_TIME;
+            }
             int startRecoveryTime = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
             if (startRecoveryTime <= 0)
             {
                 startRecoveryTime = DEFAULT_START_RECOVERY_TIME;
             }
 
+            int startPoint = startStressTime / 10;
+            int endPoint = startRecoveryTime / 10;
+
+            int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            List<float> curve = getCurve(leadName);
+            List<float> exeCurve = curve.GetRange(startPoint, endPoint - startPoint + 1);
+            return exeCurve.Max();
+        }
+
+        public int getExerciseMaxVoltageTime(LeadName leadName)
+        {
+            int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            if (startStressTime <= 0)
+            {
+                startStressTime = DEFAULT_START_STRESS_TIME;
+            }
+            int startRecoveryTime = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+            if (startRecoveryTime <= 0)
+            {
+                startRecoveryTime = DEFAULT_START_RECOVERY_TIME;
+            }
+
+            int startPoint = startStressTime / 10;
+            int endPoint = startRecoveryTime / 10;
+
+            int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            List<float> curve = getCurve(leadName);
+            List<float> exeCurve = curve.GetRange(startPoint, endPoint - startPoint + 1);
+            
+            float max = exeCurve.Max();
+            return (searchPlace(exeCurve, max) + startPoint) * 10;
+        }
+
+        public float getExerciseMinVoltage(LeadName leadName)
+        {
+            int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            if (startStressTime <= 0)
+            {
+                startStressTime = DEFAULT_START_STRESS_TIME;
+            }
+            int startRecoveryTime = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+            if (startRecoveryTime <= 0)
+            {
+                startRecoveryTime = DEFAULT_START_RECOVERY_TIME;
+            }
+
+            int startPoint = startStressTime / 10;
+            int endPoint = startRecoveryTime / 10;
+
+            int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            List<float> curve = getCurve(leadName);
+            List<float> exeCurve = curve.GetRange(startPoint, endPoint - startPoint + 1);
+
+            float min = exeCurve.Min();
+            return min;
+        }
+
+        public int getExerciseMinVoltageTime(LeadName leadName)
+        {
+            int startStressTime = this.AnalysisTestInfos.AnalysisTestInfo.StartStress.val;
+            if (startStressTime <= 0)
+            {
+                startStressTime = DEFAULT_START_STRESS_TIME;
+            }
+            int startRecoveryTime = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+            if (startRecoveryTime <= 0)
+            {
+                startRecoveryTime = DEFAULT_START_RECOVERY_TIME;
+            }
+
+            int startPoint = startStressTime / 10;
+            int endPoint = startRecoveryTime / 10;
+
+            int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            List<float> curve = getCurve(leadName);
+            List<float> exeCurve = curve.GetRange(startPoint, endPoint - startPoint + 1);
+
+            float min = exeCurve.Min();
+            return (searchPlace(exeCurve, min) + startPoint) * 10;
+        }
+
+        public string getRecoveryAverageVoltage(LeadName leadName)
+        {
+            int startRecoveryTime = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+            if (startRecoveryTime <= 0)
+            {
+                startRecoveryTime = DEFAULT_START_RECOVERY_TIME;
+            }
 
             int startPoint = startRecoveryTime / 10;
             List<float> curve = getCurve(leadName);
 
             int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
-            
             List<float> recoveryCurve = curve.GetRange(startPoint, allPointNumber - startPoint);
 
             recoveryCurve.RemoveAll(r => r < NEAR_ZERO);
@@ -878,6 +1010,67 @@ namespace BspUniform1
 
             float initialVoltage = recoveryCurve.Average();
             return intString(initialVoltage, 2);
+        }
+
+        public float getRecoveryMaxVoltage(LeadName leadName)
+        {
+            int startRecoveryTime = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+            if (startRecoveryTime <= 0)
+            {
+                startRecoveryTime = DEFAULT_START_RECOVERY_TIME;
+            }
+            int startPoint = startRecoveryTime / 10;
+            List<float> curve = getCurve(leadName);
+            int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            List<float> recoveryCurve = curve.GetRange( startPoint, allPointNumber - startPoint);
+            float max = recoveryCurve.Max();
+            return max;
+        }
+
+        public float getRecoveryMaxVoltageTime(LeadName leadName)
+        {
+            int startRecoveryTime = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+            if (startRecoveryTime <= 0)
+            {
+                startRecoveryTime = DEFAULT_START_RECOVERY_TIME;
+            }
+            int startPoint = startRecoveryTime / 10;
+            List<float> curve = getCurve(leadName);
+            int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            List<float> recoveryCurve = curve.GetRange(startPoint, allPointNumber - startPoint);
+            float max = recoveryCurve.Max();
+            return (searchPlace(recoveryCurve, max) + startPoint) * 10;
+        }
+
+        public float getRecoveryMinVoltage(LeadName leadName)
+        {
+            int startRecoveryTime = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+            if (startRecoveryTime <= 0)
+            {
+                startRecoveryTime = DEFAULT_START_RECOVERY_TIME;
+            }
+            int startPoint = startRecoveryTime / 10;
+            
+            List<float> curve = getCurve(leadName);
+            int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            List<float> recoveryCurve = curve.GetRange(startPoint, allPointNumber - startPoint);
+            float min = recoveryCurve.Min(t => (t > 0.01f) ? t : float.MaxValue); 
+            return min;
+        }
+
+        public float getRecoveryMinVoltageTime(LeadName leadName)
+        {
+            int startRecoveryTime = this.AnalysisTestInfos.AnalysisTestInfo.StartRecovery.val;
+            if (startRecoveryTime <= 0)
+            {
+                startRecoveryTime = DEFAULT_START_RECOVERY_TIME;
+            }
+            int startPoint = startRecoveryTime / 10;
+            List<float> curve = getCurve(leadName);
+            int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            List<float> recoveryCurve = curve.GetRange(startPoint, allPointNumber - startPoint);
+            float min = recoveryCurve.Min(t => (t > 0.01f) ? t : float.MaxValue);
+            return (searchPlace(recoveryCurve, min) + startPoint) * 10;
         }
 
         private List<float> longString2Floats(string s, char spliter = ' ')

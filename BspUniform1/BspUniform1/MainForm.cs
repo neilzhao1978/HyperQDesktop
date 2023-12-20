@@ -518,7 +518,7 @@ namespace BspUniform1
             return recoverPeriodFileName;
         }
 
-        private const int BSP_EXERCISE_FILE_SIZE_THRESHOLD = 700 * 1024;
+        public const int BSP_EXERCISE_FILE_SIZE_THRESHOLD = 700 * 1024;
 
         private void contextMenuStrip1_Opening(object sender, System.ComponentModel.CancelEventArgs e)
         {
@@ -534,7 +534,7 @@ namespace BspUniform1
         {
             handleExport(ECG_TYPE.REST);
         }
-        private void handleExport(ECG_TYPE ecgType)
+        public void handleExport(ECG_TYPE ecgType)
         {
             String path = this.cfg.AppSettings.Settings["FilePath"].Value;
             bool hasFilePath = path != null && path.Length > 0;
@@ -572,7 +572,6 @@ namespace BspUniform1
                     .Where(x => (x.Length <= BSP_EXERCISE_FILE_SIZE_THRESHOLD))
                     .ToList();
                 }
-
             }
             else
             {
@@ -923,7 +922,7 @@ namespace BspUniform1
                 for (int i = 0; i < excelItems.Count; i++)
                 {
                     IRow row = sheet.CreateRow(2 + i);
-                    List<string> rowValueList = new List<string>(256);
+                    List<string> rowValueList = new List<string>(512);
                     rowValueList.Add(excelItems[i].Name);
                     rowValueList.Add(excelItems[i].StartTime);
                     rowValueList.Add(excelItems[i].Gender);
@@ -969,108 +968,6 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].V5AbsoluteDeclineValue);
                     rowValueList.Add(excelItems[i].V6AbsoluteDeclineValue);
                     
-                    rowValueList.Add(excelItems[i].IInitialVoltage);
-                    rowValueList.Add(excelItems[i].IiInitialVoltage);
-                    rowValueList.Add(excelItems[i].IiiInitialVoltage);
-                    rowValueList.Add(excelItems[i].AvrInitialVoltage);
-                    rowValueList.Add(excelItems[i].AvlInitialVoltage);
-                    rowValueList.Add(excelItems[i].AvfInitialVoltage);
-                    rowValueList.Add(excelItems[i].V1InitialVoltage);
-                    rowValueList.Add(excelItems[i].V2InitialVoltage);
-                    rowValueList.Add(excelItems[i].V3InitialVoltage);
-                    rowValueList.Add(excelItems[i].V4InitialVoltage);
-                    rowValueList.Add(excelItems[i].V5InitialVoltage);
-                    rowValueList.Add(excelItems[i].V6InitialVoltage);
-
-                    // relative decline max (first max)
-                    rowValueList.Add(excelItems[i].IMaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].IiMaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].IiiMaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].AvrMaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].AvlMaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].AvfMaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V1MaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V2MaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V3MaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V4MaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V5MaxInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V6MaxInRoiVoltage);
-
-                    // relative decline mix (first max)
-                    rowValueList.Add(excelItems[i].IMinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].IiMinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].IiiMinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].AvrMinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].AvlMinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].AvfMinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V1MinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V2MinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V3MinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V4MinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V5MinInRoiVoltage);
-                    rowValueList.Add(excelItems[i].V6MinInRoiVoltage);
-
-                    string diffFloatInString(string max, string min) {
-                        
-                        return string.Format("{0:f2}", float.Parse(max) - float.Parse(min));
-                    }
-                    
-                    // differ
-                    rowValueList.Add(diffFloatInString(excelItems[i].IMaxInRoiVoltage, excelItems[i].IMinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].IiMaxInRoiVoltage, excelItems[i].IiMinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].IiiMaxInRoiVoltage, excelItems[i].IiiMinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].AvrMaxInRoiVoltage, excelItems[i].AvrMinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].AvlMaxInRoiVoltage, excelItems[i].AvlMinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].AvfMaxInRoiVoltage, excelItems[i].AvfMinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V1MaxInRoiVoltage, excelItems[i].V1MinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V2MaxInRoiVoltage, excelItems[i].V2MinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V3MaxInRoiVoltage, excelItems[i].V3MinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V4MaxInRoiVoltage, excelItems[i].V4MinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V5MaxInRoiVoltage, excelItems[i].V5MinInRoiVoltage));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V6MaxInRoiVoltage, excelItems[i].V6MinInRoiVoltage));
-
-                    // absolute decline min (first min)
-                    rowValueList.Add(excelItems[i].IMinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].IiMinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].IiiMinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].AvfMinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].AvlMinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].AvrMinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V1MinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V2MinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V3MinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V4MinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V5MinInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V6MinInRoiVoltageReversed);
-
-                    // absolute decline max (first min)
-                    rowValueList.Add(excelItems[i].IMaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].IiMaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].IiiMaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].AvfMaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].AvlMaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].AvrMaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V1MaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V2MaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V3MaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V4MaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V5MaxInRoiVoltageReversed);
-                    rowValueList.Add(excelItems[i].V6MaxInRoiVoltageReversed);
-
-                    // differ
-                    rowValueList.Add(diffFloatInString(excelItems[i].IMaxInRoiVoltageReversed, excelItems[i].IMinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].IiMaxInRoiVoltageReversed, excelItems[i].IiMinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].IiiMaxInRoiVoltageReversed, excelItems[i].IiiMinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].AvrMaxInRoiVoltageReversed, excelItems[i].AvrMinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].AvlMaxInRoiVoltageReversed, excelItems[i].AvlMinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].AvfMaxInRoiVoltageReversed, excelItems[i].AvfMinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V1MaxInRoiVoltageReversed, excelItems[i].V1MinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V2MaxInRoiVoltageReversed, excelItems[i].V2MinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V3MaxInRoiVoltageReversed, excelItems[i].V3MinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V4MaxInRoiVoltageReversed, excelItems[i].V4MinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V5MaxInRoiVoltageReversed, excelItems[i].V5MinInRoiVoltageReversed));
-                    rowValueList.Add(diffFloatInString(excelItems[i].V6MaxInRoiVoltageReversed, excelItems[i].V6MinInRoiVoltageReversed));
-
                     rowValueList.Add(excelItems[i].IMaxVoltage);
                     rowValueList.Add(excelItems[i].IiMaxVoltage);
                     rowValueList.Add(excelItems[i].IiiMaxVoltage);
@@ -1083,7 +980,8 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].V4MaxVoltage);
                     rowValueList.Add(excelItems[i].V5MaxVoltage);
                     rowValueList.Add(excelItems[i].V6MaxVoltage);
-                    
+
+                    // relative decline max (first max)
                     rowValueList.Add(excelItems[i].IMaxVoltageTime);
                     rowValueList.Add(excelItems[i].IiMaxVoltageTime);
                     rowValueList.Add(excelItems[i].IiiMaxVoltageTime);
@@ -1096,7 +994,8 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].V4MaxVoltageTime);
                     rowValueList.Add(excelItems[i].V5MaxVoltageTime);
                     rowValueList.Add(excelItems[i].V6MaxVoltageTime);
-                    
+
+                    // relative decline mix (first max)
                     rowValueList.Add(excelItems[i].IMinimumVoltage);
                     rowValueList.Add(excelItems[i].IiMinimumVoltage);
                     rowValueList.Add(excelItems[i].IiiMinimumVoltage);
@@ -1109,7 +1008,7 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].V4MinimumVoltage);
                     rowValueList.Add(excelItems[i].V5MinimumVoltage);
                     rowValueList.Add(excelItems[i].V6MinimumVoltage);
-                    
+
                     rowValueList.Add(excelItems[i].IMinimumVoltageTime);
                     rowValueList.Add(excelItems[i].IiMinimumVoltageTime);
                     rowValueList.Add(excelItems[i].IiiMinimumVoltageTime);
@@ -1123,6 +1022,72 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].V5MinimumVoltageTime);
                     rowValueList.Add(excelItems[i].V6MinimumVoltageTime);
 
+                    rowValueList.Add(excelItems[i].IInitialVoltage);
+                    rowValueList.Add(excelItems[i].IiInitialVoltage);
+                    rowValueList.Add(excelItems[i].IiiInitialVoltage);
+                    rowValueList.Add(excelItems[i].AvrInitialVoltage);
+                    rowValueList.Add(excelItems[i].AvlInitialVoltage);
+                    rowValueList.Add(excelItems[i].AvfInitialVoltage);
+                    rowValueList.Add(excelItems[i].V1InitialVoltage);
+                    rowValueList.Add(excelItems[i].V2InitialVoltage);
+                    rowValueList.Add(excelItems[i].V3InitialVoltage);
+                    rowValueList.Add(excelItems[i].V4InitialVoltage);
+                    rowValueList.Add(excelItems[i].V5InitialVoltage);
+                    rowValueList.Add(excelItems[i].V6InitialVoltage);
+
+                    ////////
+                    rowValueList.Add(excelItems[i].IMaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].IiMaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].IiiMaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].AvrMaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].AvlMaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].AvfMaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].V1MaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].V2MaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].V3MaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].V4MaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].V5MaxVoltageInWholeRange);
+                    rowValueList.Add(excelItems[i].V6MaxVoltageInWholeRange);
+
+                    rowValueList.Add(excelItems[i].IMaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].IiMaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].IiiMaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].AvrMaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].AvlMaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].AvfMaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V1MaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V2MaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V3MaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V4MaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V5MaxTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V6MaxTimeInWholeRange);
+
+                    rowValueList.Add(excelItems[i].IMinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].IiMinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].IiiMinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].AvrMinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].AvlMinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].AvfMinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].V1MinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].V2MinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].V3MinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].V4MinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].V5MinValueInWholeRange);
+                    rowValueList.Add(excelItems[i].V6MinValueInWholeRange);
+
+                    rowValueList.Add(excelItems[i].IMinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].IiMinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].IiiMinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].AvrMinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].AvlMinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].AvfMinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V1MinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V2MinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V3MinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V4MinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V5MinTimeInWholeRange);
+                    rowValueList.Add(excelItems[i].V6MinTimeInWholeRange);
+                    /////////
                     rowValueList.Add(excelItems[i].IAverageVoltage);
                     rowValueList.Add(excelItems[i].IiAverageVoltage);
                     rowValueList.Add(excelItems[i].IiiAverageVoltage);
@@ -1135,6 +1100,60 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].V4AverageVoltage);
                     rowValueList.Add(excelItems[i].V5AverageVoltage);
                     rowValueList.Add(excelItems[i].V6AverageVoltage);
+                    //////
+                    ///
+                    rowValueList.Add(excelItems[i].IMaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].IiMaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].IiiMaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].AvrMaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].AvlMaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].AvfMaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].V1MaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].V2MaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].V3MaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].V4MaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].V5MaxVoltageInRest);
+                    rowValueList.Add(excelItems[i].V6MaxVoltageInRest);
+
+                    /////
+                    rowValueList.Add(excelItems[i].IMaxTimeInRest);
+                    rowValueList.Add(excelItems[i].IiMaxTimeInRest);
+                    rowValueList.Add(excelItems[i].IiiMaxTimeInRest);
+                    rowValueList.Add(excelItems[i].AvrMaxTimeInRest);
+                    rowValueList.Add(excelItems[i].AvlMaxTimeInRest);
+                    rowValueList.Add(excelItems[i].AvfMaxTimeInRest);
+                    rowValueList.Add(excelItems[i].V1MaxTimeInRest);
+                    rowValueList.Add(excelItems[i].V2MaxTimeInRest);
+                    rowValueList.Add(excelItems[i].V3MaxTimeInRest);
+                    rowValueList.Add(excelItems[i].V4MaxTimeInRest);
+                    rowValueList.Add(excelItems[i].V5MaxTimeInRest);
+                    rowValueList.Add(excelItems[i].V6MaxTimeInRest);
+
+                    rowValueList.Add(excelItems[i].IMinVoltageInRest);
+                    rowValueList.Add(excelItems[i].IiMinVoltageInRest);
+                    rowValueList.Add(excelItems[i].IiiMinVoltageInRest);
+                    rowValueList.Add(excelItems[i].AvrMinVoltageInRest);
+                    rowValueList.Add(excelItems[i].AvlMinVoltageInRest);
+                    rowValueList.Add(excelItems[i].AvfMinVoltageInRest);
+                    rowValueList.Add(excelItems[i].V1MinVoltageInRest);
+                    rowValueList.Add(excelItems[i].V2MinVoltageInRest);
+                    rowValueList.Add(excelItems[i].V3MinVoltageInRest);
+                    rowValueList.Add(excelItems[i].V4MinVoltageInRest);
+                    rowValueList.Add(excelItems[i].V5MinVoltageInRest);
+                    rowValueList.Add(excelItems[i].V6MinVoltageInRest);
+
+                    rowValueList.Add(excelItems[i].IMinTimeInRest);
+                    rowValueList.Add(excelItems[i].IiMinTimeInRest);
+                    rowValueList.Add(excelItems[i].IiiMinTimeInRest);
+                    rowValueList.Add(excelItems[i].AvrMinTimeInRest);
+                    rowValueList.Add(excelItems[i].AvlMinTimeInRest);
+                    rowValueList.Add(excelItems[i].AvfMinTimeInRest);
+                    rowValueList.Add(excelItems[i].V1MinTimeInRest);
+                    rowValueList.Add(excelItems[i].V2MinTimeInRest);
+                    rowValueList.Add(excelItems[i].V3MinTimeInRest);
+                    rowValueList.Add(excelItems[i].V4MinTimeInRest);
+                    rowValueList.Add(excelItems[i].V5MinTimeInRest);
+                    rowValueList.Add(excelItems[i].V6MinTimeInRest);
 
                     rowValueList.Add(excelItems[i].IRestVoltage);
                     rowValueList.Add(excelItems[i].IiRestVoltage);
@@ -1149,6 +1168,58 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].V5RestVoltage);
                     rowValueList.Add(excelItems[i].V6RestVoltage);
 
+                    rowValueList.Add(excelItems[i].IMaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].IiMaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].IiiMaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].AvrMaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].AvlMaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].AvfMaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V1MaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V2MaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V3MaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V4MaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V5MaxVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V6MaxVoltageInExercise);
+
+                    rowValueList.Add(excelItems[i].IMaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].IiMaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].IiiMaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].AvrMaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].AvlMaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].AvfMaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].V1MaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].V2MaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].V3MaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].V4MaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].V5MaxTimeInExercise);
+                    rowValueList.Add(excelItems[i].V6MaxTimeInExercise);
+
+                    rowValueList.Add(excelItems[i].IMinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].IiMinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].IiiMinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].AvrMinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].AvlMinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].AvfMinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V1MinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V2MinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V3MinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V4MinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V5MinVoltageInExercise);
+                    rowValueList.Add(excelItems[i].V6MinVoltageInExercise);
+
+                    rowValueList.Add(excelItems[i].IMinTimeInExercise);
+                    rowValueList.Add(excelItems[i].IiMinTimeInExercise);
+                    rowValueList.Add(excelItems[i].IiiMinTimeInExercise);
+                    rowValueList.Add(excelItems[i].AvrMinTimeInExercise);
+                    rowValueList.Add(excelItems[i].AvlMinTimeInExercise);
+                    rowValueList.Add(excelItems[i].AvfMinTimeInExercise);
+                    rowValueList.Add(excelItems[i].V1MinTimeInExercise);
+                    rowValueList.Add(excelItems[i].V2MinTimeInExercise);
+                    rowValueList.Add(excelItems[i].V3MinTimeInExercise);
+                    rowValueList.Add(excelItems[i].V4MinTimeInExercise);
+                    rowValueList.Add(excelItems[i].V5MinTimeInExercise);
+                    rowValueList.Add(excelItems[i].V6MinTimeInExercise);
+
                     rowValueList.Add(excelItems[i].IExerciseVoltage);
                     rowValueList.Add(excelItems[i].IiExerciseVoltage);
                     rowValueList.Add(excelItems[i].IiiExerciseVoltage);
@@ -1162,19 +1233,116 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].V5ExerciseVoltage);
                     rowValueList.Add(excelItems[i].V6ExerciseVoltage);
 
-                    rowValueList.Add(excelItems[i].IRecoveryVoltage);
-                    rowValueList.Add(excelItems[i].IiRecoveryVoltage);
+                    rowValueList.Add(excelItems[i].IMaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].IiMaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].IiiMaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].AvrMaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].AvlMaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].AvfMaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V1MaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V2MaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V3MaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V4MaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V5MaxVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V6MaxVoltageInRecover);
+
+                    rowValueList.Add(excelItems[i].IMaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].IiMaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].IiiMaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].AvrMaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].AvlMaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].AvfMaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].V1MaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].V2MaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].V3MaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].V4MaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].V5MaxTimeInRecover);
+                    rowValueList.Add(excelItems[i].V6MaxTimeInRecover);
+
+                    rowValueList.Add(excelItems[i].IMinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].IiMinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].IiiMinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].AvrMinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].AvlMinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].AvfMinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V1MinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V2MinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V3MinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V4MinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V5MinVoltageInRecover);
+                    rowValueList.Add(excelItems[i].V6MinVoltageInRecover);
+
+                    rowValueList.Add(excelItems[i].IMinTimeInRecover);
+                    rowValueList.Add(excelItems[i].IiMinTimeInRecover);
+                    rowValueList.Add(excelItems[i].IiiMinTimeInRecover);
+                    rowValueList.Add(excelItems[i].AvrMinTimeInRecover);
+                    rowValueList.Add(excelItems[i].AvlMinTimeInRecover);
+                    rowValueList.Add(excelItems[i].AvfMinTimeInRecover);
+                    rowValueList.Add(excelItems[i].V1MinTimeInRecover);
+                    rowValueList.Add(excelItems[i].V2MinTimeInRecover);
+                    rowValueList.Add(excelItems[i].V3MinTimeInRecover);
+                    rowValueList.Add(excelItems[i].V4MinTimeInRecover);
+                    rowValueList.Add(excelItems[i].V5MinTimeInRecover);
+                    rowValueList.Add(excelItems[i].V6MinTimeInRecover);
+
+                    rowValueList.Add(excelItems[i].  IRecoveryVoltage);
+                    rowValueList.Add(excelItems[i]. IiRecoveryVoltage);
                     rowValueList.Add(excelItems[i].IiiRecoveryVoltage);
                     rowValueList.Add(excelItems[i].AvrRecoveryVoltage);
                     rowValueList.Add(excelItems[i].AvlRecoveryVoltage);
                     rowValueList.Add(excelItems[i].AvfRecoveryVoltage);
-                    rowValueList.Add(excelItems[i].V1RecoveryVoltage);
-                    rowValueList.Add(excelItems[i].V2RecoveryVoltage);
-                    rowValueList.Add(excelItems[i].V3RecoveryVoltage);
-                    rowValueList.Add(excelItems[i].V4RecoveryVoltage);
-                    rowValueList.Add(excelItems[i].V5RecoveryVoltage);
-                    rowValueList.Add(excelItems[i].V6RecoveryVoltage);
+                    rowValueList.Add(excelItems[i]. V1RecoveryVoltage);
+                    rowValueList.Add(excelItems[i]. V2RecoveryVoltage);
+                    rowValueList.Add(excelItems[i]. V3RecoveryVoltage);
+                    rowValueList.Add(excelItems[i]. V4RecoveryVoltage);
+                    rowValueList.Add(excelItems[i]. V5RecoveryVoltage);
+                    rowValueList.Add(excelItems[i]. V6RecoveryVoltage);
+
+                    string diffOfTwoString(string left, string right)
+                    {
+                        return Math.Abs(int.Parse(left) - int.Parse(right))+"";
+                    }
+                    rowValueList.Add(diffOfTwoString(excelItems[i].  IMaxTimeInExercise, excelItems[i].  IMinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. IiMaxTimeInExercise, excelItems[i]. IiMinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i].IiiMaxTimeInExercise, excelItems[i].IiiMinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i].AvrMaxTimeInExercise, excelItems[i].AvrMinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i].AvlMaxTimeInExercise, excelItems[i].AvlMinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i].AvfMaxTimeInExercise, excelItems[i].AvfMinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V1MaxTimeInExercise, excelItems[i]. V1MinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V2MaxTimeInExercise, excelItems[i]. V2MinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V3MaxTimeInExercise, excelItems[i]. V3MinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V4MaxTimeInExercise, excelItems[i]. V4MinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V5MaxTimeInExercise, excelItems[i]. V5MinTimeInRest));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V6MaxTimeInExercise,  excelItems[i].V6MinTimeInRest));
+
+                    rowValueList.Add(diffOfTwoString(excelItems[i].  IMaxTimeInRecover, excelItems[i].  IMinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. IiMaxTimeInRecover, excelItems[i]. IiMinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i].IiiMaxTimeInRecover, excelItems[i].IiiMinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i].AvrMaxTimeInRecover, excelItems[i].AvrMinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i].AvlMaxTimeInRecover, excelItems[i].AvlMinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i].AvfMaxTimeInRecover, excelItems[i].AvfMinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V1MaxTimeInRecover, excelItems[i]. V1MinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V2MaxTimeInRecover, excelItems[i]. V2MinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V3MaxTimeInRecover, excelItems[i]. V3MinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V4MaxTimeInRecover, excelItems[i]. V4MinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V5MaxTimeInRecover, excelItems[i]. V5MinTimeInExercise));
+                    rowValueList.Add(diffOfTwoString(excelItems[i]. V6MaxTimeInRecover, excelItems[i]. V6MinTimeInExercise));
+
+                    rowValueList.Add(excelItems[i].  IWaveType);
+                    rowValueList.Add(excelItems[i]. IiWaveType);
+                    rowValueList.Add(excelItems[i].IiiWaveType);
+                    rowValueList.Add(excelItems[i].AvrWaveType);
+                    rowValueList.Add(excelItems[i].AvlWaveType);
+                    rowValueList.Add(excelItems[i].AvfWaveType);
+                    rowValueList.Add(excelItems[i]. V1WaveType);
+                    rowValueList.Add(excelItems[i]. V2WaveType);
+                    rowValueList.Add(excelItems[i]. V3WaveType);
+                    rowValueList.Add(excelItems[i]. V4WaveType);
+                    rowValueList.Add(excelItems[i]. V5WaveType);
+                    rowValueList.Add(excelItems[i].V6WaveType);
                     
+                    rowValueList.Add(excelItems[i].MiResultOfAnn);
+
                     for (int j = 0; j < rowValueList.Count; j++)
                     {
                         row.CreateCell(j).SetCellValue(rowValueList[j].ToString());

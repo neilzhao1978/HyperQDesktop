@@ -3,7 +3,7 @@
     using AlgorithmInterface;
     using HyperQAnalysis.Events;
     using HyperQAnalysis.Settings;
-    using log4net;
+     
     using Persistence.DataObj;
     using System;
     using System.Collections;

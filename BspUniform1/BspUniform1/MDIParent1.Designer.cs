@@ -58,6 +58,8 @@
             this.statusBarToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.toolsMenu = new System.Windows.Forms.ToolStripMenuItem();
             this.optionsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.运动数据批量导出EToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.运动数据批量分析AToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.windowsMenu = new System.Windows.Forms.ToolStripMenuItem();
             this.newWindowToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.cascadeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -80,6 +82,7 @@
             this.statusStrip = new System.Windows.Forms.StatusStrip();
             this.toolStripStatusLabel = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolTip = new System.Windows.Forms.ToolTip(this.components);
+            this.静息数据批量导出RToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.menuStrip.SuspendLayout();
             this.toolStrip.SuspendLayout();
             this.statusStrip.SuspendLayout();
@@ -324,7 +327,10 @@
             // toolsMenu
             // 
             this.toolsMenu.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.optionsToolStripMenuItem});
+            this.optionsToolStripMenuItem,
+            this.运动数据批量分析AToolStripMenuItem,
+            this.运动数据批量导出EToolStripMenuItem,
+            this.静息数据批量导出RToolStripMenuItem});
             this.toolsMenu.Name = "toolsMenu";
             this.toolsMenu.Size = new System.Drawing.Size(59, 21);
             this.toolsMenu.Text = "工具(&T)";
@@ -332,8 +338,23 @@
             // optionsToolStripMenuItem
             // 
             this.optionsToolStripMenuItem.Name = "optionsToolStripMenuItem";
-            this.optionsToolStripMenuItem.Size = new System.Drawing.Size(118, 22);
+            this.optionsToolStripMenuItem.Size = new System.Drawing.Size(187, 22);
             this.optionsToolStripMenuItem.Text = "选项(&O)";
+            this.optionsToolStripMenuItem.Click += new System.EventHandler(this.optionsToolStripMenuItem_Click);
+            // 
+            // 运动数据批量导出EToolStripMenuItem
+            // 
+            this.运动数据批量导出EToolStripMenuItem.Name = "运动数据批量导出EToolStripMenuItem";
+            this.运动数据批量导出EToolStripMenuItem.Size = new System.Drawing.Size(187, 22);
+            this.运动数据批量导出EToolStripMenuItem.Text = "运动数据批量导出(&E)";
+            this.运动数据批量导出EToolStripMenuItem.Click += new System.EventHandler(this.运动数据批量导出EToolStripMenuItem_Click);
+            // 
+            // 运动数据批量分析AToolStripMenuItem
+            // 
+            this.运动数据批量分析AToolStripMenuItem.Name = "运动数据批量分析AToolStripMenuItem";
+            this.运动数据批量分析AToolStripMenuItem.Size = new System.Drawing.Size(187, 22);
+            this.运动数据批量分析AToolStripMenuItem.Text = "数据批量分析(&A)";
+            this.运动数据批量分析AToolStripMenuItem.Click += new System.EventHandler(this.运动数据批量分析AToolStripMenuItem_Click);
             // 
             // windowsMenu
             // 
@@ -403,14 +424,14 @@
             // 
             this.contentsToolStripMenuItem.Name = "contentsToolStripMenuItem";
             this.contentsToolStripMenuItem.ShortcutKeys = ((System.Windows.Forms.Keys)((System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.F1)));
-            this.contentsToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.contentsToolStripMenuItem.Size = new System.Drawing.Size(176, 22);
             this.contentsToolStripMenuItem.Text = "许可证(&L)";
             this.contentsToolStripMenuItem.Click += new System.EventHandler(this.contentsToolStripMenuItem_Click);
             // 
             // aboutToolStripMenuItem
             // 
             this.aboutToolStripMenuItem.Name = "aboutToolStripMenuItem";
-            this.aboutToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.aboutToolStripMenuItem.Size = new System.Drawing.Size(176, 22);
             this.aboutToolStripMenuItem.Text = "关于(&A) ... ...";
             this.aboutToolStripMenuItem.Click += new System.EventHandler(this.aboutToolStripMenuItem_Click);
             // 
@@ -513,6 +534,13 @@
             this.toolStripStatusLabel.Size = new System.Drawing.Size(32, 17);
             this.toolStripStatusLabel.Text = "状态";
             // 
+            // 静息数据批量导出RToolStripMenuItem
+            // 
+            this.静息数据批量导出RToolStripMenuItem.Name = "静息数据批量导出RToolStripMenuItem";
+            this.静息数据批量导出RToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
+            this.静息数据批量导出RToolStripMenuItem.Text = "静息数据批量导出(&R)";
+            this.静息数据批量导出RToolStripMenuItem.Click += new System.EventHandler(this.静息数据批量导出RToolStripMenuItem_Click);
+            // 
             // MDIParent1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
@@ -526,6 +554,7 @@
             this.Name = "MDIParent1";
             this.Text = "MDIParent1";
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
+            this.Load += new System.EventHandler(this.MDIParent1_Load);
             this.Shown += new System.EventHandler(this.MDIParent1_Shown);
             this.menuStrip.ResumeLayout(false);
             this.menuStrip.PerformLayout();
@@ -591,5 +620,8 @@
         private System.Windows.Forms.ToolTip toolTip;
         private System.Windows.Forms.ToolStripMenuItem browserMenuItem1;
         private DataBrowser dataBrowser;
+        private System.Windows.Forms.ToolStripMenuItem 运动数据批量导出EToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem 运动数据批量分析AToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem 静息数据批量导出RToolStripMenuItem;
     }
 }

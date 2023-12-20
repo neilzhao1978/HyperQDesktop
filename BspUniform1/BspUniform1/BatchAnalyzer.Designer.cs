@@ -126,6 +126,7 @@ namespace BspUniform1
             this.MinimizeBox = false;
             this.Name = "BatchAnalyzer";
             this.Text = "批量分析";
+            this.Load += new System.EventHandler(this.BatchAnalyzer_Load);
             this.ResumeLayout(false);
             this.PerformLayout();
 

@@ -1,7 +1,7 @@
 ﻿namespace HyperQAnalysis.Settings
 {
     using AlgorithmInterface;
-    using log4net;
+     
     using Persistence.DataObj;
     using System;
     using System.IO;

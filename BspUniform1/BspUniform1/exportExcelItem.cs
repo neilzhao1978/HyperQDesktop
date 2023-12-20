@@ -181,31 +181,213 @@ namespace BspUniform1
         private string v5RecoverVoltage;
         private string v6RecoverVoltage;
 
-        private string iMaxInRoiVoltage;
-        private string iiMaxInRoiVoltage;
-        private string iiiMaxInRoiVoltage;
-        private string avlMaxInRoiVoltage;
-        private string avrMaxInRoiVoltage;
-        private string avfMaxInRoiVoltage;
-        private string v1MaxInRoiVoltage;
-        private string v2MaxInRoiVoltage;
-        private string v3MaxInRoiVoltage;
-        private string v4MaxInRoiVoltage;
-        private string v5MaxInRoiVoltage;
-        private string v6MaxInRoiVoltage;
+        private string iMaxVoltageInWholeRange;
+        private string iiMaxVoltageInWholeRange;
+        private string iiiMaxVoltageInWholeRange;
+        private string avlMaxVoltageInWholeRange;
+        private string avrMaxVoltageInWholeRange;
+        private string avfMaxVoltageInWholeRange;
+        private string v1MaxVoltageInWholeRange;
+        private string v2MaxVoltageInWholeRange;
+        private string v3MaxVoltageInWholeRange;
+        private string v4MaxVoltageInWholeRange;
+        private string v5MaxVoltageInWholeRange;
+        private string v6MaxVoltageInWholeRange;
 
-        private string iMinInRoiVoltage;
-        private string iiMinInRoiVoltage;
-        private string iiiMinInRoiVoltage;
-        private string avlMinInRoiVoltage;
-        private string avrMinInRoiVoltage;
-        private string avfMinInRoiVoltage;
-        private string v1MinInRoiVoltage;
-        private string v2MinInRoiVoltage;
-        private string v3MinInRoiVoltage;
-        private string v4MinInRoiVoltage;
-        private string v5MinInRoiVoltage;
-        private string v6MinInRoiVoltage;
+        private string iMaxTimeInWholeRange;
+        private string iiMaxTimeInWholeRange;
+        private string iiiMaxTimeInWholeRange;
+        private string avlMaxTimeInWholeRange;
+        private string avrMaxTimeInWholeRange;
+        private string avfMaxTimeInWholeRange;
+        private string v1MaxTimeInWholeRange;
+        private string v2MaxTimeInWholeRange;
+        private string v3MaxTimeInWholeRange;
+        private string v4MaxTimeInWholeRange;
+        private string v5MaxTimeInWholeRange;
+        private string v6MaxTimeInWholeRange;
+
+        private string iMinVoltageInWholeRange;
+        private string iiMinVoltageInWholeRange;
+        private string iiiMinVoltageInWholeRange;
+        private string avlMinVoltageInWholeRange;
+        private string avrMinVoltageInWholeRange;
+        private string avfMinVoltageInWholeRange;
+        private string v1MinVoltageInWholeRange;
+        private string v2MinVoltageInWholeRange;
+        private string v3MinVoltageInWholeRange;
+        private string v4MinVoltageInWholeRange;
+        private string v5MinVoltageInWholeRange;
+        private string v6MinVoltageInWholeRange;
+        
+        private string iMinTimeInWholeRange;
+        private string iiMinTimeInWholeRange;
+        private string iiiMinTimeInWholeRange;
+        private string avlMinTimeInWholeRange;
+        private string avrMinTimeInWholeRange;
+        private string avfMinTimeInWholeRange;
+        private string v1MinTimeInWholeRange;
+        private string v2MinTimeInWholeRange;
+        private string v3MinTimeInWholeRange;
+        private string v4MinTimeInWholeRange;
+        private string v5MinTimeInWholeRange;
+        private string v6MinTimeInWholeRange;
+
+        private string iMaxVoltageInRest;
+        private string iiMaxVoltageInRest;
+        private string iiiMaxVoltageInRest;
+        private string avlMaxVoltageInRest;
+        private string avrMaxVoltageInRest;
+        private string avfMaxVoltageInRest;
+        private string v1MaxVoltageInRest;
+        private string v2MaxVoltageInRest;
+        private string v3MaxVoltageInRest;
+        private string v4MaxVoltageInRest;
+        private string v5MaxVoltageInRest;
+        private string v6MaxVoltageInRest;
+
+        private string iMaxTimeInRest;
+        private string iiMaxTimeInRest;
+        private string iiiMaxTimeInRest;
+        private string avlMaxTimeInRest;
+        private string avrMaxTimeInRest;
+        private string avfMaxTimeInRest;
+        private string v1MaxTimeInRest;
+        private string v2MaxTimeInRest;
+        private string v3MaxTimeInRest;
+        private string v4MaxTimeInRest;
+        private string v5MaxTimeInRest;
+        private string v6MaxTimeInRest;
+
+        private string iMinVoltageInRest;
+        private string iiMinVoltageInRest;
+        private string iiiMinVoltageInRest;
+        private string avlMinVoltageInRest;
+        private string avrMinVoltageInRest;
+        private string avfMinVoltageInRest;
+        private string v1MinVoltageInRest;
+        private string v2MinVoltageInRest;
+        private string v3MinVoltageInRest;
+        private string v4MinVoltageInRest;
+        private string v5MinVoltageInRest;
+        private string v6MinVoltageInRest;
+
+        private string iMinTimeInRest;
+        private string iiMinTimeInRest;
+        private string iiiMinTimeInRest;
+        private string avlMinTimeInRest;
+        private string avrMinTimeInRest;
+        private string avfMinTimeInRest;
+        private string v1MinTimeInRest;
+        private string v2MinTimeInRest;
+        private string v3MinTimeInRest;
+        private string v4MinTimeInRest;
+        private string v5MinTimeInRest;
+        private string v6MinTimeInRest;
+
+        private string iMaxVoltageInExercise;
+        private string iiMaxVoltageInExercise;
+        private string iiiMaxVoltageInExercise;
+        private string avlMaxVoltageInExercise;
+        private string avrMaxVoltageInExercise;
+        private string avfMaxVoltageInExercise;
+        private string v1MaxVoltageInExercise;
+        private string v2MaxVoltageInExercise;
+        private string v3MaxVoltageInExercise;
+        private string v4MaxVoltageInExercise;
+        private string v5MaxVoltageInExercise;
+        private string v6MaxVoltageInExercise;
+
+        private string iMaxTimeInExercise;
+        private string iiMaxTimeInExercise;
+        private string iiiMaxTimeInExercise;
+        private string avlMaxTimeInExercise;
+        private string avrMaxTimeInExercise;
+        private string avfMaxTimeInExercise;
+        private string v1MaxTimeInExercise;
+        private string v2MaxTimeInExercise;
+        private string v3MaxTimeInExercise;
+        private string v4MaxTimeInExercise;
+        private string v5MaxTimeInExercise;
+        private string v6MaxTimeInExercise;
+
+        private string iMinVoltageInExercise;
+        private string iiMinVoltageInExercise;
+        private string iiiMinVoltageInExercise;
+        private string avlMinVoltageInExercise;
+        private string avrMinVoltageInExercise;
+        private string avfMinVoltageInExercise;
+        private string v1MinVoltageInExercise;
+        private string v2MinVoltageInExercise;
+        private string v3MinVoltageInExercise;
+        private string v4MinVoltageInExercise;
+        private string v5MinVoltageInExercise;
+        private string v6MinVoltageInExercise;
+
+        private string iMinTimeInExercise;
+        private string iiMinTimeInExercise;
+        private string iiiMinTimeInExercise;
+        private string avlMinTimeInExercise;
+        private string avrMinTimeInExercise;
+        private string avfMinTimeInExercise;
+        private string v1MinTimeInExercise;
+        private string v2MinTimeInExercise;
+        private string v3MinTimeInExercise;
+        private string v4MinTimeInExercise;
+        private string v5MinTimeInExercise;
+        private string v6MinTimeInExercise;
+
+        private string iMaxVoltageInRecover;
+        private string iiMaxVoltageInRecover;
+        private string iiiMaxVoltageInRecover;
+        private string avlMaxVoltageInRecover;
+        private string avrMaxVoltageInRecover;
+        private string avfMaxVoltageInRecover;
+        private string v1MaxVoltageInRecover;
+        private string v2MaxVoltageInRecover;
+        private string v3MaxVoltageInRecover;
+        private string v4MaxVoltageInRecover;
+        private string v5MaxVoltageInRecover;
+        private string v6MaxVoltageInRecover;
+
+        private string iMaxTimeInRecover;
+        private string iiMaxTimeInRecover;
+        private string iiiMaxTimeInRecover;
+        private string avlMaxTimeInRecover;
+        private string avrMaxTimeInRecover;
+        private string avfMaxTimeInRecover;
+        private string v1MaxTimeInRecover;
+        private string v2MaxTimeInRecover;
+        private string v3MaxTimeInRecover;
+        private string v4MaxTimeInRecover;
+        private string v5MaxTimeInRecover;
+        private string v6MaxTimeInRecover;
+
+        private string iMinVoltageInRecover;
+        private string iiMinVoltageInRecover;
+        private string iiiMinVoltageInRecover;
+        private string avlMinVoltageInRecover;
+        private string avrMinVoltageInRecover;
+        private string avfMinVoltageInRecover;
+        private string v1MinVoltageInRecover;
+        private string v2MinVoltageInRecover;
+        private string v3MinVoltageInRecover;
+        private string v4MinVoltageInRecover;
+        private string v5MinVoltageInRecover;
+        private string v6MinVoltageInRecover;
+
+        private string iMinTimeInRecover;
+        private string iiMinTimeInRecover;
+        private string iiiMinTimeInRecover;
+        private string avlMinTimeInRecover;
+        private string avrMinTimeInRecover;
+        private string avfMinTimeInRecover;
+        private string v1MinTimeInRecover;
+        private string v2MinTimeInRecover;
+        private string v3MinTimeInRecover;
+        private string v4MinTimeInRecover;
+        private string v5MinTimeInRecover;
+        private string v6MinTimeInRecover;
 
         private string iMaxInRoiVoltageReversed;
         private string iiMaxInRoiVoltageReversed;
@@ -232,6 +414,21 @@ namespace BspUniform1
         private string v4MinInRoiVoltageReversed;
         private string v5MinInRoiVoltageReversed;
         private string v6MinInRoiVoltageReversed;
+
+        private string iWaveType;
+        private string iiWaveType;
+        private string iiiWaveType;
+        private string avlWaveType;
+        private string avrWaveType;
+        private string avfWaveType;
+        private string v1WaveType;
+        private string v2WaveType;
+        private string v3WaveType;
+        private string v4WaveType;
+        private string v5WaveType;
+        private string v6WaveType;
+
+        private string miResultOfAnn;
         
         public List<float> curveI;
         public List<float> curveII;
@@ -412,30 +609,30 @@ namespace BspUniform1
         public string V4RecoveryVoltage { get => v4RecoverVoltage; set => v4RecoverVoltage = value; }
         public string V5RecoveryVoltage { get => v5RecoverVoltage; set => v5RecoverVoltage = value; }
         public string V6RecoveryVoltage { get => v6RecoverVoltage; set => v6RecoverVoltage = value; }
-        public string IMaxInRoiVoltage { get => iMaxInRoiVoltage; set => iMaxInRoiVoltage = value; }
-        public string IiMaxInRoiVoltage { get => iiMaxInRoiVoltage; set => iiMaxInRoiVoltage = value; }
-        public string IiiMaxInRoiVoltage { get => iiiMaxInRoiVoltage; set => iiiMaxInRoiVoltage = value; }
-        public string AvlMaxInRoiVoltage { get => avlMaxInRoiVoltage; set => avlMaxInRoiVoltage = value; }
-        public string AvrMaxInRoiVoltage { get => avrMaxInRoiVoltage; set => avrMaxInRoiVoltage = value; }
-        public string AvfMaxInRoiVoltage { get => avfMaxInRoiVoltage; set => avfMaxInRoiVoltage = value; }
-        public string V1MaxInRoiVoltage { get => v1MaxInRoiVoltage; set => v1MaxInRoiVoltage = value; }
-        public string V2MaxInRoiVoltage { get => v2MaxInRoiVoltage; set => v2MaxInRoiVoltage = value; }
-        public string V3MaxInRoiVoltage { get => v3MaxInRoiVoltage; set => v3MaxInRoiVoltage = value; }
-        public string V4MaxInRoiVoltage { get => v4MaxInRoiVoltage; set => v4MaxInRoiVoltage = value; }
-        public string V5MaxInRoiVoltage { get => v5MaxInRoiVoltage; set => v5MaxInRoiVoltage = value; }
-        public string V6MaxInRoiVoltage { get => v6MaxInRoiVoltage; set => v6MaxInRoiVoltage = value; }
-        public string IMinInRoiVoltage { get => iMinInRoiVoltage; set => iMinInRoiVoltage = value; }
-        public string IiMinInRoiVoltage { get => iiMinInRoiVoltage; set => iiMinInRoiVoltage = value; }
-        public string IiiMinInRoiVoltage { get => iiiMinInRoiVoltage; set => iiiMinInRoiVoltage = value; }
-        public string AvlMinInRoiVoltage { get => avlMinInRoiVoltage; set => avlMinInRoiVoltage = value; }
-        public string AvrMinInRoiVoltage { get => avrMinInRoiVoltage; set => avrMinInRoiVoltage = value; }
-        public string AvfMinInRoiVoltage { get => avfMinInRoiVoltage; set => avfMinInRoiVoltage = value; }
-        public string V1MinInRoiVoltage { get => v1MinInRoiVoltage; set => v1MinInRoiVoltage = value; }
-        public string V2MinInRoiVoltage { get => v2MinInRoiVoltage; set => v2MinInRoiVoltage = value; }
-        public string V3MinInRoiVoltage { get => v3MinInRoiVoltage; set => v3MinInRoiVoltage = value; }
-        public string V4MinInRoiVoltage { get => v4MinInRoiVoltage; set => v4MinInRoiVoltage = value; }
-        public string V5MinInRoiVoltage { get => v5MinInRoiVoltage; set => v5MinInRoiVoltage = value; }
-        public string V6MinInRoiVoltage { get => v6MinInRoiVoltage; set => v6MinInRoiVoltage = value; }
+        public string IMaxVoltageInWholeRange { get => iMaxVoltageInWholeRange; set => iMaxVoltageInWholeRange = value; }
+        public string IiMaxVoltageInWholeRange { get => iiMaxVoltageInWholeRange; set => iiMaxVoltageInWholeRange = value; }
+        public string IiiMaxVoltageInWholeRange { get => iiiMaxVoltageInWholeRange; set => iiiMaxVoltageInWholeRange = value; }
+        public string AvlMaxVoltageInWholeRange { get => avlMaxVoltageInWholeRange; set => avlMaxVoltageInWholeRange = value; }
+        public string AvrMaxVoltageInWholeRange { get => avrMaxVoltageInWholeRange; set => avrMaxVoltageInWholeRange = value; }
+        public string AvfMaxVoltageInWholeRange { get => avfMaxVoltageInWholeRange; set => avfMaxVoltageInWholeRange = value; }
+        public string V1MaxVoltageInWholeRange { get => v1MaxVoltageInWholeRange; set => v1MaxVoltageInWholeRange = value; }
+        public string V2MaxVoltageInWholeRange { get => v2MaxVoltageInWholeRange; set => v2MaxVoltageInWholeRange = value; }
+        public string V3MaxVoltageInWholeRange { get => v3MaxVoltageInWholeRange; set => v3MaxVoltageInWholeRange = value; }
+        public string V4MaxVoltageInWholeRange { get => v4MaxVoltageInWholeRange; set => v4MaxVoltageInWholeRange = value; }
+        public string V5MaxVoltageInWholeRange { get => v5MaxVoltageInWholeRange; set => v5MaxVoltageInWholeRange = value; }
+        public string V6MaxVoltageInWholeRange { get => v6MaxVoltageInWholeRange; set => v6MaxVoltageInWholeRange = value; }
+        public string IMinValueInWholeRange { get => iMinVoltageInWholeRange; set => iMinVoltageInWholeRange = value; }
+        public string IiMinValueInWholeRange { get => iiMinVoltageInWholeRange; set => iiMinVoltageInWholeRange = value; }
+        public string IiiMinValueInWholeRange { get => iiiMinVoltageInWholeRange; set => iiiMinVoltageInWholeRange = value; }
+        public string AvlMinValueInWholeRange { get => avlMinVoltageInWholeRange; set => avlMinVoltageInWholeRange = value; }
+        public string AvrMinValueInWholeRange { get => avrMinVoltageInWholeRange; set => avrMinVoltageInWholeRange = value; }
+        public string AvfMinValueInWholeRange { get => avfMinVoltageInWholeRange; set => avfMinVoltageInWholeRange = value; }
+        public string V1MinValueInWholeRange { get => v1MinVoltageInWholeRange; set => v1MinVoltageInWholeRange = value; }
+        public string V2MinValueInWholeRange { get => v2MinVoltageInWholeRange; set => v2MinVoltageInWholeRange = value; }
+        public string V3MinValueInWholeRange { get => v3MinVoltageInWholeRange; set => v3MinVoltageInWholeRange = value; }
+        public string V4MinValueInWholeRange { get => v4MinVoltageInWholeRange; set => v4MinVoltageInWholeRange = value; }
+        public string V5MinValueInWholeRange { get => v5MinVoltageInWholeRange; set => v5MinVoltageInWholeRange = value; }
+        public string V6MinValueInWholeRange { get => v6MinVoltageInWholeRange; set => v6MinVoltageInWholeRange = value; }
         public string IMaxInRoiVoltageReversed { get => iMaxInRoiVoltageReversed; set => iMaxInRoiVoltageReversed = value; }
         public string IiMaxInRoiVoltageReversed { get => iiMaxInRoiVoltageReversed; set => iiMaxInRoiVoltageReversed = value; }
         public string IiiMaxInRoiVoltageReversed { get => iiiMaxInRoiVoltageReversed; set => iiiMaxInRoiVoltageReversed = value; }
@@ -460,6 +657,187 @@ namespace BspUniform1
         public string V4MinInRoiVoltageReversed { get => v4MinInRoiVoltageReversed; set => v4MinInRoiVoltageReversed = value; }
         public string V5MinInRoiVoltageReversed { get => v5MinInRoiVoltageReversed; set => v5MinInRoiVoltageReversed = value; }
         public string V6MinInRoiVoltageReversed { get => v6MinInRoiVoltageReversed; set => v6MinInRoiVoltageReversed = value; }
+        public string IWaveType { get => iWaveType; set => iWaveType = value; }
+        public string IiWaveType { get => iiWaveType; set => iiWaveType = value; }
+        public string IiiWaveType { get => iiiWaveType; set => iiiWaveType = value; }
+        public string AvlWaveType { get => avlWaveType; set => avlWaveType = value; }
+        public string AvrWaveType { get => avrWaveType; set => avrWaveType = value; }
+        public string AvfWaveType { get => avfWaveType; set => avfWaveType = value; }
+        public string V1WaveType { get => v1WaveType; set => v1WaveType = value; }
+        public string V2WaveType { get => v2WaveType; set => v2WaveType = value; }
+        public string V3WaveType { get => v3WaveType; set => v3WaveType = value; }
+        public string V4WaveType { get => v4WaveType; set => v4WaveType = value; }
+        public string V5WaveType { get => v5WaveType; set => v5WaveType = value; }
+        public string V6WaveType { get => v6WaveType; set => v6WaveType = value; }
+        public string MiResultOfAnn { get => miResultOfAnn; set => miResultOfAnn = value; }
+        public string IMaxTimeInWholeRange { get => iMaxTimeInWholeRange; set => iMaxTimeInWholeRange = value; }
+        public string IiMaxTimeInWholeRange { get => iiMaxTimeInWholeRange; set => iiMaxTimeInWholeRange = value; }
+        public string IiiMaxTimeInWholeRange { get => iiiMaxTimeInWholeRange; set => iiiMaxTimeInWholeRange = value; }
+        public string AvlMaxTimeInWholeRange { get => avlMaxTimeInWholeRange; set => avlMaxTimeInWholeRange = value; }
+        public string AvrMaxTimeInWholeRange { get => avrMaxTimeInWholeRange; set => avrMaxTimeInWholeRange = value; }
+        public string AvfMaxTimeInWholeRange { get => avfMaxTimeInWholeRange; set => avfMaxTimeInWholeRange = value; }
+        public string V1MaxTimeInWholeRange { get => v1MaxTimeInWholeRange; set => v1MaxTimeInWholeRange = value; }
+        public string V2MaxTimeInWholeRange { get => v2MaxTimeInWholeRange; set => v2MaxTimeInWholeRange = value; }
+        public string V3MaxTimeInWholeRange { get => v3MaxTimeInWholeRange; set => v3MaxTimeInWholeRange = value; }
+        public string V4MaxTimeInWholeRange { get => v4MaxTimeInWholeRange; set => v4MaxTimeInWholeRange = value; }
+        public string V5MaxTimeInWholeRange { get => v5MaxTimeInWholeRange; set => v5MaxTimeInWholeRange = value; }
+        public string V6MaxTimeInWholeRange { get => v6MaxTimeInWholeRange; set => v6MaxTimeInWholeRange = value; }
+        public string IMinTimeInWholeRange { get => iMinTimeInWholeRange; set => iMinTimeInWholeRange = value; }
+        public string IiMinTimeInWholeRange { get => iiMinTimeInWholeRange; set => iiMinTimeInWholeRange = value; }
+        public string IiiMinTimeInWholeRange { get => iiiMinTimeInWholeRange; set => iiiMinTimeInWholeRange = value; }
+        public string AvlMinTimeInWholeRange { get => avlMinTimeInWholeRange; set => avlMinTimeInWholeRange = value; }
+        public string AvrMinTimeInWholeRange { get => avrMinTimeInWholeRange; set => avrMinTimeInWholeRange = value; }
+        public string AvfMinTimeInWholeRange { get => avfMinTimeInWholeRange; set => avfMinTimeInWholeRange = value; }
+        public string V1MinTimeInWholeRange { get => v1MinTimeInWholeRange; set => v1MinTimeInWholeRange = value; }
+        public string V2MinTimeInWholeRange { get => v2MinTimeInWholeRange; set => v2MinTimeInWholeRange = value; }
+        public string V3MinTimeInWholeRange { get => v3MinTimeInWholeRange; set => v3MinTimeInWholeRange = value; }
+        public string V4MinTimeInWholeRange { get => v4MinTimeInWholeRange; set => v4MinTimeInWholeRange = value; }
+        public string V5MinTimeInWholeRange { get => v5MinTimeInWholeRange; set => v5MinTimeInWholeRange = value; }
+        public string V6MinTimeInWholeRange { get => v6MinTimeInWholeRange; set => v6MinTimeInWholeRange = value; }
+        public string IMaxVoltageInRest { get => iMaxVoltageInRest; set => iMaxVoltageInRest = value; }
+        public string IiMaxVoltageInRest { get => iiMaxVoltageInRest; set => iiMaxVoltageInRest = value; }
+        public string IiiMaxVoltageInRest { get => iiiMaxVoltageInRest; set => iiiMaxVoltageInRest = value; }
+        public string AvlMaxVoltageInRest { get => avlMaxVoltageInRest; set => avlMaxVoltageInRest = value; }
+        public string AvrMaxVoltageInRest { get => avrMaxVoltageInRest; set => avrMaxVoltageInRest = value; }
+        public string AvfMaxVoltageInRest { get => avfMaxVoltageInRest; set => avfMaxVoltageInRest = value; }
+        public string V1MaxVoltageInRest { get => v1MaxVoltageInRest; set => v1MaxVoltageInRest = value; }
+        public string V2MaxVoltageInRest { get => v2MaxVoltageInRest; set => v2MaxVoltageInRest = value; }
+        public string V3MaxVoltageInRest { get => v3MaxVoltageInRest; set => v3MaxVoltageInRest = value; }
+        public string V4MaxVoltageInRest { get => v4MaxVoltageInRest; set => v4MaxVoltageInRest = value; }
+        public string V5MaxVoltageInRest { get => v5MaxVoltageInRest; set => v5MaxVoltageInRest = value; }
+        public string V6MaxVoltageInRest { get => v6MaxVoltageInRest; set => v6MaxVoltageInRest = value; }
+        public string IMaxTimeInRest { get => iMaxTimeInRest; set => iMaxTimeInRest = value; }
+        public string IiMaxTimeInRest { get => iiMaxTimeInRest; set => iiMaxTimeInRest = value; }
+        public string IiiMaxTimeInRest { get => iiiMaxTimeInRest; set => iiiMaxTimeInRest = value; }
+        public string AvlMaxTimeInRest { get => avlMaxTimeInRest; set => avlMaxTimeInRest = value; }
+        public string AvrMaxTimeInRest { get => avrMaxTimeInRest; set => avrMaxTimeInRest = value; }
+        public string AvfMaxTimeInRest { get => avfMaxTimeInRest; set => avfMaxTimeInRest = value; }
+        public string V1MaxTimeInRest { get => v1MaxTimeInRest; set => v1MaxTimeInRest = value; }
+        public string V2MaxTimeInRest { get => v2MaxTimeInRest; set => v2MaxTimeInRest = value; }
+        public string V3MaxTimeInRest { get => v3MaxTimeInRest; set => v3MaxTimeInRest = value; }
+        public string V4MaxTimeInRest { get => v4MaxTimeInRest; set => v4MaxTimeInRest = value; }
+        public string V5MaxTimeInRest { get => v5MaxTimeInRest; set => v5MaxTimeInRest = value; }
+        public string V6MaxTimeInRest { get => v6MaxTimeInRest; set => v6MaxTimeInRest = value; }
+        public string IMinVoltageInRest { get => iMinVoltageInRest; set => iMinVoltageInRest = value; }
+        public string IiMinVoltageInRest { get => iiMinVoltageInRest; set => iiMinVoltageInRest = value; }
+        public string IiiMinVoltageInRest { get => iiiMinVoltageInRest; set => iiiMinVoltageInRest = value; }
+        public string AvlMinVoltageInRest { get => avlMinVoltageInRest; set => avlMinVoltageInRest = value; }
+        public string AvrMinVoltageInRest { get => avrMinVoltageInRest; set => avrMinVoltageInRest = value; }
+        public string AvfMinVoltageInRest { get => avfMinVoltageInRest; set => avfMinVoltageInRest = value; }
+        public string V1MinVoltageInRest { get => v1MinVoltageInRest; set => v1MinVoltageInRest = value; }
+        public string V2MinVoltageInRest { get => v2MinVoltageInRest; set => v2MinVoltageInRest = value; }
+        public string V3MinVoltageInRest { get => v3MinVoltageInRest; set => v3MinVoltageInRest = value; }
+        public string V4MinVoltageInRest { get => v4MinVoltageInRest; set => v4MinVoltageInRest = value; }
+        public string V5MinVoltageInRest { get => v5MinVoltageInRest; set => v5MinVoltageInRest = value; }
+        public string V6MinVoltageInRest { get => v6MinVoltageInRest; set => v6MinVoltageInRest = value; }
+        public string IMinTimeInRest { get => iMinTimeInRest; set => iMinTimeInRest = value; }
+        public string IiMinTimeInRest { get => iiMinTimeInRest; set => iiMinTimeInRest = value; }
+        public string IiiMinTimeInRest { get => iiiMinTimeInRest; set => iiiMinTimeInRest = value; }
+        public string AvlMinTimeInRest { get => avlMinTimeInRest; set => avlMinTimeInRest = value; }
+        public string AvrMinTimeInRest { get => avrMinTimeInRest; set => avrMinTimeInRest = value; }
+        public string AvfMinTimeInRest { get => avfMinTimeInRest; set => avfMinTimeInRest = value; }
+        public string V1MinTimeInRest { get => v1MinTimeInRest; set => v1MinTimeInRest = value; }
+        public string V2MinTimeInRest { get => v2MinTimeInRest; set => v2MinTimeInRest = value; }
+        public string V3MinTimeInRest { get => v3MinTimeInRest; set => v3MinTimeInRest = value; }
+        public string V4MinTimeInRest { get => v4MinTimeInRest; set => v4MinTimeInRest = value; }
+        public string V5MinTimeInRest { get => v5MinTimeInRest; set => v5MinTimeInRest = value; }
+        public string V6MinTimeInRest { get => v6MinTimeInRest; set => v6MinTimeInRest = value; }
+        public string IMaxVoltageInExercise { get => iMaxVoltageInExercise; set => iMaxVoltageInExercise = value; }
+        public string IiMaxVoltageInExercise { get => iiMaxVoltageInExercise; set => iiMaxVoltageInExercise = value; }
+        public string IiiMaxVoltageInExercise { get => iiiMaxVoltageInExercise; set => iiiMaxVoltageInExercise = value; }
+        public string AvlMaxVoltageInExercise { get => avlMaxVoltageInExercise; set => avlMaxVoltageInExercise = value; }
+        public string AvrMaxVoltageInExercise { get => avrMaxVoltageInExercise; set => avrMaxVoltageInExercise = value; }
+        public string AvfMaxVoltageInExercise { get => avfMaxVoltageInExercise; set => avfMaxVoltageInExercise = value; }
+        public string V1MaxVoltageInExercise { get => v1MaxVoltageInExercise; set => v1MaxVoltageInExercise = value; }
+        public string V2MaxVoltageInExercise { get => v2MaxVoltageInExercise; set => v2MaxVoltageInExercise = value; }
+        public string V3MaxVoltageInExercise { get => v3MaxVoltageInExercise; set => v3MaxVoltageInExercise = value; }
+        public string V4MaxVoltageInExercise { get => v4MaxVoltageInExercise; set => v4MaxVoltageInExercise = value; }
+        public string V5MaxVoltageInExercise { get => v5MaxVoltageInExercise; set => v5MaxVoltageInExercise = value; }
+        public string V6MaxVoltageInExercise { get => v6MaxVoltageInExercise; set => v6MaxVoltageInExercise = value; }
+        public string IMaxTimeInExercise { get => iMaxTimeInExercise; set => iMaxTimeInExercise = value; }
+        public string IiMaxTimeInExercise { get => iiMaxTimeInExercise; set => iiMaxTimeInExercise = value; }
+        public string IiiMaxTimeInExercise { get => iiiMaxTimeInExercise; set => iiiMaxTimeInExercise = value; }
+        public string AvlMaxTimeInExercise { get => avlMaxTimeInExercise; set => avlMaxTimeInExercise = value; }
+        public string AvrMaxTimeInExercise { get => avrMaxTimeInExercise; set => avrMaxTimeInExercise = value; }
+        public string AvfMaxTimeInExercise { get => avfMaxTimeInExercise; set => avfMaxTimeInExercise = value; }
+        public string V1MaxTimeInExercise { get => v1MaxTimeInExercise; set => v1MaxTimeInExercise = value; }
+        public string V2MaxTimeInExercise { get => v2MaxTimeInExercise; set => v2MaxTimeInExercise = value; }
+        public string V3MaxTimeInExercise { get => v3MaxTimeInExercise; set => v3MaxTimeInExercise = value; }
+        public string V4MaxTimeInExercise { get => v4MaxTimeInExercise; set => v4MaxTimeInExercise = value; }
+        public string V5MaxTimeInExercise { get => v5MaxTimeInExercise; set => v5MaxTimeInExercise = value; }
+        public string V6MaxTimeInExercise { get => v6MaxTimeInExercise; set => v6MaxTimeInExercise = value; }
+        public string IMinVoltageInExercise { get => iMinVoltageInExercise; set => iMinVoltageInExercise = value; }
+        public string IiMinVoltageInExercise { get => iiMinVoltageInExercise; set => iiMinVoltageInExercise = value; }
+        public string IiiMinVoltageInExercise { get => iiiMinVoltageInExercise; set => iiiMinVoltageInExercise = value; }
+        public string AvlMinVoltageInExercise { get => avlMinVoltageInExercise; set => avlMinVoltageInExercise = value; }
+        public string AvrMinVoltageInExercise { get => avrMinVoltageInExercise; set => avrMinVoltageInExercise = value; }
+        public string AvfMinVoltageInExercise { get => avfMinVoltageInExercise; set => avfMinVoltageInExercise = value; }
+        public string V1MinVoltageInExercise { get => v1MinVoltageInExercise; set => v1MinVoltageInExercise = value; }
+        public string V2MinVoltageInExercise { get => v2MinVoltageInExercise; set => v2MinVoltageInExercise = value; }
+        public string V3MinVoltageInExercise { get => v3MinVoltageInExercise; set => v3MinVoltageInExercise = value; }
+        public string V4MinVoltageInExercise { get => v4MinVoltageInExercise; set => v4MinVoltageInExercise = value; }
+        public string V5MinVoltageInExercise { get => v5MinVoltageInExercise; set => v5MinVoltageInExercise = value; }
+        public string V6MinVoltageInExercise { get => v6MinVoltageInExercise; set => v6MinVoltageInExercise = value; }
+        public string IMinTimeInExercise { get => iMinTimeInExercise; set => iMinTimeInExercise = value; }
+        public string IiMinTimeInExercise { get => iiMinTimeInExercise; set => iiMinTimeInExercise = value; }
+        public string IiiMinTimeInExercise { get => iiiMinTimeInExercise; set => iiiMinTimeInExercise = value; }
+        public string AvlMinTimeInExercise { get => avlMinTimeInExercise; set => avlMinTimeInExercise = value; }
+        public string AvrMinTimeInExercise { get => avrMinTimeInExercise; set => avrMinTimeInExercise = value; }
+        public string AvfMinTimeInExercise { get => avfMinTimeInExercise; set => avfMinTimeInExercise = value; }
+        public string V1MinTimeInExercise { get => v1MinTimeInExercise; set => v1MinTimeInExercise = value; }
+        public string V2MinTimeInExercise { get => v2MinTimeInExercise; set => v2MinTimeInExercise = value; }
+        public string V3MinTimeInExercise { get => v3MinTimeInExercise; set => v3MinTimeInExercise = value; }
+        public string V4MinTimeInExercise { get => v4MinTimeInExercise; set => v4MinTimeInExercise = value; }
+        public string V5MinTimeInExercise { get => v5MinTimeInExercise; set => v5MinTimeInExercise = value; }
+        public string V6MinTimeInExercise { get => v6MinTimeInExercise; set => v6MinTimeInExercise = value; }
+        public string IMaxVoltageInRecover { get => iMaxVoltageInRecover; set => iMaxVoltageInRecover = value; }
+        public string IiMaxVoltageInRecover { get => iiMaxVoltageInRecover; set => iiMaxVoltageInRecover = value; }
+        public string IiiMaxVoltageInRecover { get => iiiMaxVoltageInRecover; set => iiiMaxVoltageInRecover = value; }
+        public string AvlMaxVoltageInRecover { get => avlMaxVoltageInRecover; set => avlMaxVoltageInRecover = value; }
+        public string AvrMaxVoltageInRecover { get => avrMaxVoltageInRecover; set => avrMaxVoltageInRecover = value; }
+        public string AvfMaxVoltageInRecover { get => avfMaxVoltageInRecover; set => avfMaxVoltageInRecover = value; }
+        public string V1MaxVoltageInRecover { get => v1MaxVoltageInRecover; set => v1MaxVoltageInRecover = value; }
+        public string V2MaxVoltageInRecover { get => v2MaxVoltageInRecover; set => v2MaxVoltageInRecover = value; }
+        public string V3MaxVoltageInRecover { get => v3MaxVoltageInRecover; set => v3MaxVoltageInRecover = value; }
+        public string V4MaxVoltageInRecover { get => v4MaxVoltageInRecover; set => v4MaxVoltageInRecover = value; }
+        public string V5MaxVoltageInRecover { get => v5MaxVoltageInRecover; set => v5MaxVoltageInRecover = value; }
+        public string V6MaxVoltageInRecover { get => v6MaxVoltageInRecover; set => v6MaxVoltageInRecover = value; }
+        public string IMaxTimeInRecover { get => iMaxTimeInRecover; set => iMaxTimeInRecover = value; }
+        public string IiMaxTimeInRecover { get => iiMaxTimeInRecover; set => iiMaxTimeInRecover = value; }
+        public string IiiMaxTimeInRecover { get => iiiMaxTimeInRecover; set => iiiMaxTimeInRecover = value; }
+        public string AvlMaxTimeInRecover { get => avlMaxTimeInRecover; set => avlMaxTimeInRecover = value; }
+        public string AvrMaxTimeInRecover { get => avrMaxTimeInRecover; set => avrMaxTimeInRecover = value; }
+        public string AvfMaxTimeInRecover { get => avfMaxTimeInRecover; set => avfMaxTimeInRecover = value; }
+        public string V1MaxTimeInRecover { get => v1MaxTimeInRecover; set => v1MaxTimeInRecover = value; }
+        public string V2MaxTimeInRecover { get => v2MaxTimeInRecover; set => v2MaxTimeInRecover = value; }
+        public string V3MaxTimeInRecover { get => v3MaxTimeInRecover; set => v3MaxTimeInRecover = value; }
+        public string V4MaxTimeInRecover { get => v4MaxTimeInRecover; set => v4MaxTimeInRecover = value; }
+        public string V5MaxTimeInRecover { get => v5MaxTimeInRecover; set => v5MaxTimeInRecover = value; }
+        public string V6MaxTimeInRecover { get => v6MaxTimeInRecover; set => v6MaxTimeInRecover = value; }
+        public string IMinVoltageInRecover { get => iMinVoltageInRecover; set => iMinVoltageInRecover = value; }
+        public string IiMinVoltageInRecover { get => iiMinVoltageInRecover; set => iiMinVoltageInRecover = value; }
+        public string IiiMinVoltageInRecover { get => iiiMinVoltageInRecover; set => iiiMinVoltageInRecover = value; }
+        public string AvlMinVoltageInRecover { get => avlMinVoltageInRecover; set => avlMinVoltageInRecover = value; }
+        public string AvrMinVoltageInRecover { get => avrMinVoltageInRecover; set => avrMinVoltageInRecover = value; }
+        public string AvfMinVoltageInRecover { get => avfMinVoltageInRecover; set => avfMinVoltageInRecover = value; }
+        public string V1MinVoltageInRecover { get => v1MinVoltageInRecover; set => v1MinVoltageInRecover = value; }
+        public string V2MinVoltageInRecover { get => v2MinVoltageInRecover; set => v2MinVoltageInRecover = value; }
+        public string V3MinVoltageInRecover { get => v3MinVoltageInRecover; set => v3MinVoltageInRecover = value; }
+        public string V4MinVoltageInRecover { get => v4MinVoltageInRecover; set => v4MinVoltageInRecover = value; }
+        public string V5MinVoltageInRecover { get => v5MinVoltageInRecover; set => v5MinVoltageInRecover = value; }
+        public string V6MinVoltageInRecover { get => v6MinVoltageInRecover; set => v6MinVoltageInRecover = value; }
+        public string IMinTimeInRecover { get => iMinTimeInRecover; set => iMinTimeInRecover = value; }
+        public string IiMinTimeInRecover { get => iiMinTimeInRecover; set => iiMinTimeInRecover = value; }
+        public string IiiMinTimeInRecover { get => iiiMinTimeInRecover; set => iiiMinTimeInRecover = value; }
+        public string AvlMinTimeInRecover { get => avlMinTimeInRecover; set => avlMinTimeInRecover = value; }
+        public string AvrMinTimeInRecover { get => avrMinTimeInRecover; set => avrMinTimeInRecover = value; }
+        public string AvfMinTimeInRecover { get => avfMinTimeInRecover; set => avfMinTimeInRecover = value; }
+        public string V1MinTimeInRecover { get => v1MinTimeInRecover; set => v1MinTimeInRecover = value; }
+        public string V2MinTimeInRecover { get => v2MinTimeInRecover; set => v2MinTimeInRecover = value; }
+        public string V3MinTimeInRecover { get => v3MinTimeInRecover; set => v3MinTimeInRecover = value; }
+        public string V4MinTimeInRecover { get => v4MinTimeInRecover; set => v4MinTimeInRecover = value; }
+        public string V5MinTimeInRecover { get => v5MinTimeInRecover; set => v5MinTimeInRecover = value; }
+        public string V6MinTimeInRecover { get => v6MinTimeInRecover; set => v6MinTimeInRecover = value; }
 
         public ECG_TYPE getEcgType()
         {

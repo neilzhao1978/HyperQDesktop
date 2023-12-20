@@ -16,7 +16,7 @@ namespace BspUniform1
         public static StringBuilder allMsg = new StringBuilder();
         public static MainForm mainForm = null;
         public static MDIParent1 mdiHyperQ = null;
-        public static log4net.ILog log = log4net.LogManager.GetLogger("SysRFLogger");
+        
 
         private static System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
         /// <summary>
@@ -25,7 +25,7 @@ namespace BspUniform1
         [STAThread]
         static void Main()
         {
-            log4net.Config.XmlConfigurator.Configure();
+            
             //Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -43,9 +43,11 @@ namespace BspUniform1
             {
                 loginForm.Dispose();
                 string newUI = Program.cfg.AppSettings.Settings["NewUI"].Value;
-                if(newUI.Equals("true"))
+                mainForm = new MainForm();
+                if (newUI.Equals("true"))
                 {
                     mdiHyperQ = new MDIParent1();
+                    mdiHyperQ.MainFormForExport = mainForm; 
                     Application.Run(mdiHyperQ);
                 }
                 else

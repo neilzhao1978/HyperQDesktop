@@ -27,6 +27,18 @@ namespace BspUniform1
         private Process pro = null;
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
+        static int totalFiles = 0;
+        static int totalFilesWave = 0;
+        static int totalFilesMi = 0;
+        static int finished = 0;
+        static int finishedWave = 0;
+        static int finishedMi = 0;
+        static int fileCount = 0;
+        static int fileCountWave = 0;
+        static int fileCountMi = 0;
+        static object locker = new object();
+        static object lockerWave = new object();
+        static object lockerMi = new object();
         private void button1_Click(object sender, EventArgs e)
         {
             DialogResult result = MessageBox.Show("此功能仅对内部测试人员和真土豪开放，确定不是点错了吗？", "提示", MessageBoxButtons.OKCancel);
@@ -53,9 +65,30 @@ namespace BspUniform1
             clearBspFile(filePath);
             clearCoventedFile(filePath);
 
-            analyzerThread = new Thread(new ThreadStart(analyzeXmlFile));
+            this.label1.Text = "正在产生BSP文件。";
+            batchBspFileGenerate(filePath);
 
-            analyzerThread.Start();
+            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            DirectoryInfo info = new DirectoryInfo(path);
+            var bspFiles = info.GetFiles()
+            .Where(x => (x.FullName.ToLower().Contains("bsp")))
+            .Where(x => (x.Length >= MainForm.BSP_EXERCISE_FILE_SIZE_THRESHOLD))
+            .ToList();
+
+            if (File.Exists(Util.Instance.AcdExeFile))
+            {
+                this.label1.Text = "正在产生波形文件。";
+                batchWaveAnalysis(bspFiles);
+            }
+            
+            if (File.Exists(Util.Instance.MiAnnExeFile))
+            {
+                this.label1.Text = "正在使用人工智能分析缺血。";
+                batchMiAnalysis(bspFiles);
+            }
+
+            this.label1.Text = "搞完哒。";
+            this.progressBar1.Value = 100;
         }
 
         private void button2_Click(object sender, EventArgs e)
@@ -131,51 +164,6 @@ namespace BspUniform1
             }
         }
 
-        private void analyzeXmlFile()
-        {
-            string filePath = cfg.AppSettings.Settings["FilePath"].Value;
-            DirectoryInfo info = new DirectoryInfo(filePath);
-            bool hasFile = info.GetFiles().Length != 0;
-
-            List<FileInfo> xmlFiles = new List<FileInfo>();
-            if (hasFile)
-            {
-                xmlFiles = info.GetFiles()
-                    .Where(x => (x.FullName.ToLower().Contains("xml")))
-                    .ToList();
-            }
-            else
-            {
-                MessageBox.Show("没有数据文件,请确认路径是否正确。");
-                return;
-            }
-            string hyperQPath = cfg.AppSettings.Settings["HyperQPath"].Value;
-
-            if (xmlFiles.Count > 0)
-            {
-                for (int i = 0; i < xmlFiles.Count; i++)
-                {
-                    ECG_TYPE type = getFileType(xmlFiles[i]);
-                    if(type == ECG_TYPE.STRESS)
-                    {
-                        startStressAnalyze(hyperQPath, xmlFiles[i].FullName);
-                    } else if (type == ECG_TYPE.REST)
-                    {
-                        Thread t = Util.Instance.createRestAnalysisThread(xmlFiles[i].FullName, false, true);
-                        t.Start();
-                        t.Join(); // i know it is stupid.
-                        string regPath1 = Application.StartupPath + @"\restReg.reg";
-                        Util.Instance.ExecuteReg(regPath1);
-                    } else
-                    {
-                        // do nothing
-                    }
-                    this.progressBar1.Value = ((i + 1) * 100) / xmlFiles.Count;
-                    MyDelay(200);
-                }
-            }
-        }
-
         private void MyDelay(int millisecond)
         {
             int i = Environment.TickCount;
@@ -183,25 +171,6 @@ namespace BspUniform1
             {
                 Application.DoEvents();
             }
-        }
-
-        private void startStressAnalyze(string hyperQStressPath, string targetFile)
-        {
-            bool isEdan = this.radioButton1.Checked;
-            bool printPdf = this.checkBox1.Checked;
-            string cmdEdanParam = printPdf ? " -edan -p -h " : " -edan -h ";
-            string cmdBioParam = printPdf ? " -bio -p -h " : " -bio -h ";
-            pro = new Process();//打开程序B
-            string workpath = Path.GetDirectoryName(hyperQStressPath);
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = hyperQStressPath; //启动的程序路径
-            pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (isEdan ? cmdEdanParam : cmdBioParam) + "\"" + targetFile + "\"";
-            killProcess("HyperQAnalysis.exe");
-            pro.Start();
-            pro.WaitForExit(5*60*1000);
-            pro = null;
         }
 
         private void radioButton1_CheckedChanged(object sender, EventArgs e)
@@ -238,6 +207,264 @@ namespace BspUniform1
             }
 
             throw new ArgumentException();
+        }
+
+        private void batchWaveAnalysis(List<FileInfo> bspFiles)
+        {
+            try
+            {
+                totalFilesWave = bspFiles.Count;
+                fileCountWave = bspFiles.Count;
+                ThreadPool.SetMaxThreads(5, 5);
+                foreach (FileInfo bspFile in bspFiles)
+                {
+                    ThreadPool.QueueUserWorkItem(new WaitCallback(startWaveAnalysis), bspFile);
+                }
+                
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+            lock (lockerWave)
+            {
+                while (totalFilesWave > 0)
+                {
+                    Monitor.Wait(lockerWave);
+                }
+            }
+        }
+
+        private string createExeArguments(string input, string output)
+        {
+            return string.Format(" -i \"{0}\" -o \"{1}\"", input, output);
+        }
+
+        private void batchBspFileGenerate(string filePath)
+        {
+            try
+            {
+                DirectoryInfo info = new DirectoryInfo(filePath);
+                bool hasFile = info.GetFiles().Length != 0;
+
+                List<FileInfo> xmlFiles = new List<FileInfo>();
+                if (hasFile)
+                {
+                    xmlFiles = info.GetFiles()
+                        .Where(x => (x.FullName.ToLower().Contains("xml")))
+                        .Where(x => (getFileType(x) == ECG_TYPE.STRESS || getFileType(x) == ECG_TYPE.REST))
+                        .ToList();
+                }
+                else
+                {
+                    MessageBox.Show("没有数据文件,请确认路径是否正确。");
+                    return;
+                }
+
+                totalFiles = xmlFiles.Count;
+                fileCount = xmlFiles.Count;
+                int minWorkerThreads = 10;
+                int maxWorkerThreads = 10;
+
+                ThreadPool.SetMinThreads(minWorkerThreads, minWorkerThreads);
+                ThreadPool.SetMaxThreads(maxWorkerThreads, maxWorkerThreads);
+                foreach (FileInfo xmlFile in xmlFiles)
+                {
+                    ThreadPool.QueueUserWorkItem(new WaitCallback(startBspFileGenerate), xmlFile);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+            lock (locker)
+            {
+                while (totalFiles > 0)
+                {
+                    Monitor.Wait(locker);
+                }
+            }
+        }
+
+        private void startBspFileGenerate(object obj)
+        {
+
+            FileInfo xmlFile = obj as FileInfo;
+            string xmlFilePath = xmlFile.FullName;
+
+            ECG_TYPE type = getFileType(xmlFile);
+            if (type == ECG_TYPE.STRESS)
+            {
+                Util.Instance.openStressByEngine(xmlFile.FullName);
+            }
+            else if (type == ECG_TYPE.REST)
+            {
+                Util.Instance.openRest(xmlFile.FullName, false, true);
+            }
+            else
+            {
+                // do nothing
+            }
+            lock (locker)
+            {
+                finished++;
+                this.progressBar1.Value = ((finished) * 100) / fileCount;
+                totalFiles--;
+                Monitor.Pulse(locker);
+            }
+        }
+
+        private void batchMiAnalysis(List<FileInfo> bspFiles)
+        {
+            try
+            {
+                totalFilesMi = bspFiles.Count;
+
+                fileCountMi = bspFiles.Count;
+                ThreadPool.SetMaxThreads(5, 5);
+                foreach (FileInfo bspFile in bspFiles)
+                {
+                    ThreadPool.QueueUserWorkItem(new WaitCallback(startMiAnalysis), bspFile);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+
+            lock (lockerMi)
+            {
+                while (totalFilesMi > 0)
+                {
+                    Monitor.Wait(lockerMi);
+                }
+            }
+        }
+
+        private void startMiAnalysis(object inputfileObj)
+        {
+            string miAnalysisPath = Util.Instance.MiAnnExeFile;
+            FileInfo inputfile = (FileInfo)inputfileObj;
+            var miJsonFileName = Util.Instance.ChangeInputFilenameSuffix(inputfile.FullName, "_mi.json");
+
+            Process pro = new Process();//打开程序B
+            string workpath = Path.GetDirectoryName(miAnalysisPath);
+
+            pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
+            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
+            pro.StartInfo.ErrorDialog = false;
+            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+
+            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
+            pro.StartInfo.FileName = miAnalysisPath; //启动的程序路径
+            // pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.Verb = "runas";
+            pro.StartInfo.Arguments = createExeArguments(inputfile.FullName, miJsonFileName);
+            pro.Start();
+            pro.WaitForExit();
+
+            lock (lockerMi)
+            {
+                finishedMi++;
+                this.progressBar1.Value = ((finishedMi) * 100) / fileCountMi;
+                totalFilesMi--;
+                Monitor.Pulse(lockerMi);
+            }
+        }
+        private void startWaveAnalysis(object inputfileObj)
+        {
+            string acdAnalysisPath = Util.Instance.AcdExeFile;
+
+            FileInfo inputfile = (FileInfo)inputfileObj;
+            var wavejsonFileName = Util.Instance.ChangeInputFilenameSuffix(inputfile.FullName, ".json");
+            Process pro = new Process();
+            string workpath = Path.GetDirectoryName(acdAnalysisPath);
+
+            pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
+            pro.StartInfo.CreateNoWindow = true;
+            pro.StartInfo.ErrorDialog = false;
+            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+
+            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
+            pro.StartInfo.FileName = acdAnalysisPath; //启动的程序路径
+            // pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.Verb = "runas";
+            pro.StartInfo.Arguments = createExeArguments(inputfile.FullName, wavejsonFileName);
+            pro.Start();
+            pro.WaitForExit();
+            lock (lockerWave)
+            {
+                finishedWave++;
+                this.progressBar1.Value = ((finishedWave) * 100) / fileCountWave;
+                totalFilesWave--;
+                Monitor.Pulse(lockerWave);
+            }
+        }
+
+        private void startStressAnalyze(string hyperQStressPath, string targetFile)
+        {
+            bool isEdan = this.radioButton1.Checked;
+            bool printPdf = this.checkBox1.Checked;
+            string cmdEdanParam = printPdf ? " -edan -p -h " : " -edan -h ";
+            string cmdBioParam = printPdf ? " -bio -p -h " : " -bio -h ";
+            pro = new Process();//打开程序B
+            string workpath = Path.GetDirectoryName(hyperQStressPath);
+            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
+            pro.StartInfo.FileName = hyperQStressPath; //启动的程序路径
+            pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.Verb = "runas";
+            pro.StartInfo.Arguments = (isEdan ? cmdEdanParam : cmdBioParam) + "\"" + targetFile + "\"";
+            killProcess("HyperQAnalysis.exe");
+            pro.Start();
+            pro.WaitForExit(5 * 60 * 1000);
+            pro = null;
+        }
+        private void BatchAnalyzer_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void analyzeXmlFile()
+        {
+            string filePath = cfg.AppSettings.Settings["FilePath"].Value;
+            DirectoryInfo info = new DirectoryInfo(filePath);
+            bool hasFile = info.GetFiles().Length != 0;
+
+            List<FileInfo> xmlFiles = new List<FileInfo>();
+            if (hasFile)
+            {
+                xmlFiles = info.GetFiles()
+                    .Where(x => (x.FullName.ToLower().Contains("xml")))
+                    .ToList();
+            }
+            else
+            {
+                MessageBox.Show("没有数据文件,请确认路径是否正确。");
+                return;
+            }
+            string hyperQPath = cfg.AppSettings.Settings["HyperQPath"].Value;
+
+            if (xmlFiles.Count > 0)
+            {
+                for (int i = 0; i < xmlFiles.Count; i++)
+                {
+                    ECG_TYPE type = getFileType(xmlFiles[i]);
+                    if (type == ECG_TYPE.STRESS)
+                    {
+                        Util.Instance.openStressByDll(xmlFiles[i].FullName);
+                    }
+                    else if (type == ECG_TYPE.REST)
+                    {
+                        Util.Instance.openRest(xmlFiles[i].FullName, false, true);
+                    }
+                    else
+                    {
+                        // do nothing
+                    }
+                    this.progressBar1.Value = ((i + 1) * 100) / xmlFiles.Count;
+                    MyDelay(200);
+                }
+            }
         }
     }
 }

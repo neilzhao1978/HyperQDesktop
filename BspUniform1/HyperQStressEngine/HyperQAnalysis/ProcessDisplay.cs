@@ -1,6 +1,6 @@
 ﻿namespace HyperQAnalysis
 {
-    using log4net;
+     
     using System;
     using System.Diagnostics;
     using System.Runtime.InteropServices;

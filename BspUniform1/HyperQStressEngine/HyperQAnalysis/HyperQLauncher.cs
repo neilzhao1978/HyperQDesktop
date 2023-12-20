@@ -5,7 +5,7 @@
     using CommonUtils;
     using HyperQAnalysis.Settings;
     using HyperQAnalysis.TestMetaDataParsers;
-    using log4net;
+     
     using log4net.Config;
 
     using System;

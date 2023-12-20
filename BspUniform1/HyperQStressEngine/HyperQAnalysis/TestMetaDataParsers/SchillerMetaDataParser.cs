@@ -3,7 +3,7 @@
     using CommonUtils;
     using HyperQAnalysis;
     using HyperQAnalysis.Settings;
-    using log4net;
+     
     using Persistence.DataObj;
     using System;
     using System.Collections.Generic;

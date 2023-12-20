@@ -172,7 +172,7 @@ namespace BspUniform1
             string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
             string abosulteFilePath = filePath + "\\" + fileName;
             Program.mainForm.setLabelDataPath(abosulteFilePath);
-            if (!isAnalyzed) 
+            if (!isAnalyzed)
             {
                 DialogResult result = MessageBox.Show("分析可能导致点数消耗，确定要继续吗？", "提示", MessageBoxButtons.OKCancel);
                 if (DialogResult.Cancel == result)

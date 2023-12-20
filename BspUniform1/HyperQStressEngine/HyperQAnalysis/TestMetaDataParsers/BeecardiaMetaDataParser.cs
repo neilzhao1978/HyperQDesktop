@@ -1,7 +1,7 @@
 ﻿namespace HyperQAnalysis.TestMetaDataParsers
 {
     using CommonUtils;
-    using log4net;
+     
     using Newtonsoft.Json;
     using Persistence.DataObj;
     using System;

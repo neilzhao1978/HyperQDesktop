@@ -1,7 +1,7 @@
 ﻿namespace HyperQAnalysis
 {
     using CommonUtils;
-    using log4net;
+     
     using PdfSharp.Drawing.BarCodes;
     using Persistence;
     using Persistence.DataObj;

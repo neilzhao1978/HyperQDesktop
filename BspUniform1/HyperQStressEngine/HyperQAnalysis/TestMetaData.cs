@@ -2,7 +2,7 @@
 {
     using CommonUtils;
     using HyperQAnalysis.TestMetaDataParsers;
-    using log4net;
+     
     using Persistence.DataObj;
     using System;
 

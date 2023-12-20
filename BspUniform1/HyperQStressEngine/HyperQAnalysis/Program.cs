@@ -6,7 +6,7 @@
     using HyperQAnalysis.TestMetaDataParsers;
 
     using HyperQAnalysis.Utils;
-    using log4net;
+     
     using log4net.Config;
     using Newtonsoft.Json;
     using Newtonsoft.Json.Linq;
