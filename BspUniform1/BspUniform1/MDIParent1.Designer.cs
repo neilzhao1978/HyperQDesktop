@@ -58,8 +58,9 @@
             this.statusBarToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.toolsMenu = new System.Windows.Forms.ToolStripMenuItem();
             this.optionsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.运动数据批量导出EToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.运动数据批量分析AToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.运动数据批量导出EToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.静息数据批量导出RToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.windowsMenu = new System.Windows.Forms.ToolStripMenuItem();
             this.newWindowToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.cascadeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -82,7 +83,7 @@
             this.statusStrip = new System.Windows.Forms.StatusStrip();
             this.toolStripStatusLabel = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolTip = new System.Windows.Forms.ToolTip(this.components);
-            this.静息数据批量导出RToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.运动数据批量分割SToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.menuStrip.SuspendLayout();
             this.toolStrip.SuspendLayout();
             this.statusStrip.SuspendLayout();
@@ -330,7 +331,8 @@
             this.optionsToolStripMenuItem,
             this.运动数据批量分析AToolStripMenuItem,
             this.运动数据批量导出EToolStripMenuItem,
-            this.静息数据批量导出RToolStripMenuItem});
+            this.静息数据批量导出RToolStripMenuItem,
+            this.运动数据批量分割SToolStripMenuItem});
             this.toolsMenu.Name = "toolsMenu";
             this.toolsMenu.Size = new System.Drawing.Size(59, 21);
             this.toolsMenu.Text = "工具(&T)";
@@ -338,23 +340,30 @@
             // optionsToolStripMenuItem
             // 
             this.optionsToolStripMenuItem.Name = "optionsToolStripMenuItem";
-            this.optionsToolStripMenuItem.Size = new System.Drawing.Size(187, 22);
+            this.optionsToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
             this.optionsToolStripMenuItem.Text = "选项(&O)";
             this.optionsToolStripMenuItem.Click += new System.EventHandler(this.optionsToolStripMenuItem_Click);
-            // 
-            // 运动数据批量导出EToolStripMenuItem
-            // 
-            this.运动数据批量导出EToolStripMenuItem.Name = "运动数据批量导出EToolStripMenuItem";
-            this.运动数据批量导出EToolStripMenuItem.Size = new System.Drawing.Size(187, 22);
-            this.运动数据批量导出EToolStripMenuItem.Text = "运动数据批量导出(&E)";
-            this.运动数据批量导出EToolStripMenuItem.Click += new System.EventHandler(this.运动数据批量导出EToolStripMenuItem_Click);
             // 
             // 运动数据批量分析AToolStripMenuItem
             // 
             this.运动数据批量分析AToolStripMenuItem.Name = "运动数据批量分析AToolStripMenuItem";
-            this.运动数据批量分析AToolStripMenuItem.Size = new System.Drawing.Size(187, 22);
+            this.运动数据批量分析AToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
             this.运动数据批量分析AToolStripMenuItem.Text = "数据批量分析(&A)";
             this.运动数据批量分析AToolStripMenuItem.Click += new System.EventHandler(this.运动数据批量分析AToolStripMenuItem_Click);
+            // 
+            // 运动数据批量导出EToolStripMenuItem
+            // 
+            this.运动数据批量导出EToolStripMenuItem.Name = "运动数据批量导出EToolStripMenuItem";
+            this.运动数据批量导出EToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
+            this.运动数据批量导出EToolStripMenuItem.Text = "运动数据批量导出(&E)";
+            this.运动数据批量导出EToolStripMenuItem.Click += new System.EventHandler(this.运动数据批量导出EToolStripMenuItem_Click);
+            // 
+            // 静息数据批量导出RToolStripMenuItem
+            // 
+            this.静息数据批量导出RToolStripMenuItem.Name = "静息数据批量导出RToolStripMenuItem";
+            this.静息数据批量导出RToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
+            this.静息数据批量导出RToolStripMenuItem.Text = "静息数据批量导出(&R)";
+            this.静息数据批量导出RToolStripMenuItem.Click += new System.EventHandler(this.静息数据批量导出RToolStripMenuItem_Click);
             // 
             // windowsMenu
             // 
@@ -534,12 +543,12 @@
             this.toolStripStatusLabel.Size = new System.Drawing.Size(32, 17);
             this.toolStripStatusLabel.Text = "状态";
             // 
-            // 静息数据批量导出RToolStripMenuItem
+            // 运动数据批量分割SToolStripMenuItem
             // 
-            this.静息数据批量导出RToolStripMenuItem.Name = "静息数据批量导出RToolStripMenuItem";
-            this.静息数据批量导出RToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
-            this.静息数据批量导出RToolStripMenuItem.Text = "静息数据批量导出(&R)";
-            this.静息数据批量导出RToolStripMenuItem.Click += new System.EventHandler(this.静息数据批量导出RToolStripMenuItem_Click);
+            this.运动数据批量分割SToolStripMenuItem.Name = "运动数据批量分割SToolStripMenuItem";
+            this.运动数据批量分割SToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
+            this.运动数据批量分割SToolStripMenuItem.Text = "运动数据批量分割(&S)";
+            this.运动数据批量分割SToolStripMenuItem.Click += new System.EventHandler(this.运动数据批量分割SToolStripMenuItem_Click);
             // 
             // MDIParent1
             // 
@@ -623,5 +632,6 @@
         private System.Windows.Forms.ToolStripMenuItem 运动数据批量导出EToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 运动数据批量分析AToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 静息数据批量导出RToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem 运动数据批量分割SToolStripMenuItem;
     }
 }

@@ -16,6 +16,8 @@ using System.Text;
 using iText.Commons.Utils;
 using SelectPdf;
 using System.Web;
+using System.Threading;
+using BspUniform1.WaveTools;
 
 namespace BspUniform1
 {
@@ -341,16 +343,17 @@ namespace BspUniform1
             }
             return cfg.AppSettings.Settings["FilePath"].Value;
         }
+
         private void createEmptyFolder(string path)
         {
+            if (!Directory.Exists(path))
             {
-                if (!Directory.Exists(path))
-                {
-                    Directory.CreateDirectory(path);
-                }
+                Directory.CreateDirectory(path);
             }
         }
-
+        private HyperqRestWave hyperqRestWave = null;
+        private HyperqRestWave hyperqExcRestWave = null;
+        private HyperqRestWave hyperqRecoverRestWave = null;
         private void checkBox1_CheckedChanged(object sender, EventArgs e)
         {
             string replaceExtention(string fileName, string extention)
@@ -370,33 +373,100 @@ namespace BspUniform1
             CheckBox checkBox = (CheckBox)sender;
             if(!checkBox.Checked)
             {
-                this.checkBoxShowHrCurve.Enabled = true;
-                this.checkBoxShowRoiLine.Enabled = true;
-                this.checkBoxShowDecrease.Enabled = true;
-                
-                renderTrends(this.hyperQTest);
+                if(hyperqRestWave!=null)
+                {
+                    hyperqRestWave.Close();
+                    hyperqRestWave = null;
+                }
                 return;
             }
 
-            string sourceFileName = Program.mainForm.CurrentXmlFileName;
+            string sourceFileName = Program.mdiHyperQ.CurrentXmlFileName;
             if (!File.Exists(sourceFileName))
             {
                 return;
             }
             
-            string targetXmlFileName = Program.mainForm.partialAnalyze(FileExtractor.REST_SUFFIX, false, true);
+            string targetXmlFileName = partialAnalyze(sourceFileName, FileExtractor.REST_SUFFIX, false, true);
             targetXmlFileName = targetXmlFileName.Replace("/", "\\");
 
             string restPartBspFileName = getOnlyPath(targetXmlFileName) + "\\" + replaceExtention(getOnlyFileName(targetXmlFileName), "_bsp");
-            
-            const int TimeLimitation = 120;
-            Util.Instance.WaitForFileReadyWithTimeLimitation(restPartBspFileName, TimeLimitation);
-            BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null;
-            ExportExcelItemRest exportExcelItemRest = Util.Instance.parseRestBspfile(restPartBspFileName, out hyperQRestTest);
-            renderRestSignalRest(hyperQRestTest);
-            this.checkBoxShowHrCurve.Enabled = false;
-            this.checkBoxShowRoiLine.Enabled = false;
-            this.checkBoxShowDecrease.Enabled = false;
+
+            if (!File.Exists(restPartBspFileName))
+            {
+                Thread thread = Util.Instance.createRestAnalysisThread(targetXmlFileName, false, true);
+                thread.Start();
+                OriginalSignaleGenerator.Instance.BatchOriginalWaveGenerate(targetXmlFileName);
+                thread.Join();
+            }
+            if(this.hyperqRestWave == null)
+            {
+                this.hyperqRestWave = new HyperqRestWave();
+                hyperqRestWave.StartPosition = FormStartPosition.Manual;
+                hyperqRestWave.BspfileName = restPartBspFileName;
+                hyperqRestWave.SourceFileName = targetXmlFileName;
+                hyperqRestWave.MdiParent = this.MdiParent;
+                hyperqRestWave.Text = "静息阶段平均高频";
+                hyperqRestWave.Show();
+            }
+            else
+            {
+                hyperqRestWave.BringToFront();            
+            }
+        }
+
+        public string partialAnalyze(string fileName,string suffix, Boolean overwrite, Boolean quiet = false)
+        {
+
+            string latestFile = fileName;
+            if (latestFile.Length == 0)
+            {
+                MessageBox.Show("请先打开一个测试。");
+                return "";
+            }
+            FileInfo fileInfo = new FileInfo(latestFile);
+            if (!fileInfo.Exists)
+            {
+                MessageBox.Show("请确认是否删除了打开的文件。");
+                return "";
+            }
+            bool alreadyDone = false;
+            string recoverPeriodFileName = getPeroidFile(latestFile, suffix, overwrite, out alreadyDone);
+            return recoverPeriodFileName;
+        }
+
+        private string getPeroidFile(string sourceFile, string suffix, Boolean overwrite, out Boolean alreadyDone)
+        {
+            FileExtractor.Instance.openFile(sourceFile);
+            alreadyDone = false;
+            if (!FileExtractor.Instance.isEdanFile())
+            {
+                MessageBox.Show("不支持的文件格式，请联系系统管理员。");
+                return "";
+            }
+
+            FileExtractor.Instance.getExerciseRange();
+
+            string targetFileName = Util.Instance.getTargetFileNameIfExists(sourceFile, suffix);
+            bool alreadyHasFile = targetFileName.Length != 0;
+            alreadyDone = alreadyHasFile;
+            if (alreadyHasFile)
+            {
+                if (overwrite)
+                {
+                    FileInfo f = new FileInfo(targetFileName);
+                    f.Delete();
+                }
+                else
+                {
+                    return targetFileName;
+                }
+            }
+
+            string recoverPeriodFileName = FileExtractor.Instance.duplicateXmlFile(sourceFile, suffix);
+            FileExtractor.Instance.clearRedundantInfo(recoverPeriodFileName, suffix);
+            FileExtractor.Instance.addPatientNameWithSuffix(recoverPeriodFileName, suffix);
+            return recoverPeriodFileName;
         }
 
         private void renderRestSignalRest(BspUniform1.bspFileFormat.HyperQTest hyperQTestRest)
@@ -433,6 +503,128 @@ namespace BspUniform1
             Color lineColor = Color.Blue;
             plot.Plot.AddSignal(System.Array.ConvertAll(dy, d => (double)d), 1, lineColor);
             plot.Refresh();
+        }
+
+        private void checkBoxRecover_CheckedChanged(object sender, EventArgs e)
+        {
+            string replaceExtention(string fileName, string extention)
+            {
+                return "new_" + fileName.Substring(0, fileName.LastIndexOf(".")) + extention;
+            }
+
+            string getOnlyFileName(string path)
+            {
+                return path.Substring(path.LastIndexOf("\\") + 1);
+            }
+
+            string getOnlyPath(string fileName)
+            {
+                return fileName.Substring(0, fileName.LastIndexOf("\\"));
+            }
+
+            CheckBox checkBox = (CheckBox)sender;
+            if (!checkBox.Checked)
+            {
+                if (hyperqRecoverRestWave != null)
+                {
+                    hyperqRecoverRestWave.Close();
+                    hyperqRecoverRestWave = null;
+                }
+                return;
+            }
+
+            string sourceFileName = Program.mdiHyperQ.CurrentXmlFileName;
+            if (!File.Exists(sourceFileName))
+            {
+                return;
+            }
+
+            string targetXmlFileName = partialAnalyze(sourceFileName, FileExtractor.RECOVER_SUFFIX, false, true);
+            targetXmlFileName = targetXmlFileName.Replace("/", "\\");
+
+            string restPartBspFileName = getOnlyPath(targetXmlFileName) + "\\" + replaceExtention(getOnlyFileName(targetXmlFileName), "_bsp");
+
+            if (!File.Exists(restPartBspFileName))
+            {
+                Thread thread = Util.Instance.createRestAnalysisThread(targetXmlFileName, false, true);
+                thread.Start();
+                thread.Join();
+            }
+            if (this.hyperqRecoverRestWave == null)
+            {
+                this.hyperqRecoverRestWave = new HyperqRestWave();
+                hyperqRecoverRestWave.StartPosition = FormStartPosition.Manual;
+                hyperqRecoverRestWave.BspfileName = restPartBspFileName;
+                hyperqRecoverRestWave.SourceFileName = targetXmlFileName;
+                hyperqRecoverRestWave.MdiParent = this.MdiParent;
+                hyperqRecoverRestWave.Text = "恢复阶段平均高频";
+                hyperqRecoverRestWave.Show();
+            }
+            else
+            {
+                hyperqRecoverRestWave.BringToFront();
+            }
+        }
+
+        private void checkBoxExe_CheckedChanged(object sender, EventArgs e)
+        {
+            string replaceExtention(string fileName, string extention)
+            {
+                return "new_" + fileName.Substring(0, fileName.LastIndexOf(".")) + extention;
+            }
+
+            string getOnlyFileName(string path)
+            {
+                return path.Substring(path.LastIndexOf("\\") + 1);
+            }
+
+            string getOnlyPath(string fileName)
+            {
+                return fileName.Substring(0, fileName.LastIndexOf("\\"));
+            }
+
+            CheckBox checkBox = (CheckBox)sender;
+            if (!checkBox.Checked)
+            {
+                if (hyperqExcRestWave != null)
+                {
+                    hyperqExcRestWave.Close();
+                    hyperqExcRestWave = null;
+                }
+                return;
+            }
+
+            string sourceFileName = Program.mdiHyperQ.CurrentXmlFileName;
+            if (!File.Exists(sourceFileName))
+            {
+                return;
+            }
+
+            string targetXmlFileName = partialAnalyze(sourceFileName, FileExtractor.EXERCISE_SUFFIX, false, true);
+            targetXmlFileName = targetXmlFileName.Replace("/", "\\");
+
+            string restPartBspFileName = getOnlyPath(targetXmlFileName) + "\\" + replaceExtention(getOnlyFileName(targetXmlFileName), "_bsp");
+
+            if (!File.Exists(restPartBspFileName))
+            {
+                Thread thread = Util.Instance.createRestAnalysisThread(targetXmlFileName, false, true);
+                thread.Start();
+                thread.Join();
+            }
+            if (this.hyperqExcRestWave == null)
+            {
+                this.hyperqExcRestWave = new HyperqRestWave();
+                hyperqExcRestWave.StartPosition = FormStartPosition.Manual;
+                hyperqExcRestWave.BspfileName = restPartBspFileName;
+                hyperqExcRestWave.SourceFileName = targetXmlFileName;
+                hyperqExcRestWave.MdiParent = this.MdiParent;
+                hyperqRecoverRestWave.Text = "运动阶段平均高频";
+                hyperqExcRestWave.Show();
+            }
+            else
+            {
+                hyperqExcRestWave.BringToFront();
+            }
         }
     }
 

@@ -50,6 +50,8 @@
             this.checkBoxShowRoiLine = new System.Windows.Forms.CheckBox();
             this.checkBoxShowHrCurve = new System.Windows.Forms.CheckBox();
             this.panel4 = new System.Windows.Forms.Panel();
+            this.checkBoxRecover = new System.Windows.Forms.CheckBox();
+            this.checkBoxExe = new System.Windows.Forms.CheckBox();
             this.panel1.SuspendLayout();
             this.panel3.SuspendLayout();
             this.panel4.SuspendLayout();
@@ -202,17 +204,17 @@
             // showRest
             // 
             this.showRest.AutoSize = true;
-            this.showRest.Location = new System.Drawing.Point(352, 15);
+            this.showRest.Location = new System.Drawing.Point(346, 15);
             this.showRest.Name = "showRest";
             this.showRest.Size = new System.Drawing.Size(72, 16);
             this.showRest.TabIndex = 4;
-            this.showRest.Text = "静息Rest";
+            this.showRest.Text = "静息高频";
             this.showRest.UseVisualStyleBackColor = true;
             this.showRest.CheckedChanged += new System.EventHandler(this.checkBox1_CheckedChanged);
             // 
             // saveToPdf
             // 
-            this.saveToPdf.Location = new System.Drawing.Point(444, 8);
+            this.saveToPdf.Location = new System.Drawing.Point(631, 8);
             this.saveToPdf.Name = "saveToPdf";
             this.saveToPdf.Size = new System.Drawing.Size(84, 28);
             this.saveToPdf.TabIndex = 3;
@@ -225,7 +227,7 @@
             this.checkBoxShowDecrease.AutoSize = true;
             this.checkBoxShowDecrease.Checked = true;
             this.checkBoxShowDecrease.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.checkBoxShowDecrease.Location = new System.Drawing.Point(251, 15);
+            this.checkBoxShowDecrease.Location = new System.Drawing.Point(246, 15);
             this.checkBoxShowDecrease.Name = "checkBoxShowDecrease";
             this.checkBoxShowDecrease.Size = new System.Drawing.Size(84, 16);
             this.checkBoxShowDecrease.TabIndex = 2;
@@ -237,7 +239,7 @@
             // 
             this.checkBoxShowRoiLine.AutoSize = true;
             this.checkBoxShowRoiLine.Enabled = false;
-            this.checkBoxShowRoiLine.Location = new System.Drawing.Point(153, 15);
+            this.checkBoxShowRoiLine.Location = new System.Drawing.Point(152, 15);
             this.checkBoxShowRoiLine.Name = "checkBoxShowRoiLine";
             this.checkBoxShowRoiLine.Size = new System.Drawing.Size(78, 16);
             this.checkBoxShowRoiLine.TabIndex = 1;
@@ -259,6 +261,8 @@
             // panel4
             // 
             this.panel4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel4.Controls.Add(this.checkBoxExe);
+            this.panel4.Controls.Add(this.checkBoxRecover);
             this.panel4.Controls.Add(this.saveToPdf);
             this.panel4.Controls.Add(this.checkBoxShowHrCurve);
             this.panel4.Controls.Add(this.showRest);
@@ -269,6 +273,28 @@
             this.panel4.Name = "panel4";
             this.panel4.Size = new System.Drawing.Size(1545, 45);
             this.panel4.TabIndex = 16;
+            // 
+            // checkBoxRecover
+            // 
+            this.checkBoxRecover.AutoSize = true;
+            this.checkBoxRecover.Location = new System.Drawing.Point(522, 15);
+            this.checkBoxRecover.Name = "checkBoxRecover";
+            this.checkBoxRecover.Size = new System.Drawing.Size(72, 16);
+            this.checkBoxRecover.TabIndex = 5;
+            this.checkBoxRecover.Text = "恢复高频";
+            this.checkBoxRecover.UseVisualStyleBackColor = true;
+            this.checkBoxRecover.CheckedChanged += new System.EventHandler(this.checkBoxRecover_CheckedChanged);
+            // 
+            // checkBoxExe
+            // 
+            this.checkBoxExe.AutoSize = true;
+            this.checkBoxExe.Location = new System.Drawing.Point(434, 15);
+            this.checkBoxExe.Name = "checkBoxExe";
+            this.checkBoxExe.Size = new System.Drawing.Size(72, 16);
+            this.checkBoxExe.TabIndex = 6;
+            this.checkBoxExe.Text = "运动高频";
+            this.checkBoxExe.UseVisualStyleBackColor = true;
+            this.checkBoxExe.CheckedChanged += new System.EventHandler(this.checkBoxExe_CheckedChanged);
             // 
             // HyperqTrends
             // 
@@ -318,5 +344,7 @@
         private System.Windows.Forms.Button saveToPdf;
         private System.Windows.Forms.CheckBox showRest;
         private System.Windows.Forms.Panel panel4;
+        private System.Windows.Forms.CheckBox checkBoxRecover;
+        private System.Windows.Forms.CheckBox checkBoxExe;
     }
 }

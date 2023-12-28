@@ -486,15 +486,15 @@ namespace BspUniform1
 
         private string getPeroidFile(string sourceFile, string suffix, Boolean overwrite,out Boolean alreadyDone)
         {
-            FileExtractor.GetInstance.openFile(sourceFile);
+            FileExtractor.Instance.openFile(sourceFile);
             alreadyDone = false;
-            if (!FileExtractor.GetInstance.isEdanFile())
+            if (!FileExtractor.Instance.isEdanFile())
             {
                 MessageBox.Show("不支持的文件格式，请联系系统管理员。");
                 return "";
             }
 
-            FileExtractor.GetInstance.getExerciseRange();
+            FileExtractor.Instance.getExerciseRange();
 
             string targetFileName = Util.Instance.getTargetFileNameIfExists(sourceFile, suffix);
             bool alreadyHasFile = targetFileName.Length != 0;
@@ -512,9 +512,9 @@ namespace BspUniform1
                 }
             }
 
-            string recoverPeriodFileName = FileExtractor.GetInstance.duplicateXmlFile(sourceFile, suffix);
-            FileExtractor.GetInstance.clearRedundantInfo(recoverPeriodFileName, suffix);
-            FileExtractor.GetInstance.addPatientNameWithSuffix(recoverPeriodFileName, suffix);
+            string recoverPeriodFileName = FileExtractor.Instance.duplicateXmlFile(sourceFile, suffix);
+            FileExtractor.Instance.clearRedundantInfo(recoverPeriodFileName, suffix);
+            FileExtractor.Instance.addPatientNameWithSuffix(recoverPeriodFileName, suffix);
             return recoverPeriodFileName;
         }
 
@@ -1345,7 +1345,7 @@ namespace BspUniform1
 
                     for (int j = 0; j < rowValueList.Count; j++)
                     {
-                        row.CreateCell(j).SetCellValue(rowValueList[j].ToString());
+                        row.CreateCell(j).SetCellValue(rowValueList[j]==null?"":rowValueList[j].ToString());
                     }
                 }
                 String path = this.cfg.AppSettings.Settings["FilePath"].Value;

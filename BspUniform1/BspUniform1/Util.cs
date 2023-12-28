@@ -506,7 +506,7 @@ namespace BspUniform1
 
         public string getTargetFileNameIfExists(string sourceFile, string suffix)
         {
-            waitWhenFileisLocked(sourceFile);
+            // waitWhenFileisLocked(sourceFile);
             string md5 = FileExtractor.GetMD5HashFromFile(sourceFile);
 
             FileInfo sourceFileInfo = new FileInfo(sourceFile);
@@ -578,11 +578,11 @@ namespace BspUniform1
             pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
             pro.StartInfo.WorkingDirectory = workpath;
             pro.StartInfo.FileName = "cmd.exe";
-            
+            // pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = " /c " + hyperqStressExePath + " -x \"" + targetFile + "\"";
             pro.Start();
             pro.WaitForExit();
-            pro.Close();
+            // pro.Close();
         }
 
         public Thread StartAcdThread( string bspFilname, string jsonFileName)
@@ -954,7 +954,6 @@ namespace BspUniform1
             public string MinVoltageTime(int lead)
             {
                 var index = hqHandler.GetRCQMinInd(lead);
-                
                 return index * 10 + "";
             }
         }

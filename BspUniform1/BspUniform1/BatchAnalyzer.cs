@@ -60,11 +60,8 @@ namespace BspUniform1
             {
                 MessageBox.Show("数据路径没有设置好,请先设置。");
             }
-            string filePath = cfg.AppSettings.Settings["FilePath"].Value;
-            
-            clearBspFile(filePath);
-            clearCoventedFile(filePath);
 
+            string filePath = cfg.AppSettings.Settings["FilePath"].Value;
             this.label1.Text = "正在产生BSP文件。";
             batchBspFileGenerate(filePath);
 
@@ -102,7 +99,8 @@ namespace BspUniform1
                 try
                 {
                     pro.Kill();
-                }catch(Exception err)
+                }
+                catch(Exception err)
                 {
                     //do nothing
                 }
@@ -133,6 +131,60 @@ namespace BspUniform1
                 for(int i =0; i< bspFiles.Count; i++)
                 {
                     bspFiles[i].Delete();
+                }
+            }
+        }
+
+        private void clearWaveFile(string filePath)
+        {
+            DirectoryInfo info = new DirectoryInfo(filePath);
+            bool hasFile = info.GetFiles().Length != 0;
+
+            List<FileInfo> waveFiles = new List<FileInfo>();
+            if (hasFile)
+            {
+                waveFiles = info.GetFiles()
+                    .Where(x => (x.FullName.ToLower().Contains("_bsp.json")))
+                    .ToList();
+            }
+            else
+            {
+                MessageBox.Show("没有数据文件,请确认路径是否正确。");
+                return;
+            }
+
+            if (waveFiles.Count > 0)
+            {
+                for (int i = 0; i < waveFiles.Count; i++)
+                {
+                    waveFiles[i].Delete();
+                }
+            }
+        }
+
+        private void clearMiFile(string filePath)
+        {
+            DirectoryInfo info = new DirectoryInfo(filePath);
+            bool hasFile = info.GetFiles().Length != 0;
+
+            List<FileInfo> miFiles = new List<FileInfo>();
+            if (hasFile)
+            {
+                miFiles = info.GetFiles()
+                    .Where(x => (x.FullName.ToLower().Contains("_bsp_mi.json")))
+                    .ToList();
+            }
+            else
+            {
+                MessageBox.Show("没有数据文件,请确认路径是否正确。");
+                return;
+            }
+
+            if (miFiles.Count > 0)
+            {
+                for (int i = 0; i < miFiles.Count; i++)
+                {
+                    miFiles[i].Delete();
                 }
             }
         }
@@ -206,7 +258,7 @@ namespace BspUniform1
                 return ECG_TYPE.REST;
             }
 
-            throw new ArgumentException();
+            return ECG_TYPE.ALL;
         }
 
         private void batchWaveAnalysis(List<FileInfo> bspFiles)
@@ -247,7 +299,7 @@ namespace BspUniform1
                 DirectoryInfo info = new DirectoryInfo(filePath);
                 bool hasFile = info.GetFiles().Length != 0;
 
-                List<FileInfo> xmlFiles = new List<FileInfo>();
+                List<FileInfo> xmlFiles = new List<FileInfo>(1024);
                 if (hasFile)
                 {
                     xmlFiles = info.GetFiles()
@@ -286,16 +338,31 @@ namespace BspUniform1
             }
         }
 
+        private bool getIsAnalyzed(string rawFileName)
+        {
+            string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
+            System.IO.DirectoryInfo info = new System.IO.DirectoryInfo(filePath);
+            List<System.IO.FileInfo> bspFiles = null;
+            bspFiles = info.GetFiles()
+                .Where(x => (x.FullName.ToLower().Contains(rawFileName.ToLower() + "_bsp")))
+                .ToList();
+            return bspFiles != null && bspFiles.Count > 0;
+        }
+
         private void startBspFileGenerate(object obj)
         {
-
             FileInfo xmlFile = obj as FileInfo;
             string xmlFilePath = xmlFile.FullName;
 
             ECG_TYPE type = getFileType(xmlFile);
             if (type == ECG_TYPE.STRESS)
             {
-                Util.Instance.openStressByEngine(xmlFile.FullName);
+                string fileWithoutExtension = System.IO.Path.GetFileNameWithoutExtension(xmlFilePath);
+                bool isAnalyzed = getIsAnalyzed(fileWithoutExtension);
+                if (!isAnalyzed)
+                {
+                    Util.Instance.openStressByEngine(xmlFile.FullName);
+                }
             }
             else if (type == ECG_TYPE.REST)
             {
@@ -346,6 +413,10 @@ namespace BspUniform1
             string miAnalysisPath = Util.Instance.MiAnnExeFile;
             FileInfo inputfile = (FileInfo)inputfileObj;
             var miJsonFileName = Util.Instance.ChangeInputFilenameSuffix(inputfile.FullName, "_mi.json");
+            if(File.Exists(miJsonFileName))
+            {
+                return;
+            }
 
             Process pro = new Process();//打开程序B
             string workpath = Path.GetDirectoryName(miAnalysisPath);
@@ -377,6 +448,12 @@ namespace BspUniform1
 
             FileInfo inputfile = (FileInfo)inputfileObj;
             var wavejsonFileName = Util.Instance.ChangeInputFilenameSuffix(inputfile.FullName, ".json");
+
+            if (File.Exists(wavejsonFileName))
+            {
+                return;
+            }
+
             Process pro = new Process();
             string workpath = Path.GetDirectoryName(acdAnalysisPath);
 
@@ -465,6 +542,16 @@ namespace BspUniform1
                     MyDelay(200);
                 }
             }
+        }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+            string filePath = cfg.AppSettings.Settings["FilePath"].Value;
+
+            clearBspFile(filePath);
+            clearWaveFile(filePath);
+            clearMiFile(filePath);
+            clearCoventedFile(filePath);
         }
     }
 }

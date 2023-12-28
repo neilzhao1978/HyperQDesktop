@@ -279,6 +279,11 @@ namespace BspUniform1
             getDiskFiles();
             loadFileInfoIntoDataView();
         }
+
+        private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
+        }
     }
 
     class XmlFileInfo

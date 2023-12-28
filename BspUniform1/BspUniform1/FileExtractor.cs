@@ -5,6 +5,9 @@ using Helper;
 using System.Collections;
 using System.Xml;
 using System.IO;
+using System.Collections.Generic;
+using System.Windows.Forms;
+using System.Configuration;
 
 namespace BspUniform1
 {
@@ -32,10 +35,12 @@ namespace BspUniform1
         private XmlNamespaceManager nsmgr;
 
         private FileExtractor() { }
-
+        
+        private System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
+        
         private static readonly FileExtractor singleInstance = new FileExtractor();
 
-        public static FileExtractor GetInstance
+        public static FileExtractor Instance
         {
             get
             {
@@ -202,6 +207,83 @@ namespace BspUniform1
         {
             if (nspace.Length == 0) return path;
             return path.Replace("/", "/" + nspace + ":");
+        }
+        public void batchPartialAnalyze(string suffix, Boolean overwrite, Boolean quiet = false)
+        {
+            // get current data path
+            bool hasFilePath = this.cfg.AppSettings.Settings["FilePath"] != null;
+            if (!hasFilePath)
+            {
+                MessageBox.Show("没有设置数据文件路径。");
+                return;
+            }
+            string dataPath = this.cfg.AppSettings.Settings["FilePath"].Value;
+
+            // get all xml files
+            DirectoryInfo dir = new DirectoryInfo(dataPath);
+            FileInfo[] files = dir.GetFiles("*.xml");
+            if (files.Length == 0)
+            {
+                MessageBox.Show("没有找到xml文件。");
+                return;
+            }
+
+            List<FileInfo> largeFiles = new List<FileInfo>();
+
+            foreach (FileInfo file in files)
+            {
+                try
+                {
+                    if (Util.Instance.GetFileType(file.FullName) == ECG_TYPE.STRESS)
+                    {
+                        bool alreadyDone = false;
+                        string partFileName = getPartFile(file.FullName, suffix, overwrite, out alreadyDone);
+                        if (!alreadyDone)
+                        {
+                            Util.Instance.openRest(partFileName, false, quiet);
+                        }
+                    }
+                }
+                catch
+                {
+                    continue;
+                }
+            }
+            return;
+        }
+
+        private string getPartFile(string sourceFile, string suffix, Boolean overwrite, out Boolean alreadyDone)
+        {
+            FileExtractor.Instance.openFile(sourceFile);
+            alreadyDone = false;
+            if (!FileExtractor.Instance.isEdanFile())
+            {
+                // MessageBox.Show("不支持的文件格式，请联系系统管理员。");
+                return "";
+            }
+
+            FileExtractor.Instance.getExerciseRange();
+
+            string targetFileName = Util.Instance.getTargetFileNameIfExists(sourceFile, suffix);
+            bool alreadyHasFile = targetFileName.Length != 0;
+            alreadyDone = alreadyHasFile;
+            if (alreadyHasFile)
+            {
+                if (overwrite)
+                {
+                    FileInfo f = new FileInfo(targetFileName);
+                    f.Delete();
+                }
+                else
+                {
+                    return targetFileName;
+                }
+            }
+
+            string recoverPeriodFileName = FileExtractor.Instance.duplicateXmlFile(sourceFile, suffix);
+            FileExtractor.Instance.clearRedundantInfo(recoverPeriodFileName, suffix);
+            FileExtractor.Instance.addPatientNameWithSuffix(recoverPeriodFileName, suffix);
+            return recoverPeriodFileName;
         }
 
         static void Main(string[] args)

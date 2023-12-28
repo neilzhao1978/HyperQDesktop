@@ -1,17 +1,8 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Configuration;
-using System.Data;
-using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Threading;
-using System.Diagnostics;
 
 namespace BspUniform1
 {
@@ -183,28 +174,22 @@ namespace BspUniform1
 
             mainForm.handleExport(ECG_TYPE.STRESS);
         }
-
-
-
         private void MDIParent1_Load(object sender, EventArgs e)
         {
 
         }
-
         private void optionsToolStripMenuItem_Click(object sender, EventArgs e)
         {
             Setting formSetting = new Setting();
             formSetting.MdiParent = this;
             formSetting.Show();
         }
-
         private void 运动数据批量分析AToolStripMenuItem_Click(object sender, EventArgs e)
         {
             BatchAnalyzer batchAnalyzer = new BatchAnalyzer();
             batchAnalyzer.MdiParent = this;
             batchAnalyzer.Show();
         }
-
         private void 静息数据批量导出RToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (this.mainForm == null)
@@ -219,6 +204,12 @@ namespace BspUniform1
             .ToList();
 
             mainForm.handleExport(ECG_TYPE.REST);
+        }
+        private void 运动数据批量分割SToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            FileExtractor.Instance.batchPartialAnalyze(FileExtractor.REST_SUFFIX, false, true);
+            FileExtractor.Instance.batchPartialAnalyze(FileExtractor.EXERCISE_SUFFIX, false, true);
+            FileExtractor.Instance.batchPartialAnalyze(FileExtractor.RECOVER_SUFFIX, false, true);
         }
     }
 }

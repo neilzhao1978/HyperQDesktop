@@ -11,6 +11,8 @@ using System.Configuration;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
+using System.Reflection;
+using BspUniform1.WaveTools;
 
 namespace BspUniform1
 {
@@ -191,6 +193,8 @@ namespace BspUniform1
                 {
                     Thread thread = Util.Instance.createRestAnalysisThread(abosulteFilePath, false, true);
                     thread.Start();
+                    OriginalSignaleGenerator.Instance.BatchOriginalWaveGenerate(abosulteFilePath);
+                    thread.Join();
                 }
 
                 Util.Instance.WaitForFileReadyWithTimeLimitation(bspFileNameAfterConversion, timeLimitation);

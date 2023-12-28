@@ -94,6 +94,7 @@
     <PackageReference Include="LinkDotNet.NUniqueHardwareID" Version="0.4.1" />
     <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
     <PackageReference Include="Newtonsoft.Json.Bson" Version="1.0.2" />
+    <PackageReference Include="Npgsql" Version="6.0.10" />
     <PackageReference Include="NPOI" Version="2.6.2" />
     <PackageReference Include="ScottPlot.WinForms" Version="4.1.69" />
     <PackageReference Include="Select.HtmlToPdf" Version="23.2.0" />

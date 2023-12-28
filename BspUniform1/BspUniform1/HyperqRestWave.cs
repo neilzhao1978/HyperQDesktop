@@ -13,6 +13,8 @@ using System.Text;
 using iText.Commons.Utils;
 using SelectPdf;
 using System.Web;
+using System.Diagnostics;
+using System.Threading;
 
 namespace BspUniform1
 {
@@ -293,12 +295,34 @@ namespace BspUniform1
             renderRestSignalRest(hyperQRestTest);
         }
 
+        enum PartEcgFileType
+        {
+            REST, EXCERCISE, RECOVERY, ORIGINAL
+        }
+        private PartEcgFileType SourceFileType
+        {
+            get
+            {
+                var type = PartEcgFileType.ORIGINAL;
+                type = this.sourceFileName.ToLower().Contains("_rest") ? PartEcgFileType.REST : type;
+                type = this.sourceFileName.ToLower().Contains("_exe") ? PartEcgFileType.EXCERCISE : type;
+                type = this.sourceFileName.ToLower().Contains("_rec") ? PartEcgFileType.RECOVERY : type;
+                return type;
+            }
+        }
+
         private void checkBoxEcg_CheckedChanged(object sender, EventArgs e)
         {
             if(this.checkBoxEcg.Checked)
             {
-                Util.Instance.KillProcess("ecgview1");
-                Util.Instance.OpenRestEcg(sourceFileName);
+                if(SourceFileType == PartEcgFileType.REST)
+                {
+
+                }
+                //Util.Instance.KillProcess("ecgview1");
+                //Util.Instance.OpenRestEcg(sourceFileName);
+                
+
             } else
             {
                 Util.Instance.KillProcess("ecgview1");

@@ -1,5 +1,9 @@
 namespace BspUniform1
 {
+    using BspUniform1.NpgSqlUtils;
+    using Microsoft.Extensions.Logging;
+    using Npgsql;
+    using NPOI.OpenXmlFormats.Dml;
     using System;
     using System.Configuration;
     using System.Diagnostics;
@@ -16,6 +20,8 @@ namespace BspUniform1
         public static StringBuilder allMsg = new StringBuilder();
         public static MainForm mainForm = null;
         public static MDIParent1 mdiHyperQ = null;
+
+        public static bool hasDb = false;
         
 
         private static System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
@@ -36,6 +42,7 @@ namespace BspUniform1
                 return;
             }
 
+            Program.hasDb = testDbConnection();
             LoginForm loginForm = new LoginForm();
             loginForm.ShowDialog();
 
@@ -61,6 +68,20 @@ namespace BspUniform1
                 loginForm.Dispose();
                 return;
             }
+        }
+
+        static private bool testDbConnection()
+        {
+            try
+            {
+                var dc = new NpgSqlDataContext();
+                return true;
+            }
+            catch(Exception e)
+            {
+                return false;
+            }
+
         }
 
         static public int getProccessNum(string proccessName)
