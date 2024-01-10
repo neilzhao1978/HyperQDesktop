@@ -62,7 +62,7 @@ namespace BspUniform1.WaveTools
             }
         }
 
-        public void BatchOriginalWaveGenerate(string fileName)
+        private void BatchOriginalWaveGenerate(string fileName)
         {
             Tuple<int, int> getRange(string partFileName)
             {

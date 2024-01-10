@@ -396,7 +396,7 @@ namespace BspUniform1
             {
                 Thread thread = Util.Instance.createRestAnalysisThread(targetXmlFileName, false, true);
                 thread.Start();
-                OriginalSignaleGenerator.Instance.BatchOriginalWaveGenerate(targetXmlFileName);
+                // OriginalSignaleGenerator.Instance.BatchOriginalWaveGenerate(targetXmlFileName);
                 thread.Join();
             }
             if(this.hyperqRestWave == null)
@@ -618,7 +618,7 @@ namespace BspUniform1
                 hyperqExcRestWave.BspfileName = restPartBspFileName;
                 hyperqExcRestWave.SourceFileName = targetXmlFileName;
                 hyperqExcRestWave.MdiParent = this.MdiParent;
-                hyperqRecoverRestWave.Text = "运动阶段平均高频";
+                hyperqExcRestWave.Text = "运动阶段平均高频";
                 hyperqExcRestWave.Show();
             }
             else

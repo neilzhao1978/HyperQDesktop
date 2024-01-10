@@ -783,7 +783,7 @@ namespace BspUniform1
                 return "nan";
             }
 
-            float initialVoltage = restCurve.Average();
+            float initialVoltage = restCurve[0];
             return intString(initialVoltage,2);
         }
         

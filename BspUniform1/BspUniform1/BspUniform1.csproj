@@ -106,7 +106,7 @@
 
   <ItemGroup>
     <Reference Include="Persistence">
-      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\Persistence.dll</HintPath>
+      <HintPath>bin\Debug\net48\stresslib\Persistence.dll</HintPath>
     </Reference>
     <Reference Include="System.Configuration" />
     <Reference Include="System.Web" />
@@ -160,6 +160,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\HyperQ\HyperQAnalysis\HyperQAnalysis.csproj" />
+    <ProjectReference Include="..\ECGViewer\ECGViewer.csproj" />
+    <ProjectReference Include="..\RamerDouglasPeuckerNetV2\RamerDouglasPeuckerNetV2.csproj" />
   </ItemGroup>
 
 </Project>

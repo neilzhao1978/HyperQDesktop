@@ -4,8 +4,20 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 VisualStudioVersion = 17.5.33516.290
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BspUniform1", "BspUniform1\BspUniform1.csproj", "{5E913952-1397-4839-98AF-DC21CCD52B28}"
+	ProjectSection(ProjectDependencies) = postProject
+		{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024} = {CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}
+		{F969B245-DCD2-4AF6-AE74-E95F778D2339} = {F969B245-DCD2-4AF6-AE74-E95F778D2339}
+	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HyperQAnalysis", "..\HyperQ\HyperQAnalysis\HyperQAnalysis.csproj", "{CC0216E5-53D0-47E9-B25D-F3AFA04CA747}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "解决方案项", "解决方案项", "{21B58059-5B00-410D-A692-83399748F1DF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ECGViewer", "ECGViewer\ECGViewer.csproj", "{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ECGConversion", "ECGConversion\ECGConversion\ECGConversion.csproj", "{F969B245-DCD2-4AF6-AE74-E95F778D2339}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RamerDouglasPeuckerNetV2", "RamerDouglasPeuckerNetV2\RamerDouglasPeuckerNetV2.csproj", "{DB4EF269-AF91-404F-938F-0925D51D3838}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -31,6 +43,30 @@ Global
 		{CC0216E5-53D0-47E9-B25D-F3AFA04CA747}.Release|Any CPU.Build.0 = Release|x86
 		{CC0216E5-53D0-47E9-B25D-F3AFA04CA747}.Release|x86.ActiveCfg = Release|x86
 		{CC0216E5-53D0-47E9-B25D-F3AFA04CA747}.Release|x86.Build.0 = Release|x86
+		{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}.Debug|x86.Build.0 = Debug|Any CPU
+		{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}.Release|x86.ActiveCfg = Release|Any CPU
+		{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}.Release|x86.Build.0 = Release|Any CPU
+		{F969B245-DCD2-4AF6-AE74-E95F778D2339}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F969B245-DCD2-4AF6-AE74-E95F778D2339}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F969B245-DCD2-4AF6-AE74-E95F778D2339}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F969B245-DCD2-4AF6-AE74-E95F778D2339}.Debug|x86.Build.0 = Debug|Any CPU
+		{F969B245-DCD2-4AF6-AE74-E95F778D2339}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F969B245-DCD2-4AF6-AE74-E95F778D2339}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F969B245-DCD2-4AF6-AE74-E95F778D2339}.Release|x86.ActiveCfg = Release|Any CPU
+		{F969B245-DCD2-4AF6-AE74-E95F778D2339}.Release|x86.Build.0 = Release|Any CPU
+		{DB4EF269-AF91-404F-938F-0925D51D3838}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DB4EF269-AF91-404F-938F-0925D51D3838}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DB4EF269-AF91-404F-938F-0925D51D3838}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{DB4EF269-AF91-404F-938F-0925D51D3838}.Debug|x86.Build.0 = Debug|Any CPU
+		{DB4EF269-AF91-404F-938F-0925D51D3838}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DB4EF269-AF91-404F-938F-0925D51D3838}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DB4EF269-AF91-404F-938F-0925D51D3838}.Release|x86.ActiveCfg = Release|Any CPU
+		{DB4EF269-AF91-404F-938F-0925D51D3838}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -15,6 +15,8 @@ using SelectPdf;
 using System.Web;
 using System.Diagnostics;
 using System.Threading;
+using ECGViewer;
+using Org.BouncyCastle.Ocsp;
 
 namespace BspUniform1
 {
@@ -313,21 +315,39 @@ namespace BspUniform1
 
         private void checkBoxEcg_CheckedChanged(object sender, EventArgs e)
         {
-            if(this.checkBoxEcg.Checked)
+            ECGViewer.ECGViewer x = null;
+            if (this.checkBoxEcg.Checked)
             {
-                if(SourceFileType == PartEcgFileType.REST)
+                string[] args = { this.sourceFileName };
+                if (x == null)
                 {
-
+                    x = new ECGViewer.ECGViewer(args);
                 }
-                //Util.Instance.KillProcess("ecgview1");
-                //Util.Instance.OpenRestEcg(sourceFileName);
                 
+                x.Show();
 
             } else
             {
-                Util.Instance.KillProcess("ecgview1");
+                // get all windows of ECGViewer
+                var allWindows = Application.OpenForms;
+                for (int i = 0; i< allWindows.Count; i++)
+                {
+                    if (allWindows[i] is ECGViewer.ECGViewer )
+                    {
+                        var temp = (ECGViewer.ECGViewer)allWindows[i];
+                        if (temp.OpenECGFileFileName.Equals(this.sourceFileName))
+                        {
+                            temp.Close();
+                        }
+                    }
+                }
             }
         }
-    }
 
+        private void button1_Click(object sender, EventArgs e)
+        {
+
+        }
+    }
+    
 }

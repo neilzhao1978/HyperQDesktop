@@ -1345,7 +1345,26 @@ namespace BspUniform1
 
                     for (int j = 0; j < rowValueList.Count; j++)
                     {
-                        row.CreateCell(j).SetCellValue(rowValueList[j]==null?"":rowValueList[j].ToString());
+                        bool isPureDigital(string str)
+                        {
+                            try
+                            {
+                                double.Parse(rowValueList[j].ToString());
+                                return true;
+                            }catch(Exception e)
+                            {
+                                return false;
+                            }
+                        }
+                        var temp = rowValueList[j] == null ? "" :rowValueList[j].ToString();
+                        if (isPureDigital(temp) && temp.Length > 0)
+                        {
+                            row.CreateCell(j).SetCellValue(rowValueList[j] == null ? 0.0 : double.Parse(rowValueList[j].ToString()));
+                        }
+                        else
+                        {
+                            row.CreateCell(j).SetCellValue(rowValueList[j]==null?"":rowValueList[j].ToString());
+                        }
                     }
                 }
                 String path = this.cfg.AppSettings.Settings["FilePath"].Value;

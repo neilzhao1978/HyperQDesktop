@@ -193,7 +193,7 @@ namespace BspUniform1
                 {
                     Thread thread = Util.Instance.createRestAnalysisThread(abosulteFilePath, false, true);
                     thread.Start();
-                    OriginalSignaleGenerator.Instance.BatchOriginalWaveGenerate(abosulteFilePath);
+                    // OriginalSignaleGenerator.Instance.BatchOriginalWaveGenerate(abosulteFilePath);
                     thread.Join();
                 }
 
@@ -225,7 +225,6 @@ namespace BspUniform1
             }
             else
             {
-                
                 string wantedBspFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, "_bsp");
                 if (!File.Exists(wantedBspFileName))
                 {

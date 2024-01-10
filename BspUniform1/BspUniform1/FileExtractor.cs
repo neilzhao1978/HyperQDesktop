@@ -109,7 +109,7 @@ namespace BspUniform1
         {
             try
             {
-                FileStream file = new FileStream(fileName, FileMode.Open);
+                FileStream file = new FileStream(fileName, FileMode.Open, FileAccess.Read);
                 System.Security.Cryptography.MD5 md5 = new System.Security.Cryptography.MD5CryptoServiceProvider();
                 byte[] retVal = md5.ComputeHash(file);
                 file.Close();

@@ -55,7 +55,12 @@ namespace BspUniform1
                 return ECG_TYPE.REST;
             }
 
-            throw new ArgumentException();
+            if(fileInfo.Length < THRESHOLD_OF_REST_ECG_FILE_SIZE && fileInfo.Name.ToLower().EndsWith("_rest.xml"))
+            {
+                return ECG_TYPE.REST;
+            }
+
+            return ECG_TYPE.ALL;
         }
 
         public string getMachineCode()
