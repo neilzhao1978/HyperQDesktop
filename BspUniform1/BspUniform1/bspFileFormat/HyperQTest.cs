@@ -358,18 +358,24 @@ namespace BspUniform1
             }
             ushort arrayPoint = (ushort)(startStressPoint / 10);
             List<float> hrFloats = longString2Floats(this.hRTrendsField.HRTrend.ValData.val);
-            hrFloats = hrFloats.GetRange(0, arrayPoint);
+            var hrFloatsSub = hrFloats.GetRange(0, arrayPoint);
 
-            List<float> cleanedFloats = new List<float>(hrFloats.Count());
+            List<float> cleanedFloats = new List<float>(hrFloatsSub.Count());
             // travel list hrFloats
 
-            foreach (float f in hrFloats)
+            foreach (float f in hrFloatsSub)
             {
                 if(f > float.Epsilon)
                 {
                     cleanedFloats.Add(f);
                 }
             }
+            if(cleanedFloats.Count == 0)
+            {
+                var firstNonZero = hrFloats.Find(p => p > float.Epsilon);
+                return intString(firstNonZero);
+            }
+
             float averageValue = cleanedFloats.Average();
             return intString(averageValue);
         }
@@ -1000,6 +1006,10 @@ namespace BspUniform1
             List<float> curve = getCurve(leadName);
 
             int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            if (allPointNumber - startPoint <= 0)
+            {
+                return "nan";
+            }
             List<float> recoveryCurve = curve.GetRange(startPoint, allPointNumber - startPoint);
 
             recoveryCurve.RemoveAll(r => r < NEAR_ZERO);
@@ -1019,9 +1029,14 @@ namespace BspUniform1
             {
                 startRecoveryTime = DEFAULT_START_RECOVERY_TIME;
             }
+
             int startPoint = startRecoveryTime / 10;
             List<float> curve = getCurve(leadName);
             int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            if (allPointNumber - startPoint <= 0)
+            {
+                return 0.0f;
+            }
             List<float> recoveryCurve = curve.GetRange( startPoint, allPointNumber - startPoint);
             float max = recoveryCurve.Max();
             return max;
@@ -1037,6 +1052,10 @@ namespace BspUniform1
             int startPoint = startRecoveryTime / 10;
             List<float> curve = getCurve(leadName);
             int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            if (allPointNumber - startPoint <= 0)
+            {
+                return 0.0f;
+            }
             List<float> recoveryCurve = curve.GetRange(startPoint, allPointNumber - startPoint);
             float max = recoveryCurve.Max();
             return (searchPlace(recoveryCurve, max) + startPoint) * 10;
@@ -1053,6 +1072,10 @@ namespace BspUniform1
             
             List<float> curve = getCurve(leadName);
             int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            if (allPointNumber - startPoint <= 0)
+            {
+                return 0.0f;
+            }
             List<float> recoveryCurve = curve.GetRange(startPoint, allPointNumber - startPoint);
             float min = recoveryCurve.Min(t => (t > 0.01f) ? t : float.MaxValue); 
             return min;
@@ -1068,6 +1091,10 @@ namespace BspUniform1
             int startPoint = startRecoveryTime / 10;
             List<float> curve = getCurve(leadName);
             int allPointNumber = (this.getWholeTestDuration() / 10) + 1;
+            if (allPointNumber - startPoint <= 0)
+            {
+                return 0.0f;
+            }
             List<float> recoveryCurve = curve.GetRange(startPoint, allPointNumber - startPoint);
             float min = recoveryCurve.Min(t => (t > 0.01f) ? t : float.MaxValue);
             return (searchPlace(recoveryCurve, min) + startPoint) * 10;
@@ -1082,6 +1109,7 @@ namespace BspUniform1
                 if(allDatas[i].Equals("0"))
                 {
                     floats.Add(0.0f);
+                    continue;
                 }
                 try
                 {
@@ -5248,7 +5276,7 @@ namespace BspUniform1
 
         private string typeField;
 
-        private sbyte valField;
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -5266,7 +5294,7 @@ namespace BspUniform1
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public sbyte val
+        public int val
         {
             get
             {

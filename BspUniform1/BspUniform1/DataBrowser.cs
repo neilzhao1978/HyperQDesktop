@@ -201,8 +201,8 @@ namespace BspUniform1
                 Program.mdiHyperQ.CurrentBspFileName = bspFileNameAfterConversion;
                 
                 // TODO analysis rest wave type.
-                string waveTypeJsonFile;
-                Thread thread2 = Util.Instance.StartRestWaveRecgThread(bspFileNameAfterConversion, out waveTypeJsonFile);
+                // string waveTypeJsonFile;
+                // Thread thread2 = Util.Instance.StartRestWaveRecgThread(bspFileNameAfterConversion, out waveTypeJsonFile);
 
                 File.WriteAllText(wantedJsonFileName, "{}");
 

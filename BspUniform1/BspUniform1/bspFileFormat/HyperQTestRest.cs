@@ -6,8 +6,7 @@ using System.Threading.Tasks;
 using EnumsNET;
 using MathNet.Numerics.Interpolation;
 using MathNet.Numerics.LinearAlgebra.Double;
-using NPOI.POIFS.Properties;
-using NPOI.SS.Formula.Functions;
+using RamerDouglasPeuckerNetV2;
 using static alglib;
 
 namespace BspUniform1.bspFileFormat
@@ -448,26 +447,49 @@ namespace BspUniform1.bspFileFormat
             return extreamPoint;
         }
 
+
+
         internal string getWaveform(LeadName leadName)
         {
-            List<int> extreamMax = null;
-            List<int> extreamMin = null;
-            List<int> extreamPoint = getExtreamPoint(leadName, out extreamMax, out extreamMin);
+            int CountPositiveToNegativeChanges(double[] array)
+            {
+                int changeCount = 0;
 
-            int totalExtreamPoint = extreamPoint.Count;
-            if(totalExtreamPoint < 2)
-            {
-                return "单峰";
-            } else if (totalExtreamPoint>=2 && totalExtreamPoint<4)
-            {
-                return "双峰";
-            } else if(totalExtreamPoint >= 4 && totalExtreamPoint < 7)
-            {
-                return "三峰";
-            } else
-            {
-                return "波浪";
+                for (int i = 1; i < array.Length; i++)
+                {
+                    if (array[i - 1] > 0 && array[i] < 0)
+                    {
+                        changeCount++;
+                    }
+                }
+
+                return changeCount;
             }
+
+            List<float> curve = getCurve(leadName);
+            List<Point> points = curve.Select((s, i) => new Point(i, s)).ToList();
+            if(points.Count()<50)
+            {
+                return "Unknown";
+            }
+            List<Point> reducedPoints2 = RamerDouglasPeucker.Reduce(points);
+            
+            var scatterCurve = reducedPoints2.Select(p => (double)p.Y).ToArray();
+            if(scatterCurve.Count() == 0)
+            {
+                return "Unknown";
+            }
+            
+            Func<double, double> f = x1 => scatterCurve[(int)x1];
+            Func<double, double> g = MathNet.Numerics.Differentiate.FirstDerivativeFunc(f);
+
+
+            // double[] x = Enumerable.Range(0, scatterCurve.Length).Select(i => (double)i).ToArray();
+            double[] y = Enumerable.Range(0, scatterCurve.Length).Select(i => g(i)).ToArray();
+
+            var peakFirstDerivative = CountPositiveToNegativeChanges(y);
+            return intString(peakFirstDerivative);
+
         }
 
         internal string getVoltage(LeadName leadName)

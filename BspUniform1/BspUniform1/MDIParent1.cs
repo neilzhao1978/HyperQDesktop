@@ -161,6 +161,7 @@ namespace BspUniform1
         private System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
         private void 运动数据批量导出EToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            //移走
             if (this.mainForm == null)
             {
                 this.mainForm = new MainForm();
@@ -171,8 +172,8 @@ namespace BspUniform1
             .Where(x => (x.FullName.ToLower().Contains("bsp")))
             .Where(x => (x.Length >= MainForm.BSP_EXERCISE_FILE_SIZE_THRESHOLD))
             .ToList();
-
-            mainForm.handleExport(ECG_TYPE.STRESS);
+             
+            //mainForm.handleExport(ECG_TYPE.STRESS);
         }
         private void MDIParent1_Load(object sender, EventArgs e)
         {
@@ -186,6 +187,7 @@ namespace BspUniform1
         }
         private void 运动数据批量分析AToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            //移走
             BatchAnalyzer batchAnalyzer = new BatchAnalyzer();
             batchAnalyzer.MdiParent = this;
             batchAnalyzer.Show();
@@ -203,7 +205,7 @@ namespace BspUniform1
             .Where(x => (x.Length >= MainForm.BSP_EXERCISE_FILE_SIZE_THRESHOLD))
             .ToList();
 
-            mainForm.handleExport(ECG_TYPE.REST);
+            //mainForm.handleExport(ECG_TYPE.REST);
         }
         private void 运动数据批量分割SToolStripMenuItem_Click(object sender, EventArgs e)
         {

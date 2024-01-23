@@ -61,6 +61,7 @@
             this.运动数据批量分析AToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.运动数据批量导出EToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.静息数据批量导出RToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.运动数据批量分割SToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.windowsMenu = new System.Windows.Forms.ToolStripMenuItem();
             this.newWindowToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.cascadeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -83,7 +84,6 @@
             this.statusStrip = new System.Windows.Forms.StatusStrip();
             this.toolStripStatusLabel = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolTip = new System.Windows.Forms.ToolTip(this.components);
-            this.运动数据批量分割SToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.menuStrip.SuspendLayout();
             this.toolStrip.SuspendLayout();
             this.statusStrip.SuspendLayout();
@@ -348,7 +348,7 @@
             // 
             this.运动数据批量分析AToolStripMenuItem.Name = "运动数据批量分析AToolStripMenuItem";
             this.运动数据批量分析AToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
-            this.运动数据批量分析AToolStripMenuItem.Text = "数据批量分析(&A)";
+            this.运动数据批量分析AToolStripMenuItem.Text = "批量分析及导出(&A)";
             this.运动数据批量分析AToolStripMenuItem.Click += new System.EventHandler(this.运动数据批量分析AToolStripMenuItem_Click);
             // 
             // 运动数据批量导出EToolStripMenuItem
@@ -356,6 +356,7 @@
             this.运动数据批量导出EToolStripMenuItem.Name = "运动数据批量导出EToolStripMenuItem";
             this.运动数据批量导出EToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
             this.运动数据批量导出EToolStripMenuItem.Text = "运动数据批量导出(&E)";
+            this.运动数据批量导出EToolStripMenuItem.Visible = false;
             this.运动数据批量导出EToolStripMenuItem.Click += new System.EventHandler(this.运动数据批量导出EToolStripMenuItem_Click);
             // 
             // 静息数据批量导出RToolStripMenuItem
@@ -363,7 +364,15 @@
             this.静息数据批量导出RToolStripMenuItem.Name = "静息数据批量导出RToolStripMenuItem";
             this.静息数据批量导出RToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
             this.静息数据批量导出RToolStripMenuItem.Text = "静息数据批量导出(&R)";
+            this.静息数据批量导出RToolStripMenuItem.Visible = false;
             this.静息数据批量导出RToolStripMenuItem.Click += new System.EventHandler(this.静息数据批量导出RToolStripMenuItem_Click);
+            // 
+            // 运动数据批量分割SToolStripMenuItem
+            // 
+            this.运动数据批量分割SToolStripMenuItem.Name = "运动数据批量分割SToolStripMenuItem";
+            this.运动数据批量分割SToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
+            this.运动数据批量分割SToolStripMenuItem.Text = "运动数据批量分割(&S)";
+            this.运动数据批量分割SToolStripMenuItem.Click += new System.EventHandler(this.运动数据批量分割SToolStripMenuItem_Click);
             // 
             // windowsMenu
             // 
@@ -543,13 +552,6 @@
             this.toolStripStatusLabel.Size = new System.Drawing.Size(32, 17);
             this.toolStripStatusLabel.Text = "状态";
             // 
-            // 运动数据批量分割SToolStripMenuItem
-            // 
-            this.运动数据批量分割SToolStripMenuItem.Name = "运动数据批量分割SToolStripMenuItem";
-            this.运动数据批量分割SToolStripMenuItem.Size = new System.Drawing.Size(188, 22);
-            this.运动数据批量分割SToolStripMenuItem.Text = "运动数据批量分割(&S)";
-            this.运动数据批量分割SToolStripMenuItem.Click += new System.EventHandler(this.运动数据批量分割SToolStripMenuItem_Click);
-            // 
             // MDIParent1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
@@ -561,7 +563,7 @@
             this.IsMdiContainer = true;
             this.MainMenuStrip = this.menuStrip;
             this.Name = "MDIParent1";
-            this.Text = "MDIParent1";
+            this.Text = "HyperQ System";
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
             this.Load += new System.EventHandler(this.MDIParent1_Load);
             this.Shown += new System.EventHandler(this.MDIParent1_Shown);

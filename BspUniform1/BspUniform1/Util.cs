@@ -1218,9 +1218,6 @@ namespace BspUniform1
             exportExcelItem.V5MinTimeInWholeRange = hyperQTest.getMinTimeInWholeRange(LeadName.V5) + "";
             exportExcelItem.V6MinTimeInWholeRange = hyperQTest.getMinTimeInWholeRange(LeadName.V6) + "";
 
-
-            
-
             // rest range
 
             string intString(float f, int deci = 0)
