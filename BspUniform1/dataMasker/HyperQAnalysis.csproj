@@ -1,0 +1,157 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">x86</Platform>
+    <ProjectGuid>{CC0216E5-53D0-47E9-B25D-F3AFA04CA747}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>HyperQAnalysis1</RootNamespace>
+    <AssemblyName>HyperQAnalysis1</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <ApplicationIcon>
+    </ApplicationIcon>
+    <StartupObject>
+    </StartupObject>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IntermediateOutputPath>C:\Users\12590\AppData\Local\Temp\vs88C9.tmp\x86\Debug\</IntermediateOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x86' ">
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IntermediateOutputPath>C:\Users\12590\AppData\Local\Temp\vs88C9.tmp\x86\Release\</IntermediateOutputPath>
+  </PropertyGroup>
+  <PropertyGroup />
+  <ItemGroup>
+    <Reference Include="AlgorithmInterface, Version=1.0.7936.34612, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\AlgorithmInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="BSPAccess">
+      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\BSPAccess.dll</HintPath>
+    </Reference>
+    <Reference Include="BSPResources, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\BSPResources.dll</HintPath>
+    </Reference>
+    <Reference Include="BSP_Engine_Algorithm">
+      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\BSP_Engine_Algorithm.dll</HintPath>
+    </Reference>
+    <Reference Include="CommonUtils, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\CommonUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="DAQInterface, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\DAQInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="GUIUtils, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\GUIUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="License, Version=0.0.0.0, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\License.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>D:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="Persistence, Version=1.0.7936.36443, Culture=neutral, processorArchitecture=x86">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\Persistence.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Printing" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <AppDesigner Include="Properties\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="AppType.cs" />
+    <Compile Include="AveECGHandler.cs" />
+    <Compile Include="BaseDataHandler.cs" />
+    <Compile Include="Constants.cs" />
+    <Compile Include="DataManager.cs" />
+    <Compile Include="EngineConstants.cs" />
+    <Compile Include="EventData.cs" />
+    <Compile Include="Events\AnalyzedDataEvent.cs" />
+    <Compile Include="Events\BaseEvent.cs" />
+    <Compile Include="Events\EventsManager.cs" />
+    <Compile Include="Events\HQDataEvent.cs" />
+    <Compile Include="Events\RepeatAnalyzedDataEvent.cs" />
+    <Compile Include="ExerciseEcgHandler.cs" />
+    <Compile Include="HQHandler.cs" />
+    <Compile Include="HRHandler.cs" />
+    <Compile Include="IDataHandler.cs" />
+    <Compile Include="LeadResultHandler.cs" />
+    <Compile Include="MatchFiles.cs" />
+    <Compile Include="MouseWheelFilter.cs" />
+    <Compile Include="ProcessDisplay.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Properties\Resources.cs" />
+    <Compile Include="Properties\Settings.Designer.cs">
+      <DependentUpon>Settings.settings</DependentUpon>
+      <AutoGen>True</AutoGen>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+    </Compile>
+    <Compile Include="ResourcesUtils.cs" />
+    <Compile Include="Resources\Constants.cs" />
+    <Compile Include="Resources\Resource.cs" />
+    <Compile Include="Settings\BSPAppSettings.cs" />
+    <Compile Include="Settings\Localization.cs" />
+    <Compile Include="StoreTests.cs" />
+    <Compile Include="TestManager.cs" />
+    <Compile Include="TestMetaData.cs" />
+    <Compile Include="TestMetaDataParsers\BeecardiaMetaDataParser.cs" />
+    <Compile Include="TestMetaDataParsers\BiomedicalMetaDataParser.cs" />
+    <Compile Include="TestMetaDataParsers\EdanMetaDataParser.cs" />
+    <Compile Include="TestMetaDataParsers\GEMetaDataParser.cs" />
+    <Compile Include="TestMetaDataParsers\LandComMetaDataParser.cs" />
+    <Compile Include="TestMetaDataParsers\MetaData.cs" />
+    <Compile Include="TestMetaDataParsers\SchillerMetaDataParser.cs" />
+    <Compile Include="TestMetaDataParsers\TestMetaDataParser.cs" />
+    <Compile Include="UserManagement\User.cs" />
+    <Compile Include="Utils\ControlExtensions.cs" />
+    <Compile Include="Utils\Encryption.cs" />
+    <Compile Include="Utils\TextUtils.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="exe.licenses" />
+    <EmbeddedResource Include="Properties\Resources.resources" />
+    <EmbeddedResource Include="Resources\Resource.resources" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="app.config" />
+    <None Include="app.manifest" />
+    <None Include="packages.config" />
+    <None Include="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

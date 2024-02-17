@@ -447,8 +447,6 @@ namespace BspUniform1.bspFileFormat
             return extreamPoint;
         }
 
-
-
         internal string getWaveform(LeadName leadName)
         {
             int CountPositiveToNegativeChanges(double[] array)
