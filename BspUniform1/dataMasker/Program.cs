@@ -7,37 +7,278 @@ using System.Windows.Forms;
 using System.Management;
 using System.Text;
 using System.IO.Compression;
+using dataMasker;
+using System.Threading.Tasks;
+using System.Configuration;
+using System.Linq;
+using Newtonsoft.Json;
 
 namespace DataMasker
 {
     static class Program
     {
+        private const string DEFAULT_SE1515_DATA_PATH = "D:\\SE-1515\\DATA\\";
+        private const string TOKEN_PREFIX = "Token_Client_";
+        private const string TOKEN_FOR_DEFAULT = "123@Cwj";
+        private const string TOKEN_KEY = "Token";
+
+        private const string CONFIG_VAR_PATH_KEY = "SE1515DataPath";
+        private const string NEED_ENCRYPTION = "NeedEncryption";
+        private const string UPLOAD_URL_PREFIX = "https://hyperq.xyz:8443/web/api/ExamService/uploadRawFromOther/?token=";
+        private const string UPLOAD_URL_PREFIX_REST = "https://hyperq.xyz:8443/web/api/ExamService/uploadFile/";
+        private const int STRESS_FILE_SIZE = 30 * 1024 * 1024;
+        private static System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
+
         [STAThread]
-        private static void Main(string[] args)
+        static async private Task Main(string[] args)
         {
             try
             {
+                var fdaStressFileName = "";
+                var fdaRestFileName = "";
                 if (args.Length == 0)
                 {
-                    var file = @"C:\Users\12590\Desktop\dat\1.xml";
-                    MessageBox.Show(file);
+                    // fdaStressFileName = "C:\\Users\\12590\\Desktop\\dat\\009余镇源-20231206-155316.XML";
+                    Console.WriteLine("请在要发送的Stress文件上(XML格式)，右击鼠标，在弹出菜单选择“发送到”=>“A脱敏上传”");
+                    return;
+                }
 
-                    var list = ReadXmlFileIntoListByLine(file);
-                    ReplaceNameInList(ref list);
-                    writeListToFile(file, ref list);
-                    zip(file);
-                    MessageBox.Show("finished");
-                }
-                else
+                fdaStressFileName = args[0];
+                
+                Console.WriteLine("即将发送文件：" + fdaStressFileName);
+                
+                // test if the file exists  and is an XML file and size is bigger than 20*1024*1024
+                if (!File.Exists(fdaStressFileName) || Path.GetExtension(fdaStressFileName).ToLower() != ".xml" || new FileInfo(fdaStressFileName).Length < STRESS_FILE_SIZE)
                 {
-                    MessageBox.Show("nono");
+                    Console.WriteLine("文件不存在或者不是XML文件或者文件大小小于30M");
+                    return;
                 }
+
+                var dataPath = GetDataPath();
+                var token = GetToken();
+
+                var respond = await EncrypteAndSendFiles(fdaStressFileName, token);
+
+                if (!respond.Success)
+                {
+                    Console.WriteLine("文件上传失败。");
+                    throw new Exception("文件上传失败。");
+                }
+
+                Console.WriteLine("Stress文件上传成功。");
+                fdaRestFileName = SearchFdaRestFileName(fdaStressFileName);
+                if (fdaRestFileName == "")
+                {
+                    Console.WriteLine("没有找到Rest文件。");
+                    return;
+                }
+
+                respond = await EncrypteAndSendFiles(fdaRestFileName, token, isRest : true, examUuid : respond.Data[0]);
+                
+                if (!respond.Success)
+                {
+                    Console.WriteLine("Rest 文件上传失败。");
+                    throw new Exception("Rest 文件上传失败。");
+                }
+                Console.WriteLine("Rest 文件上传成功。");
+                Console.WriteLine("完成。");
             }
             catch (Exception exception3)
             {
                 MessageBox.Show(string.Format("{0}\r\nSOURCE: {1}\r\nINNER EXCEPTION: {2}", exception3.Message, exception3.Source, exception3.InnerException));
                 // EventLog.WriteLogErrorEntry(string.Format("{0}\r\nSOURCE: {1}\r\nINNER EXCEPTION: {2}", exception3.Message, exception3.Source, exception3.InnerException));
             }
+            finally
+            {
+                Console.WriteLine("按任意键退出...");
+                Console.ReadLine();
+            }
+
+            string GetDataPath()
+            {
+                bool hasSE1515DataPath = cfg.AppSettings.Settings[CONFIG_VAR_PATH_KEY] != null;
+                if (!hasSE1515DataPath)
+                {
+                    cfg.AppSettings.Settings.Add(CONFIG_VAR_PATH_KEY, DEFAULT_SE1515_DATA_PATH);
+                    cfg.Save();
+                }
+
+                bool needEncrptionExists = cfg.AppSettings.Settings[NEED_ENCRYPTION] != null;
+                if (!needEncrptionExists)
+                {
+                    cfg.AppSettings.Settings.Add(NEED_ENCRYPTION, "true");
+                    cfg.Save();
+                }
+                return cfg.AppSettings.Settings[CONFIG_VAR_PATH_KEY].Value;
+            }
+
+            string GetToken()
+            {
+                bool hasToken = cfg.AppSettings.Settings[TOKEN_KEY] != null;
+                if (!hasToken)
+                {
+                    Console.WriteLine("没有设置令牌，请联系系统管理员。本次使用默认令牌。");
+                    cfg.AppSettings.Settings.Add(TOKEN_KEY, TOKEN_FOR_DEFAULT);
+                    cfg.Save();
+                }
+                return cfg.AppSettings.Settings[TOKEN_KEY].Value;
+            }
+
+            string ReadTimeFromXml(ref List<string> list)
+            {
+                string pattern = "<low value=\\\"(.*)\\\"/>"; // 正则表达式模式
+                Regex regex = new Regex(pattern, RegexOptions.IgnoreCase); // 创建正则表达式对象
+                
+                foreach (var line in list)
+                {
+                    Match match = Regex.Match(line, pattern);
+                    if (match.Success)
+                    {
+                        string time = match.Groups[1].Value;
+                        return time;
+                    }
+                }
+                return "";
+            }
+        }
+
+        private static async Task<ResponseData> EncrypteAndSendFiles(string fdaFileName, string token, bool isRest = false,string examUuid = "")
+        {
+            var listStress = ReadXmlFileIntoListByLine(fdaFileName);
+            ReplaceNameInList(ref listStress);
+            var newFdaStressFileName = writeListToFile(fdaFileName, ref listStress);
+
+            string se1515DatFile = "";
+            string se1515XmlFile = "";
+            SearchSe1515DatFile(fdaFileName, out se1515DatFile, out se1515XmlFile);
+            if (se1515XmlFile == "")
+            {
+                throw new Exception("错误！没有发现SE1515文件，上传终止。");
+            }
+            // copy se1515DatFile and se1515XmlFile to fdaFileName directory
+            string destinationNewSe1515DatFile = Path.Combine(Path.GetDirectoryName(fdaFileName), Path.GetFileName(se1515DatFile));
+            File.Copy(se1515DatFile, destinationNewSe1515DatFile,overwrite:true);
+
+
+            string destinationNewSe1515XmlFile = Path.Combine(Path.GetDirectoryName(fdaFileName), Path.GetFileName(se1515XmlFile));
+            File.Copy(se1515XmlFile, destinationNewSe1515XmlFile, overwrite: true);
+
+            var listSe1515XmlFile = ReadXmlFileIntoListByLine(destinationNewSe1515XmlFile);
+            ReplaceNameInList(ref listSe1515XmlFile);
+            var newSe1515XmlFilename = writeListToFile(destinationNewSe1515XmlFile, ref listSe1515XmlFile,false);
+
+            var zipFile = zip(newFdaStressFileName, destinationNewSe1515DatFile, destinationNewSe1515XmlFile);
+
+            File.Delete(newFdaStressFileName);
+            File.Delete(newSe1515XmlFilename);
+            File.Delete(destinationNewSe1515XmlFile);
+            File.Delete(destinationNewSe1515DatFile);
+            string response = "";
+            if (examUuid == "")
+            {
+                response = await FileUploader.GetInstance().SetUrl(UPLOAD_URL_PREFIX + TOKEN_PREFIX + token).UploadFile(zipFile);
+            }else
+            {
+                response = await FileUploader.GetInstance().SetUrl(UPLOAD_URL_PREFIX_REST + examUuid + "/zip/true").UploadFile(zipFile);
+            }
+            
+            ResponseData responseData = JsonConvert.DeserializeObject<ResponseData>(response);
+            if (!responseData.Success )
+            {
+                File.Delete(zipFile);
+                throw new Exception("错误！返回错误，上传操作终止。");
+            }
+            File.Delete(zipFile);
+            return responseData;
+        }
+
+        private static string SearchFdaRestFileName(string fdaStressFile)
+        {
+            var pureFileName = Path.GetFileNameWithoutExtension(fdaStressFile);
+            var directory = Path.GetDirectoryName(fdaStressFile);
+            string pattern = @"^(.*)-\d{8}";
+
+            MatchCollection matches = Regex.Matches(pureFileName, pattern);
+
+            var nameAndDate = "";
+            foreach (Match match in matches)
+            {
+                nameAndDate = match.Value;
+                break;
+            }
+
+            string[] files = Directory.GetFiles(directory)
+                          .Where(file => Path.GetFileName(file).Contains(nameAndDate))
+                          .Where(file => new FileInfo(file).Length < 20*1024*1024)
+                          .ToArray();
+            if(files.Length > 1)
+            {
+                Console.WriteLine("发现当日同名病人，请移出其中一个的数据，或联系系统管理员。");
+                return "";
+            }
+
+            if (files.Length == 0)
+            {
+                Console.WriteLine("没有发现此病人相关的Rest文件，请完成此病人Rest检查，并手动上传到数据中心。");
+                return "";
+            }
+            return files[0];
+        }
+
+        private static void SearchSe1515DatFile(string fdaFileName, out string se1515DatFile, out string se1515XmlFile)
+        {
+            var innerPart = getInnerPartOfFdaFileName(fdaFileName);
+            if (innerPart == "")
+            {
+                throw new Exception("导出的XML文件名不符合约定，请检查或联系系统管理员。");
+            }
+
+            string dateString = innerPart.Substring(0, 8);
+            var folderPath = Path.Combine(DEFAULT_SE1515_DATA_PATH, dateString.Substring(0, 4) + "\\", dateString.Substring(4, 2) + "\\", dateString.Substring(6, 2) + "\\");
+            se1515DatFile = SearchFile(folderPath, innerPart, "dat");
+            se1515XmlFile = SearchFile(folderPath, innerPart, "xml");
+            return;
+
+            string getInnerPartOfFdaFileName(string subfdaFileName)
+            {
+                string input = subfdaFileName;
+                string pattern = @"\d{8}-\d{6}";
+
+                MatchCollection matches = Regex.Matches(input, pattern);
+
+                foreach (Match match in matches)
+                {
+                    return match.Value;
+                }
+                return "";
+            }
+
+            string SearchFile(string folderPath1, string innerPart1,string suffix)
+            {
+                if (Directory.Exists(folderPath1))
+                {
+                    string[] files = Directory.GetFiles(folderPath1);
+
+                    foreach (string file in files)
+                    {
+                        var fileName = Path.GetFileName(file);
+                        var extension = Path.GetExtension(file);
+                        innerPart1 = innerPart1.Replace("-", "_");
+                        if(fileName.StartsWith(innerPart1) && extension.EndsWith(suffix))
+                        {
+                            return file;
+                        }
+                    }
+                    Console.WriteLine("找不到文件。文件路径：" + folderPath1 + "文件时间戳：" + innerPart1+ "文件类型：" + suffix);
+                    return "";
+                }
+                else
+                {
+                    Console.WriteLine("文件夹不存在，请检查Se1515的数据文件夹，或者联系系统管理员。文件夹路径：" + folderPath1);
+                    return "";
+                }
+            }
+
         }
 
         // create a function to read xml file
@@ -46,7 +287,7 @@ namespace DataMasker
             //test if the file exists
             if (!File.Exists(filePath))
             {
-                throw new FileNotFoundException("File not found", filePath);
+                throw new FileNotFoundException("文件不存在：", filePath);
             }
 
             List<string> lines = new List<string>(1024 * 10);
@@ -63,7 +304,7 @@ namespace DataMasker
             }
             catch (Exception e)
             {
-                MessageBox.Show("The file could not be read:");
+                MessageBox.Show("文件读取失败。");
                 MessageBox.Show(string.Format("{0}\r\nSOURCE: {1}\r\nINNER EXCEPTION: {2}", e.Message, e.Source, e.InnerException));
             }
             return lines;
@@ -130,6 +371,12 @@ namespace DataMasker
         }
         static public void ReplaceNameInList(ref List<string> linesOfFile)
         {
+            bool needEncrption = Convert.ToBoolean(cfg.AppSettings.Settings[NEED_ENCRYPTION].Value);
+            if (!needEncrption)
+            {
+                return;
+            }
+
             // create a regular expression for <name> * </name>
 
             string pattern = @"<name>(.*)</name>"; // 正则表达式模式
@@ -137,7 +384,7 @@ namespace DataMasker
 
             for (int i = 0; i < linesOfFile.Count; i++)
             {
-                var line = linesOfFile[i];
+                var line = linesOfFile[i].ToLower().Trim();
 
                 Match match = Regex.Match(line, pattern);
 
@@ -145,6 +392,11 @@ namespace DataMasker
                 {
                     // get the part of the string that matches the pattern
                     string middlePart = match.Groups[1].Value;
+                    if (middlePart.Length > 16)
+                    {
+                        MessageBox.Show("病人名字超长，请检查是否反复操作。");
+                        throw new Exception("病人名字超长，请检查是否反复操作。");
+                    }
                     var pass = getCpuSerialNumber();
                     var encrpyted = Encrypt(middlePart, pass);
                     //var plain = Decrypt(encrpyted, pass);
@@ -157,37 +409,59 @@ namespace DataMasker
             }
         }
         
-        static public void writeListToFile(string filePath,ref List<string> linesOfFile)
+        static public string writeListToFile(string filePath,ref List<string> linesOfFile, bool newFile = true)
         {
             try
             {
-                using (StreamWriter sr = new StreamWriter(filePath))
+                var fileName = Path.GetFileNameWithoutExtension(filePath);
+                var encrpytedFileName = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                var extension = Path.GetExtension(filePath);
+
+                var newFileName = Path.GetDirectoryName(filePath)+"\\" + encrpytedFileName + extension;
+                var targetFileName = filePath;
+                if(newFile)
+                {
+                    targetFileName = newFileName;
+                }
+
+                using (StreamWriter sr = new StreamWriter(targetFileName, false))
                 {
                     linesOfFile.ForEach(sr.WriteLine);
+                    return targetFileName;
                 }
             }
             catch (Exception e)
             {
-                MessageBox.Show("The file could not be read:");
+                MessageBox.Show("文件读取失败。");
+                return "";
             }
         }
 
-        static private string zip(string sourceFileName)
+        static private string zip(string sourceFdaFileName, string se1515DatFileName, string se1515XmlFileName)
         {
             //remove extension from the file name
-            string zipFileName = sourceFileName.Substring(0, sourceFileName.LastIndexOf('.')) + ".zip";
+            string zipFileName = sourceFdaFileName.Substring(0, sourceFdaFileName.LastIndexOf('.')) + ".zip";
 
             // 创建压缩文件
-            using (FileStream sourceStream = new FileStream(sourceFileName, FileMode.Open))
+            using (FileStream sourceFdaStream = new FileStream(sourceFdaFileName, FileMode.Open),
+                 se1515DatStream = new FileStream(se1515DatFileName, FileMode.Open),
+                 se1515XmlStream = new FileStream(se1515XmlFileName, FileMode.Open)
+                )
             {
                 using (FileStream targetStream = File.Create(zipFileName))
                 {
                     using (ZipArchive archive = new ZipArchive(targetStream, ZipArchiveMode.Update))
                     {
-                        ZipArchiveEntry entry = archive.CreateEntry(Path.GetFileName(sourceFileName));
-                        using (Stream entryStream = entry.Open())
+                        ZipArchiveEntry entryFda = archive.CreateEntry(Path.GetFileName(sourceFdaFileName));
+                        ZipArchiveEntry entryDat = archive.CreateEntry(Path.GetFileName(se1515DatFileName));
+                        ZipArchiveEntry entryXml = archive.CreateEntry(Path.GetFileName(se1515XmlFileName));
+                        using (Stream entryFdaStream = entryFda.Open(),
+                            entryDatStream = entryDat.Open(),
+                            entryXmlStream = entryXml.Open())
                         {
-                            sourceStream.CopyTo(entryStream);
+                            sourceFdaStream.CopyTo(entryFdaStream);
+                            se1515DatStream.CopyTo(entryDatStream);
+                            se1515XmlStream.CopyTo(entryXmlStream);
                         }
                     }
                 }

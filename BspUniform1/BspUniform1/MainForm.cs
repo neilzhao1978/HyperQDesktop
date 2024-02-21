@@ -457,7 +457,7 @@ namespace BspUniform1
             {
                 try
                 {
-                    if (file.Length > 20 * 1024 * 1024)
+                    if (file.Length > 30 * 1024 * 1024)
                     {
                         bool alreadyDone = false;
                         string recoverPeriodFileName = getPeroidFile(file.FullName, suffix, overwrite, out alreadyDone);

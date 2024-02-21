@@ -25,7 +25,7 @@ namespace BspUniform1
 
         private const string EDAN_ID_PATH = "/AnnotatedECG/component/series/author/seriesAuthor/manufacturerOrganization/id";
 
-        private const int THRESHOLD_OF_EXERCISE_FILE_SIZE = 15 * 1024 * 1024;
+        private const int THRESHOLD_OF_EXERCISE_FILE_SIZE = 30 * 1024 * 1024;
         private const int SAMPLE_RATE = 1000;
         private const int SAMPLE_NUM_OF_THREE_MIN = 3 * 60 * 1000;
         private static Hashtable ht = new Hashtable();
