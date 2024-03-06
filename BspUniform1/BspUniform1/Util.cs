@@ -45,6 +45,20 @@ namespace BspUniform1
                 return ECG_TYPE.ALL;
             }
 
+            bool hasFulFile = SearchForFulFiles(latestFile);
+            if (hasFulFile)
+            {
+                bool hasExeciseString = CheckForStringInXmlFile(latestFile, "<rectype>EXERCISE_ECG</rectype>");
+                if (hasExeciseString)
+                {
+                    return ECG_TYPE.STRESS;
+                }
+                else
+                {
+                    return ECG_TYPE.REST;
+                }
+            }
+
             if (fileInfo.Length > THRESHOLD_OF_EXE_ECG_FILE_SIZE)
             {
                 return ECG_TYPE.STRESS;
@@ -61,6 +75,75 @@ namespace BspUniform1
             }
 
             return ECG_TYPE.ALL;
+        }
+
+        public bool isSchiller(string inputXmlFilePath)
+        {
+            bool hasFulFile = SearchForFulFiles(inputXmlFilePath);
+            if(hasFulFile)
+            {
+                bool isSchiller = CheckForStringInXmlFile(inputXmlFilePath, "<com.xiriuz.sema.xml.schillerEDI.SchillerEDI>");
+                return isSchiller;
+            }
+            return false;
+        }
+
+        private bool SearchForFulFiles(string inputXmlFilePath)
+        {
+            string directoryPath = Path.GetDirectoryName(inputXmlFilePath);
+            string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(inputXmlFilePath);
+
+            string[] fulFiles = Directory.GetFiles(directoryPath, $"{fileNameWithoutExtension}.ful");
+
+            if (fulFiles.Length > 0)
+            {
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        private string GetFulFile(string inputXmlFilePath)
+        {
+            string directoryPath = Path.GetDirectoryName(inputXmlFilePath);
+            string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(inputXmlFilePath);
+
+            string[] fulFiles = Directory.GetFiles(directoryPath, $"{fileNameWithoutExtension}.ful");
+
+            if (fulFiles.Length > 0)
+            {
+                return fulFiles[0];
+            }
+            else
+            {
+                return "";
+            }
+        }
+
+        private bool CheckForStringInXmlFile(string filePath, string searchString)
+        {
+            bool containsString = false;
+
+            try
+            {
+                XmlDocument xmlDoc = new XmlDocument();
+                xmlDoc.Load(filePath);
+
+                string xmlContent = xmlDoc.InnerXml;
+
+                if (xmlContent.Contains(searchString))
+                {
+                    containsString = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while reading the XML file: " + ex.Message);
+            }
+
+            return containsString;
         }
 
         public string getMachineCode()
@@ -395,7 +478,6 @@ namespace BspUniform1
             {
                 targetFile = getLatestEcgFile(ECG_TYPE.STRESS);
             }
-
             thread = new Thread(() => Util.Instance.openStress(targetFile, toPrint));
             return thread;
         }
@@ -539,7 +621,13 @@ namespace BspUniform1
             {
                 string bspFile;
                 TestManager.GetInstance().PrepareMetaData(targetFile);
-                TestManager.GetInstance().Run(targetFile, targetFile, null, 100, out bspFile);
+                if(isSchiller(targetFile))
+                {
+                    TestManager.GetInstance().Run(targetFile, GetFulFile(targetFile), null, 100, out bspFile);
+                }else
+                {
+                    TestManager.GetInstance().Run(targetFile, targetFile, null, 100, out bspFile);
+                }
             }
         }
 
@@ -560,6 +648,35 @@ namespace BspUniform1
             //pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = (isEdan ? " -edan " : " -bio ") + (forPrint ? " -p -h " : "") + "\"" + targetFile + "\"";
+            if (!forPrint)
+            {
+                KillProcess("HyperQAnalysis");
+            }
+            pro.Start();
+            if (forPrint)
+            {
+                pro.WaitForExit();
+            }
+        }
+
+        public void openStressOfSchiller(string targetFile, bool forPrint = false)
+        {
+            string hyperQStressExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
+
+            Process pro = new Process();//打开程序B
+            string workpath = Path.GetDirectoryName(hyperQStressExePath);
+
+            pro.StartInfo.UseShellExecute = true; //关闭Shell的使用  
+            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
+            pro.StartInfo.ErrorDialog = false;
+            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+
+            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
+            pro.StartInfo.FileName = hyperQStressExePath; //启动的程序路径
+            //pro.StartInfo.UseShellExecute = true;
+            pro.StartInfo.Verb = "runas";
+            
+            pro.StartInfo.Arguments =  "\"" + targetFile + "\"" + "\"" + GetFulFile(targetFile) + "\"";
             if (!forPrint)
             {
                 KillProcess("HyperQAnalysis");
@@ -976,6 +1093,7 @@ namespace BspUniform1
             {
                 hyperQTest.FillLeadResultForOldVersion();
             }
+            exportExcelItem.Id = hyperQTest.PatientInfos.PatientInfo.Id.val;
             exportExcelItem.Name = hyperQTest.PatientInfos.PatientInfo.FirstName.val;
             exportExcelItem.StartTime = hyperQTest.AnalysisTestInfos.AnalysisTestInfo.StartTime.val.ToString();
             exportExcelItem.Gender = hyperQTest.PatientInfos.PatientInfo.IsMale.val.Contains("True") ? "男" : "女";

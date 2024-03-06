@@ -13,6 +13,7 @@ namespace BspUniform1
 
     public class ExportExcelItem : IExportExcelItem
     {
+        private string id;
         private string name;
         private string startTime;
         private string gender;
@@ -449,6 +450,7 @@ namespace BspUniform1
         {
         }
 
+        public string Id { get =>id ; set =>id = value; }
         public string Name { get => name; set => name = value; }
         public string Gender { get => gender; set => gender = value; }
         public string Age { get => age; set => age = value; }

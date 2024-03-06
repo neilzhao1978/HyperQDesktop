@@ -29,6 +29,8 @@ namespace DataMasker
         private const int STRESS_FILE_SIZE = 30 * 1024 * 1024;
         private static System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
+        private static string encrypedName = "";
+
         [STAThread]
         static async private Task Main(string[] args)
         {
@@ -38,23 +40,52 @@ namespace DataMasker
                 var fdaRestFileName = "";
                 if (args.Length == 0)
                 {
-                    // fdaStressFileName = "C:\\Users\\12590\\Desktop\\dat\\009余镇源-20231206-155316.XML";
-                    Console.WriteLine("请在要发送的Stress文件上(XML格式)，右击鼠标，在弹出菜单选择“发送到”=>“A脱敏上传”");
+                    //fdaStressFileName = "C:\\Users\\12590\\Desktop\\dat\\009余镇源-20231206-154646.XML";
+                    Console.WriteLine("请在要发送的Stress文件上(XML格式)，右击鼠标，在弹出菜单选择“发送到”=>“HyperQ数据中心”");
                     return;
                 }
 
-                fdaStressFileName = args[0];
+               fdaStressFileName = args[0];
                 
                 Console.WriteLine("即将发送文件：" + fdaStressFileName);
                 
                 // test if the file exists  and is an XML file and size is bigger than 20*1024*1024
                 if (!File.Exists(fdaStressFileName) || Path.GetExtension(fdaStressFileName).ToLower() != ".xml" || new FileInfo(fdaStressFileName).Length < STRESS_FILE_SIZE)
                 {
-                    Console.WriteLine("文件不存在或者不是XML文件或者文件大小小于30M");
+                    Console.WriteLine("文件不存在或者不是XML文件或者文件大小小于30M，可能点击了错误的文件。");
+                    if (new FileInfo(fdaStressFileName).Length < STRESS_FILE_SIZE)
+                    {
+                        Console.WriteLine("数据小于30M，将搜索当前路径下的同名Stress文件...");
+                        var pureFileName = new FileInfo(fdaStressFileName).Name;
+                        string patientName = pureFileName.Substring(0, pureFileName.IndexOf("-"));
+                        List<string> files = Directory.GetFiles(Path.GetDirectoryName(fdaStressFileName), patientName + "*").Where(p => p.ToLower().EndsWith("xml")).ToList<string>();
+                        if(files.Count<=1)
+                        {
+                            Console.WriteLine("未找到同名Stress文件，退出...");
+                            return;
+                        }
+                        foreach(string a in files)
+                        {
+                            FileInfo fileInfo = new FileInfo(a);
+                            if (fileInfo.Length > STRESS_FILE_SIZE)
+                            {
+                                fdaStressFileName = a;
+                                Console.WriteLine("找到同名Stress文件：" + a);
+                                break;
+                            }
+                        }
+                    }
+
+                }
+
+                fdaRestFileName = SearchFdaRestFileName(fdaStressFileName);
+                if (fdaRestFileName == "")
+                {
+                    Console.WriteLine("错误！没有找到Rest文件。请进行静息检查并导出成FDAXML文件。");
                     return;
                 }
 
-                var dataPath = GetDataPath();
+                var dataPath = GetSe1515DataPath();
                 var token = GetToken();
 
                 var respond = await EncrypteAndSendFiles(fdaStressFileName, token);
@@ -66,14 +97,13 @@ namespace DataMasker
                 }
 
                 Console.WriteLine("Stress文件上传成功。");
-                fdaRestFileName = SearchFdaRestFileName(fdaStressFileName);
-                if (fdaRestFileName == "")
-                {
-                    Console.WriteLine("没有找到Rest文件。");
-                    return;
-                }
+                var pdfStressFileName = Path.ChangeExtension(fdaStressFileName, ".pdf");
+                int stressUrlPlaceInResonse = 0;
+                FileDownloader.Instance.DownloadFile(respond.Data[stressUrlPlaceInResonse], pdfStressFileName).Wait();
+                var userTeleNum = respond.Data[2];
 
-                respond = await EncrypteAndSendFiles(fdaRestFileName, token, isRest : true, examUuid : respond.Data[0]);
+
+                respond = await EncrypteAndSendFiles(fdaRestFileName, token, isRest : true, examUuid : respond.Data[1]);
                 
                 if (!respond.Success)
                 {
@@ -81,7 +111,12 @@ namespace DataMasker
                     throw new Exception("Rest 文件上传失败。");
                 }
                 Console.WriteLine("Rest 文件上传成功。");
-                Console.WriteLine("完成。");
+                var pdfRestFileName = Path.ChangeExtension(fdaRestFileName, ".pdf");
+                int restUrlPlaceInResonse = 1;
+                FileDownloader.Instance.DownloadFile(respond.Data[restUrlPlaceInResonse], pdfRestFileName).Wait();
+
+                Console.WriteLine("等待最终报告产生。关闭此窗口，请手动网页上检查并下载最终报告，后续升级将自动下载。请记住病人虚拟电话号码：" + userTeleNum);
+                Console.WriteLine("处理完成。");
             }
             catch (Exception exception3)
             {
@@ -90,11 +125,11 @@ namespace DataMasker
             }
             finally
             {
-                Console.WriteLine("按任意键退出...");
+                Console.WriteLine("按回车键退出...");
                 Console.ReadLine();
             }
 
-            string GetDataPath()
+            string GetSe1515DataPath()
             {
                 bool hasSE1515DataPath = cfg.AppSettings.Settings[CONFIG_VAR_PATH_KEY] != null;
                 if (!hasSE1515DataPath)
@@ -210,6 +245,7 @@ namespace DataMasker
             string[] files = Directory.GetFiles(directory)
                           .Where(file => Path.GetFileName(file).Contains(nameAndDate))
                           .Where(file => new FileInfo(file).Length < 20*1024*1024)
+                          .Where(file => Path.GetExtension(file).ToLower() == ".xml")
                           .ToArray();
             if(files.Length > 1)
             {
@@ -374,6 +410,7 @@ namespace DataMasker
             bool needEncrption = Convert.ToBoolean(cfg.AppSettings.Settings[NEED_ENCRYPTION].Value);
             if (!needEncrption)
             {
+                encrypedName = "";
                 return;
             }
 
@@ -399,6 +436,7 @@ namespace DataMasker
                     }
                     var pass = getCpuSerialNumber();
                     var encrpyted = Encrypt(middlePart, pass);
+                    encrypedName = encrpyted;
                     //var plain = Decrypt(encrpyted, pass);
 
                     // encrypt the middle part 
@@ -407,6 +445,7 @@ namespace DataMasker
                     break;
                 }
             }
+            encrypedName = "";
         }
         
         static public string writeListToFile(string filePath,ref List<string> linesOfFile, bool newFile = true)

@@ -57,6 +57,7 @@
     <AppDesigner Include="Properties\" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="FileDownloader.cs" />
     <Compile Include="ResponseData.cs" />
     <Compile Include="FileUploader.cs" />
     <Compile Include="ZipHelper.cs" />

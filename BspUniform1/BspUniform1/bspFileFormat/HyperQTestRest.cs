@@ -255,7 +255,6 @@ namespace BspUniform1.bspFileFormat
                 }
             }
             return numberOfNoise;
-
         }
 
         internal string getPostiveLeadsName()

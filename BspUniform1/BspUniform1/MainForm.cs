@@ -527,13 +527,13 @@ namespace BspUniform1
 
         private void ExportAllStressDataToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            MessageBox.Show("不支持此功率，请联系系统管理员。");
+            MessageBox.Show("不支持此功能，请联系系统管理员。");
             //handleExport(ECG_TYPE.STRESS);
         }
 
         private void ExportAllRestDataToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            MessageBox.Show("不支持此功率，请联系系统管理员。");
+            MessageBox.Show("不支持此功能，请联系系统管理员。");
             // handleExport(ECG_TYPE.REST);
         }
 
@@ -560,7 +560,6 @@ namespace BspUniform1
         {
             BatchAnalyzer batchAnalyzer = new BatchAnalyzer();
             batchAnalyzer.ShowDialog();
-
         }
 
         private void RestDataReAnalyzeToolStripMenuItem_Click(object sender, EventArgs e)

@@ -331,7 +331,21 @@ namespace BspUniform1
                 ThreadPool.SetMaxThreads(maxWorkerThreads, maxWorkerThreads);
                 foreach (FileInfo xmlFile in xmlFiles)
                 {
-                    ThreadPool.QueueUserWorkItem(new WaitCallback(startBspFileGenerate), xmlFile);
+                    if (Util.Instance.isSchiller(xmlFile.FullName))
+                    {
+                        Util.Instance.openStressByDll(xmlFile.FullName);
+                        lock (locker)
+                        {
+                            finished++;
+                            this.progressBar1.Value = ((finished) * 100) / fileCount;
+                            totalFiles--;
+                            Monitor.Pulse(locker);
+                        }
+                    }
+                    else
+                    {
+                        ThreadPool.QueueUserWorkItem(new WaitCallback(startBspFileGenerate), xmlFile);
+                    }
                 }
             }
             catch (Exception ex)
@@ -1051,9 +1065,13 @@ namespace BspUniform1
                 this.progressBar1.Value = 0;
                 IWorkbook workbook = WorkbookFactory.Create(fsRead);
                 ISheet sheet = workbook.GetSheetAt(0);
+                
                 for (int i = 0; i < excelItems.Count; i++)
                 {
-                   
+                    if (excelItems[i].Name.Length == 0)
+                    {
+                        excelItems[i].Name= excelItems[i].Id;
+                    }
                     labelInfo.Text = "写入Excel文件:" + excelItems[i].Name;
                     IRow row = sheet.CreateRow(2 + i);
                     labelInfo.Update();

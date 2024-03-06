@@ -13,6 +13,7 @@ using System.IO;
 using System.Threading;
 using System.Reflection;
 using BspUniform1.WaveTools;
+using HyperQAnalysis;
 
 namespace BspUniform1
 {
@@ -223,7 +224,7 @@ namespace BspUniform1
                 }*/
 
             }
-            else
+            else if (type == ECG_TYPE.STRESS)
             {
                 string wantedBspFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, "_bsp");
                 if (!File.Exists(wantedBspFileName))

@@ -10,6 +10,6 @@ namespace BspUniform1
     {
         REST = 0,
         STRESS = 1,
-        ALL = 3
+        ALL = 3,
     }
 }
