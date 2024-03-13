@@ -45,7 +45,7 @@ namespace DataMasker
                     return;
                 }
 
-               fdaStressFileName = args[0];
+                fdaStressFileName = args[0];
                 
                 Console.WriteLine("即将发送文件：" + fdaStressFileName);
                 
@@ -129,24 +129,6 @@ namespace DataMasker
                 Console.ReadLine();
             }
 
-            string GetSe1515DataPath()
-            {
-                bool hasSE1515DataPath = cfg.AppSettings.Settings[CONFIG_VAR_PATH_KEY] != null;
-                if (!hasSE1515DataPath)
-                {
-                    cfg.AppSettings.Settings.Add(CONFIG_VAR_PATH_KEY, DEFAULT_SE1515_DATA_PATH);
-                    cfg.Save();
-                }
-
-                bool needEncrptionExists = cfg.AppSettings.Settings[NEED_ENCRYPTION] != null;
-                if (!needEncrptionExists)
-                {
-                    cfg.AppSettings.Settings.Add(NEED_ENCRYPTION, "true");
-                    cfg.Save();
-                }
-                return cfg.AppSettings.Settings[CONFIG_VAR_PATH_KEY].Value;
-            }
-
             string GetToken()
             {
                 bool hasToken = cfg.AppSettings.Settings[TOKEN_KEY] != null;
@@ -175,6 +157,24 @@ namespace DataMasker
                 }
                 return "";
             }
+        }
+
+        private static string GetSe1515DataPath()
+        {
+            bool hasSE1515DataPath = cfg.AppSettings.Settings[CONFIG_VAR_PATH_KEY] != null;
+            if (!hasSE1515DataPath)
+            {
+                cfg.AppSettings.Settings.Add(CONFIG_VAR_PATH_KEY, DEFAULT_SE1515_DATA_PATH);
+                cfg.Save();
+            }
+
+            bool needEncrptionExists = cfg.AppSettings.Settings[NEED_ENCRYPTION] != null;
+            if (!needEncrptionExists)
+            {
+                cfg.AppSettings.Settings.Add(NEED_ENCRYPTION, "true");
+                cfg.Save();
+            }
+            return cfg.AppSettings.Settings[CONFIG_VAR_PATH_KEY].Value;
         }
 
         private static async Task<ResponseData> EncrypteAndSendFiles(string fdaFileName, string token, bool isRest = false,string examUuid = "")
@@ -270,7 +270,8 @@ namespace DataMasker
             }
 
             string dateString = innerPart.Substring(0, 8);
-            var folderPath = Path.Combine(DEFAULT_SE1515_DATA_PATH, dateString.Substring(0, 4) + "\\", dateString.Substring(4, 2) + "\\", dateString.Substring(6, 2) + "\\");
+            
+            var folderPath = Path.Combine(GetSe1515DataPath(), dateString.Substring(0, 4) + "\\", dateString.Substring(4, 2) + "\\", dateString.Substring(6, 2) + "\\");
             se1515DatFile = SearchFile(folderPath, innerPart, "dat");
             se1515XmlFile = SearchFile(folderPath, innerPart, "xml");
             return;
