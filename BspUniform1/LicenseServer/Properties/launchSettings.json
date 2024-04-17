@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "LicenseServer": {
+      "commandName": "Project",
+      "nativeDebugging": true
+    }
+  }
+}

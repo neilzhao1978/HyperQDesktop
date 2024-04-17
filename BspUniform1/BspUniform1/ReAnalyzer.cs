@@ -180,6 +180,10 @@ namespace BspUniform1
                     return;
                 }
             }
+            if (!isAnalyzed && !License.Instance.Avaliable())
+            {
+                MessageBox.Show("没有足够的点数，请联系管理员");
+            }
             ECG_TYPE type = Util.Instance.GetFileType(abosulteFilePath);
             int timeLimitation = 120;
             if (type == ECG_TYPE.REST)
@@ -221,6 +225,10 @@ namespace BspUniform1
                 HyperQTest hyperQTest = null;
                 Program.mainForm.CurrentExportExcelItem = Util.Instance.parseBspfile(wantedBspFileName, out hyperQTest);
                 //thread.Join();
+            }
+            if (!isAnalyzed)
+            {
+                License.Instance.UseLicense();
             }
             Program.mainForm.CurrentXmlFileName = abosulteFilePath;
         }

@@ -1,4 +1,7 @@
-﻿namespace BspUniform1
+﻿using System.Drawing;
+using System.Windows.Forms;
+
+namespace LicenseServer
 {
     partial class LicenseToolWindow
     {
@@ -32,16 +35,18 @@
             this.textBoxMachineCode = new System.Windows.Forms.TextBox();
             this.updateLicense = new System.Windows.Forms.Button();
             this.label1 = new System.Windows.Forms.Label();
-            this.textBox2 = new System.Windows.Forms.TextBox();
+            this.textBoxCurrentLeftNum = new System.Windows.Forms.TextBox();
             this.label2 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
-            this.button1 = new System.Windows.Forms.Button();
-            this.button2 = new System.Windows.Forms.Button();
+            this.buttonLoad = new System.Windows.Forms.Button();
+            this.label4 = new System.Windows.Forms.Label();
+            this.textBoxNewAdded = new System.Windows.Forms.TextBox();
+            this.label5 = new System.Windows.Forms.Label();
             this.SuspendLayout();
             // 
             // initBtn
             // 
-            this.initBtn.Location = new System.Drawing.Point(59, 112);
+            this.initBtn.Location = new System.Drawing.Point(73, 131);
             this.initBtn.Name = "initBtn";
             this.initBtn.Size = new System.Drawing.Size(75, 23);
             this.initBtn.TabIndex = 0;
@@ -59,13 +64,13 @@
             // 
             // updateLicense
             // 
-            this.updateLicense.Location = new System.Drawing.Point(158, 112);
+            this.updateLicense.Location = new System.Drawing.Point(350, 131);
             this.updateLicense.Name = "updateLicense";
             this.updateLicense.Size = new System.Drawing.Size(75, 23);
             this.updateLicense.TabIndex = 2;
-            this.updateLicense.Text = "更新许可";
+            this.updateLicense.Text = "合并";
             this.updateLicense.UseVisualStyleBackColor = true;
-            this.updateLicense.Click += new System.EventHandler(this.updateLicense_Click);
+            this.updateLicense.Click += new System.EventHandler(this.MergeLicense_Click);
             // 
             // label1
             // 
@@ -76,12 +81,12 @@
             this.label1.TabIndex = 3;
             this.label1.Text = "许可剩余量";
             // 
-            // textBox2
+            // textBoxCurrentLeftNum
             // 
-            this.textBox2.Location = new System.Drawing.Point(73, 73);
-            this.textBox2.Name = "textBox2";
-            this.textBox2.Size = new System.Drawing.Size(386, 21);
-            this.textBox2.TabIndex = 4;
+            this.textBoxCurrentLeftNum.Location = new System.Drawing.Point(73, 73);
+            this.textBoxCurrentLeftNum.Name = "textBoxCurrentLeftNum";
+            this.textBoxCurrentLeftNum.Size = new System.Drawing.Size(386, 21);
+            this.textBoxCurrentLeftNum.TabIndex = 4;
             // 
             // label2
             // 
@@ -97,40 +102,57 @@
             this.label3.AutoSize = true;
             this.label3.Location = new System.Drawing.Point(12, 164);
             this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(389, 12);
+            this.label3.Size = new System.Drawing.Size(365, 12);
             this.label3.TabIndex = 6;
-            this.label3.Text = "初始化完成后，请将机器码发送给客户。等待客户回复后可更新许可证。";
+            this.label3.Text = "新安装后先初始化。申请时，将机器码发给后客服，等待客服完成。";
             // 
-            // button1
+            // buttonLoad
             // 
-            this.button1.Location = new System.Drawing.Point(259, 111);
-            this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(75, 23);
-            this.button1.TabIndex = 7;
-            this.button1.Text = "button1";
-            this.button1.UseVisualStyleBackColor = true;
-            this.button1.Click += new System.EventHandler(this.button1_Click);
+            this.buttonLoad.Location = new System.Drawing.Point(206, 131);
+            this.buttonLoad.Name = "buttonLoad";
+            this.buttonLoad.Size = new System.Drawing.Size(75, 23);
+            this.buttonLoad.TabIndex = 7;
+            this.buttonLoad.Text = "加载";
+            this.buttonLoad.UseVisualStyleBackColor = true;
+            this.buttonLoad.Click += new System.EventHandler(this.buttonLoad_Click);
             // 
-            // button2
+            // label4
             // 
-            this.button2.Location = new System.Drawing.Point(358, 111);
-            this.button2.Name = "button2";
-            this.button2.Size = new System.Drawing.Size(75, 23);
-            this.button2.TabIndex = 8;
-            this.button2.Text = "button2";
-            this.button2.UseVisualStyleBackColor = true;
-            this.button2.Click += new System.EventHandler(this.button2_Click);
+            this.label4.AutoSize = true;
+            this.label4.Location = new System.Drawing.Point(12, 98);
+            this.label4.Name = "label4";
+            this.label4.Size = new System.Drawing.Size(53, 12);
+            this.label4.TabIndex = 8;
+            this.label4.Text = "新增数量";
+            // 
+            // textBoxNewAdded
+            // 
+            this.textBoxNewAdded.Location = new System.Drawing.Point(73, 95);
+            this.textBoxNewAdded.Name = "textBoxNewAdded";
+            this.textBoxNewAdded.Size = new System.Drawing.Size(386, 21);
+            this.textBoxNewAdded.TabIndex = 9;
+            // 
+            // label5
+            // 
+            this.label5.AutoSize = true;
+            this.label5.Location = new System.Drawing.Point(12, 185);
+            this.label5.Name = "label5";
+            this.label5.Size = new System.Drawing.Size(425, 12);
+            this.label5.TabIndex = 10;
+            this.label5.Text = "客服增加许可后，点加载，确认新增数量与申请数一致，再点合并，更新到本地";
             // 
             // LicenseToolWindow
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(463, 187);
-            this.Controls.Add(this.button2);
-            this.Controls.Add(this.button1);
+            this.ClientSize = new System.Drawing.Size(463, 216);
+            this.Controls.Add(this.label5);
+            this.Controls.Add(this.textBoxNewAdded);
+            this.Controls.Add(this.label4);
+            this.Controls.Add(this.buttonLoad);
             this.Controls.Add(this.label3);
             this.Controls.Add(this.label2);
-            this.Controls.Add(this.textBox2);
+            this.Controls.Add(this.textBoxCurrentLeftNum);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.updateLicense);
             this.Controls.Add(this.textBoxMachineCode);
@@ -140,7 +162,7 @@
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "LicenseToolWindows";
             this.TopMost = true;
-            this.Load += new System.EventHandler(this.LicenseTool_Load);
+            this.Load += new System.EventHandler(this.LicenseToolWindow_Load);
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -152,10 +174,12 @@
         private System.Windows.Forms.TextBox textBoxMachineCode;
         private System.Windows.Forms.Button updateLicense;
         private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.TextBox textBox2;
+        private System.Windows.Forms.TextBox textBoxCurrentLeftNum;
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Label label3;
-        private System.Windows.Forms.Button button1;
-        private System.Windows.Forms.Button button2;
+        private System.Windows.Forms.Button buttonLoad;
+        private Label label4;
+        private TextBox textBoxNewAdded;
+        private Label label5;
     }
 }

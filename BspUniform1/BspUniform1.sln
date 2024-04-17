@@ -21,6 +21,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RamerDouglasPeuckerNetV2", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataMasker", "dataMasker\DataMasker.csproj", "{723530B4-9D38-4185-A575-825744D949F3}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "LicenseServer", "LicenseServer\LicenseServer.csproj", "{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -77,6 +79,14 @@ Global
 		{723530B4-9D38-4185-A575-825744D949F3}.Release|Any CPU.Build.0 = Release|x86
 		{723530B4-9D38-4185-A575-825744D949F3}.Release|x86.ActiveCfg = Release|x86
 		{723530B4-9D38-4185-A575-825744D949F3}.Release|x86.Build.0 = Release|x86
+		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Debug|x86.Build.0 = Debug|Any CPU
+		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Release|x86.ActiveCfg = Release|Any CPU
+		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

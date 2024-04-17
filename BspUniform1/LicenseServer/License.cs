@@ -1,0 +1,533 @@
+﻿using LibGit2Sharp;
+using LibGit2Sharp.Handlers;
+using System;
+using System.IO;
+using System.Linq;
+using System.Net.NetworkInformation;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace LicenseServer
+{
+    class LicenseContext
+    {
+        private string leftNumberLine = "";
+        private string increasedLine = "";
+        private string meanleassPadding1 = "";
+        private string meanleassPadding2 = "";
+
+        static private int TOTAL_LINES = 4;
+
+        static public string repoFilePwd = "goZPZ&&*0T&hjbaICuFHNwBf!UTFdJw0";
+        static private string padding1 = "qe5BGgcuLNrJO3p!H@!uf$KkNOR27hUu#sEGG5@B6cgbnTpeuX3d82xLCnW!UoKzwQSNNTMGFhv^d1%NzZxAjK*eno%bWGk&Vt0";
+        static private string padding2 = "W@tc5B58B*4aRkjEU@pCic0J^lZ14A^L0^22#Om69RCM5!v$CzkNeTy6o8hYaWJ^VLty5I1kF7UsJ0u#jzSpD@&NlK4B2TPw$&%";
+        
+        private int leftNumber;
+        private int increaseNumber;
+
+        private string licenseFileName;
+        private string newAddedFileName;
+
+        public LicenseContext(string fileName,string newAddedFileName)
+        {
+            this.licenseFileName = fileName;
+            this.newAddedFileName = newAddedFileName;
+        }
+        public int LeftNum
+        {
+            get { return leftNumber; }
+            set { leftNumber = value; }
+        }
+
+        public int IncreaseNum
+        {
+            get { return increaseNumber; }
+            set { increaseNumber = value; }
+        }
+
+        public string WriteToFile()
+        {
+            using (StreamWriter sw = new StreamWriter(licenseFileName))
+            {
+                sw.WriteLine(StringCipher.Encrypt("leftNum=" + LeftNum, repoFilePwd));
+                sw.WriteLine(StringCipher.Encrypt("newAddedLicense=" + 0, repoFilePwd));
+                sw.WriteLine(StringCipher.Encrypt(meanleassPadding1, repoFilePwd));
+                sw.WriteLine(StringCipher.Encrypt(meanleassPadding2, repoFilePwd));
+            }
+            return "success";
+        }
+        public string ParseFromFile()
+        {
+            using (StreamReader reader = new StreamReader(licenseFileName))
+            {
+                leftNumberLine = StringCipher.Decrypt(reader.ReadLine(), repoFilePwd);
+                increasedLine = StringCipher.Decrypt(reader.ReadLine(), repoFilePwd);
+                meanleassPadding1 = StringCipher.Decrypt(reader.ReadLine(), repoFilePwd);
+                meanleassPadding2 = StringCipher.Decrypt(reader.ReadLine(), repoFilePwd);
+            }
+
+            this.LeftNum = getRightPartOfSplitorInString(leftNumberLine, '=');
+
+            if (File.Exists(newAddedFileName))
+            {
+                try
+                {
+                    using (StreamReader reader = new StreamReader(newAddedFileName))
+                    {
+                        string line = reader.ReadLine();
+                        if (line != null)
+                        {
+                            var newAddedLicense = StringCipher.Decrypt(line, repoFilePwd);
+                            this.IncreaseNum = int.Parse(newAddedLicense);
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine("Error: " + e.Message);
+                    this.IncreaseNum = 0;
+                }
+            }
+            else
+            {
+                this.IncreaseNum = 0;
+            }
+
+
+            if(this.LeftNum ==-1 || this.IncreaseNum == -1)
+            {
+                return "error";
+            }
+
+            // this.meanleassPadding1 = DateTime.Now.ToLongDateString() + padding1;
+            // this.meanleassPadding2 = padding1 + DateTime.Now.ToLongDateString();
+
+            return "success";
+        }
+        
+        private int getRightPartOfSplitorInString(string str, char splitor)
+        {
+            int index = str.IndexOf(splitor);
+            if (index == -1)
+            {
+                return -1;
+            }
+            string leftPart = str.Substring(index+1, str.Length - index -1);
+
+            return int.Parse(leftPart);
+        }
+    }
+
+
+    class CommitPusher
+    {
+        class InternetAvailability
+        {
+            private const string HostNameOrAddress = "hyperq.xyz";
+
+            public bool IsInternetAvailable()
+            {
+                try
+                {
+                    using (Ping ping = new Ping())
+                    {
+                        PingReply reply = ping.Send(HostNameOrAddress);
+                        return (reply.Status == IPStatus.Success);
+                    }
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+        }
+        private InternetAvailability internetTest = new InternetAvailability();
+        private bool isInternetAvailable;
+        private Thread testThread = null;
+        static private string repoPath = "\\License\\";
+        UsernamePasswordCredentials creds = new UsernamePasswordCredentials()
+        {
+            Username = "g_zcm@163.com",
+            Password = "m!WmEn$k6LVuxH&2vV76"
+        };
+
+        public bool InternetAvailable
+        {
+            get { return isInternetAvailable; }
+        }
+
+        public bool Push(String branchName)
+        {
+            var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
+            CredentialsHandler credHandler = (_url, _user, _cred) => creds;
+
+            isInternetAvailable = internetTest.IsInternetAvailable();
+            if(!isInternetAvailable)
+            {
+                return false;
+            }
+
+            var repo = new Repository(absoluteRepoPath);
+            var remote = repo.Network.Remotes["origin"];
+            var branch = repo.Branches[branchName];
+            var remoteBranch = branch.TrackedBranch;
+
+            var result = Commands.Pull(repo, new Signature("neil", "g_zcm@163.com", DateTimeOffset.Now), new PullOptions
+            {
+                FetchOptions = new FetchOptions { CredentialsProvider = credHandler },
+                MergeOptions = new MergeOptions()
+            });
+
+            if(result.Status == MergeStatus.FastForward || result.Status == MergeStatus.NonFastForward)
+            {
+                Console.WriteLine("pull result:" + result.Status.ToString());
+            }
+
+            var filter = new CommitFilter
+            {
+                ExcludeReachableFrom = remoteBranch.Tip,
+                IncludeReachableFrom = branch.Tip
+            };
+            var unpushedCommits = repo.Commits.QueryBy(filter);
+            if (unpushedCommits.ToArray().Length > 0)
+            {
+                PushOptions pushOptions = new PushOptions { CredentialsProvider = credHandler };
+                repo.Network.Push(branch, pushOptions);
+            }
+            return true;
+        }
+    }
+
+    internal class License 
+    {
+        private int leftNum;
+        private int newAddedLicense = 0;
+        private string machineCode;
+        static private string repoName = "bsp";
+        static private string repoPwd = "m!WmEn$k6LVuxH&2vV76";
+        static private string repoUrl = "https://e.coding.net/serverless-100010408279/bsplicense/bspLicense.git";
+        static private string repoUser = "g_zcm@qq.com";
+        static private string repoBranch = "";
+        static private string repoPath = "\\License\\";
+        static private string repoFileName = "license.txt";
+        static private string repoAddFileName = "addlicense.txt";
+
+        UsernamePasswordCredentials creds = new UsernamePasswordCredentials()
+        {
+            Username = "g_zcm@163.com",
+            Password = "m!WmEn$k6LVuxH&2vV76"
+        };
+
+        // create a thread to test if the internet access is available
+        private LicenseContext licenseContext;
+
+        public string init()
+        {
+            CredentialsHandler credHandler = (_url, _user, _cred) => {
+                return creds;
+            };
+
+            var co = new CloneOptions {
+                FetchOptions = { CredentialsProvider = credHandler }
+            };// todo error here.
+
+            var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
+            if (!Directory.Exists(absoluteRepoPath))
+            {
+                Repository.Clone(repoUrl, absoluteRepoPath, co);
+            }
+
+            this.LoadFromFile();
+            this.Parse();
+            return "success";
+        }
+
+        public bool IsInited()
+        {
+            // check if the directory license exists
+            var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
+            return Directory.Exists(absoluteRepoPath);
+        }
+        
+        public bool IsRemoteBranchExsists(string branchname)
+        {
+            var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
+            using (var repo = new Repository(absoluteRepoPath))
+            {
+                // Get the remote branches
+                var remoteBranches = repo.Branches.Where(b => b.IsRemote);
+
+                // Check if the remote branch exists
+                bool remoteBranchExists = remoteBranches.Any(b => b.FriendlyName == "origin/" + branchname);
+
+                return remoteBranchExists;
+            }
+        }
+        
+        public bool SwitchToBranch(string branchName)
+        {
+            CredentialsHandler credHandler = (_url, _user, _cred) => {
+                return creds;
+            };
+
+            var fo = new FetchOptions
+            {
+                 CredentialsProvider = credHandler 
+            };
+
+
+            var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
+            var repo = new Repository(absoluteRepoPath);
+            string remoteName = "origin";
+            
+            Branch localBranch = repo.Branches[branchName];
+            if (localBranch == null)
+            {
+
+                var RemoteBranchExsists = License.Instance.IsRemoteBranchExsists(branchName);
+                if (!RemoteBranchExsists)
+                {
+                    var master = repo.Branches["master"];
+                    var newBranch = repo.Branches.Add(branchName, master.Tip);
+
+                    var remote = repo.Network.Remotes[remoteName];
+                    var branch = repo.Branches[branchName];
+
+                    repo.Network.Push(remote, $"refs/heads/{branchName}", new PushOptions
+                    {
+                        CredentialsProvider = credHandler
+                    });
+                    localBranch = repo.Branches[branchName];
+                }
+                else
+                {
+                    // Create a local branch that tracks the remote branch
+                    localBranch = repo.CreateBranch(branchName, $"refs/remotes/{remoteName}/{branchName}");
+                }
+            }
+            repo.Branches.Update(localBranch,b => b.TrackedBranch = $"refs/remotes/{remoteName}/{branchName}");
+
+            // Optionally, check out the local branch
+            Commands.Checkout(repo, localBranch);
+            var result = Commands.Pull(repo, new Signature("neil", "g_zcm@163.com", DateTimeOffset.Now), new PullOptions
+            {
+                FetchOptions = new FetchOptions { CredentialsProvider = credHandler },
+                MergeOptions = new MergeOptions()
+            });
+            this.LoadFromFile();
+            this.Parse();
+            return true;
+        }
+
+        private int LoadFromFile()
+        {
+            string fileName = Util.Instance.getAssemblyPath() + repoPath + repoFileName;
+            string newAddedFileName = Util.Instance.getAssemblyPath() + repoPath + repoAddFileName;
+            LicenseContext = new LicenseContext(fileName,newAddedFileName);
+            return 0;
+        }
+
+        public bool Avaliable() {
+            if (LicenseContext == null)
+            {
+                return false;
+            }
+            return LicenseContext.LeftNum > 0;
+        }
+
+        public string DecreaseLeftNum() {
+            try
+            {
+                if (LicenseContext == null)
+                {
+                    return "decrease failed";
+                }
+                LicenseContext.LeftNum -= 1; // test only
+                return "success";
+            } catch (Exception ex)
+            {
+                return "decrease failed";
+            }
+        }
+
+        public string WriteIncreaseNumToFile(string branchName,int addedNum)
+        {
+            try
+            {
+                if (LicenseContext == null || addedNum <= 0)
+                {
+                    return "increase failed";
+                }
+
+                // check if the file repoAddFileName exists
+                string addFileName = Util.Instance.getAssemblyPath() + repoPath + repoAddFileName;
+                if (File.Exists(addFileName))
+                {
+                    File.Delete(addFileName);
+                }
+
+                var t = File.Create(addFileName);
+                t.Close();
+                // write the added license to the file
+                using (StreamWriter sw = new StreamWriter(addFileName))
+                {
+                    sw.WriteLine(StringCipher.Encrypt(addedNum+"", LicenseContext.repoFilePwd));
+                }
+                // create a new file with the new added license under the license directory
+
+                AddNewCommit("add new license.", branchName);
+                new CommitPusher().Push(branchName);
+                return "success";
+            }
+            catch (Exception ex)
+            {
+                return "increase failed";
+            }
+        }
+
+        public int LeftNum
+        {
+            get
+            {
+                if (LicenseContext == null)
+                {
+                    return 0;
+                }
+                return LicenseContext.LeftNum; 
+            }
+            set
+            {
+                LicenseContext.LeftNum = value;
+            }
+        }
+
+        public int NewAddedNum
+        {
+            get
+            {
+                if (LicenseContext == null)
+                {
+                    return 0;
+                }
+                return LicenseContext.IncreaseNum;
+            }
+
+        }
+
+        public string UseLicense()
+        {
+            string resutl = this.DecreaseLeftNum();
+            if (resutl != "sucess")
+            {
+                return resutl;
+            }
+            this.SaveToFile();
+            this.AddNewCommit("use license");
+
+            return "success";
+        }
+
+        private void Parse() {
+            if (LicenseContext == null)
+            {
+                return;
+            }
+            LicenseContext.ParseFromFile();
+        }
+
+        private void SaveToFile() {
+            if (LicenseContext == null)
+            {
+                return;
+            }
+            LicenseContext.WriteToFile();
+        }
+
+        public string UpdateLicense()
+        {
+            if (LicenseContext == null)
+            {
+                return "empty license text.";
+            }
+
+            LoadFromFile();
+            Parse();
+            if (LicenseContext.IncreaseNum == 0)
+            {
+                return "no new added license.";
+            }
+
+            LicenseContext.LeftNum += LicenseContext.IncreaseNum;
+            LicenseContext.IncreaseNum = 0;
+            this.SaveToFile();
+            this.AddNewCommit("Update license");
+            return "update success.";
+        }
+
+        private string AddNewCommit(string msg,string machineCode ="")
+        {
+            var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
+            using (var repo = new Repository(absoluteRepoPath))
+            {
+                if(machineCode.Length == 0)
+                {
+                    machineCode = Util.Instance.getMachineCode();
+                }
+                var branch = repo.Branches[machineCode];
+                if (branch == null)
+                {
+                    return "cannot create branch";
+                }
+
+                Commands.Stage(repo, Util.Instance.getAssemblyPath() + repoPath + repoFileName);
+                if (File.Exists(Util.Instance.getAssemblyPath() + repoPath + repoAddFileName))
+                {
+                    Commands.Stage(repo, repoAddFileName);
+                }
+
+                Signature author = new Signature(repoUser, repoUser, DateTime.Now);
+                Signature committer = author;
+                CommitOptions commitOptions = new CommitOptions();
+                commitOptions.AllowEmptyCommit = true;
+                Commit commit = repo.Commit(msg, author, committer, commitOptions);
+                return "commmited update";
+            }
+        }
+
+        internal void Reload()
+        {
+            instance.LoadFromFile();
+            instance.Parse();
+        }
+
+        private static object obj = new object();
+        // singleton
+        private static License instance = null;
+
+        private License() {}
+
+        public static License Instance
+        {
+            get
+            {
+                if (instance == null)
+                {
+                    lock (obj)
+                    {
+                        if (instance == null)
+                        {
+                            instance = new License();
+                            if (instance.IsInited())
+                            {
+                                instance.LoadFromFile();
+                                instance.Parse();
+                            }
+                        }
+                    }
+                }
+                return instance;
+            }
+        }
+        public LicenseContext LicenseContext { get => licenseContext; set => licenseContext = value; }
+    }
+}

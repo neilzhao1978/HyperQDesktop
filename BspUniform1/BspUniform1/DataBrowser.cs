@@ -182,7 +182,13 @@ namespace BspUniform1
                 {
                     return;
                 }
+                if (!License.Instance.Avaliable())
+                {
+                    MessageBox.Show("没有足够的点数，请联系管理员");
+                    return;
+                }
             }
+
             ECG_TYPE type = Util.Instance.GetFileType(abosulteFilePath);
             int timeLimitation = 120;
             if (type == ECG_TYPE.REST)
@@ -248,6 +254,10 @@ namespace BspUniform1
                 hyperqTrends.Show();
                 //thread.Join();
             }
+            if (!isAnalyzed)
+            {
+                License.Instance.UseLicense();
+            }
             Program.mdiHyperQ.CurrentXmlFileName = abosulteFilePath;
         }
 
@@ -310,6 +320,11 @@ namespace BspUniform1
 
         private void DataBrowser_Shown(object sender, EventArgs e)
         {
+        }
+
+        private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
         }
     }
 

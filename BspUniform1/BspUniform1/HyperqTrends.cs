@@ -321,6 +321,7 @@ namespace BspUniform1
                 
                 var doc = SetPdfDocument(result);
                 doc.Save(pdfDest);
+                MessageBox.Show("保存成功");
             }
         }
 

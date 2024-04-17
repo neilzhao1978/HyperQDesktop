@@ -1,21 +1,25 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>HTML Table</title>
-    <style type="text/css">
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Report</title>
+    <style>
         @page {
-            size: A4 portrait;
+            size: A4;
+            margin: 2cm 1cm; /* Adjust the top and bottom margins */
         }
 
-        body {
-            font-family: "宋体", Arial, sans-serif; /* 设置全局字体为宋体，如果宋体不可用，则使用Arial，最后使用sans-serif作为备选字体 */
+        .body {
+            font-family: Arial, sans-serif;
+            margin: 100px,40px,40px,40px;
+            padding: 0;
         }
 
         table {
+            width: 100%;
             border-collapse: collapse;
-            width: 200px;
-            height: 50%;
-            page-break-inside: avoid;
         }
 
         td {
@@ -29,7 +33,6 @@
             margin-left: auto;
             margin-right: auto;
             width: 150px;
-
             max-width: 100%;
             max-height: 100%;
         }
@@ -53,31 +56,46 @@
             padding-bottom: 5px;
             text-align: left;
         }
+
+        .footer {
+            text-align: right;
+            font-size: medium;
+            margin-top: 10px; /* Adjust the top margin */
+        }
     </style>
 </head>
 <body>
-    <h1>Hyperq Rest 结论</h1>
-    <table class='text'>
+    <h1 style="margin: 100px">Hyperq Rest 结论</h1>
+    <table style="font-size: larger; margin: 10px,40px,100px,40px;" '>
         <tr>
-            <td>姓名</td><td>Text#name</td>
-            <td>年龄</td><td>Text#age</td>
-            <td>性别</td><td>Text#gender</td>
+            <td>姓名</td>
+            <td>Text#name</td>
+            <td>年龄</td>
+            <td>Text#age</td>
+            <td>性别</td>
+            <td>Text#gender</td>
         </tr>
         <tr>
-            <td>身高</td><td>Text#Height</td>
-            <td>体重</td><td>Text#Weight</td>
+            <td>身高</td>
+            <td>Text#Height</td>
+            <td>体重</td>
+            <td>Text#Weight</td>
         </tr>
         <tr>
-            <td>QRS时长</td> <td>Text#Duration</td>
+            <td>QRS时长</td>
+            <td>Text#Duration</td>
         </tr>
         <tr>
-            <td>结论</td> <td>Text#Result</td>
-            <td>日期</td> <td>Text#Date</td>
-            <td>阳性导联数</td> <td>Text#PositiveNum</td>
+            <td>结论</td>
+            <td>Text#Result</td>
+            <td>日期</td>
+            <td>Text#Date</td>
+            <td>阳性导联数</td>
+            <td>Text#PositiveNum</td>
         </tr>
     </table>
 
-    <table style=" width: 500px;">
+    <table style="margin: 10px,40px,100px,40px;">
         <tr>
             <td style=" width: 150px;">img#1</td>
             <td style=" width: 150px;">img#aVR</td>
@@ -97,15 +115,15 @@
             <td style=" width: 150px;">img#V6</td>
         </tr>
     </table>
-    <h1>诊断结论</h1>
+    <h1 style="margin: 100px">诊断结论</h1>
 
-    <div style="border: 1px solid black; height: 180px; width: 400px; position: relative;">
+    <div style="border: 1px solid black; height: 400px; width: 100%; position: relative;">
 
     </div>
-    <div style="text-align: right; width: 320px;">医师签名：          </div>
-    <div style="text-align: right; width: 320px;">日期：          </div>
-    <div>
-        <p style="font-size: small;">以上结论仅供临床医生参考</p>
+    <div class="footer">
+        <div style="margin-right: 300px; margin-top: 40px; font-size: x-large; ">医师签名：</div>
+        <div style="margin-right: 300px; margin-top: 40px; font-size: x-large; ">日期：</div>
+        <p style="font-size: small; margin-right: 50px; margin-top: 40px; ">以上结论仅供临床医生参考</p>
     </div>
     <!--添加文字，以上结论仅供-->
 </body>
