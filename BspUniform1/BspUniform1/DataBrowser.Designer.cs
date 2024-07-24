@@ -43,23 +43,26 @@ namespace BspUniform1
             this.panel3 = new System.Windows.Forms.Panel();
             this.checkBoxStress = new System.Windows.Forms.CheckBox();
             this.checkBoxRest = new System.Windows.Forms.CheckBox();
+            this.groupBox2 = new System.Windows.Forms.GroupBox();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
             this.groupBox1.SuspendLayout();
             this.panel2.SuspendLayout();
             this.panel3.SuspendLayout();
+            this.groupBox2.SuspendLayout();
             this.SuspendLayout();
             // 
             // dataGridView1
             // 
+            this.dataGridView1.AllowUserToAddRows = false;
+            this.dataGridView1.AllowUserToDeleteRows = false;
             this.dataGridView1.AllowUserToOrderColumns = true;
-            this.dataGridView1.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.AllCells;
+            this.dataGridView1.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.ColumnHeader;
             this.dataGridView1.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dataGridView1.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.dataGridView1.Location = new System.Drawing.Point(0, 93);
+            this.dataGridView1.Location = new System.Drawing.Point(6, 19);
             this.dataGridView1.Name = "dataGridView1";
             this.dataGridView1.ReadOnly = true;
             this.dataGridView1.RowTemplate.Height = 23;
-            this.dataGridView1.Size = new System.Drawing.Size(318, 735);
+            this.dataGridView1.Size = new System.Drawing.Size(311, 801);
             this.dataGridView1.TabIndex = 1;
             this.dataGridView1.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dataGridView1_CellContentClick);
             this.dataGridView1.CellMouseDoubleClick += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.dataGridView1_CellMouseDoubleClick);
@@ -71,18 +74,18 @@ namespace BspUniform1
             this.groupBox1.Controls.Add(this.textBoxFileName);
             this.groupBox1.Controls.Add(this.panel2);
             this.groupBox1.Controls.Add(this.panel3);
-            this.groupBox1.Location = new System.Drawing.Point(0, 13);
+            this.groupBox1.Location = new System.Drawing.Point(0, 14);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(317, 80);
+            this.groupBox1.Size = new System.Drawing.Size(317, 87);
             this.groupBox1.TabIndex = 2;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "搜索条件";
             // 
             // buttonRefresh
             // 
-            this.buttonRefresh.Location = new System.Drawing.Point(12, 51);
+            this.buttonRefresh.Location = new System.Drawing.Point(12, 55);
             this.buttonRefresh.Name = "buttonRefresh";
-            this.buttonRefresh.Size = new System.Drawing.Size(144, 23);
+            this.buttonRefresh.Size = new System.Drawing.Size(144, 25);
             this.buttonRefresh.TabIndex = 11;
             this.buttonRefresh.Text = "重加载文件列表";
             this.buttonRefresh.UseVisualStyleBackColor = true;
@@ -93,18 +96,18 @@ namespace BspUniform1
             this.placeHolderFileName.AutoSize = true;
             this.placeHolderFileName.BackColor = System.Drawing.Color.Transparent;
             this.placeHolderFileName.ForeColor = System.Drawing.SystemColors.ControlDark;
-            this.placeHolderFileName.Location = new System.Drawing.Point(16, 24);
+            this.placeHolderFileName.Location = new System.Drawing.Point(16, 26);
             this.placeHolderFileName.Name = "placeHolderFileName";
-            this.placeHolderFileName.Size = new System.Drawing.Size(77, 12);
+            this.placeHolderFileName.Size = new System.Drawing.Size(79, 13);
             this.placeHolderFileName.TabIndex = 1;
             this.placeHolderFileName.Text = "请输入文件名";
             // 
             // textBoxFileName
             // 
-            this.textBoxFileName.Location = new System.Drawing.Point(12, 20);
+            this.textBoxFileName.Location = new System.Drawing.Point(12, 22);
             this.textBoxFileName.Name = "textBoxFileName";
             this.textBoxFileName.ScrollBars = System.Windows.Forms.ScrollBars.Both;
-            this.textBoxFileName.Size = new System.Drawing.Size(144, 21);
+            this.textBoxFileName.Size = new System.Drawing.Size(144, 20);
             this.textBoxFileName.TabIndex = 0;
             this.textBoxFileName.Click += new System.EventHandler(this.textBox1_Click);
             this.textBoxFileName.TextChanged += new System.EventHandler(this.textBox1_TextChanged);
@@ -116,9 +119,9 @@ namespace BspUniform1
             this.panel2.Controls.Add(this.checkBoxUnanalyzed);
             this.panel2.Controls.Add(this.radioButtonTimeAsc);
             this.panel2.Controls.Add(this.panel1);
-            this.panel2.Location = new System.Drawing.Point(347, 19);
+            this.panel2.Location = new System.Drawing.Point(347, 21);
             this.panel2.Name = "panel2";
-            this.panel2.Size = new System.Drawing.Size(81, 45);
+            this.panel2.Size = new System.Drawing.Size(81, 49);
             this.panel2.TabIndex = 9;
             this.panel2.Visible = false;
             // 
@@ -129,7 +132,7 @@ namespace BspUniform1
             this.checkBoxAnalyzed.CheckState = System.Windows.Forms.CheckState.Checked;
             this.checkBoxAnalyzed.Location = new System.Drawing.Point(3, 5);
             this.checkBoxAnalyzed.Name = "checkBoxAnalyzed";
-            this.checkBoxAnalyzed.Size = new System.Drawing.Size(60, 16);
+            this.checkBoxAnalyzed.Size = new System.Drawing.Size(62, 17);
             this.checkBoxAnalyzed.TabIndex = 2;
             this.checkBoxAnalyzed.Text = "已分析";
             this.checkBoxAnalyzed.UseVisualStyleBackColor = true;
@@ -138,9 +141,9 @@ namespace BspUniform1
             // radioButtonTimeDesc
             // 
             this.radioButtonTimeDesc.AutoSize = true;
-            this.radioButtonTimeDesc.Location = new System.Drawing.Point(0, 25);
+            this.radioButtonTimeDesc.Location = new System.Drawing.Point(0, 27);
             this.radioButtonTimeDesc.Name = "radioButtonTimeDesc";
-            this.radioButtonTimeDesc.Size = new System.Drawing.Size(71, 16);
+            this.radioButtonTimeDesc.Size = new System.Drawing.Size(73, 17);
             this.radioButtonTimeDesc.TabIndex = 7;
             this.radioButtonTimeDesc.Text = "时间降序";
             this.radioButtonTimeDesc.UseVisualStyleBackColor = true;
@@ -152,9 +155,9 @@ namespace BspUniform1
             this.checkBoxUnanalyzed.AutoSize = true;
             this.checkBoxUnanalyzed.Checked = true;
             this.checkBoxUnanalyzed.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.checkBoxUnanalyzed.Location = new System.Drawing.Point(3, 27);
+            this.checkBoxUnanalyzed.Location = new System.Drawing.Point(3, 29);
             this.checkBoxUnanalyzed.Name = "checkBoxUnanalyzed";
-            this.checkBoxUnanalyzed.Size = new System.Drawing.Size(60, 16);
+            this.checkBoxUnanalyzed.Size = new System.Drawing.Size(62, 17);
             this.checkBoxUnanalyzed.TabIndex = 4;
             this.checkBoxUnanalyzed.Text = "未分析";
             this.checkBoxUnanalyzed.UseVisualStyleBackColor = true;
@@ -166,7 +169,7 @@ namespace BspUniform1
             this.radioButtonTimeAsc.Checked = true;
             this.radioButtonTimeAsc.Location = new System.Drawing.Point(0, 2);
             this.radioButtonTimeAsc.Name = "radioButtonTimeAsc";
-            this.radioButtonTimeAsc.Size = new System.Drawing.Size(71, 16);
+            this.radioButtonTimeAsc.Size = new System.Drawing.Size(73, 17);
             this.radioButtonTimeAsc.TabIndex = 6;
             this.radioButtonTimeAsc.TabStop = true;
             this.radioButtonTimeAsc.Text = "时间升序";
@@ -178,7 +181,7 @@ namespace BspUniform1
             // 
             this.panel1.Location = new System.Drawing.Point(0, -3);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(81, 45);
+            this.panel1.Size = new System.Drawing.Size(81, 49);
             this.panel1.TabIndex = 8;
             this.panel1.Visible = false;
             // 
@@ -186,9 +189,9 @@ namespace BspUniform1
             // 
             this.panel3.Controls.Add(this.checkBoxStress);
             this.panel3.Controls.Add(this.checkBoxRest);
-            this.panel3.Location = new System.Drawing.Point(198, 21);
+            this.panel3.Location = new System.Drawing.Point(198, 23);
             this.panel3.Name = "panel3";
-            this.panel3.Size = new System.Drawing.Size(81, 48);
+            this.panel3.Size = new System.Drawing.Size(81, 52);
             this.panel3.TabIndex = 10;
             // 
             // checkBoxStress
@@ -198,7 +201,7 @@ namespace BspUniform1
             this.checkBoxStress.CheckState = System.Windows.Forms.CheckState.Checked;
             this.checkBoxStress.Location = new System.Drawing.Point(3, 5);
             this.checkBoxStress.Name = "checkBoxStress";
-            this.checkBoxStress.Size = new System.Drawing.Size(48, 16);
+            this.checkBoxStress.Size = new System.Drawing.Size(50, 17);
             this.checkBoxStress.TabIndex = 3;
             this.checkBoxStress.Text = "运动";
             this.checkBoxStress.UseVisualStyleBackColor = true;
@@ -209,21 +212,30 @@ namespace BspUniform1
             this.checkBoxRest.AutoSize = true;
             this.checkBoxRest.Checked = true;
             this.checkBoxRest.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.checkBoxRest.Location = new System.Drawing.Point(3, 29);
+            this.checkBoxRest.Location = new System.Drawing.Point(3, 31);
             this.checkBoxRest.Name = "checkBoxRest";
-            this.checkBoxRest.Size = new System.Drawing.Size(48, 16);
+            this.checkBoxRest.Size = new System.Drawing.Size(50, 17);
             this.checkBoxRest.TabIndex = 5;
             this.checkBoxRest.Text = "静息";
             this.checkBoxRest.UseVisualStyleBackColor = true;
             this.checkBoxRest.CheckedChanged += new System.EventHandler(this.CheckedChanged);
             // 
+            // groupBox2
+            // 
+            this.groupBox2.Controls.Add(this.dataGridView1);
+            this.groupBox2.Location = new System.Drawing.Point(0, 107);
+            this.groupBox2.Name = "groupBox2";
+            this.groupBox2.Size = new System.Drawing.Size(317, 826);
+            this.groupBox2.TabIndex = 3;
+            this.groupBox2.TabStop = false;
+            // 
             // DataBrowser
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(318, 828);
+            this.ClientSize = new System.Drawing.Size(318, 934);
             this.Controls.Add(this.groupBox1);
-            this.Controls.Add(this.dataGridView1);
+            this.Controls.Add(this.groupBox2);
             this.Name = "DataBrowser";
             this.Text = "数据浏览分析";
             this.TopMost = true;
@@ -236,6 +248,7 @@ namespace BspUniform1
             this.panel2.PerformLayout();
             this.panel3.ResumeLayout(false);
             this.panel3.PerformLayout();
+            this.groupBox2.ResumeLayout(false);
             this.ResumeLayout(false);
 
         }
@@ -256,5 +269,6 @@ namespace BspUniform1
         private System.Windows.Forms.Panel panel2;
         private System.Windows.Forms.Panel panel3;
         private System.Windows.Forms.Button buttonRefresh;
+        private System.Windows.Forms.GroupBox groupBox2;
     }
 }

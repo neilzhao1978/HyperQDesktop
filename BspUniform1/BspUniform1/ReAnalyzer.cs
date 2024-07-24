@@ -84,33 +84,9 @@ namespace BspUniform1
                 resultList.AddRange(newList.Where(x => (x.类型 == ECG_TYPE.STRESS)).ToList());
             }
             
-            // convert time string to date
-
-
-            if (this.radioButtonTimeAsc.Checked)
-            {
-                resultList = resultList.OrderBy(x => x.RealDateTime).ToList();
-            }
-
-            if (this.radioButtonTimeDesc.Checked)
-            {
-                resultList = resultList.OrderBy(x => x.RealDateTime).Reverse().ToList();
-            }
-
             return resultList;
         }
 
-        private IList<XmlFileInfo> deepCopyList(IList<XmlFileInfo> list)
-        {
-            IList<XmlFileInfo> newList = new List<XmlFileInfo>();
-            foreach (XmlFileInfo info in list)
-            {
-                newList.Add(new XmlFileInfo(info.文件名, info.产生时间, info.是否已分析, info.类型));
-            }
-            // sort the newList by 产生时间 desc
-            newList = newList.OrderByDescending(x => x.产生时间).ToList();
-            return newList;
-        }
 
         private Boolean isSameList(IList<XmlFileInfo> list1, IList<XmlFileInfo> list2)
         {
@@ -145,7 +121,7 @@ namespace BspUniform1
                 bool isAnalyzed = getIsAnalyzed(fileWithoutExtension);
                 ECG_TYPE type = Util.Instance.GetFileType(fileInfos[i].FullName);
                 XmlFileInfo restFileInfo = new XmlFileInfo(fileInfos[i].Name, 
-                    fileInfos[i].CreationTime.ToString("yyyy-MM-dd hh:mm:ss"), isAnalyzed, type);
+                    fileInfos[i].CreationTime.ToString("yy-MM-dd"), isAnalyzed, type);
                 list.Add(restFileInfo);
             }
 
@@ -318,8 +294,5 @@ namespace BspUniform1
         public bool 是否已分析 { get => analyzed; set => analyzed = value; }
         public ECG_TYPE 类型 { get => type; set => type = value; }
 
-        public DateTime RealDateTime { get =>
-                DateTime.ParseExact(产生时间, "yyyy-MM-dd hh:mm:ss", System.Globalization.CultureInfo.CurrentCulture)
-                ;}
     }
 }

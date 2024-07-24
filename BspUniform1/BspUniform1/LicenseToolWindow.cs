@@ -51,20 +51,18 @@
         {
             String branchName = this.textBoxMachineCode.Text;
 
-
             if (this.textBoxNewAdded.Text.Length == 0 || this.textBoxMachineCode.Text.Length == 0)
             {
                 MessageBox.Show("Please input machine code and input new adding license count.");
                 return;
             }
-            
             int addedNum = int.Parse(this.textBoxNewAdded.Text);
             string result = License.Instance.MergeIncreaseNumToFile(branchName,addedNum);
-            this.textBoxNewAdded.Text = License.Instance.NewAddedNum.ToString();
-            this.textBoxCurrentLeftNum.Text = License.Instance.LeftNum.ToString();
             if (result == "success")
             {
                 MessageBox.Show("新增成功");
+                this.textBoxNewAdded.Text = License.Instance.NewAddedNum.ToString();
+                this.textBoxCurrentLeftNum.Text = License.Instance.LeftNum.ToString();
             }
             else
             {

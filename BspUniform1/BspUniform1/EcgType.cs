@@ -5,7 +5,6 @@ using System.Text;
 
 namespace BspUniform1
 {
-
     public enum ECG_TYPE
     {
         REST = 0,

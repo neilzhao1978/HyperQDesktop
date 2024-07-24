@@ -22,7 +22,7 @@ using Configuration = System.Configuration.Configuration;
 
 namespace BspUniform1
 {
-    internal class Util
+    public class Util
     {
         public const string BoyingExeFileName = "TeleECGU.exe";
         public const string EdanExeFileName = "ECG Workstation.exe";

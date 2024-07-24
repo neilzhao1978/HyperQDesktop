@@ -15,6 +15,7 @@ namespace BspUniform1
     {
         private string leftNumberLine = "";
         private string increasedLine = "";
+        private string relatedMachineCodeLine = "";
         private string meanleassPadding1 = "";
         private string meanleassPadding2 = "";
 
@@ -26,6 +27,7 @@ namespace BspUniform1
 
         private int leftNumber;
         private int increaseNumber;
+        private string relatedMachineCode;
 
         private string licenseFileName;
         private string newAddedFileName;
@@ -41,6 +43,12 @@ namespace BspUniform1
             set { leftNumber = value; }
         }
 
+        public string RelatedMachineCode
+        {
+            get { return relatedMachineCode; }
+            set { relatedMachineCode = value; }
+        }
+
         public int IncreaseNum
         {
             get { return increaseNumber; }
@@ -51,8 +59,9 @@ namespace BspUniform1
         {
             using (StreamWriter sw = new StreamWriter(licenseFileName))
             {
-                sw.WriteLine(StringCipher.Encrypt("leftNum=" + LeftNum, repoFilePwd));
+                sw.WriteLine(StringCipher.Encrypt("leftNum=" + LeftNum, repoFilePwd));//LeftNum
                 sw.WriteLine(StringCipher.Encrypt("newAddedLicense=" + 0, repoFilePwd));
+                sw.WriteLine(StringCipher.Encrypt("machineCode=" + Util.Instance.getMachineCode(), repoFilePwd));
                 sw.WriteLine(StringCipher.Encrypt(meanleassPadding1, repoFilePwd));
                 sw.WriteLine(StringCipher.Encrypt(meanleassPadding2, repoFilePwd));
             }
@@ -64,11 +73,13 @@ namespace BspUniform1
             {
                 leftNumberLine = StringCipher.Decrypt(reader.ReadLine(), repoFilePwd);
                 increasedLine = StringCipher.Decrypt(reader.ReadLine(), repoFilePwd);
+                relatedMachineCodeLine = StringCipher.Decrypt(reader.ReadLine(), repoFilePwd);
                 meanleassPadding1 = StringCipher.Decrypt(reader.ReadLine(), repoFilePwd);
                 meanleassPadding2 = StringCipher.Decrypt(reader.ReadLine(), repoFilePwd);
             }
 
-            this.LeftNum = getRightPartOfSplitorInString(leftNumberLine, '=');
+            this.LeftNum = int.Parse(getRightPartOfSplitorInString(leftNumberLine, '='));
+            this.RelatedMachineCode = getRightPartOfSplitorInString(relatedMachineCodeLine, '=');
 
             if (File.Exists(newAddedFileName))
             {
@@ -107,16 +118,16 @@ namespace BspUniform1
             return "success";
         }
 
-        private int getRightPartOfSplitorInString(string str, char splitor)
+        private string getRightPartOfSplitorInString(string str, char splitor)
         {
             int index = str.IndexOf(splitor);
             if (index == -1)
             {
-                return -1;
+                return "";
             }
             string leftPart = str.Substring(index + 1, str.Length - index - 1);
 
-            return int.Parse(leftPart);
+            return leftPart;
         }
     }
 
@@ -344,6 +355,12 @@ namespace BspUniform1
 
         public bool Avaliable()
         {
+
+            bool rightLicenseFile = LicenseContext.RelatedMachineCode == Util.Instance.getMachineCode();
+            if(!rightLicenseFile)
+            {
+                return false;
+            }
             bool isAvaliable = License.instance.IsInited();
             if(!isAvaliable)
             {
@@ -380,13 +397,12 @@ namespace BspUniform1
             {
                 if (LicenseContext == null || addedNum <= 0)
                 {
-                    return "increase failed";
+                    //return "increase failed";
                 }
 
                 // check if the file repoAddFileName exists
                 string addFileName = Util.Instance.getAssemblyPath() + repoPath + repoAddFileName;
                 string fileName = Util.Instance.getAssemblyPath() + repoPath + repoFileName;
-
 
                 LicenseContext.LeftNum += addedNum;
                 LicenseContext.IncreaseNum = 0;

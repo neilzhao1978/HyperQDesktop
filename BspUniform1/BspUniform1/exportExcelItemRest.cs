@@ -4,7 +4,7 @@ using System.Text;
 
 namespace BspUniform1
 {
-    class ExportExcelItemRest : IExportExcelItem
+    public class ExportExcelItemRest : IExportExcelItem
     {
         private string name;
         private string startTime;

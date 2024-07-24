@@ -95,26 +95,14 @@ namespace BspUniform1
             
             if (this.radioButtonTimeAsc.Checked)
             {
-                resultList = resultList.OrderBy(x => x.RealDateTime).ToList();
+                resultList = resultList.OrderBy(x => x.产生时间).ToList();
             }
 
             if (this.radioButtonTimeDesc.Checked)
             {
-                resultList = resultList.OrderBy(x => x.RealDateTime).Reverse().ToList();
+                resultList = resultList.OrderBy(x => x.产生时间).Reverse().ToList();
             }
             return resultList;
-        }
-
-        private IList<XmlFileInfo> deepCopyList(IList<XmlFileInfo> list)
-        {
-            IList<XmlFileInfo> newList = new List<XmlFileInfo>();
-            foreach (XmlFileInfo info in list)
-            {
-                newList.Add(new XmlFileInfo(info.文件名, info.产生时间, info.是否已分析, info.类型));
-            }
-            // sort the newList by 产生时间 desc
-            newList = newList.OrderByDescending(x => x.产生时间).ToList();
-            return newList;
         }
 
         private Boolean isSameList(IList<XmlFileInfo> list1, IList<XmlFileInfo> list2)
@@ -150,7 +138,7 @@ namespace BspUniform1
                 bool isAnalyzed = getIsAnalyzed(fileWithoutExtension);
                 ECG_TYPE type = Util.Instance.GetFileType(fileInfos[i].FullName);
                 XmlFileInfo restFileInfo = new XmlFileInfo(fileInfos[i].Name, 
-                    fileInfos[i].CreationTime.ToString("yyyy-MM-dd hh:mm:ss"), isAnalyzed, type);
+                    fileInfos[i].CreationTime.ToString("yy-MM-dd"), isAnalyzed, type);
                 list.Add(restFileInfo);
             }
 
@@ -175,7 +163,7 @@ namespace BspUniform1
             string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
             string abosulteFilePath = filePath + "\\" + fileName;
             // Program.mainForm.setLabelDataPath(abosulteFilePath);
-            if (!isAnalyzed) 
+            if (!isAnalyzed)
             {
                 DialogResult result = MessageBox.Show("分析可能导致点数消耗，确定要继续吗？", "提示", MessageBoxButtons.OKCancel);
                 if (DialogResult.Cancel == result)
@@ -223,12 +211,11 @@ namespace BspUniform1
                 hyperqRestWave.SourceFileName = abosulteFilePath;
                 hyperqRestWave.MdiParent = this.MdiParent;
                 hyperqRestWave.Show();
-                /*    
+                /*
                 if (thread2 != null)
                 {
                     thread2.Join();
                 }*/
-
             }
             else if (type == ECG_TYPE.STRESS)
             {

@@ -85,6 +85,7 @@ namespace LicenseServer
             // 
             this.textBoxCurrentLeftNum.Location = new System.Drawing.Point(73, 73);
             this.textBoxCurrentLeftNum.Name = "textBoxCurrentLeftNum";
+            this.textBoxCurrentLeftNum.ReadOnly = true;
             this.textBoxCurrentLeftNum.Size = new System.Drawing.Size(386, 21);
             this.textBoxCurrentLeftNum.TabIndex = 4;
             // 
@@ -129,6 +130,7 @@ namespace LicenseServer
             // 
             this.textBoxNewAdded.Location = new System.Drawing.Point(73, 95);
             this.textBoxNewAdded.Name = "textBoxNewAdded";
+            this.textBoxNewAdded.ReadOnly = true;
             this.textBoxNewAdded.Size = new System.Drawing.Size(386, 21);
             this.textBoxNewAdded.TabIndex = 9;
             // 

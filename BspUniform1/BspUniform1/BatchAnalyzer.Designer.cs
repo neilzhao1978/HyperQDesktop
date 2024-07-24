@@ -41,13 +41,14 @@ namespace BspUniform1
             this.buttonExportRest = new System.Windows.Forms.Button();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
             this.groupBox2 = new System.Windows.Forms.GroupBox();
+            this.groupBox2.SuspendLayout();
             this.SuspendLayout();
             // 
             // labelInfo
             // 
             this.labelInfo.AutoSize = true;
-            this.labelInfo.Font = new System.Drawing.Font("宋体", 14.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.labelInfo.Location = new System.Drawing.Point(4, 23);
+            this.labelInfo.Font = new System.Drawing.Font("SimSun", 14.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.labelInfo.Location = new System.Drawing.Point(4, 25);
             this.labelInfo.Name = "labelInfo";
             this.labelInfo.Size = new System.Drawing.Size(675, 19);
             this.labelInfo.TabIndex = 0;
@@ -55,9 +56,9 @@ namespace BspUniform1
             // 
             // buttonReanalyze
             // 
-            this.buttonReanalyze.Location = new System.Drawing.Point(255, 112);
+            this.buttonReanalyze.Location = new System.Drawing.Point(255, 121);
             this.buttonReanalyze.Name = "buttonReanalyze";
-            this.buttonReanalyze.Size = new System.Drawing.Size(92, 37);
+            this.buttonReanalyze.Size = new System.Drawing.Size(92, 40);
             this.buttonReanalyze.TabIndex = 1;
             this.buttonReanalyze.Text = "重分析";
             this.buttonReanalyze.UseVisualStyleBackColor = true;
@@ -65,9 +66,9 @@ namespace BspUniform1
             // 
             // buttonExit
             // 
-            this.buttonExit.Location = new System.Drawing.Point(607, 112);
+            this.buttonExit.Location = new System.Drawing.Point(607, 121);
             this.buttonExit.Name = "buttonExit";
-            this.buttonExit.Size = new System.Drawing.Size(92, 37);
+            this.buttonExit.Size = new System.Drawing.Size(92, 40);
             this.buttonExit.TabIndex = 2;
             this.buttonExit.Text = "退出";
             this.buttonExit.UseVisualStyleBackColor = true;
@@ -75,18 +76,18 @@ namespace BspUniform1
             // 
             // progressBar1
             // 
-            this.progressBar1.Location = new System.Drawing.Point(35, 60);
+            this.progressBar1.Location = new System.Drawing.Point(35, 65);
             this.progressBar1.Name = "progressBar1";
-            this.progressBar1.Size = new System.Drawing.Size(664, 33);
+            this.progressBar1.Size = new System.Drawing.Size(664, 36);
             this.progressBar1.TabIndex = 3;
             // 
             // radioButton1
             // 
             this.radioButton1.AutoSize = true;
             this.radioButton1.Checked = true;
-            this.radioButton1.Location = new System.Drawing.Point(35, 119);
+            this.radioButton1.Location = new System.Drawing.Point(35, 129);
             this.radioButton1.Name = "radioButton1";
-            this.radioButton1.Size = new System.Drawing.Size(47, 16);
+            this.radioButton1.Size = new System.Drawing.Size(49, 17);
             this.radioButton1.TabIndex = 4;
             this.radioButton1.TabStop = true;
             this.radioButton1.Text = "理邦";
@@ -96,9 +97,9 @@ namespace BspUniform1
             // radioButton2
             // 
             this.radioButton2.AutoSize = true;
-            this.radioButton2.Location = new System.Drawing.Point(35, 99);
+            this.radioButton2.Location = new System.Drawing.Point(35, 107);
             this.radioButton2.Name = "radioButton2";
-            this.radioButton2.Size = new System.Drawing.Size(47, 16);
+            this.radioButton2.Size = new System.Drawing.Size(49, 17);
             this.radioButton2.TabIndex = 5;
             this.radioButton2.Text = "博英";
             this.radioButton2.UseVisualStyleBackColor = true;
@@ -107,9 +108,9 @@ namespace BspUniform1
             // checkBox1
             // 
             this.checkBox1.AutoSize = true;
-            this.checkBox1.Location = new System.Drawing.Point(35, 141);
+            this.checkBox1.Location = new System.Drawing.Point(35, 153);
             this.checkBox1.Name = "checkBox1";
-            this.checkBox1.Size = new System.Drawing.Size(66, 16);
+            this.checkBox1.Size = new System.Drawing.Size(65, 17);
             this.checkBox1.TabIndex = 6;
             this.checkBox1.Text = "打印pdf";
             this.checkBox1.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -118,9 +119,9 @@ namespace BspUniform1
             // 
             // buttonClear
             // 
-            this.buttonClear.Location = new System.Drawing.Point(156, 112);
+            this.buttonClear.Location = new System.Drawing.Point(156, 121);
             this.buttonClear.Name = "buttonClear";
-            this.buttonClear.Size = new System.Drawing.Size(92, 37);
+            this.buttonClear.Size = new System.Drawing.Size(92, 40);
             this.buttonClear.TabIndex = 7;
             this.buttonClear.Text = "清除";
             this.buttonClear.UseVisualStyleBackColor = true;
@@ -128,9 +129,9 @@ namespace BspUniform1
             // 
             // buttonExportStress
             // 
-            this.buttonExportStress.Location = new System.Drawing.Point(385, 112);
+            this.buttonExportStress.Location = new System.Drawing.Point(6, 9);
             this.buttonExportStress.Name = "buttonExportStress";
-            this.buttonExportStress.Size = new System.Drawing.Size(92, 37);
+            this.buttonExportStress.Size = new System.Drawing.Size(92, 40);
             this.buttonExportStress.TabIndex = 8;
             this.buttonExportStress.Text = "导出（运动）";
             this.buttonExportStress.UseVisualStyleBackColor = true;
@@ -138,9 +139,9 @@ namespace BspUniform1
             // 
             // buttonExportRest
             // 
-            this.buttonExportRest.Location = new System.Drawing.Point(489, 112);
+            this.buttonExportRest.Location = new System.Drawing.Point(489, 121);
             this.buttonExportRest.Name = "buttonExportRest";
-            this.buttonExportRest.Size = new System.Drawing.Size(92, 37);
+            this.buttonExportRest.Size = new System.Drawing.Size(92, 40);
             this.buttonExportRest.TabIndex = 9;
             this.buttonExportRest.Text = "导出（静息）";
             this.buttonExportRest.UseVisualStyleBackColor = true;
@@ -148,27 +149,27 @@ namespace BspUniform1
             // 
             // groupBox1
             // 
-            this.groupBox1.Location = new System.Drawing.Point(144, 100);
+            this.groupBox1.Location = new System.Drawing.Point(144, 108);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(216, 57);
+            this.groupBox1.Size = new System.Drawing.Size(216, 62);
             this.groupBox1.TabIndex = 10;
             this.groupBox1.TabStop = false;
             // 
             // groupBox2
             // 
-            this.groupBox2.Location = new System.Drawing.Point(374, 100);
+            this.groupBox2.Controls.Add(this.buttonExportStress);
+            this.groupBox2.Location = new System.Drawing.Point(374, 108);
             this.groupBox2.Name = "groupBox2";
-            this.groupBox2.Size = new System.Drawing.Size(216, 57);
+            this.groupBox2.Size = new System.Drawing.Size(216, 62);
             this.groupBox2.TabIndex = 11;
             this.groupBox2.TabStop = false;
             // 
             // BatchAnalyzer
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(731, 161);
+            this.ClientSize = new System.Drawing.Size(731, 174);
             this.Controls.Add(this.buttonExportRest);
-            this.Controls.Add(this.buttonExportStress);
             this.Controls.Add(this.buttonClear);
             this.Controls.Add(this.checkBox1);
             this.Controls.Add(this.radioButton2);
@@ -185,6 +186,7 @@ namespace BspUniform1
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "批量分析及导出";
             this.Load += new System.EventHandler(this.BatchAnalyzer_Load);
+            this.groupBox2.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
 

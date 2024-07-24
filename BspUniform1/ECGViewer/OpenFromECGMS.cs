@@ -253,10 +253,10 @@ namespace ECGViewer
 					switch (info.Gender)
 					{
 						case ECGConversion.ECGDemographics.Sex.Male:
-							sb.Append('ÄÐ');
+							sb.Append('ç”·');
 							break;
 						case ECGConversion.ECGDemographics.Sex.Female:
-							sb.Append('Å®');
+							sb.Append('å¥³');
 							break;
 						default:
 							sb.Append('U');

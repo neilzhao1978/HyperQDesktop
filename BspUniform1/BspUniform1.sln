@@ -23,6 +23,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataMasker", "dataMasker\Da
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "LicenseServer", "LicenseServer\LicenseServer.csproj", "{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HrOutput", "HrOutput\HrOutput.csproj", "{D80F5B51-ADC5-48C7-A203-05CB6744F1C3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -87,6 +89,14 @@ Global
 		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Release|Any CPU.Build.0 = Release|Any CPU
 		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Release|x86.ActiveCfg = Release|Any CPU
 		{ED3F74B7-BCA2-41C9-BA90-EA0D5B4EC1F8}.Release|x86.Build.0 = Release|Any CPU
+		{D80F5B51-ADC5-48C7-A203-05CB6744F1C3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D80F5B51-ADC5-48C7-A203-05CB6744F1C3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D80F5B51-ADC5-48C7-A203-05CB6744F1C3}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D80F5B51-ADC5-48C7-A203-05CB6744F1C3}.Debug|x86.Build.0 = Debug|Any CPU
+		{D80F5B51-ADC5-48C7-A203-05CB6744F1C3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D80F5B51-ADC5-48C7-A203-05CB6744F1C3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D80F5B51-ADC5-48C7-A203-05CB6744F1C3}.Release|x86.ActiveCfg = Release|Any CPU
+		{D80F5B51-ADC5-48C7-A203-05CB6744F1C3}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

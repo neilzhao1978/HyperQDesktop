@@ -244,7 +244,6 @@ namespace LicenseServer
 
         public bool IsInited()
         {
-            // check if the directory license exists
             var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
             return Directory.Exists(absoluteRepoPath);
         }
@@ -254,10 +253,7 @@ namespace LicenseServer
             var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
             using (var repo = new Repository(absoluteRepoPath))
             {
-                // Get the remote branches
                 var remoteBranches = repo.Branches.Where(b => b.IsRemote);
-
-                // Check if the remote branch exists
                 bool remoteBranchExists = remoteBranches.Any(b => b.FriendlyName == "origin/" + branchname);
 
                 return remoteBranchExists;
@@ -275,7 +271,6 @@ namespace LicenseServer
                  CredentialsProvider = credHandler 
             };
 
-
             var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
             var repo = new Repository(absoluteRepoPath);
             string remoteName = "origin";
@@ -283,7 +278,6 @@ namespace LicenseServer
             Branch localBranch = repo.Branches[branchName];
             if (localBranch == null)
             {
-
                 var RemoteBranchExsists = License.Instance.IsRemoteBranchExsists(branchName);
                 if (!RemoteBranchExsists)
                 {
