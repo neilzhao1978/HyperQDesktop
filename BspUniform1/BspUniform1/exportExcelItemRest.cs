@@ -12,6 +12,15 @@ namespace BspUniform1
         private string age;
         private string height;
         private string weight;
+
+        private string averageHeartRate; //new featrue
+        private string savedLimbLeadNum;
+        private string savedChestLeadNum;
+        private string lowestPeakVoltage;
+        private string averageLimbLeadPeakVoltage;
+        private string averageChestPeakVoltage;
+        private string ratioOfLimbPeakVsChestPeak;
+
         private string testDuration;
         private string qrsDuration;
         private string maxPower;
@@ -496,6 +505,13 @@ namespace BspUniform1
         public string V4RazArea { get => v4RazArea; set => v4RazArea = value; }
         public string V5RazArea { get => v5RazArea; set => v5RazArea = value; }
         public string V6RazArea { get => v6RazArea; set => v6RazArea = value; }
+        public string AverageHeartRate { get => averageHeartRate; set => averageHeartRate = value; }
+        public string SavedLimbLeadNum { get => savedLimbLeadNum; set => savedLimbLeadNum = value; }
+        public string SavedChestLeadNum { get => savedChestLeadNum; set => savedChestLeadNum = value; }
+        public string LowestPeakVoltage { get => lowestPeakVoltage; set => lowestPeakVoltage = value; }
+        public string AverageLimbLeadPeakVoltage { get => averageLimbLeadPeakVoltage; set => averageLimbLeadPeakVoltage = value; }
+        public string AverageChestPeakVoltage { get => averageChestPeakVoltage; set => averageChestPeakVoltage = value; }
+        public string RatioOfLimbPeakVsChestPeak { get => ratioOfLimbPeakVsChestPeak; set => ratioOfLimbPeakVsChestPeak = value; }
 
         public ECG_TYPE getEcgType()
         {

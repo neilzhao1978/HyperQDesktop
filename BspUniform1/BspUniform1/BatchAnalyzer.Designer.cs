@@ -129,7 +129,7 @@ namespace BspUniform1
             // 
             // buttonExportStress
             // 
-            this.buttonExportStress.Location = new System.Drawing.Point(6, 9);
+            this.buttonExportStress.Location = new System.Drawing.Point(6, 14);
             this.buttonExportStress.Name = "buttonExportStress";
             this.buttonExportStress.Size = new System.Drawing.Size(92, 40);
             this.buttonExportStress.TabIndex = 8;

@@ -802,6 +802,16 @@ namespace BspUniform1
             exportExcelItemRest.SumOfAllLeadMax = hyperQRestTest.getAccumulationOfAllLeadMax();
             exportExcelItemRest.MaximumVoltageDifference = hyperQRestTest.getMaximumVoltageDifference();
 
+            exportExcelItemRest.AverageHeartRate = GetHeartRateFromHL7aEcg(fullName);
+            exportExcelItemRest.SavedLimbLeadNum = hyperQRestTest.getSavedLimbLeadNum();
+            exportExcelItemRest.SavedChestLeadNum = hyperQRestTest.getSavedChestLeadNum();
+            exportExcelItemRest.LowestPeakVoltage = hyperQRestTest.getLowestPeakVoltage(); 
+            exportExcelItemRest.AverageLimbLeadPeakVoltage = hyperQRestTest.getAverageLimbLeadPeakVoltage();
+            exportExcelItemRest.AverageChestPeakVoltage = hyperQRestTest.getAverageChestPeakVoltage();
+            exportExcelItemRest.RatioOfLimbPeakVsChestPeak = hyperQRestTest.getRatioOfLimbPeakVsChestPeak();
+
+
+
             exportExcelItemRest.IHfmi = hyperQRestTest.getHfmi(LeadName.I);
             exportExcelItemRest.IWaveform = hyperQRestTest.getWaveform(LeadName.I);
             exportExcelItemRest.IVoltage = hyperQRestTest.getVoltage(LeadName.I);
@@ -1577,7 +1587,38 @@ namespace BspUniform1
             modulePath = modulePath.Substring(0, modulePath.LastIndexOf('\\'));
             return modulePath;
         }
-        
+
+        public string GetHeartRateFromHL7aEcg(string filePath)
+        {
+            try
+            {
+                // Load the XML document
+                XmlDocument xmlDoc = new XmlDocument();
+                xmlDoc.Load(filePath);
+
+                // Define the namespace manager to resolve the default namespace
+                XmlNamespaceManager nsmgr = new XmlNamespaceManager(xmlDoc.NameTable);
+                nsmgr.AddNamespace("hl7", "urn:hl7-org:v3");
+
+                // XPath query to find the MDC_ECG_HEART_RATE annotation value
+                string xpath = "//hl7:annotationSet/hl7:component/hl7:annotation[hl7:code[@code='MDC_ECG_HEART_RATE']]/hl7:value";
+
+                // Select the node using XPath
+                XmlNode heartRateNode = xmlDoc.SelectSingleNode(xpath, nsmgr);
+
+                // Return the heart rate value if found
+                if (heartRateNode != null && heartRateNode.Attributes["value"] != null)
+                {
+                    return heartRateNode.Attributes["value"].Value;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error reading XML: " + ex.Message);
+            }
+            return null; // Return null if heart rate is not found or in case of an error
+        }
+
         public string MiAnnExeFile
         {
             get

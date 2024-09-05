@@ -725,6 +725,173 @@ namespace BspUniform1.bspFileFormat
             var firtPair = extreamMaxDicSorted.ElementAt(2);
             return firtPair.Key.ToString();
         }
+        internal string getSavedLimbLeadNum()
+        {
+
+            int nonZeroCount = 0;
+            foreach (LeadName leadName in Enum.GetValues(typeof(LeadName)))
+            {
+                if (leadName == LeadName.I || leadName == LeadName.II || leadName == LeadName.III ||
+                    leadName == LeadName.aVR || leadName == LeadName.aVL || leadName == LeadName.aVF)
+                {
+                    string voltage = getVoltage(leadName);
+                    // Assuming getVoltage returns a string representation of a number
+                    if (Double.TryParse(voltage, out double voltageValue))
+                    {
+                        if (voltageValue != 0)
+                        {
+                            nonZeroCount++;
+                        }
+                    }
+                }
+            }
+
+            return nonZeroCount.ToString();
+        }
+        public string getSavedChestLeadNum()
+        {
+            int nonZeroCount = 0;
+
+            foreach (LeadName leadName in Enum.GetValues(typeof(LeadName)))
+            {
+                if (leadName == LeadName.V1 || leadName == LeadName.V2 || leadName == LeadName.V3 ||
+                    leadName == LeadName.V4 || leadName == LeadName.V5 || leadName == LeadName.V6)
+                {
+                    string voltage = getVoltage(leadName);
+
+                    // Assuming getVoltage returns a string representation of a number
+                    if (Double.TryParse(voltage, out double voltageValue))
+                    {
+                        if (voltageValue != 0)
+                        {
+                            nonZeroCount++;
+                        }
+                    }
+
+                    Console.WriteLine($"Voltage of {leadName}: {voltage}");
+                }
+            }
+
+            // Convert the non-zero count to a string and return it
+            return nonZeroCount.ToString();
+        }
+
+        internal string getLowestPeakVoltage()
+        {
+            double lowestVoltage = double.MaxValue;
+
+            foreach (LeadName leadName in Enum.GetValues(typeof(LeadName)))
+            {
+                string voltage = getVoltage(leadName);
+
+                // Assuming getVoltage returns a string representation of a number
+                if (Double.TryParse(voltage, out double voltageValue))
+                {
+                    if (voltageValue < lowestVoltage)
+                    {
+                        lowestVoltage = voltageValue;
+                    }
+                }
+            }
+
+            return lowestVoltage.ToString("F2");
+        }
+        internal string getAverageLimbLeadPeakVoltage()
+        {
+            double sumOfVoltages = 0;
+            int count = 0;
+
+            foreach (LeadName leadName in Enum.GetValues(typeof(LeadName)))
+            {
+                // Check if the lead is a limb lead
+                if (leadName == LeadName.I || leadName == LeadName.II || leadName == LeadName.III ||
+                    leadName == LeadName.aVR || leadName == LeadName.aVL || leadName == LeadName.aVF)
+                {
+                    string voltage = getVoltage(leadName);
+
+                    // Assuming getVoltage returns a string representation of a number
+                    if (Double.TryParse(voltage, out double voltageValue))
+                    {
+                        sumOfVoltages += voltageValue;
+                        count++;
+                    }
+                }
+            }
+
+            // Calculate average and format it as a string with two decimal places
+            double averageVoltage = count > 0 ? sumOfVoltages / count : 0;
+            return averageVoltage.ToString("F2");
+
+        }
+        internal string getAverageChestPeakVoltage()
+        {
+            double sumOfVoltages = 0;
+            int count = 0;
+
+            foreach (LeadName leadName in Enum.GetValues(typeof(LeadName)))
+            {
+                // Check if the lead is a chest lead
+                if (leadName == LeadName.V1 || leadName == LeadName.V2 || leadName == LeadName.V3 ||
+                    leadName == LeadName.V4 || leadName == LeadName.V5 || leadName == LeadName.V6)
+                {
+                    string voltage = getVoltage(leadName);
+
+                    // Assuming getVoltage returns a string representation of a number
+                    if (Double.TryParse(voltage, out double voltageValue))
+                    {
+                        sumOfVoltages += voltageValue;
+                        count++;
+                    }
+                }
+            }
+
+            // Calculate average and format it as a string with two decimal places
+            double averageVoltage = count > 0 ? sumOfVoltages / count : 0;
+            return averageVoltage.ToString("F2");
+        }
+        internal string getRatioOfLimbPeakVsChestPeak()
+        {
+            double sumOfLimbVoltages = 0;
+            int limbCount = 0;
+
+            double sumOfChestVoltages = 0;
+            int chestCount = 0;
+
+            foreach (LeadName leadName in Enum.GetValues(typeof(LeadName)))
+            {
+                string voltage = getVoltage(leadName);
+
+                if (Double.TryParse(voltage, out double voltageValue))
+                {
+                    // Check if the lead is a limb lead
+                    if (leadName == LeadName.I || leadName == LeadName.II || leadName == LeadName.III ||
+                        leadName == LeadName.aVR || leadName == LeadName.aVL || leadName == LeadName.aVF)
+                    {
+                        sumOfLimbVoltages += voltageValue;
+                        limbCount++;
+                    }
+
+                    // Check if the lead is a chest lead
+                    else if (leadName == LeadName.V1 || leadName == LeadName.V2 || leadName == LeadName.V3 ||
+                             leadName == LeadName.V4 || leadName == LeadName.V5 || leadName == LeadName.V6)
+                    {
+                        sumOfChestVoltages += voltageValue;
+                        chestCount++;
+                    }
+                }
+            }
+
+            // Calculate the averages
+            double averageLimbVoltage = limbCount > 0 ? sumOfLimbVoltages / limbCount : 0;
+            double averageChestVoltage = chestCount > 0 ? sumOfChestVoltages / chestCount : 0;
+
+            // Calculate the ratio
+            double ratio = (averageChestVoltage != 0) ? averageLimbVoltage / averageChestVoltage : 0;
+
+            // Return the ratio as a string with two decimal places
+            return ratio.ToString("F2");
+        }
+
         /// <remarks/>
         public HyperQTestAnalysisTestInfos AnalysisTestInfos
         {

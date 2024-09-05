@@ -762,7 +762,7 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].Age);
                     rowValueList.Add(excelItems[i].Height);
                     rowValueList.Add(excelItems[i].Weight);
-                    rowValueList.Add("");// rest hr
+                    rowValueList.Add(excelItems[i].AverageHeartRate);// rest hr
                     rowValueList.Add(excelItems[i].TestDuration);
                     rowValueList.Add(excelItems[i].MaxPower);
                     rowValueList.Add(excelItems[i].QrsDuration);
@@ -814,6 +814,13 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].V4Voltage);
                     rowValueList.Add(excelItems[i].V5Voltage);
                     rowValueList.Add(excelItems[i].V6Voltage);
+
+                    rowValueList.Add(excelItems[i].SavedLimbLeadNum);
+                    rowValueList.Add(excelItems[i].SavedChestLeadNum);
+                    rowValueList.Add(excelItems[i].LowestPeakVoltage);
+                    rowValueList.Add(excelItems[i].AverageLimbLeadPeakVoltage);
+                    rowValueList.Add(excelItems[i].AverageChestPeakVoltage);
+                    rowValueList.Add(excelItems[i].RatioOfLimbPeakVsChestPeak);
 
                     rowValueList.Add(excelItems[i].IAverageVoltage);
                     rowValueList.Add(excelItems[i].IiAverageVoltage);

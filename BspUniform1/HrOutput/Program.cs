@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows.Forms;
 using System.Configuration;
 using BspUniform1.bspFileFormat;
+using System.Xml;
 
 namespace HrOutput
 {
@@ -16,7 +17,39 @@ namespace HrOutput
         /// </summary>        
         static private Configuration cfg = ConfigurationManager.OpenMappedExeConfiguration(new ExeConfigurationFileMap { ExeConfigFilename = "BspUniform1.exe.config" }, ConfigurationUserLevel.None);
 
+
         static void Main()
+        {
+            // Specify the path to your XML file
+            string filePath = "C:\\Users\\Administrator\\Desktop\\1.xml";
+
+            // Load the XML document
+            XmlDocument xmlDoc = new XmlDocument();
+            xmlDoc.Load(filePath);
+
+            // Define the namespace manager to resolve the default namespace
+            XmlNamespaceManager nsmgr = new XmlNamespaceManager(xmlDoc.NameTable);
+            nsmgr.AddNamespace("hl7", "urn:hl7-org:v3");
+
+            // XPath query to find the MDC_ECG_HEART_RATE annotation value
+            string xpath = "//hl7:annotationSet/hl7:component/hl7:annotation[hl7:code[@code='MDC_ECG_HEART_RATE']]/hl7:value";
+
+            // Select the node using XPath
+            XmlNode heartRateNode = xmlDoc.SelectSingleNode(xpath, nsmgr);
+
+            // Check if the node was found and print the heart rate value
+            if (heartRateNode != null && heartRateNode.Attributes["value"] != null)
+            {
+                string heartRate = heartRateNode.Attributes["value"].Value;
+                Console.WriteLine("Heart rate (MDC_ECG_HEART_RATE): " + heartRate + " bpm");
+            }
+            else
+            {
+                Console.WriteLine("Heart rate (MDC_ECG_HEART_RATE) not found.");
+            }
+        }
+
+        static void Main1()
         {
             handleExport(ECG_TYPE.STRESS);
             MessageBox.Show("finished");
