@@ -592,7 +592,7 @@ namespace BspUniform1.bspFileFormat
             {
                 return "";
             }
-        }            
+        }
         
         internal string getFirstPeakVoltage(LeadName leadName)
         {

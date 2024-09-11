@@ -1588,35 +1588,80 @@ namespace BspUniform1
             return modulePath;
         }
 
+        private string RemoveLeadingNewFromFile(string fullPath)
+        {
+            // Extract the directory from the path
+            string directory = Path.GetDirectoryName(fullPath);
+
+            // Extract the file name from the path
+            string fileName = Path.GetFileName(fullPath);
+
+            const string prefix = "new_";
+
+            // Check if the file name starts with "new_"
+            if (fileName.StartsWith(prefix))
+            {
+                // Remove the "new_" prefix
+                fileName = fileName.Substring(prefix.Length);
+            }
+
+            // Reconstruct the full path with the modified file name
+            string modifiedFullPath = Path.Combine(directory, fileName);
+            return modifiedFullPath;
+        }
+
+        private string ReadValueFromXml(string xmlFilePath, string xpath)
+        {
+            XmlDocument xmlDoc = new XmlDocument();
+
+            // Load the XML file
+            xmlDoc.Load(xmlFilePath);
+
+            // Create a namespace manager
+            XmlNamespaceManager nsmgr = new XmlNamespaceManager(xmlDoc.NameTable);
+            nsmgr.AddNamespace("a", "urn:hl7-org:v3"); // Replace with your actual namespace URI
+
+            // Select the node using XPath
+            XmlNode node = xmlDoc.SelectSingleNode(xpath, nsmgr);
+
+            // Return the value if the node exists
+            return node?.Value ?? "Node not found";
+        }
+
         public string GetHeartRateFromHL7aEcg(string filePath)
         {
             try
             {
                 // Load the XML document
                 XmlDocument xmlDoc = new XmlDocument();
-                xmlDoc.Load(filePath);
-
-                // Define the namespace manager to resolve the default namespace
-                XmlNamespaceManager nsmgr = new XmlNamespaceManager(xmlDoc.NameTable);
-                nsmgr.AddNamespace("hl7", "urn:hl7-org:v3");
-
-                // XPath query to find the MDC_ECG_HEART_RATE annotation value
-                string xpath = "//hl7:annotationSet/hl7:component/hl7:annotation[hl7:code[@code='MDC_ECG_HEART_RATE']]/hl7:value";
-
-                // Select the node using XPath
-                XmlNode heartRateNode = xmlDoc.SelectSingleNode(xpath, nsmgr);
-
-                // Return the heart rate value if found
-                if (heartRateNode != null && heartRateNode.Attributes["value"] != null)
+                var xmlFileName = "";
+                // Change the suffix to .xml
+                if (filePath.EndsWith("_bsp"))
                 {
-                    return heartRateNode.Attributes["value"].Value;
+                    xmlFileName = filePath.Substring(0, filePath.Length - 4) + ".xml";
                 }
+                xmlFileName = RemoveLeadingNewFromFile(xmlFileName);
+
+
+                // test if xmlFileName exists
+                if (!File.Exists(xmlFileName))
+                {
+                    Console.WriteLine("File not found: " + xmlFileName);
+                    return "noXmlFileFound";
+                }
+
+                string xpath = "/a:AnnotatedECG/a:component/a:series/a:derivation/a:derivedSeries/a:subjectOf/a:annotationSet/a:component/a:annotation/a:component[5]/a:annotation/a:value/@value";
+
+                string result = ReadValueFromXml(xmlFileName, xpath);
+                return result;
+
+
             }
             catch (Exception ex)
             {
                 Console.WriteLine("Error reading XML: " + ex.Message);
             }
-            return null; // Return null if heart rate is not found or in case of an error
+            return ""; // Return null if heart rate is not found or in case of an error
         }
 
         public string MiAnnExeFile

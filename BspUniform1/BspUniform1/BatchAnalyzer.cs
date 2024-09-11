@@ -747,7 +747,7 @@ namespace BspUniform1
                 this.progressBar1.Value = 0;
                 for (int i = 0; i < excelItems.Count; i++)
                 {
-                    IRow row = sheet.CreateRow(2 + i);
+                    IRow row = sheet.CreateRow(1 + i);
                     List<string> rowValueList = new List<string>(256);
                     labelInfo.Text = "写入Excel文件行数:" + i;
                     this.progressBar1.Value = (i + 1) * 100 / excelItems.Count;
