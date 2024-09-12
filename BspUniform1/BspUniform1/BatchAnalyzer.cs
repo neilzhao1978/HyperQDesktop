@@ -1080,7 +1080,7 @@ namespace BspUniform1
                         excelItems[i].Name= excelItems[i].Id;
                     }
                     labelInfo.Text = "写入Excel文件:" + excelItems[i].Name;
-                    IRow row = sheet.CreateRow(2 + i);
+                    IRow row = sheet.CreateRow(1 + i);
                     labelInfo.Update();
                     this.progressBar1.Value = (i + 1) * 100 / excelItems.Count;
                     Application.DoEvents();
