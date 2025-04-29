@@ -1628,6 +1628,46 @@ namespace BspUniform1
             return node?.Value ?? "Node not found";
         }
 
+
+        private string ReadValueFromXmlBoi(string xmlFilePath)
+        {
+            XmlDocument xmlDoc = new XmlDocument();
+
+            // Load the XML file
+            xmlDoc.Load(xmlFilePath);
+
+            // If your file uses a specific namespace (e.g., "urn:hl7-org:v3"), you must register it:  
+            var nsMgr = new XmlNamespaceManager(xmlDoc.NameTable);
+            nsMgr.AddNamespace("a", "urn:hl7-org:v3");
+            // Adjust the namespace string if yours differs (for example, from the aECG file).  
+
+            // XPath explanation:  
+            //   //a:annotation  
+            //       Looks for any <a:annotation> node, in any location.  
+            //   [a:code/@code='MDC_ECG_HEART_RATE']  
+            //       Only match those annotation nodes whose child <a:code> node has the attribute code="MDC_ECG_HEART_RATE".  
+            //   /a:value/@value  
+            //       From that <annotation> node, go to <a:value> and get the attribute named "value".  
+
+            string xPath = "//a:annotation[a:code/@code='MDC_ECG_HEART_RATE']/a:value/@value";
+
+            // Find the desired attribute node  
+            var valueAttributeNode = xmlDoc.SelectSingleNode(xPath, nsMgr);
+
+            if (valueAttributeNode != null)
+            {
+                // Read the heart rate   
+                string heartRate = valueAttributeNode.Value;
+                Console.WriteLine("Heart Rate: " + heartRate);
+                return heartRate;
+            }
+            else
+            {
+                Console.WriteLine("Heart Rate node not found.");
+                return "Node not found";
+            }
+        }
+
         public string GetHeartRateFromHL7aEcg(string filePath)
         {
             try
@@ -1650,9 +1690,17 @@ namespace BspUniform1
                     return "noXmlFileFound";
                 }
 
-                string xpath = "/a:AnnotatedECG/a:component/a:series/a:derivation/a:derivedSeries/a:subjectOf/a:annotationSet/a:component/a:annotation/a:component[5]/a:annotation/a:value/@value";
+                string result = "";
+                if (xmlFileName.ToLower().Contains("hl7"))
+                {
+                    result = ReadValueFromXmlBoi(xmlFileName);
+                }
+                else
+                {
+                    string xpath = "/a:AnnotatedECG/a:component/a:series/a:derivation/a:derivedSeries/a:subjectOf/a:annotationSet/a:component/a:annotation/a:component[5]/a:annotation/a:value/@value";
+                    result = ReadValueFromXml(xmlFileName, xpath);
+                }
 
-                string result = ReadValueFromXml(xmlFileName, xpath);
                 return result;
 
 
