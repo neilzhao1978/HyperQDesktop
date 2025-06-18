@@ -12,7 +12,7 @@ namespace PrintPlugin
         // Called by the host program to show the form
         public static void Show()
         {
-            using (var f = new AcdResultForm())
+            using (var f = new MedicalAnalysisForm())
                 f.ShowDialog();
         }
     }
