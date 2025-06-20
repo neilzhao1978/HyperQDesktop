@@ -1,7 +1,11 @@
-﻿using HyperQAnalysis;
+﻿using GUIUtils;
+using HyperQAnalysis;
+using HyperQAnalysis.Settings;
 using Persistence.DataObj;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Text;
 using System.Windows.Forms;
 
 namespace BspUniform1
@@ -25,8 +29,9 @@ namespace BspUniform1
         private GroupBox grpSTAnalysis;
         private RadioButton rbPositive;
         private RadioButton rbNegative;
-        private RadioButton rbSuspectedNegative;
+        private RadioButton rbSuspectedPositive;
         private TextBox txtSTAnalysisRemark;
+        private TextBox finalAnalysisConclusion;
 
         private GroupBox grpQRSAnalysis;
         private TextBox txtPositiveCritical;
@@ -50,8 +55,11 @@ namespace BspUniform1
 
         private TestManager testManager;
         private DataManager dataManager;
+        private HRTrend hRTrend; 
+        private HQHandler GetHQHandler => dataManager?.HQHandler; // helper for HQHandler access
 
-        
+
+
 
         // --- in-memory object updated live ---
         private readonly PatientData _data = new PatientData();
@@ -66,7 +74,7 @@ namespace BspUniform1
         private void InitializeComponent()
         {
             this.Text = "数据显示";
-            this.Size = new Size(710, 850);
+            this.Size = new Size(710, 860);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -159,26 +167,27 @@ namespace BspUniform1
             };
             rbPositive = new RadioButton { Text = "阳性", Location = new Point(20, 25) };
             rbNegative = new RadioButton { Text = "阴性", Location = new Point(150, 25) };
-            rbSuspectedNegative = new RadioButton { Text = "可疑阴性", Location = new Point(280, 25) };
+            rbSuspectedPositive = new RadioButton { Text = "可疑阳性", Location = new Point(280, 25) };
             txtSTAnalysisRemark = new TextBox();
+            txtSTAnalysisRemark.Text = "详情参见运动负荷检测报告相关页";
             Wire(txtSTAnalysisRemark, "STAnalysisResult", new Point(20, 60), new Size(630, 55));
             txtSTAnalysisRemark.Multiline = true;
             txtSTAnalysisRemark.ScrollBars = ScrollBars.Vertical;
-            grpSTAnalysis.Controls.AddRange(new Control[] { rbPositive, rbNegative, rbSuspectedNegative, txtSTAnalysisRemark });
+            grpSTAnalysis.Controls.AddRange(new Control[] { rbPositive, rbNegative, rbSuspectedPositive, txtSTAnalysisRemark });
 
             // Radio events
             rbPositive.CheckedChanged += Radio_CheckedChanged;
             rbNegative.CheckedChanged += Radio_CheckedChanged;
-            rbSuspectedNegative.CheckedChanged += Radio_CheckedChanged;
+            rbSuspectedPositive.CheckedChanged += Radio_CheckedChanged;
 
             // QRS Analysis
             grpQRSAnalysis = new GroupBox
             {
                 Text = "高频QRS心肌缺血数据分析",
                 Location = new Point(20, 505),
-                Size = new Size(675, 60)
+                Size = new Size(650, 60)
             };
-            Label lblPositiveCritical = new Label { Text = "阳性/临界号等:", Location = new Point(20, 25) };
+            Label lblPositiveCritical = new Label { Text = "阳性/临界导联:", Location = new Point(20, 25) };
             txtPositiveCritical = new TextBox();
             Wire(txtPositiveCritical, "QRSAnalysisResult", new Point(125, 23), new Size(400, 20));
             grpQRSAnalysis.Controls.AddRange(new Control[] { lblPositiveCritical, txtPositiveCritical });
@@ -186,17 +195,23 @@ namespace BspUniform1
             // Risk Level group
             grpRiskLevel = new GroupBox
             {
-                Text = "高频QRS心肌缺血数据分析",
+                Text = "心肌细胞缺血风险等级",
                 Location = new Point(20, 575),
-                Size = new Size(675, 70)
+                Size = new Size(650, 140)
             };
-            lblRiskLevel = new Label { Text = "心肌细胞缺血风险等级：", Location = new Point(10, 30) };
-            rbLowRisk = new RadioButton { Text = "低风险", Location = new Point(160, 28), Size = new Size(80, 20) };
-            rbRiskExists = new RadioButton { Text = "存在风险", Location = new Point(240, 28), Size = new Size(80, 20) };
-            rbMediumRisk = new RadioButton { Text = "中风险", Location = new Point(320, 28), Size = new Size(80, 20) };
-            rbHighRisk = new RadioButton { Text = "高风险", Location = new Point(400, 28), Size = new Size(80, 20) };
-            rbExtremelyHighRisk = new RadioButton { Text = "极高风险", Location = new Point(480, 28), Size = new Size(80, 20) };
-            grpRiskLevel.Controls.AddRange(new Control[] { lblRiskLevel, rbLowRisk, rbRiskExists, rbMediumRisk, rbHighRisk, rbExtremelyHighRisk });
+
+            rbLowRisk = new RadioButton { Text = "低风险", Location = new Point(20, 28), Size = new Size(80, 20) };
+            rbRiskExists = new RadioButton { Text = "存在风险", Location = new Point(100, 28), Size = new Size(80, 20) };
+            rbMediumRisk = new RadioButton { Text = "中风险", Location = new Point(180, 28), Size = new Size(80, 20) };
+            rbHighRisk = new RadioButton { Text = "高风险", Location = new Point(260, 28), Size = new Size(80, 20) };
+            rbExtremelyHighRisk = new RadioButton { Text = "极高风险", Location = new Point(340, 28), Size = new Size(80, 20) };
+
+            finalAnalysisConclusion = new TextBox();
+            finalAnalysisConclusion.Multiline = true;
+            finalAnalysisConclusion.ScrollBars = ScrollBars.Vertical;
+            Wire(finalAnalysisConclusion, "FinalAnalysisConclusion", new Point(20, 60), new Size(630, 55));
+
+            grpRiskLevel.Controls.AddRange(new Control[] { rbLowRisk, rbRiskExists, rbMediumRisk, rbHighRisk, rbExtremelyHighRisk, finalAnalysisConclusion, });
 
             // Radio events
             rbLowRisk.CheckedChanged += Radio_CheckedChanged;
@@ -206,9 +221,9 @@ namespace BspUniform1
             rbExtremelyHighRisk.CheckedChanged += Radio_CheckedChanged;
 
             // Buttons
-            btnPrint = new Button { Text = "打印", Location = new Point(450, 670), Size = new Size(100, 30) };
+            btnPrint = new Button { Text = "打印", Location = new Point(450, 740), Size = new Size(100, 30) };
             btnPrint.Click += BtnPrint_Click;
-            btnClose = new Button { Text = "关闭", Location = new Point(550, 670), Size = new Size(100, 30) };
+            btnClose = new Button { Text = "关闭", Location = new Point(550, 740), Size = new Size(100, 30) };
             btnClose.Click += BtnClose_Click;
 
             // Add to form
@@ -226,7 +241,92 @@ namespace BspUniform1
             });
         }
 
-        // TextChanged handler as before...
+        // Re-use the global _suspendEvents flag to avoid TextChanged recursion
+        private void SetTextSilently(TextBox box, string value)
+        {
+            _suspendEvents = true;
+            box.Text = value;
+            _suspendEvents = false;
+        }
+
+        private void Radio_CheckedChanged(object sender, EventArgs e)
+        {
+            RadioButton rb = sender as RadioButton;
+            if (rb == null || !rb.Checked) return;
+
+            // ---------- ST-analysis group ----------
+            if (rb == rbPositive)
+            {
+                _data.STFlag = "Positive";
+                SetTextSilently(txtSTAnalysisRemark, "阳性");
+                _data.STAnalysisResult = "阳性";
+            }
+            else if (rb == rbNegative)
+            {
+                _data.STFlag = "Negative";
+                SetTextSilently(txtSTAnalysisRemark, "阴性");
+                _data.STAnalysisResult = "阴性";
+            }
+            else if (rb == rbSuspectedPositive)
+            {
+                _data.STFlag = "SuspectedNegative";
+                SetTextSilently(txtSTAnalysisRemark, "可疑阳性");
+                _data.STAnalysisResult = "可疑阳性";
+            }
+
+            // ---------- risk-level group ----------
+            else if (rb == rbLowRisk)
+            {
+                _data.RiskLevel = "LowRisk";
+            }
+            else if (rb == rbRiskExists)
+            {
+                _data.RiskLevel = "RiskExists";
+            }
+            else if (rb == rbMediumRisk)
+            {
+                _data.RiskLevel = "MediumRisk";
+            }
+            else if (rb == rbHighRisk)
+            {
+                _data.RiskLevel = "HighRisk";
+            }
+            else if (rb == rbExtremelyHighRisk)
+            {
+                _data.RiskLevel = "ExtremelyHighRisk";
+            }
+
+            // Whichever risk radio just became checked ⇒ build the remark
+            if (rb.Parent == grpRiskLevel)          // i.e. came from that group
+            {
+                string remark = grpRiskLevel.Text + "：" + rb.Text;   // Chinese colon
+                SetTextSilently(finalAnalysisConclusion, remark);
+                _data.FinalAnalysisConclusion = remark;
+            }
+        }
+
+        /// <summary>
+        /// Calculates the resting heart-rate as the mean of the first
+        /// six samples in HRTrend.ValData and shows it in txtRestingHeartRate.
+        /// </summary>
+        private void RefreshRestingHeartRate()
+        {
+            if (hRTrend == null || hRTrend.ValData == null || hRTrend.ValData.Length < 6)
+                return;                         // no data ⇒ bail out
+
+            float sum = 0f;
+            for (int i = 0; i < 6; i++)
+                sum += hRTrend.ValData[i];
+
+            int restingHr = (int)Math.Round(sum / 6f);   // convert to integer
+
+            _data.RestingHeartRate = restingHr;          // keep model in sync
+
+            // update UI without raising TextChanged again
+            _suspendEvents = true;
+            txtRestingHeartRate.Text = restingHr.ToString();
+            _suspendEvents = false;
+        }
 
         private void TextBox_TextChanged(object sender, EventArgs e)
         {
@@ -256,6 +356,10 @@ namespace BspUniform1
             else if (tb == txtPositiveCritical)
             {
                 _data.QRSAnalysisResult = txt;
+            }
+            else if (tb == finalAnalysisConclusion)
+            {
+                _data.FinalAnalysisConclusion = txt;  // or use a different property if needed
             }
             else if (tb == txtAge)
             {
@@ -398,64 +502,76 @@ namespace BspUniform1
             _suspendEvents = false;
         }
 
+        private void RefreshPositiveCriticalLeads()
+        {
+            string positiveLeads = GetPositiveAndSignificantReductionLeads();
+            _data.QRSAnalysisResult = positiveLeads;
+            // update UI without triggering TextChanged recursion
+            _suspendEvents = true;
+            txtPositiveCritical.Text = positiveLeads;
+            _suspendEvents = false;
+        }
+
+        /// <summary>
+        /// Returns a comma-separated list of leads that are either
+        ///  • Positive   –  lead status reported by HQHandler, or
+        ///  • Significant Reduction – contained in BSPGraph.SignificantReductionLeads
+        ///
+        /// Each lead in the returned string is suffixed with a clarifying tag:
+        ///     (Positive), (Significant Reduction)  or  (Positive, Significant Reduction)
+        /// </summary>
+
+        private string GetPositiveAndSignificantReductionLeads()
+        {
+            HQHandler hQHandler = GetHQHandler;
+            if (hQHandler == null) return string.Empty;
+
+            var positiveLeads = new List<string>();
+            var significantReductionLeads = new List<string>();
+
+            for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
+            {
+                string leadName = BSPAppSettings.LEAD_NAMES[i];
+
+                bool isPositive = hQHandler.GetRMSStatus(i) == BaseDataHandler.LEAD_STATUS.Positive;
+                if (isPositive)
+                    positiveLeads.Add(leadName);
+
+                if (BSPGraph.SignificantReductionLeads.Contains(leadName))
+                    significantReductionLeads.Add(leadName);
+            }
+
+            // Build the formatted output
+            var parts = new List<string>();
+
+            if (positiveLeads.Count > 0)
+                parts.Add($"阳性: {string.Join(", ", positiveLeads)}");
+
+            if (significantReductionLeads.Count > 0)
+                parts.Add($"临界: {string.Join(", ", significantReductionLeads)}");
+
+            return string.Join(" ; ", parts);
+        }
 
         private void MedicalAnalysisForm_Load(object sender, EventArgs e)
         {
             testManager = TestManager.GetInstance();
             dataManager = DataManager.GetInstance();
+            this.hRTrend = dataManager.HRHandler.HRTrend;
+
+
+            var t = dataManager.HQHandler;
 
             if (testManager != null && testManager.PatientInfo != null)
             {
                 PopulatePatientInfo(testManager.PatientInfo);
             }
 
-            // NEW: pull QRS duration from the device / analysis engine
             RefreshQrsDuration();
             RefreshExerciseDuration();   
-            RefreshMaxHeartRate(); 
-        }
-
-        // CheckedChanged handler – classic style for .NET 4.8
-        private void Radio_CheckedChanged(object sender, EventArgs e)
-        {
-            RadioButton rb = sender as RadioButton;
-            if (rb == null || !rb.Checked) return;
-
-            // ST group
-            if (rb == rbPositive)
-            {
-                _data.STFlag = "Positive";
-            }
-            else if (rb == rbNegative)
-            {
-                _data.STFlag = "Negative";
-            }
-            else if (rb == rbSuspectedNegative)
-            {
-                _data.STFlag = "SuspectedNegative";
-            }
-
-            // Risk group
-            else if (rb == rbLowRisk)
-            {
-                _data.RiskLevel = "LowRisk";
-            }
-            else if (rb == rbRiskExists)
-            {
-                _data.RiskLevel = "RiskExists";
-            }
-            else if (rb == rbMediumRisk)
-            {
-                _data.RiskLevel = "MediumRisk";
-            }
-            else if (rb == rbHighRisk)
-            {
-                _data.RiskLevel = "HighRisk";
-            }
-            else if (rb == rbExtremelyHighRisk)
-            {
-                _data.RiskLevel = "ExtremelyHighRisk";
-            }
+            RefreshMaxHeartRate();
+            RefreshRestingHeartRate();   
+            RefreshPositiveCriticalLeads(); 
         }
 
         // ❶ Put this inside MedicalAnalysisForm (anywhere after the ctor)
@@ -499,7 +615,8 @@ namespace BspUniform1
         {
             MessageBox.Show(
                 "姓名: " + _data.Name + "\n年龄: " + _data.Age + "\n目标心率: " + _data.TargetHeartRate +
-                "\nST分析判定: " + _data.STFlag + "\n风险等级: " + _data.RiskLevel + "\n药物: " + _data.MedName,
+                "\nST分析判定: " + _data.STFlag + "\n风险等级: " + _data.RiskLevel + "\n药物: " + _data.MedName +
+                "\n" + _data.FinalAnalysisConclusion + "\n\n" ,
                 "当前输入内容", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
@@ -531,7 +648,7 @@ namespace BspUniform1
             // ST flag
             if (data.STFlag == "Positive") rbPositive.Checked = true;
             else if (data.STFlag == "Negative") rbNegative.Checked = true;
-            else if (data.STFlag == "SuspectedNegative") rbSuspectedNegative.Checked = true;
+            else if (data.STFlag == "SuspectedNegative") rbSuspectedPositive.Checked = true;
 
             // Risk level
             if (data.RiskLevel == "LowRisk") rbLowRisk.Checked = true;
@@ -561,6 +678,7 @@ namespace BspUniform1
         public string MedName { get; set; }
         // NEW field for ST radio group
         public string STFlag { get; set; }
+        public string FinalAnalysisConclusion { get; set; }
     }
 
     class Program
