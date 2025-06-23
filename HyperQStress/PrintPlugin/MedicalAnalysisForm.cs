@@ -158,11 +158,15 @@ namespace PrintPlugin
             {
                 Location = new Point(20, 140),
                 Size = new Size(650, 210),
+                /* --- new: lock the grid --- */
+                ReadOnly = true,                                   // user cannot start editing
+                EditMode = DataGridViewEditMode.EditProgrammatically, // F2 / double-click disabled
+                /* --------------------------------------------- */
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
-                ReadOnly = false,
                 RowHeadersWidth = 40
             };
+            dgvIndicators.CellClick += DgvIndicators_CellClick;
             dgvIndicators.Columns.Add("Indicator", "指标");
             dgvIndicators.Columns[0].Width = 80;
             foreach (string lead in new[] { "I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6" })
@@ -928,6 +932,53 @@ namespace PrintPlugin
                 }
             }
             return maxRMS;
+        }
+
+        // order in which shapes are rotated
+        private static readonly string[] _waveCycle =
+            { CurveShape.L.ToString(), CurveShape.U.ToString(),
+      CurveShape.V.ToString(), CurveShape.Other.ToString() };
+
+        private void DgvIndicators_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            // ignore header / out-of-range clicks
+            if (e.RowIndex < 0 || e.ColumnIndex < 1) return;
+
+            // is this the “波形” row?
+            var rowItem = dataSource[e.RowIndex];
+            if (!string.Equals(rowItem.Name, "波形", StringComparison.Ordinal)) return;
+
+            // current value
+            DataGridViewCell cell = dgvIndicators.Rows[e.RowIndex].Cells[e.ColumnIndex];
+            string current = cell.Value as string ?? string.Empty;
+
+            // compute next shape in the cycle
+            int idx = Array.IndexOf(_waveCycle, current);
+            int nextIdx = (idx + 1) % _waveCycle.Length;
+            string next = _waveCycle[nextIdx];
+
+            // --- 1. update UI ---
+            cell.Value = next;
+
+            // --- 2. keep the bound DataItem in sync ----------------------------
+            string colName = dgvIndicators.Columns[e.ColumnIndex].Name;   // e.g. "V3"
+            switch (colName)
+            {
+                case "I": rowItem.IValue = next; break;
+                case "II": rowItem.IiValue = next; break;
+                case "III": rowItem.IiiValue = next; break;
+                case "aVR": rowItem.AvrValue = next; break;
+                case "aVL": rowItem.AvlValue = next; break;
+                case "aVF": rowItem.AvfValue = next; break;
+                case "V1": rowItem.V1Value = next; break;
+                case "V2": rowItem.V2Value = next; break;
+                case "V3": rowItem.V3Value = next; break;
+                case "V4": rowItem.V4Value = next; break;
+                case "V5": rowItem.V5Value = next; break;
+                case "V6": rowItem.V6Value = next; break;
+            }
+
+            dgvIndicators.Refresh();   // make sure the grid repaints immediately
         }
 
         /// <summary>
