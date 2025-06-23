@@ -9,6 +9,7 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
+using static PrintPlugin.Util;
 
 namespace PrintPlugin
 {
@@ -155,12 +156,12 @@ namespace PrintPlugin
             // DataGridView (no live binding here)
             dgvIndicators = new DataGridView
             {
-                Location = new Point(20, 150),
-                Size = new Size(650, 200),
+                Location = new Point(20, 140),
+                Size = new Size(650, 210),
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 ReadOnly = false,
-                RowHeadersWidth = 80
+                RowHeadersWidth = 40
             };
             dgvIndicators.Columns.Add("Indicator", "指标");
             dgvIndicators.Columns[0].Width = 80;
@@ -191,7 +192,7 @@ namespace PrintPlugin
             {
                 Text = "运动负荷ST段心肌缺血数据分析",
                 Location = new Point(20, 360),
-                Size = new Size(675, 130)
+                Size = new Size(650, 130)
             };
             rbPositive = new RadioButton { Text = "阳性", Location = new Point(20, 25) };
             rbNegative = new RadioButton { Text = "阴性", Location = new Point(150, 25) };
@@ -272,8 +273,14 @@ namespace PrintPlugin
         private void PopulateDataSource(ref List<DataItem> dataSource)
         {
             dataSource.Add(GetPositiveLeadNames());
-            dataSource.Add(GetNoisyLeadNames());
             dataSource.Add(GetSignificantLeadNames());
+            dataSource.Add(GetNoisyLeadNames());
+            dataSource.Add(GetAbsoluteDescrease());
+            dataSource.Add(GetRelativeDecrease());
+            dataSource.Add(GetInitVoltage());
+            dataSource.Add(GetMaxVoltage());
+            dataSource.Add(GetWaveType());
+
         }
 
         /// <summary>
@@ -296,6 +303,196 @@ namespace PrintPlugin
                 bool isPositive = hQHandler.GetRMSStatus(i) == BaseDataHandler.LEAD_STATUS.Positive;
                 string value = isPositive ? ((LeadName)i).ToString() : string.Empty;
 
+                switch ((LeadName)i)
+                {
+                    case LeadName.I: dataItem.IValue = value; break;
+                    case LeadName.II: dataItem.IiValue = value; break;
+                    case LeadName.III: dataItem.IiiValue = value; break;
+                    case LeadName.aVR: dataItem.AvrValue = value; break;
+                    case LeadName.aVL: dataItem.AvlValue = value; break;
+                    case LeadName.aVF: dataItem.AvfValue = value; break;
+                    case LeadName.V1: dataItem.V1Value = value; break;
+                    case LeadName.V2: dataItem.V2Value = value; break;
+                    case LeadName.V3: dataItem.V3Value = value; break;
+                    case LeadName.V4: dataItem.V4Value = value; break;
+                    case LeadName.V5: dataItem.V5Value = value; break;
+                    case LeadName.V6: dataItem.V6Value = value; break;
+                }
+            }
+
+            return dataItem;
+        }
+
+        private DataItem GetWaveType()
+        {
+            var dataItem = new DataItem
+            {
+                Name = "波形"
+            };
+            HQHandler hQHandler = GetHQHandler;
+            if (hQHandler == null) return dataItem;
+            for (int i = 0; i <= (int)LeadName.V6; i++)
+            {
+                CurveShape shape = Util.ClassifyShape(hQHandler.GetRMSData(i));
+                string value = shape.ToString(); // Convert enum to string
+                switch ((LeadName)i)
+                {
+                    case LeadName.I: dataItem.IValue = value; break;
+                    case LeadName.II: dataItem.IiValue = value; break;
+                    case LeadName.III: dataItem.IiiValue = value; break;
+                    case LeadName.aVR: dataItem.AvrValue = value; break;
+                    case LeadName.aVL: dataItem.AvlValue = value; break;
+                    case LeadName.aVF: dataItem.AvfValue = value; break;
+                    case LeadName.V1: dataItem.V1Value = value; break;
+                    case LeadName.V2: dataItem.V2Value = value; break;
+                    case LeadName.V3: dataItem.V3Value = value; break;
+                    case LeadName.V4: dataItem.V4Value = value; break;
+                    case LeadName.V5: dataItem.V5Value = value; break;
+                    case LeadName.V6: dataItem.V6Value = value; break;
+                }
+            }
+            return dataItem;
+        }
+
+        private DataItem GetAbsoluteDescrease()
+        {
+            var dataItem = new DataItem
+            {
+                Name = "绝对减少"
+            };
+            HQHandler hQHandler = GetHQHandler;
+            if (hQHandler == null) return dataItem;
+            for (int i = 0; i <= (int)LeadName.V6; i++)
+            {
+                string leadName = Util.GetLeadName(i);
+                float absoluteDecrease = hQHandler.GetRCQDiff(i);
+                switch ((LeadName)i)
+                {
+                    case LeadName.I: dataItem.IValue = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.II: dataItem.IiValue = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.III: dataItem.IiiValue = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.aVR: dataItem.AvrValue = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.aVL: dataItem.AvlValue = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.aVF: dataItem.AvfValue = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.V1: dataItem.V1Value = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.V2: dataItem.V2Value = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.V3: dataItem.V3Value = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.V4: dataItem.V4Value = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.V5: dataItem.V5Value = absoluteDecrease.ToString("0.0"); break;
+                    case LeadName.V6: dataItem.V6Value = absoluteDecrease.ToString("0.0"); break;
+                }
+            }
+            return dataItem;
+        }
+
+        private DataItem GetRelativeDecrease()
+        {
+            var dataItem = new DataItem
+            {
+                Name = "相对减少"
+            };
+            HQHandler hQHandler = GetHQHandler;
+            if (hQHandler == null) return dataItem;
+            for (int i = 0; i <= (int)LeadName.V6; i++)
+            {
+                string leadName = Util.GetLeadName(i);
+                float relativeDecrease = hQHandler.GetRCQRel(i);
+                switch ((LeadName)i)
+                {
+                    case LeadName.I: dataItem.IValue = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.II: dataItem.IiValue = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.III: dataItem.IiiValue = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.aVR: dataItem.AvrValue = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.aVL: dataItem.AvlValue = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.aVF: dataItem.AvfValue = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.V1: dataItem.V1Value = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.V2: dataItem.V2Value = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.V3: dataItem.V3Value = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.V4: dataItem.V4Value = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.V5: dataItem.V5Value = relativeDecrease.ToString("0.0"); break;
+                    case LeadName.V6: dataItem.V6Value = relativeDecrease.ToString("0.0"); break;
+                }
+            }
+            return dataItem;
+        }
+
+        private DataItem GetInitVoltage()
+        {
+            var dataItem = new DataItem { Name = "初始电压" };
+            HQHandler hQHandler = GetHQHandler;
+            if (hQHandler == null) return dataItem;
+
+            for (int i = 0; i <= (int)LeadName.V6; i++)
+            {
+                // ----- extract the first non-NaN value -----
+                float initVoltage = float.NaN;
+                float[] rms = hQHandler.GetRMSData(i);
+                if (rms != null)
+                {
+                    foreach (float v in rms)
+                    {
+                        if (!float.IsNaN(v))
+                        {
+                            initVoltage = v;
+                            break;                 // first usable sample found
+                        }
+                    }
+                }
+
+                // ----- convert to display text -----
+                string value = float.IsNaN(initVoltage) ? string.Empty
+                                                        : initVoltage.ToString("0.0");
+
+                // ----- assign to the right DataItem property -----
+                switch ((LeadName)i)
+                {
+                    case LeadName.I: dataItem.IValue = value; break;
+                    case LeadName.II: dataItem.IiValue = value; break;
+                    case LeadName.III: dataItem.IiiValue = value; break;
+                    case LeadName.aVR: dataItem.AvrValue = value; break;
+                    case LeadName.aVL: dataItem.AvlValue = value; break;
+                    case LeadName.aVF: dataItem.AvfValue = value; break;
+                    case LeadName.V1: dataItem.V1Value = value; break;
+                    case LeadName.V2: dataItem.V2Value = value; break;
+                    case LeadName.V3: dataItem.V3Value = value; break;
+                    case LeadName.V4: dataItem.V4Value = value; break;
+                    case LeadName.V5: dataItem.V5Value = value; break;
+                    case LeadName.V6: dataItem.V6Value = value; break;
+                }
+            }
+
+            return dataItem;
+        }
+
+        /// <summary>
+        /// Returns a DataItem whose fields hold the maximum non-NaN RMS value
+        /// for every lead.  Leads that contain no valid samples are left empty.
+        /// </summary>
+        private DataItem GetMaxVoltage()
+        {
+            var dataItem = new DataItem { Name = "最大电压" };
+            HQHandler hQHandler = GetHQHandler;
+            if (hQHandler == null) return dataItem;
+
+            for (int i = 0; i <= (int)LeadName.V6; i++)
+            {
+                float max = float.NegativeInfinity;
+                float[] rms = hQHandler.GetRMSData(i);
+
+                if (rms != null)
+                {
+                    foreach (float v in rms)
+                    {
+                        if (!float.IsNaN(v) && v > max)
+                            max = v;
+                    }
+                }
+
+                // prepare display text
+                string value = (max == float.NegativeInfinity) ? string.Empty
+                                                               : max.ToString("0.0");
+
+                // write into the correct column
                 switch ((LeadName)i)
                 {
                     case LeadName.I: dataItem.IValue = value; break;
@@ -780,9 +977,6 @@ namespace PrintPlugin
             dataManager = DataManager.GetInstance();
             this.hRTrend = dataManager.HRHandler.HRTrend;
 
-            var x = GetHQHandler.GetRMSData(1);
-            var t = dataManager.HQHandler;
-
             if (testManager != null && testManager.PatientInfo != null)
             {
                 PopulatePatientInfo(testManager.PatientInfo);
@@ -799,7 +993,7 @@ namespace PrintPlugin
             RefreshMinInitVoltage();
         }
 
-        // ❶ Put this inside MedicalAnalysisForm (anywhere after the ctor)
+        // Put this inside MedicalAnalysisForm (anywhere after the ctor)
         private void PopulatePatientInfo(PatientInfo p)
         {
             if (p == null) return;
