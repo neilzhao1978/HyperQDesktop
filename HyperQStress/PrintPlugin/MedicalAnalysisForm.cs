@@ -2,13 +2,15 @@
 using HyperQAnalysis;
 using HyperQAnalysis.Settings;
 using Persistence.DataObj;
+using Spire.Xls;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 
-namespace BspUniform1
+namespace PrintPlugin
 {
     public partial class MedicalAnalysisForm : Form
     {
@@ -37,6 +39,7 @@ namespace BspUniform1
         private TextBox txtPositiveCritical;
 
         private TextBox txtMedName;
+        private TextBox txtMinInitVotage;
 
         private GroupBox grpRiskLevel;
         private Label lblRiskLevel;
@@ -58,7 +61,7 @@ namespace BspUniform1
         private HRTrend hRTrend; 
         private HQHandler GetHQHandler => dataManager?.HQHandler; // helper for HQHandler access
 
-
+        private List<DataItem> dataSource = new List<DataItem>();
 
 
         // --- in-memory object updated live ---
@@ -115,6 +118,15 @@ namespace BspUniform1
             txtMedName = new TextBox();
             Wire(txtMedName, "MedName", new Point(155, 48), new Size(300, 20));
 
+            Label lblMinInitVotage = new Label
+            {
+                Text = "最小初始电压:",
+                Location = new Point(465, 50),
+                Size = new Size(85, 20)
+            };
+            txtMinInitVotage = new TextBox();
+            Wire(txtMinInitVotage, "MinInitVotage", new Point(555, 50), new Size(120, 20));
+
             // Heart-rate parameters
             Label lblMaxHR = new Label { Text = "最大心率:", Location = new Point(20, 80), Size = new Size(60, 20) };
             txtMaxHeartRate = new TextBox();
@@ -132,11 +144,11 @@ namespace BspUniform1
             txtRestingHeartRate = new TextBox();
             Wire(txtRestingHeartRate, "RestingHeartRate", new Point(85, 108), new Size(130, 20));
 
-            Label lblHighFreqQRS = new Label { Text = "高频QRS时限:", Location = new Point(230, 110), Size = new Size(85, 20) };
+            Label lblHighFreqQRS = new Label { Text = "高频QRS时限(mm):", Location = new Point(230, 110), Size = new Size(85, 20) };
             txtHighFreqQRSDuration = new TextBox();
             Wire(txtHighFreqQRSDuration, "HighFreqQRSDuration", new Point(320, 108), new Size(130, 20));
 
-            Label lblExerciseDur = new Label { Text = "运动时长(mm):", Location = new Point(465, 110), Size = new Size(85, 20) };
+            Label lblExerciseDur = new Label { Text = "运动时长(min):", Location = new Point(465, 110), Size = new Size(85, 20) };
             txtExerciseDuration = new TextBox();
             Wire(txtExerciseDuration, "ExerciseDuration", new Point(555, 108), new Size(120, 20));
 
@@ -157,6 +169,22 @@ namespace BspUniform1
                 dgvIndicators.Columns.Add(lead, lead);
                 dgvIndicators.Columns[lead].Width = 40;
             }
+
+            dgvIndicators.AutoGenerateColumns = false;
+            dgvIndicators.Columns["Indicator"].DataPropertyName = "Name";
+            dgvIndicators.Columns["I"].DataPropertyName = "IValue";
+            dgvIndicators.Columns["II"].DataPropertyName = "IiValue";
+            dgvIndicators.Columns["III"].DataPropertyName = "IiiValue";
+            dgvIndicators.Columns["aVR"].DataPropertyName = "AvrValue";
+            dgvIndicators.Columns["aVL"].DataPropertyName = "AvlValue";
+            dgvIndicators.Columns["aVF"].DataPropertyName = "AvfValue";
+            dgvIndicators.Columns["V1"].DataPropertyName = "V1Value";
+            dgvIndicators.Columns["V2"].DataPropertyName = "V2Value";
+            dgvIndicators.Columns["V3"].DataPropertyName = "V3Value";
+            dgvIndicators.Columns["V4"].DataPropertyName = "V4Value";
+            dgvIndicators.Columns["V5"].DataPropertyName = "V5Value";
+            dgvIndicators.Columns["V6"].DataPropertyName = "V6Value";
+
 
             // ST Analysis
             grpSTAnalysis = new GroupBox
@@ -230,7 +258,7 @@ namespace BspUniform1
             this.Controls.AddRange(new Control[]
             {
                 lblName, txtName, lblAge, txtAge, lblGender, txtGender, lblTargetHR, txtTargetHeartRate,
-                lblMedName, txtMedName,
+                lblMedName, txtMedName, lblMinInitVotage, txtMinInitVotage,
                 lblMaxHR, txtMaxHeartRate, lblMaxHRRatio, txtMaxHeartRateRatio, lblMaxVolt, txtMaxVoltage,
                 lblRestingHR, txtRestingHeartRate, lblHighFreqQRS, txtHighFreqQRSDuration, lblExerciseDur, txtExerciseDuration,
                 dgvIndicators,
@@ -239,6 +267,116 @@ namespace BspUniform1
                 grpRiskLevel,
                 btnPrint, btnClose
             });
+        }
+
+        private void PopulateDataSource(ref List<DataItem> dataSource)
+        {
+            dataSource.Add(GetPositiveLeadNames());
+            dataSource.Add(GetNoisyLeadNames());
+            dataSource.Add(GetSignificantLeadNames());
+        }
+
+        /// <summary>
+        /// Builds a DataItem whose per-lead fields contain the lead name
+        /// when that lead’s RMS status is Positive; otherwise the fields
+        /// are set to an empty string.
+        /// </summary>
+        private DataItem GetPositiveLeadNames()
+        {
+            var dataItem = new DataItem
+            {
+                Name = "阳性导联"
+            };
+
+            HQHandler hQHandler = GetHQHandler;
+            if (hQHandler == null) return dataItem;
+
+            for (int i = 0; i <= (int)LeadName.V6; i++)
+            {
+                bool isPositive = hQHandler.GetRMSStatus(i) == BaseDataHandler.LEAD_STATUS.Positive;
+                string value = isPositive ? ((LeadName)i).ToString() : string.Empty;
+
+                switch ((LeadName)i)
+                {
+                    case LeadName.I: dataItem.IValue = value; break;
+                    case LeadName.II: dataItem.IiValue = value; break;
+                    case LeadName.III: dataItem.IiiValue = value; break;
+                    case LeadName.aVR: dataItem.AvrValue = value; break;
+                    case LeadName.aVL: dataItem.AvlValue = value; break;
+                    case LeadName.aVF: dataItem.AvfValue = value; break;
+                    case LeadName.V1: dataItem.V1Value = value; break;
+                    case LeadName.V2: dataItem.V2Value = value; break;
+                    case LeadName.V3: dataItem.V3Value = value; break;
+                    case LeadName.V4: dataItem.V4Value = value; break;
+                    case LeadName.V5: dataItem.V5Value = value; break;
+                    case LeadName.V6: dataItem.V6Value = value; break;
+                }
+            }
+
+            return dataItem;
+        }
+
+        private DataItem GetNoisyLeadNames()
+        {
+            var dataItem = new DataItem
+            {
+                Name = "噪音导联"
+            };
+            HQHandler hQHandler = GetHQHandler;
+            if (hQHandler == null) return dataItem;
+            for (int i = 0; i <= (int)LeadName.V6; i++)
+            {
+                bool isNoisy = hQHandler.GetRMSStatus(i) == BaseDataHandler.LEAD_STATUS.Noisy;
+                string value = isNoisy ? ((LeadName)i).ToString() : string.Empty;
+                switch ((LeadName)i)
+                {
+                    case LeadName.I: dataItem.IValue = value; break;
+                    case LeadName.II: dataItem.IiValue = value; break;
+                    case LeadName.III: dataItem.IiiValue = value; break;
+                    case LeadName.aVR: dataItem.AvrValue = value; break;
+                    case LeadName.aVL: dataItem.AvlValue = value; break;
+                    case LeadName.aVF: dataItem.AvfValue = value; break;
+                    case LeadName.V1: dataItem.V1Value = value; break;
+                    case LeadName.V2: dataItem.V2Value = value; break;
+                    case LeadName.V3: dataItem.V3Value = value; break;
+                    case LeadName.V4: dataItem.V4Value = value; break;
+                    case LeadName.V5: dataItem.V5Value = value; break;
+                    case LeadName.V6: dataItem.V6Value = value; break;
+                }
+            }
+            return dataItem;
+        }
+
+        private DataItem GetSignificantLeadNames()
+        {
+            var dataItem = new DataItem
+            {
+                Name = "临界导联"
+            };
+            HQHandler hQHandler = GetHQHandler;
+            if (hQHandler == null) return dataItem;
+            for (int i = 0; i <= (int)LeadName.V6; i++)
+            {
+                string leadName = Util.GetLeadName(i);
+                bool isSignificant = BSPGraph.SignificantReductionLeads.Contains(leadName, StringComparer.OrdinalIgnoreCase);
+                string value = isSignificant ? ((LeadName)i).ToString() : string.Empty;
+                switch ((LeadName)i)
+                {
+                    case LeadName.I: dataItem.IValue = value; break;
+                    case LeadName.II: dataItem.IiValue = value; break;
+                    case LeadName.III: dataItem.IiiValue = value; break;
+                    case LeadName.aVR: dataItem.AvrValue = value; break;
+                    case LeadName.aVL: dataItem.AvlValue = value; break;
+                    case LeadName.aVF: dataItem.AvfValue = value; break;
+                    case LeadName.V1: dataItem.V1Value = value; break;
+                    case LeadName.V2: dataItem.V2Value = value; break;
+                    case LeadName.V3: dataItem.V3Value = value; break;
+                    case LeadName.V4: dataItem.V4Value = value; break;
+                    case LeadName.V5: dataItem.V5Value = value; break;
+                    case LeadName.V6: dataItem.V6Value = value; break;
+                }
+            }
+            return dataItem;
         }
 
         // Re-use the global _suspendEvents flag to avoid TextChanged recursion
@@ -385,6 +523,11 @@ namespace BspUniform1
                 double val;
                 if (double.TryParse(txt, out val)) _data.MaxHeartRateRatio = val;
             }
+            else if (tb == txtMinInitVotage)
+            {
+                double val;
+                if (double.TryParse(txt, out val)) _data.MinInitVoltage = (float)val; // store as float
+            }
             else if (tb == txtMaxVoltage)
             {
                 int val;
@@ -512,6 +655,28 @@ namespace BspUniform1
             _suspendEvents = false;
         }
 
+        private void RefreshMaxVoltage()
+        {
+            if (GetHQHandler == null) return;
+            float maxRMS = getMaxRMAData();
+            _data.MaxVoltage = maxRMS; // convert to μV
+            // update UI without triggering TextChanged recursion
+            _suspendEvents = true;
+            txtMaxVoltage.Text = _data.MaxVoltage.ToString("0.00");
+            _suspendEvents = false;
+        }
+
+        private void RefreshMinInitVoltage()
+        {
+            if (GetHQHandler == null) return;
+            float minInitVoltage = GetMinInitVoltage();
+            _data.MinInitVoltage = minInitVoltage; // store as float
+            // update UI without triggering TextChanged recursion
+            _suspendEvents = true;
+            txtMinInitVotage.Text = _data.MinInitVoltage.ToString("0.00");
+            _suspendEvents = false;
+        }
+
         /// <summary>
         /// Returns a comma-separated list of leads that are either
         ///  • Positive   –  lead status reported by HQHandler, or
@@ -553,25 +718,85 @@ namespace BspUniform1
             return string.Join(" ; ", parts);
         }
 
+        private float getMaxRMAData()
+        {
+            float maxRMS = float.NegativeInfinity;
+            for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
+            {
+                float[] rmsData = GetHQHandler.GetRMSData(i);
+                if (rmsData == null || rmsData.Length == 0) continue; // no data for this lead
+                foreach (float val in rmsData)
+                {
+                    if (val > maxRMS) maxRMS = val;
+                }
+            }
+            return maxRMS;
+        }
+
+        /// <summary>
+        /// Finds the smallest non-NaN value appearing in the RMS initial-voltage
+        /// data for all leads.  Leading NaNs in each trace are ignored, and any
+        /// other NaNs encountered are skipped as well.
+        ///
+        /// Returns:
+        ///     • The minimum valid value, or
+        ///     • float.NaN if every sample in every lead is NaN or no data exists.
+        /// </summary>
+        private float GetMinInitVoltage()
+        {
+            float minInitVoltage = float.MaxValue;
+            bool foundValidSample = false;
+
+            for (int lead = 0; lead < BSPAppSettings.NUM_LEADS; lead++)
+            {
+                float[] initVoltageData = GetHQHandler.GetRMSData(lead);
+                if (initVoltageData == null || initVoltageData.Length == 0)
+                    continue;                         // no data for this lead
+
+                // Skip leading NaNs
+                int idx = 0;
+                while (idx < initVoltageData.Length && float.IsNaN(initVoltageData[idx]))
+                    idx++;
+
+                // Scan the remainder (also guard against NaNs that appear later)
+                for (; idx < initVoltageData.Length; idx++)
+                {
+                    float val = initVoltageData[idx];
+                    if (float.IsNaN(val)) continue;
+
+                    if (val < minInitVoltage)
+                        minInitVoltage = val;
+
+                    foundValidSample = true;
+                }
+            }
+
+            return foundValidSample ? minInitVoltage : float.NaN;
+        }
+
         private void MedicalAnalysisForm_Load(object sender, EventArgs e)
         {
             testManager = TestManager.GetInstance();
             dataManager = DataManager.GetInstance();
             this.hRTrend = dataManager.HRHandler.HRTrend;
 
-
+            var x = GetHQHandler.GetRMSData(1);
             var t = dataManager.HQHandler;
 
             if (testManager != null && testManager.PatientInfo != null)
             {
                 PopulatePatientInfo(testManager.PatientInfo);
+                PopulateDataSource(ref this.dataSource);
+                dgvIndicators.DataSource = this.dataSource;
             }
 
             RefreshQrsDuration();
             RefreshExerciseDuration();   
             RefreshMaxHeartRate();
             RefreshRestingHeartRate();   
-            RefreshPositiveCriticalLeads(); 
+            RefreshPositiveCriticalLeads();
+            RefreshMaxVoltage();
+            RefreshMinInitVoltage();
         }
 
         // ❶ Put this inside MedicalAnalysisForm (anywhere after the ctor)
@@ -643,6 +868,8 @@ namespace BspUniform1
             _data.STAnalysisResult = data.STAnalysisResult; txtSTAnalysisRemark.Text = data.STAnalysisResult;
             _data.STFlag = data.STFlag;
             _data.RiskLevel = data.RiskLevel;
+            _data.MinInitVoltage = data.MinInitVoltage; txtMinInitVotage.Text = data.MinInitVoltage.ToString("0.00");
+
 
             // Restore radio button state:
             // ST flag
@@ -668,7 +895,7 @@ namespace BspUniform1
         public int TargetHeartRate { get; set; }
         public int MaxHeartRate { get; set; }
         public double MaxHeartRateRatio { get; set; }
-        public int MaxVoltage { get; set; }
+        public float MaxVoltage { get; set; }
         public int RestingHeartRate { get; set; }
         public int HighFreqQRSDuration { get; set; }
         public int ExerciseDuration { get; set; }
@@ -679,6 +906,7 @@ namespace BspUniform1
         // NEW field for ST radio group
         public string STFlag { get; set; }
         public string FinalAnalysisConclusion { get; set; }
+        public float MinInitVoltage { get; set; }
     }
 
     class Program

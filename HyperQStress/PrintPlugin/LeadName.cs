@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BspUniform1.bspFileFormat
+namespace PrintPlugin
 {
     public enum LeadName
     {
