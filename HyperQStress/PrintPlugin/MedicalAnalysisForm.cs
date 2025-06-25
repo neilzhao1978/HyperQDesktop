@@ -1,11 +1,13 @@
 ﻿using GUIUtils;
 using HyperQAnalysis;
+using HyperQAnalysis.Printouts;
 using HyperQAnalysis.Settings;
 using Persistence.DataObj;
-using Spire.Xls;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Printing;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
@@ -63,15 +65,18 @@ namespace PrintPlugin
         private HQHandler GetHQHandler => dataManager?.HQHandler; // helper for HQHandler access
 
         private List<DataItem> dataSource = new List<DataItem>();
-
-
+        private readonly PrintForm _hostPrintForm;
+        private ComboBox cmbPrinters;          // ← NEW
         // --- in-memory object updated live ---
         private readonly PatientData _data = new PatientData();
 
-        public MedicalAnalysisForm()
+        public MedicalAnalysisForm(PrintForm hostPrintForm)
         {
             InitializeComponent();
             this.Load += new System.EventHandler(this.MedicalAnalysisForm_Load);
+
+            _hostPrintForm = hostPrintForm;   // keep it for later use
+
         }
 
 
@@ -259,6 +264,30 @@ namespace PrintPlugin
             btnClose = new Button { Text = "关闭", Location = new Point(550, 740), Size = new Size(100, 30) };
             btnClose.Click += BtnClose_Click;
 
+
+            Label chooseDefaultPrinter = new Label { Text = "修改系统默认打印机：", Location = new Point(70, 748), Size = new Size(130, 20) };
+
+            // PRINTER  SELECTOR — NEW —
+            cmbPrinters = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Location = new Point(200, 744),   // just left of “打印”
+                Size = new Size(140, 24)
+            };
+            // fill with installed devices
+            foreach (string p in PrinterSettings.InstalledPrinters)
+                cmbPrinters.Items.Add(p);
+
+            // select Windows default
+            string def = new PrinterSettings().PrinterName;
+            if (cmbPrinters.Items.Contains(def))
+                cmbPrinters.SelectedItem = def;
+            else if (cmbPrinters.Items.Count > 0)
+                cmbPrinters.SelectedIndex = 0;
+
+            cmbPrinters.SelectedIndexChanged += CmbPrinters_SelectedIndexChanged;
+
+
             // Add to form
             this.Controls.AddRange(new Control[]
             {
@@ -268,8 +297,8 @@ namespace PrintPlugin
                 lblRestingHR, txtRestingHeartRate, lblHighFreqQRS, txtHighFreqQRSDuration, lblExerciseDur, txtExerciseDuration,
                 dgvIndicators,
                 grpSTAnalysis,
-                grpQRSAnalysis,
-                grpRiskLevel,
+                grpQRSAnalysis,chooseDefaultPrinter,
+                grpRiskLevel, cmbPrinters, 
                 btnPrint, btnClose
             });
         }
@@ -1083,12 +1112,81 @@ namespace PrintPlugin
 
         private void BtnPrint_Click(object sender, EventArgs e)
         {
-            MessageBox.Show(
-                "姓名: " + _data.Name + "\n年龄: " + _data.Age + "\n目标心率: " + _data.TargetHeartRate +
-                "\nST分析判定: " + _data.STFlag + "\n风险等级: " + _data.RiskLevel + "\n药物: " + _data.MedName +
-                "\n" + _data.FinalAnalysisConclusion + "\n\n" ,
-                "当前输入内容", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            try
+            {
+                // (1) Excel template under “Templates” in the EXE folder
+                string templatePath = Path.Combine(Application.StartupPath,
+                                                   "Templates",
+                                                   "print_template.xlsx");
+
+                // (2) ===== target folder  ..\repors  =================================
+                string parentDir = Directory.GetParent(Application.StartupPath).FullName;
+                string reportsDir = Path.Combine(parentDir, "reports");
+                Directory.CreateDirectory(reportsDir);              // ok if it already exists
+
+                // (3) build an output file name:  <Name>_yyyyMMdd_HHmmss.xlsx
+                string timeStamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                // Fix for CS1503: Argument 1: cannot convert from 'char[]' to 'char'
+                // The issue is that Path.GetInvalidFileNameChars() returns a char array, but Replace expects a single char as the first argument.
+                // To fix this, we need to replace invalid characters one by one using a loop or use LINQ to filter and replace them.
+
+                string safeName = string.IsNullOrWhiteSpace(_data.Name)
+                    ? "报告"
+                    : new string(_data.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
+                string outputPath = Path.Combine(reportsDir,
+                                  $"{safeName}_{timeStamp}.xlsx");
+
+                // (4) create exporter and write the file
+                ExcelReportExporter exporter = new ExcelReportExporter(templatePath,
+                                                                       _data,
+                                                                       dataSource);
+                exporter.OutputPath = outputPath;  // <-- set the output path explicitly
+
+                // (5) offer to print
+                if (MessageBox.Show($"报告将导出到:\n{outputPath}\n\n是否打印?",
+                                    "打印报告",
+                                    MessageBoxButtons.YesNo,
+                                    MessageBoxIcon.Question) == DialogResult.Yes)
+                {
+                    this._hostPrintForm.Execute();
+                    exporter.Print();                   // silent print (default printer)
+                }
+                else
+                {
+                    exporter.ExportToExcel();                  // export to file only
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"导出/打印报告时出错:\n{ex.Message}",
+                                "错误",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Error);
+            }
         }
+
+        private void CmbPrinters_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            string selected = cmbPrinters.SelectedItem as string;
+            if (string.IsNullOrEmpty(selected)) return;
+
+            // Try to make it the system default for the current user
+            if (!SetDefaultPrinter(selected))
+            {
+                int err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+                MessageBox.Show($"无法设置默认打印机（错误代码 {err}）",
+                                "打印机设置失败",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning);
+            }
+            // else success – no UI needed, but you can notify the user if you like
+        }
+
+        // Win32 → sets the per-user default printer
+        [System.Runtime.InteropServices.DllImport("winspool.drv",
+            CharSet = System.Runtime.InteropServices.CharSet.Auto,
+            SetLastError = true)]
+        private static extern bool SetDefaultPrinter(string pszPrinter);
 
         private void BtnClose_Click(object sender, EventArgs e)
         {
@@ -1152,16 +1250,5 @@ namespace PrintPlugin
         public string STFlag { get; set; }
         public string FinalAnalysisConclusion { get; set; }
         public float MinInitVoltage { get; set; }
-    }
-
-    class Program
-    {
-        [STAThread]
-        static void Main()
-        {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MedicalAnalysisForm());
-        }
     }
 }
