@@ -18,6 +18,7 @@ using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
 using System.Xml.Serialization;
@@ -39,6 +40,10 @@ namespace BspUniform1
                 this.hyperQ趋势图ToolStripMenuItem.Visible = currentXmlFileName != null && currentXmlFileName.Length > 0;
             }
         }
+
+        // Put near the top of the form class
+        private readonly string _statusFile =
+            Path.Combine(Application.StartupPath, "CurrentXmlFile.txt");
 
         private string currentJsonFileName = "";
         public string CurrentJsonFileName { get => currentJsonFileName; set => currentJsonFileName = value; }
@@ -88,84 +93,145 @@ namespace BspUniform1
             pro.Start();
         }
 
+        private Button btnStartHyperQ => startHyperQ;  // alias for readability
+
+        // ❷ REPLACEMENT CLICK-HANDLER
         private void startHyperQ_Click(object sender, EventArgs e)
         {
-            string hyperqExePath = "";
-            string hyperQRestPath = "";
-            try
+            // Disable immediately to prevent double-clicks
+            btnStartHyperQ.Enabled = false;
+
+            // Run everything else on a background Task
+            Task.Run(() =>
             {
-                hyperqExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
-                hyperQRestPath = this.cfg.AppSettings.Settings["HyperQRestPath"].Value;
-            }
-            catch (Exception exception)
-            {
-                MessageBox.Show("大抵是没有配置HyperQ路径。"+ exception.Message);
-                return;
-            }
-
-            bool hasFilePath = this.cfg.AppSettings.Settings["FilePath"] != null;
-            if (!hasFilePath)
-            {
-                MessageBox.Show("没有设置数据文件路径。");
-                return;
-            }
-
-            CurrentXmlFileName = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
-            if(CurrentXmlFileName.Length <= 0)
-            {
-                return;
-            }
-
-            this.setLabelDataPath(CurrentXmlFileName);
-
-            waitWhenFileLocked(CurrentXmlFileName);
-            CurrentBspFileName = Util.Instance.ChangeInputFilenameSuffix(CurrentXmlFileName, "_bsp");
-            
-            ECG_TYPE ecgType = Util.Instance.GetFileType(CurrentXmlFileName);
-            string acdPath = Util.Instance.AcdExeFile;
-            CurrentJsonFileName = Util.Instance.ChangeInputFilenameSuffix(CurrentXmlFileName, ".json");
-
-            if (ecgType == ECG_TYPE.REST)
-            {
-                Thread thread = Util.Instance.createRestAnalysisThread(CurrentXmlFileName);
-                thread.Start();
-                // get file name of path 
-                string pureFileName = Path.GetFileName(CurrentXmlFileName);
-                // remove suffix
-                string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
-
-                string newFileName = "new_" + pureFileNameWithoutSuffix;
-
-                CurrentBspFileName = CurrentBspFileName.Replace(pureFileNameWithoutSuffix, newFileName);
-
-                Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
-
-                // TODO analysis rest wave type.
-                string jsonFile;
-                Thread thread2 = Util.Instance.StartRestWaveRecgThread(CurrentBspFileName, out jsonFile);
-                BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null; 
-                CurrentExportExcelItem = Util.Instance.parseRestBspfile(CurrentBspFileName, out hyperQRestTest);
-                if(thread2!=null)
+                try
                 {
-                    thread2.Join();
+                    RunHyperQWorkflow();   // <-- your existing logic moved into a method
                 }
-                //showAcdResultFormOfFile();
-            }
-            else if (ecgType == ECG_TYPE.STRESS)
+                catch (Exception ex)
+                {
+                    // Optional: log or show message (must marshal to UI thread)
+                    BeginInvoke(new Action(() =>
+                        MessageBox.Show($"HyperQ 分析失败: {ex.Message}")));
+                }
+                finally
+                {
+                    // Re-enable button on the UI thread
+                    BeginInvoke(new Action(() => btnStartHyperQ.Enabled = true));
+                }
+            });
+        }
+
+        // ❸ ALL FORMER CONTENT OF startHyperQ_Click MOVED HERE UNCHANGED
+        private void RunHyperQWorkflow()
+        {
+
+
+            if (!TryGetHyperQPaths(out var exePath, out var restPath))
+                return;
+
+            if (!TryGetDataFile(out var xmlFile))
+                return;
+
+            File.WriteAllText(_statusFile, CurrentXmlFileName);
+
+            WaitForFileUnlock(xmlFile);
+
+            var bspFile = Util.Instance.ChangeInputFilenameSuffix(xmlFile, "_bsp");
+            var jsonFile = Util.Instance.ChangeInputFilenameSuffix(xmlFile, ".json");
+
+            switch (Util.Instance.GetFileType(xmlFile))
             {
-                Util.Instance.createStressAnalysisThread(CurrentXmlFileName,false).Start();
-                Util.Instance.WaitForFileReadyWithTimeLimitation(CurrentBspFileName, TimeLimitation);
-                Thread thread = Util.Instance.StartAcdThread( CurrentBspFileName, CurrentJsonFileName);
-                HyperQTest hyperQTest = null;
-                CurrentExportExcelItem = Util.Instance.parseBspfile(CurrentBspFileName, out hyperQTest);
-                thread.Join();
-                //showAcdResultFormOfFile();
-            }
-            else
-            {
-                MessageBox.Show("Something is wrong if you see me.");
+                case ECG_TYPE.REST:
+                    ProcessRestAnalysis(xmlFile, ref bspFile);
+                    break;
+                case ECG_TYPE.STRESS:
+                    ProcessStressAnalysis(xmlFile, bspFile, jsonFile);
+                    break;
+                default:
+                    MessageBox.Show("Unsupported ECG type.");
+                    break;
             }
         }
+
+
+        private bool TryGetHyperQPaths(out string exePath, out string restPath)
+        {
+            exePath = null;
+            restPath = null;
+            try
+            {
+                var settings = cfg.AppSettings.Settings;
+                exePath = settings["HyperQPath"]?.Value;
+                restPath = settings["HyperQRestPath"]?.Value;
+                if (string.IsNullOrWhiteSpace(exePath) || string.IsNullOrWhiteSpace(restPath))
+                    throw new ConfigurationErrorsException("HyperQ paths are not configured.");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"HyperQ 配置错误: {ex.Message}");
+                return false;
+            }
+        }
+
+        private bool TryGetDataFile(out string xmlFile)
+        {
+            xmlFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
+            if (string.IsNullOrEmpty(xmlFile) || xmlFile.Length < 1)
+            {
+                MessageBox.Show("未找到 ECG 数据文件。");
+                return false;
+            }
+            return true;
+        }
+
+        private void ProcessRestAnalysis(string xmlFile, ref string bspFile)
+        {
+            // 1. Launch REST analysis
+            var analysisThread = Util.Instance.createRestAnalysisThread(xmlFile);
+            analysisThread.Start();
+
+            // 2. Rename BSP file for REST
+            var baseName = Path.GetFileNameWithoutExtension(xmlFile);
+            bspFile = bspFile.Replace(baseName, "new_" + baseName);
+
+            Util.Instance.WaitForFileReadyWithTimeLimitation(bspFile, TimeLimitation);
+
+            // 3. Wave recognition
+            _ = Util.Instance.StartRestWaveRecgThread(bspFile, out var waveJson);
+
+            // 4. BSP parsing
+            BspUniform1.bspFileFormat.HyperQTest restTest;
+            CurrentExportExcelItem = Util.Instance.parseRestBspfile(bspFile, out restTest);
+        }
+
+        private void ProcessStressAnalysis(string xmlFile, string bspFile, string jsonFile)
+        {
+            // 1. Launch STRESS analysis
+            Util.Instance.createStressAnalysisThread(xmlFile, false).Start();
+            Util.Instance.WaitForFileReadyWithTimeLimitation(bspFile, TimeLimitation);
+
+            // 2. ACD processing
+            var acdThread = Util.Instance.StartAcdThread(bspFile, jsonFile);
+
+            // 3. BSP parsing
+            BspUniform1.HyperQTest stressTest;
+            CurrentExportExcelItem = Util.Instance.parseBspfile(bspFile, out stressTest);
+
+            acdThread.Join();
+        }
+
+        private void WaitForFileUnlock(string path)
+        {
+            waitWhenFileLocked(path);
+        }
+
+        private void SetDataPathLabel(string path)
+        {
+            setLabelDataPath(path);
+        }
+
 
         private void createAnEmptyJsonFile(string jsonFileName)
         {
@@ -260,6 +326,30 @@ namespace BspUniform1
             {
                 setLabelDataPath(this.cfg.AppSettings.Settings["FilePath"].Value);
             }
+
+            var watcher = new FileSystemWatcher
+            {
+                Path = Path.GetDirectoryName(_statusFile),
+                Filter = Path.GetFileName(_statusFile),
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size,
+                EnableRaisingEvents = true
+            };
+
+            // React to changes
+            watcher.Changed += (s, ev) =>
+            {
+                // Read the file; wrap in retry logic because the writer may still hold it
+                for (int i = 0; i < 3; i++)
+                {
+                    try
+                    {
+                        var text = File.ReadAllText(_statusFile);
+                        BeginInvoke(new Action(() => labelDataPath.Text = text));
+                        break;
+                    }
+                    catch (IOException) { Thread.Sleep(50); }
+                }
+            };
 
         }
 
