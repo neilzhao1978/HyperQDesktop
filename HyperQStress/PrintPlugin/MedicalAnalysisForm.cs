@@ -3,6 +3,7 @@ using HyperQAnalysis;
 using HyperQAnalysis.Printouts;
 using HyperQAnalysis.Settings;
 using Persistence.DataObj;
+using PrintPlugin;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -11,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
+using System.Xml.Linq;
 using static PrintPlugin.Util;
 
 namespace PrintPlugin
@@ -52,6 +54,9 @@ namespace PrintPlugin
         private RadioButton rbHighRisk;
         private RadioButton rbExtremelyHighRisk;
 
+        private RadioButton rbMedYes;
+        private RadioButton rbMedNo;
+
         private Button btnPrint;
         private Button btnClose;
 
@@ -67,6 +72,9 @@ namespace PrintPlugin
         private List<DataItem> dataSource = new List<DataItem>();
         private readonly PrintForm _hostPrintForm;
         private ComboBox cmbPrinters;          // ← NEW
+        private TextBox txtHeight;
+        private TextBox txtWeight;
+
         // --- in-memory object updated live ---
         private readonly PatientData _data = new PatientData();
 
@@ -100,29 +108,70 @@ namespace PrintPlugin
             // Top section – Patient info
             Label lblName = new Label { Text = "姓名:", Location = new Point(20, 20), Size = new Size(40, 20) };
             txtName = new TextBox();
-            Wire(txtName, "Name", new Point(65, 18), new Size(150, 20));
+            Wire(txtName, "Name", new Point(65, 18), new Size(80, 20));
 
-            Label lblAge = new Label { Text = "年龄:", Location = new Point(230, 20), Size = new Size(40, 20) };
+            Label lblAge = new Label { Text = "年龄:", Location = new Point(150, 20), Size = new Size(40, 20) };
             txtAge = new TextBox();
-            Wire(txtAge, "Age", new Point(275, 18), new Size(100, 20));
+            Wire(txtAge, "Age", new Point(195, 18), new Size(35, 20));
 
-            Label lblGender = new Label { Text = "性别:", Location = new Point(390, 20), Size = new Size(40, 20) };
+            Label lblGender = new Label { Text = "性别:", Location = new Point(235, 20), Size = new Size(40, 20) };
             txtGender = new TextBox();
-            Wire(txtGender, "Gender", new Point(435, 18), new Size(50, 20));
+            Wire(txtGender, "Gender", new Point(280, 18), new Size(25, 20));
 
-            Label lblTargetHR = new Label { Text = "目标心率:", Location = new Point(510, 20), Size = new Size(60, 20) };
+            Label lblHeight = new Label { Text = "身高(cm):", Location = new Point(315, 20), Size = new Size(60, 20) };
+            txtHeight = new TextBox();
+            Wire(txtHeight, "Height", new Point(380, 18), new Size(50, 20));
+
+            // Weight
+            Label lblWeight = new Label { Text = "体重(kg):", Location = new Point(450, 20), Size = new Size(60, 20) };
+            txtWeight = new TextBox();
+            Wire(txtWeight, "Weight", new Point(520, 18), new Size(50, 20));
+
+            Label lblTargetHR = new Label { Text = "目标心率:", Location = new Point(580, 20), Size = new Size(60, 20) };
             txtTargetHeartRate = new TextBox();
-            Wire(txtTargetHeartRate, "TargetHeartRate", new Point(575, 18), new Size(100, 20));
+            Wire(txtTargetHeartRate, "TargetHeartRate", new Point(640, 18), new Size(40, 20));
 
             // 48小时内用药名称
             Label lblMedName = new Label
             {
-                Text = "48小时内用药名称:",
+                Text = "48小时内用药:",
                 Location = new Point(20, 50),
-                Size = new Size(130, 20)
+                Size = new Size(120, 20)
             };
+
+            // --- Add two radio buttons next to the label ---
+            rbMedYes = new RadioButton
+            {
+                Text = "是",
+                Location = new Point(140, 50),
+                Size = new Size(40, 20)
+            };
+            rbMedNo = new RadioButton
+            {
+                Text = "否",
+                Location = new Point(180, 50),
+                Size = new Size(40, 20),
+                Checked = true
+            };
+
+            // Wire up CheckedChanged event
+            rbMedYes.CheckedChanged += (s, e) =>
+            {
+                if (rbMedYes.Checked)
+                    txtMedName.Visible = true;
+            };
+            rbMedNo.CheckedChanged += (s, e) =>
+            {
+                if (rbMedNo.Checked)
+                    txtMedName.Visible = false;
+            };
+
             txtMedName = new TextBox();
-            Wire(txtMedName, "MedName", new Point(155, 48), new Size(300, 20));
+            txtMedName.Visible = false;
+
+            Wire(txtMedName, "MedName", new Point(250, 48), new Size(200, 20));
+
+            txtMedName.Visible = rbMedYes.Checked || (!rbMedYes.Checked && !rbMedNo.Checked);
 
             Label lblMinInitVotage = new Label
             {
@@ -291,8 +340,10 @@ namespace PrintPlugin
             // Add to form
             this.Controls.AddRange(new Control[]
             {
-                lblName, txtName, lblAge, txtAge, lblGender, txtGender, lblTargetHR, txtTargetHeartRate,
-                lblMedName, txtMedName, lblMinInitVotage, txtMinInitVotage,
+                lblName, txtName, lblAge, txtAge, lblGender, txtGender,
+                lblHeight, txtHeight, lblWeight, txtWeight,
+                lblTargetHR, txtTargetHeartRate,
+                lblMedName, rbMedYes, rbMedNo, txtMedName, lblMinInitVotage, txtMinInitVotage,
                 lblMaxHR, txtMaxHeartRate, lblMaxHRRatio, txtMaxHeartRateRatio, lblMaxVolt, txtMaxVoltage,
                 lblRestingHR, txtRestingHeartRate, lblHighFreqQRS, txtHighFreqQRSDuration, lblExerciseDur, txtExerciseDuration,
                 dgvIndicators,
@@ -307,12 +358,12 @@ namespace PrintPlugin
         {
             dataSource.Add(GetPositiveLeadNames());
             dataSource.Add(GetSignificantLeadNames());
-            dataSource.Add(GetNoisyLeadNames());
-            dataSource.Add(GetAbsoluteDescrease());
-            dataSource.Add(GetRelativeDecrease());
-            dataSource.Add(GetInitVoltage());
-            dataSource.Add(GetMaxVoltage());
             dataSource.Add(GetWaveType());
+            dataSource.Add(GetRelativeDecrease());
+            dataSource.Add(GetAbsoluteDescrease());
+            dataSource.Add(GetInitVoltage());
+            //dataSource.Add(GetMaxVoltage());
+            dataSource.Add(GetNoisyLeadNames());
 
         }
 
@@ -367,7 +418,7 @@ namespace PrintPlugin
             for (int i = 0; i <= (int)LeadName.V6; i++)
             {
                 CurveShape shape = Util.ClassifyShape(hQHandler.GetRMSData(i));
-                string value = shape.ToString(); // Convert enum to string
+                string value = shape.ToLocalizedString(); // Convert enum to string
                 switch ((LeadName)i)
                 {
                     case LeadName.I: dataItem.IValue = value; break;
@@ -778,6 +829,16 @@ namespace PrintPlugin
                 int val;
                 if (int.TryParse(txt, out val)) _data.ExerciseDuration = val;
             }
+            else if(tb == txtHeight)
+            {
+                float val;
+                if(float.TryParse(txt, out val)) _data.Height = val;
+            }
+            else if(tb == txtWeight)
+            {
+                float val;
+                if (float.TryParse(txt, out val)) _data.Weight = val;
+            }
         }
 
         // place anywhere in the form class
@@ -966,7 +1027,7 @@ namespace PrintPlugin
         // order in which shapes are rotated
         private static readonly string[] _waveCycle =
             { CurveShape.L.ToString(), CurveShape.U.ToString(),
-      CurveShape.V.ToString(), CurveShape.Other.ToString() };
+      CurveShape.V.ToString(), CurveShape.Other.ToLocalizedString() };
 
         private void DgvIndicators_CellClick(object sender, DataGridViewCellEventArgs e)
         {
@@ -1021,34 +1082,8 @@ namespace PrintPlugin
         /// </summary>
         private float GetMinInitVoltage()
         {
-            float minInitVoltage = float.MaxValue;
-            bool foundValidSample = false;
-
-            for (int lead = 0; lead < BSPAppSettings.NUM_LEADS; lead++)
-            {
-                float[] initVoltageData = GetHQHandler.GetRMSData(lead);
-                if (initVoltageData == null || initVoltageData.Length == 0)
-                    continue;                         // no data for this lead
-
-                // Skip leading NaNs
-                int idx = 0;
-                while (idx < initVoltageData.Length && float.IsNaN(initVoltageData[idx]))
-                    idx++;
-
-                // Scan the remainder (also guard against NaNs that appear later)
-                for (; idx < initVoltageData.Length; idx++)
-                {
-                    float val = initVoltageData[idx];
-                    if (float.IsNaN(val)) continue;
-
-                    if (val < minInitVoltage)
-                        minInitVoltage = val;
-
-                    foundValidSample = true;
-                }
-            }
-
-            return foundValidSample ? minInitVoltage : float.NaN;
+            DataItem item = GetInitVoltage();
+            return DataItemExtensions.TryGetMinNumericValue(item).GetValueOrDefault(float.NaN);
         }
 
         private void MedicalAnalysisForm_Load(object sender, EventArgs e)
@@ -1095,6 +1130,9 @@ namespace PrintPlugin
 
             // Gender = “男/女” (change to “Male/Female” if you prefer)
             string gender = p.IsMale ? "男" : "女";
+
+            txtHeight.Text = p.Height.ToString();
+            txtWeight.Text = p.Weight.ToString();
 
             // ---- push values into the UI ----
             txtName.Text = fullName;
@@ -1193,40 +1231,6 @@ namespace PrintPlugin
             Close();
         }
 
-        public void LoadPatientData(PatientData data)
-        {
-            if (data == null) return;
-            _data.Name = data.Name; txtName.Text = data.Name;
-            _data.Age = data.Age; txtAge.Text = data.Age.ToString();
-            _data.Gender = data.Gender; txtGender.Text = data.Gender;
-            _data.TargetHeartRate = data.TargetHeartRate; txtTargetHeartRate.Text = data.TargetHeartRate.ToString();
-            _data.MaxHeartRate = data.MaxHeartRate; txtMaxHeartRate.Text = data.MaxHeartRate.ToString();
-            _data.MaxHeartRateRatio = data.MaxHeartRateRatio; txtMaxHeartRateRatio.Text = data.MaxHeartRateRatio.ToString();
-            _data.MaxVoltage = data.MaxVoltage; txtMaxVoltage.Text = data.MaxVoltage.ToString();
-            _data.RestingHeartRate = data.RestingHeartRate; txtRestingHeartRate.Text = data.RestingHeartRate.ToString();
-            _data.HighFreqQRSDuration = data.HighFreqQRSDuration; txtHighFreqQRSDuration.Text = data.HighFreqQRSDuration.ToString();
-            _data.ExerciseDuration = data.ExerciseDuration; txtExerciseDuration.Text = data.ExerciseDuration.ToString();
-            _data.MedName = data.MedName; txtMedName.Text = data.MedName;
-            _data.QRSAnalysisResult = data.QRSAnalysisResult; txtPositiveCritical.Text = data.QRSAnalysisResult;
-            _data.STAnalysisResult = data.STAnalysisResult; txtSTAnalysisRemark.Text = data.STAnalysisResult;
-            _data.STFlag = data.STFlag;
-            _data.RiskLevel = data.RiskLevel;
-            _data.MinInitVoltage = data.MinInitVoltage; txtMinInitVotage.Text = data.MinInitVoltage.ToString("0.00");
-
-
-            // Restore radio button state:
-            // ST flag
-            if (data.STFlag == "Positive") rbPositive.Checked = true;
-            else if (data.STFlag == "Negative") rbNegative.Checked = true;
-            else if (data.STFlag == "SuspectedNegative") rbSuspectedPositive.Checked = true;
-
-            // Risk level
-            if (data.RiskLevel == "LowRisk") rbLowRisk.Checked = true;
-            else if (data.RiskLevel == "RiskExists") rbRiskExists.Checked = true;
-            else if (data.RiskLevel == "MediumRisk") rbMediumRisk.Checked = true;
-            else if (data.RiskLevel == "HighRisk") rbHighRisk.Checked = true;
-            else if (data.RiskLevel == "ExtremelyHighRisk") rbExtremelyHighRisk.Checked = true;
-        }
     }
 
     // Data model class
@@ -1250,5 +1254,48 @@ namespace PrintPlugin
         public string STFlag { get; set; }
         public string FinalAnalysisConclusion { get; set; }
         public float MinInitVoltage { get; set; }
+        public float Height { get; set; }
+        public float Weight { get; set; }
+        public float BMI { get; set; }
+
     }
 }
+
+
+
+//public void LoadPatientData(PatientData data)
+//{
+//    if (data == null) return;
+//    _data.Name = data.Name; txtName.Text = data.Name;
+//    _data.Age = data.Age; txtAge.Text = data.Age.ToString();
+//    _data.Height = data.Height; txtHeight.Text = data.Height.ToString();
+//    _data.Weight = data.Weight; txtWeight.Text = data.Weight.ToString();
+//    _data.Gender = data.Gender; txtGender.Text = data.Gender;
+//    _data.TargetHeartRate = data.TargetHeartRate; txtTargetHeartRate.Text = data.TargetHeartRate.ToString();
+//    _data.MaxHeartRate = data.MaxHeartRate; txtMaxHeartRate.Text = data.MaxHeartRate.ToString();
+//    _data.MaxHeartRateRatio = data.MaxHeartRateRatio; txtMaxHeartRateRatio.Text = data.MaxHeartRateRatio.ToString();
+//    _data.MaxVoltage = data.MaxVoltage; txtMaxVoltage.Text = data.MaxVoltage.ToString();
+//    _data.RestingHeartRate = data.RestingHeartRate; txtRestingHeartRate.Text = data.RestingHeartRate.ToString();
+//    _data.HighFreqQRSDuration = data.HighFreqQRSDuration; txtHighFreqQRSDuration.Text = data.HighFreqQRSDuration.ToString();
+//    _data.ExerciseDuration = data.ExerciseDuration; txtExerciseDuration.Text = data.ExerciseDuration.ToString();
+//    _data.MedName = data.MedName; txtMedName.Text = data.MedName;
+//    _data.QRSAnalysisResult = data.QRSAnalysisResult; txtPositiveCritical.Text = data.QRSAnalysisResult;
+//    _data.STAnalysisResult = data.STAnalysisResult; txtSTAnalysisRemark.Text = data.STAnalysisResult;
+//    _data.STFlag = data.STFlag;
+//    _data.RiskLevel = data.RiskLevel;
+//    _data.MinInitVoltage = data.MinInitVoltage; txtMinInitVotage.Text = data.MinInitVoltage.ToString("0.00");
+
+
+//    // Restore radio button state:
+//    // ST flag
+//    if (data.STFlag == "Positive") rbPositive.Checked = true;
+//    else if (data.STFlag == "Negative") rbNegative.Checked = true;
+//    else if (data.STFlag == "SuspectedNegative") rbSuspectedPositive.Checked = true;
+
+//    // Risk level
+//    if (data.RiskLevel == "LowRisk") rbLowRisk.Checked = true;
+//    else if (data.RiskLevel == "RiskExists") rbRiskExists.Checked = true;
+//    else if (data.RiskLevel == "MediumRisk") rbMediumRisk.Checked = true;
+//    else if (data.RiskLevel == "HighRisk") rbHighRisk.Checked = true;
+//    else if (data.RiskLevel == "ExtremelyHighRisk") rbExtremelyHighRisk.Checked = true;
+//}

@@ -10,21 +10,57 @@ namespace PrintPlugin
 {
     public class ExcelReportExporter
     {
+        /* ====================================================== */
+        /*  Worksheet address constants (adjusted to new template)*/
+        /* ====================================================== */
+
+        // Patient information
+        private const string CELL_PATIENT_NAME = "C2";
+        private const string CELL_PATIENT_GENDER = "E2";
+        private const string CELL_PATIENT_AGE = "G2";
+        private const string CELL_PATIENT_HEIGHT = "I2";
+        private const string CELL_PATIENT_WEIGHT = "L2";
+        private const string CELL_PATIENT_BMI = "O2";
+        private const string CELL_PATIENT_MEDICATION = "D3";
+
+        // Test parameters
+        private const string CELL_RESTING_HR = "D6";
+        private const string CELL_MAX_HR = "D8";
+        private const string CELL_MAX_HR_RATIO = "J8";
+        private const string CELL_EXERCISE_DURATION = "D9";
+        private const string CELL_HIGH_FREQ_QRS_DURATION = "D10";
+        private const string CELL_MAX_VOLTAGE = "D11";
+        // If Target HR is present elsewhere, please specify row/column!
+
+        // Lead-data table (first data row):
+        private const int LEAD_TABLE_START_ROW = 13; // row index in template (1-based)
+        private static readonly string[] LEAD_TABLE_COLS =
+            { "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O" };
+
+        // Analysis results / conclusions:
+        private const string CELL_CONCLUSION_TITLE = "A20"; // just the word "结论："
+        private const string CELL_CONCLUSION_VAL = "A22"; // conclusion result field
+        private const string CELL_SPORTS_TEST = "B20"; // first report text
+        private const string CELL_ST_ANALYSIS_RESULT = "B24"; // (if you want, adjust as needed)
+        private const string CELL_FINAL_CONCLUSION = "A25"; // (if you want, adjust as needed)
+
+        /* ====================================================== */
+        /*  Fields / properties                                   */
+        /* ====================================================== */
+
         private readonly string _templatePath;
         private readonly PatientData _patientData;
         private readonly List<DataItem> _dataSource;
 
-        private string outputPath = null; // Optional output path, can be set externally
-
+        private string _outputPath;          // Optional output path, can be set externally
         public string OutputPath
         {
-            get => outputPath;
-            set => outputPath = value;
+            get => _outputPath;
+            set => _outputPath = value;
         }
 
         static ExcelReportExporter()
         {
-            // Free-edition key (no cost, just limited size)
             SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY");
         }
 
@@ -37,16 +73,13 @@ namespace PrintPlugin
             _dataSource = dataSource;
         }
 
-        /* ------------------------------------------------------------------ */
-        /*  Export to Excel                                                   */
-        /* ------------------------------------------------------------------ */
         public string ExportToExcel()
         {
-            if (string.IsNullOrEmpty(outputPath))
+            if (string.IsNullOrEmpty(_outputPath))
             {
                 string ts = DateTime.Now.ToString("yyyyMMdd_HHmmss");
                 string file = $"检测报告_{_patientData.Name}_{ts}.xlsx";
-                outputPath = Path.Combine(Path.GetDirectoryName(_templatePath), file);
+                _outputPath = Path.Combine(Path.GetDirectoryName(_templatePath), file);
             }
 
             ExcelFile wb = ExcelFile.Load(_templatePath);
@@ -59,8 +92,8 @@ namespace PrintPlugin
                 WriteLeadData(ws);
                 WriteAnalysisResults(ws);
 
-                wb.Save(outputPath);
-                return outputPath;
+                wb.Save(_outputPath);
+                return _outputPath;
             }
             catch (Exception ex)
             {
@@ -68,22 +101,11 @@ namespace PrintPlugin
             }
         }
 
-        /* ------------------------------------------------------------------ */
-        /*  Print (no Excel required)                                         */
-        /* ------------------------------------------------------------------ */
-        /* ------------------------------------------------------------------ */
-        /*  Print : generates a report file first, then prints it             */
-        /* ------------------------------------------------------------------ */
-        public void Print(string printerName = null,
-                          bool showDialog = false)
+        public void Print(string printerName = null, bool showDialog = false)
         {
-            // 1) Always build / refresh the Excel file on disk
-            string reportPath = ExportToExcel();   // <- creates / overwrites
-
-            // 2) Load that file back (ensures we print exactly what was saved)
+            string reportPath = ExportToExcel();
             ExcelFile wb = ExcelFile.Load(reportPath);
 
-            // 3) Select the printer
             string targetPrinter = printerName;
 
             if (showDialog)
@@ -103,43 +125,55 @@ namespace PrintPlugin
                 }
             }
 
-            // 4) Send to printer via GemBox core API
             if (string.IsNullOrEmpty(targetPrinter))
                 wb.Print();                          // default printer
             else
                 wb.Print(targetPrinter);             // specific printer
         }
 
-        /* ------------------------------------------------------------------ */
-        /*  Write sections                                                    */
-        /* ------------------------------------------------------------------ */
         private void WritePatientInfo(ExcelWorksheet ws)
         {
-            Set(ws, "A2", "姓名：" + _patientData.Name);
-            Set(ws, "D2", "性别：" + _patientData.Gender);
-            Set(ws, "J2", "年龄：" + _patientData.Age);
-            Set(ws, "A3", "48小时内用药：" + _patientData.MedName);
+            // Calculate BMI
+            double height_cm = _patientData.Height;
+            double weight_kg = _patientData.Weight;
+            double bmi = 0.0;
+
+            if (height_cm > 0)
+            {
+                double height_m = height_cm / 100.0;
+                bmi = weight_kg / (height_m * height_m);
+                // Optional: round to 1 decimal place
+                bmi = Math.Round(bmi, 1);
+            }
+
+            _patientData.BMI = ((float)bmi);
+
+            // Write to worksheet
+            Set(ws, CELL_PATIENT_NAME, _patientData.Name);
+            Set(ws, CELL_PATIENT_GENDER, _patientData.Gender);
+            Set(ws, CELL_PATIENT_AGE, _patientData.Age);
+            Set(ws, CELL_PATIENT_HEIGHT, _patientData.Height);
+            Set(ws, CELL_PATIENT_WEIGHT, _patientData.Weight);
+            Set(ws, CELL_PATIENT_BMI, _patientData.BMI);
+            Set(ws, CELL_PATIENT_MEDICATION, _patientData.MedName);
         }
 
         private void WriteTestParameters(ExcelWorksheet ws)
         {
-            Set(ws, "D5", _patientData.RestingHeartRate);
-            Set(ws, "D7", _patientData.TargetHeartRate);
-            Set(ws, "D8", _patientData.MaxHeartRate);
-            Set(ws, "J8", _patientData.MaxHeartRateRatio.ToString("0.00%"));
-            Set(ws, "D9", FormatDuration(_patientData.ExerciseDuration));
-            Set(ws, "D10", _patientData.HighFreqQRSDuration);
-            Set(ws, "D11", _patientData.MaxVoltage.ToString("0.00"));
+            Set(ws, CELL_RESTING_HR, _patientData.RestingHeartRate);
+            Set(ws, CELL_MAX_HR, _patientData.MaxHeartRate);
+            Set(ws, CELL_MAX_HR_RATIO, _patientData.MaxHeartRateRatio.ToString("0.00%"));
+            Set(ws, CELL_EXERCISE_DURATION, FormatDuration(_patientData.ExerciseDuration));
+            Set(ws, CELL_HIGH_FREQ_QRS_DURATION, _patientData.HighFreqQRSDuration);
+            Set(ws, CELL_MAX_VOLTAGE, _patientData.MaxVoltage.ToString("0.00"));
         }
 
         private void WriteLeadData(ExcelWorksheet ws)
         {
-            int row = 13;        // first table row in template
-
+            int row = LEAD_TABLE_START_ROW;
             foreach (var di in _dataSource)
             {
-                // ws.Cells["C" + row].Value = di.Name; // column C – indicator name (uncomment if needed)
-
+                // ws.Cells["C" + row].Value = di.Name; // column C – indicator name (optional)
                 Set(ws, "D" + row, di.IValue);
                 Set(ws, "E" + row, di.IiValue);
                 Set(ws, "F" + row, di.IiiValue);
@@ -159,13 +193,10 @@ namespace PrintPlugin
 
         private void WriteAnalysisResults(ExcelWorksheet ws)
         {
-            Set(ws, "A23", _patientData.STAnalysisResult);
-            Set(ws, "A26", _patientData.FinalAnalysisConclusion);
+            Set(ws, CELL_CONCLUSION_VAL, _patientData.STAnalysisResult);           // Or whichever result(s) you want here
+            Set(ws, CELL_FINAL_CONCLUSION, _patientData.FinalAnalysisConclusion);    // Or whichever result(s) you want here
         }
 
-        /* ------------------------------------------------------------------ */
-        /*  Helpers                                                           */
-        /* ------------------------------------------------------------------ */
         private static void Set(ExcelWorksheet ws, string cell, object value)
         {
             if (value == null) return;

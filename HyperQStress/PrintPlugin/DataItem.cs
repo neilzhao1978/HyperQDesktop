@@ -1,11 +1,57 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace PrintPlugin
 {
+
+    public static class DataItemExtensions
+    {
+        /// <summary>
+        /// Attempts to convert every string property of <see cref="DataItem"/>—except Name—
+        /// to a float and returns the minimum of all valid conversions.
+        /// </summary>
+        /// <param name="item">The DataItem instance to inspect.</param>
+        /// <returns>
+        /// The smallest parsed float, or <c>null</c> if no property could be parsed.
+        /// </returns>
+        public static float? TryGetMinNumericValue(this DataItem item)
+        {
+            if (item is null) throw new ArgumentNullException(nameof(item));
+
+            // Grab all public string properties except "Name"
+            PropertyInfo[] stringProps = typeof(DataItem)
+                .GetProperties()
+                .Where(p => p.PropertyType == typeof(string) &&
+                            !string.Equals(p.Name, nameof(DataItem.Name), StringComparison.Ordinal))
+                .ToArray();
+
+            float min = float.MaxValue;
+            bool anyParsed = false;
+
+            foreach (PropertyInfo prop in stringProps)
+            {
+                string raw = prop.GetValue(item) as string;
+
+                if (float.TryParse(
+                        raw,
+                        NumberStyles.Float | NumberStyles.AllowThousands,
+                        CultureInfo.InvariantCulture,
+                        out float value))
+                {
+                    anyParsed = true;
+                    if (value < min) min = value;
+                }
+            }
+
+            return anyParsed ? min : (float?)null;
+        }
+    }
+
     public class DataItem
     {
         private string name;

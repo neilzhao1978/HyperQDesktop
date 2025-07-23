@@ -3,9 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using static PrintPlugin.Util;
 
 namespace PrintPlugin
 {
+    public enum CurveShape { L, U, V, Other }
+    public static class CurveShapeExtensions
+    {
+        public static string ToLocalizedString(this CurveShape shape) =>
+            shape == CurveShape.Other ? "其他" : shape.ToString();
+    }
+
     internal class Util
     {
         /// <summary>
@@ -20,7 +28,6 @@ namespace PrintPlugin
 
             return ((LeadName)index).ToString().ToUpperInvariant();
         }
-        public enum CurveShape { L, U, V, Other }
 
         public static CurveShape ClassifyShape(float[] raw)
         {
