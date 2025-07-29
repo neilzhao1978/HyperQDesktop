@@ -84,7 +84,8 @@ namespace PrintPlugin
             this.Load += new System.EventHandler(this.MedicalAnalysisForm_Load);
 
             _hostPrintForm = hostPrintForm;   // keep it for later use
-
+                                              // NEW – must run after controls exist
+            UpdatePrintButtonState();
         }
 
 
@@ -151,7 +152,7 @@ namespace PrintPlugin
                 Text = "否",
                 Location = new Point(180, 50),
                 Size = new Size(40, 20),
-                Checked = true
+                Checked = false
             };
 
             // Wire up CheckedChanged event
@@ -165,6 +166,9 @@ namespace PrintPlugin
                 if (rbMedNo.Checked)
                     txtMedName.Visible = false;
             };
+
+            rbMedYes.CheckedChanged += MedRadio_CheckedChanged;
+            rbMedNo.CheckedChanged += MedRadio_CheckedChanged;
 
             txtMedName = new TextBox();
             txtMedName.Visible = false;
@@ -354,6 +358,23 @@ namespace PrintPlugin
             });
         }
 
+        // Enables/disables the Print button depending on whether either
+        // “是” or “否” has been chosen
+        private void UpdatePrintButtonState()
+        {
+            btnPrint.Enabled = rbMedYes.Checked || rbMedNo.Checked;
+        }
+
+        // Handles both radio buttons
+        private void MedRadio_CheckedChanged(object sender, EventArgs e)
+        {
+            // Show / hide the medication-name textbox
+            txtMedName.Visible = rbMedYes.Checked;
+
+            // Re-evaluate the Print button state
+            UpdatePrintButtonState();
+        }
+
         private void PopulateDataSource(ref List<DataItem> dataSource)
         {
             dataSource.Add(GetPositiveLeadNames());
@@ -442,7 +463,7 @@ namespace PrintPlugin
         {
             var dataItem = new DataItem
             {
-                Name = "绝对减少"
+                Name = "绝对下降值(μV)"
             };
             HQHandler hQHandler = GetHQHandler;
             if (hQHandler == null) return dataItem;
@@ -473,7 +494,7 @@ namespace PrintPlugin
         {
             var dataItem = new DataItem
             {
-                Name = "相对减少"
+                Name = "相对下降值(%)"
             };
             HQHandler hQHandler = GetHQHandler;
             if (hQHandler == null) return dataItem;
@@ -502,7 +523,7 @@ namespace PrintPlugin
 
         private DataItem GetInitVoltage()
         {
-            var dataItem = new DataItem { Name = "初始电压" };
+            var dataItem = new DataItem { Name = "初始电压(μV)" };
             HQHandler hQHandler = GetHQHandler;
             if (hQHandler == null) return dataItem;
 
