@@ -135,7 +135,7 @@ namespace PrintPlugin
             // 48小时内用药名称
             Label lblMedName = new Label
             {
-                Text = "48小时内用药:",
+                Text = "48小时内用药(必选):",
                 Location = new Point(20, 50),
                 Size = new Size(120, 20)
             };
@@ -174,8 +174,6 @@ namespace PrintPlugin
             txtMedName.Visible = false;
 
             Wire(txtMedName, "MedName", new Point(250, 48), new Size(200, 20));
-
-            txtMedName.Visible = rbMedYes.Checked || (!rbMedYes.Checked && !rbMedNo.Checked);
 
             Label lblMinInitVotage = new Label
             {
@@ -362,7 +360,21 @@ namespace PrintPlugin
         // “是” or “否” has been chosen
         private void UpdatePrintButtonState()
         {
-            btnPrint.Enabled = rbMedYes.Checked || rbMedNo.Checked;
+            if (rbMedYes.Checked)
+            {
+                // “是” → must supply a drug name
+                btnPrint.Enabled = !string.IsNullOrWhiteSpace(txtMedName.Text);
+            }
+            else if (rbMedNo.Checked)
+            {
+                // “否” → always ok
+                btnPrint.Enabled = true;
+            }
+            else
+            {
+                // Neither option chosen yet
+                btnPrint.Enabled = false;
+            }
         }
 
         // Handles both radio buttons
@@ -788,6 +800,7 @@ namespace PrintPlugin
             else if (tb == txtMedName)
             {
                 _data.MedName = txt;
+                UpdatePrintButtonState();
             }
             else if (tb == txtSTAnalysisRemark)
             {
