@@ -938,7 +938,7 @@ namespace PrintPlugin
 
             int startSec = testManager.StartStress;     // integer seconds
             int endSec = testManager.StartRecovery;   // integer seconds
-
+            
             // basic validation
             if (startSec <= 0 || endSec <= 0 || endSec <= startSec) return;
 
@@ -1154,13 +1154,7 @@ namespace PrintPlugin
             fullName = fullName.Trim();
 
             // Age   = full-year difference from BirthDate
-            int age = 0;
-            if (p.BirthDate != DateTime.MinValue)
-            {
-                DateTime today = DateTime.Today;
-                age = today.Year - p.BirthDate.Year;
-                if (p.BirthDate > today.AddYears(-age)) age--;
-            }
+            int age = testManager.GetPatientAge();
 
             // Gender = “男/女” (change to “Male/Female” if you prefer)
             string gender = p.IsMale ? "男" : "女";
