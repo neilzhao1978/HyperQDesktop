@@ -38,7 +38,7 @@ namespace BspUniform1
 
             if(getProccessNum(bspUniform) >= 2)
             {
-                MessageBox.Show("Ò»Ìå»ú½çÃæÒÑÆô¶¯¡£");
+                MessageBox.Show("ç¨‹åºå·²ç»å¯åŠ¨ã€‚");
                 return;
             }
 
