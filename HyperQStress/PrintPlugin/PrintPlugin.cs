@@ -11,5 +11,9 @@ namespace PrintPlugin
             using (var f = new MedicalAnalysisForm(hostPrintForm))
                 f.ShowDialog();
         }
+        public static void ShowRest(HyperQAnalysisRest.Printouts.PrintForm hostPrintForm) {
+            using (var f = new RestMedicalAnalysisForm(hostPrintForm))
+                f.ShowDialog();
+        }
     }
 }
