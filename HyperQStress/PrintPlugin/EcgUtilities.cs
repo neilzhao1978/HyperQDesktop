@@ -147,13 +147,13 @@ namespace EcgUtilities
         }
 
         // Average of lead 0~5 max values (I, II, III, aVR, aVL, aVF)
-        public float GetAverageOfMaxes0to5()
+        public float GetAverageOfMaxesLimb()
         {
             return AverageOfMaxes(AllLeadsOrdered.Take(6));
         }
 
         // Average of lead 6~11 max values (V1..V6)
-        public float GetAverageOfMaxes6to11()
+        public float GetAverageOfMaxesChest()
         {
             return AverageOfMaxes(AllLeadsOrdered.Skip(6));
         }

@@ -362,7 +362,36 @@ namespace PrintPlugin
 
         private void PopulateDataSource(ref List<DataItem> dataSource)
         {
+            dataSource.Add(GetHFMI());
+            dataSource.Add(GetPositiveLeadNames());
+            dataSource.Add(GetSignificantLeadNames());
+            dataSource.Add(GetWaveType());
+            dataSource.Add(GetNoisyLeadNames());
+        }
 
+        private DataItem GetNoisyLeadNames()
+        {
+            throw new NotImplementedException();
+        }
+
+        private DataItem GetWaveType()
+        {
+            throw new NotImplementedException();
+        }
+
+        private DataItem GetSignificantLeadNames()
+        {
+            throw new NotImplementedException();
+        }
+
+        private DataItem GetPositiveLeadNames()
+        {
+            throw new NotImplementedException();
+        }
+
+        private DataItem GetHFMI()
+        {
+            throw new NotImplementedException();
         }
 
         private void SetTextSilently(TextBox box, string value)
@@ -901,7 +930,7 @@ namespace PrintPlugin
         private void RefreshVoltageAvgLimb()
         {
             var cache = EcgEnvCache.Instance;
-            _data.PeakVoltageAvgLimb = cache.GetAverageOfMaxes0to5().ToString("0.00");
+            _data.PeakVoltageAvgLimb = cache.GetAverageOfMaxesLimb().ToString("0.00");
             _suspendEvents = true;
             txtPeakVoltageAvgLimb.Text = _data.PeakVoltageAvgLimb;
             _suspendEvents = false;
@@ -910,7 +939,7 @@ namespace PrintPlugin
         private void RefreshVoltageRatioLimbChest()
         {
             var cache = EcgEnvCache.Instance;
-            float ratio = cache.GetAverageOfMaxes0to5() / cache.GetAverageOfMaxes6to11();
+            float ratio = cache.GetAverageOfMaxesLimb() / cache.GetAverageOfMaxesChest();
             _data.VoltageRatioLimbChest = ratio.ToString("0.00");
             _suspendEvents = true;
             txtVoltageRatioLimbChest.Text = _data.VoltageRatioLimbChest;
@@ -920,7 +949,7 @@ namespace PrintPlugin
         private void RefreshVoltageAvgChest()
         {
             var cache = EcgEnvCache.Instance;
-            _data.PeakVoltageAvgChest = cache.GetAverageOfMaxes6to11().ToString("0.00");
+            _data.PeakVoltageAvgChest = cache.GetAverageOfMaxesChest().ToString("0.00");
             _suspendEvents = true;
             txtPeakVoltageAvgChest.Text = _data.PeakVoltageAvgChest;
             _suspendEvents = false;
