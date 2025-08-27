@@ -763,16 +763,31 @@ namespace PrintPlugin
         /// </summary>
         private void RefreshRestingHeartRate()
         {
-            if (hRTrend == null || hRTrend.ValData == null || hRTrend.ValData.Length < 6)
-                return;                         // no data ⇒ bail out
+            if (hRTrend?.ValData == null || hRTrend.ValData.Length < 6)
+                return; // no data ⇒ bail out
 
             float sum = 0f;
+            int validCount = 0;
+
             for (int i = 0; i < 6; i++)
-                sum += hRTrend.ValData[i];
+            {
+                float v = hRTrend.ValData[i];
 
-            int restingHr = (int)Math.Round(sum / 6f);   // convert to integer
+                // Skip NaN, Infinity, or values > 300 (invalid)
+                if (float.IsNaN(v) || float.IsInfinity(v) || v > 300f)
+                    continue;
 
-            _data.RestingHeartRate = restingHr;          // keep model in sync
+                sum += v;
+                validCount++;
+            }
+
+            // If none of the first 6 values are valid, do nothing
+            if (validCount == 0)
+                return;
+
+            int restingHr = (int)Math.Round(sum / validCount); // convert to integer
+
+            _data.RestingHeartRate = restingHr; // keep model in sync
 
             // update UI without raising TextChanged again
             _suspendEvents = true;
