@@ -1,4 +1,5 @@
-﻿using BspUniform1.bspFileFormat;
+﻿using BspUniform1.AcdAnalysis;
+using BspUniform1.bspFileFormat;
 using Microsoft.Win32;
 using NPOI.HPSF;
 using NPOI.OpenXml4Net.OPC;
@@ -727,7 +728,7 @@ namespace BspUniform1
 
         private void 冠脉狭窄诊断ToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            AcdAnalysis.CombinedMedicalAnalysisForm restReAnalyzer = new AcdAnalysis.CombinedMedicalAnalysisForm();
+            CombinedMedicalAnalysisForm restReAnalyzer = new AcdAnalysis.CombinedMedicalAnalysisForm();
             restReAnalyzer.Show();
         }
     }

@@ -1,20 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Configuration; // Make sure this is at the top
 using System.Drawing;
 using System.Drawing.Printing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Windows.Forms;
-using System.Xml.Linq;
-using System.Configuration; // Make sure this is at the top
-
-using System.Globalization;
 
 
-
-namespace AcdAnalysis
+namespace BspUniform1.AcdAnalysis
 {
     public partial class CombinedMedicalAnalysisForm : Form
     {
@@ -113,17 +108,19 @@ namespace AcdAnalysis
         public CombinedMedicalAnalysisForm()
         {
             InitializeComponent();
-            this.Load += new EventHandler(this.CombinedMedicalAnalysisForm_Load);
+            Load += new EventHandler(CombinedMedicalAnalysisForm_Load);
+            dgvRestIndicators.CellFormatting += LeadGrid_CellFormatting;
+            dgvStressIndicators.CellFormatting += LeadGrid_CellFormatting;
             UpdatePrintButtonState();
         }
 
         private void InitializeComponent()
         {
-            this.Text = "冠脉狭窄分析";
-            this.Size = new Size(1410, 950);
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
+            Text = "冠脉狭窄分析";
+            Size = new Size(1410, 950);
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
 
             // Helper function for wiring textboxes
             Action<TextBox, string, Point, Size> Wire = delegate (TextBox tb, string tag, Point loc, Size size)
@@ -549,18 +546,18 @@ namespace AcdAnalysis
             });
 
             // Stress QRS Analysis
-            stressY += 110;
-            Label lblStressPositiveCritical = new Label
-            {
-                Text = "阳性/临界导联:",
-                Location = new Point(10, stressY),
-                Size = new Size(90, 20)
-            };
-            txtStressPositiveCritical = new TextBox();
-            Wire(txtStressPositiveCritical, "StressQRSAnalysisResult", new Point(105, stressY), new Size(400, 20));
+            //stressY += 110;
+            //Label lblStressPositiveCritical = new Label
+            //{
+            //    Text = "阳性/临界导联:",
+            //    Location = new Point(10, stressY),
+            //    Size = new Size(90, 20)
+            //};
+            //txtStressPositiveCritical = new TextBox();
+            //Wire(txtStressPositiveCritical, "StressQRSAnalysisResult", new Point(105, stressY), new Size(400, 20));
 
             // Stress Risk Level Group
-            stressY += 30;
+            stressY += 110;
             grpStressRiskLevel = new GroupBox
             {
                 Text = "心肌细胞缺血风险等级",
@@ -596,7 +593,6 @@ namespace AcdAnalysis
                 lblStressRestingHR, txtStressRestingHeartRate, lblStressQRS, txtStressHighFreqQRSDuration,
                 lblExerciseDur, txtStressExerciseDuration,
                 dgvStressIndicators, grpStressSTAnalysis,
-                lblStressPositiveCritical, txtStressPositiveCritical,
                 grpStressRiskLevel
             });
 
@@ -688,10 +684,10 @@ namespace AcdAnalysis
             pnlBottom.Controls.AddRange(new Control[] { lblPrinter, cmbPrinters, btnPrint, btnClose });
 
             // Add all controls to form
-            this.Controls.Add(pnlTop);
-            this.Controls.Add(tabControl);
-            this.Controls.Add(pnlConclusion);
-            this.Controls.Add(pnlBottom);
+            Controls.Add(pnlTop);
+            Controls.Add(tabControl);
+            Controls.Add(pnlConclusion);
+            Controls.Add(pnlBottom);
 
             LoadCandidateNames();
 
@@ -827,7 +823,7 @@ namespace AcdAnalysis
 
             if (_stressData.MaxHeartRate > 0)
             {
-                double ratio = ((double)_stressData.MaxHeartRate / (220 - _stressData.Age));
+                double ratio = (double)_stressData.MaxHeartRate / (220 - _stressData.Age);
                 _stressData.MaxHeartRateRatio = ratio;
 
                 _suspendEvents = true;
@@ -850,12 +846,11 @@ namespace AcdAnalysis
                     return;
                 }
 
-                // Build maps: name -> list of dates from file names
                 var restMap = BuildNameDateMap(restDir);
                 var stressMap = BuildNameDateMap(stressDir);
 
-                // Find matched pairs (same name, dates within 1 day)
-                var candidatesSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                // Key: display text "name_yyyy-MM-dd", Value: exam date for sorting (DateTime)
+                var candidateMap = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var name in restMap.Keys.Intersect(stressMap.Keys, StringComparer.OrdinalIgnoreCase))
                 {
@@ -866,7 +861,7 @@ namespace AcdAnalysis
 
                     foreach (var rd in restDates)
                     {
-                        // Find the closest stress date to rd that is within < 1 day and not used yet
+                        // Find closest stress date within < 1 day not used yet
                         var possibleMatches = stressDates
                             .Where(sd => !usedStressDates.Contains(sd) && Math.Abs((sd - rd).TotalDays) < 1.0)
                             .OrderBy(sd => Math.Abs((sd - rd).TotalSeconds))
@@ -877,31 +872,43 @@ namespace AcdAnalysis
                             var match = possibleMatches[0];
                             usedStressDates.Add(match);
 
-                            // Display as "name_date" (using the rest date; adjust if you prefer stress date)
-                            candidatesSet.Add($"{name}_{rd:yyyy-MM-dd}");
+                            // Use the later of the two as the exam date for display and sorting
+                            var examDate = rd > match ? rd : match;
+                            var display = string.Format("{0}_{1:yyyy-MM-dd}", name, examDate);
+
+                            // Keep the most recent if collision (shouldn’t typically happen)
+                            DateTime existing;
+                            if (!candidateMap.TryGetValue(display, out existing) || existing < examDate)
+                            {
+                                candidateMap[display] = examDate;
+                            }
                         }
                     }
                 }
 
-                var candidates = candidatesSet.OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
+                // Sort by date desc, then by name
+                var candidates = candidateMap
+                    .OrderByDescending(kv => kv.Value)
+                    .ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+                    .Select(kv => kv.Key)
+                    .ToArray();
 
                 // Populate ComboBox
                 cmbName.BeginUpdate();
                 cmbName.Items.Clear();
-                cmbName.Items.AddRange(candidates.Cast<object>().ToArray());
+                cmbName.Items.AddRange(candidates);
                 cmbName.EndUpdate();
 
-                // Populate AutoComplete if configured
+                // Populate AutoComplete in same order (optional)
                 if (nameAutoCompleteSource != null)
                 {
                     nameAutoCompleteSource.Clear();
-                    nameAutoCompleteSource.AddRange(candidates.ToArray());
+                    nameAutoCompleteSource.AddRange(candidates);
                 }
             }
             catch
             {
-                // Swallow or log as preferred; avoiding UI popups here keeps this utility quiet
-                // Example: Debug.WriteLine(ex);
+                // Log if desired
             }
         }
 
@@ -1228,7 +1235,7 @@ namespace AcdAnalysis
         private bool TryParseNameAndDate(string fileStem, out string name, out DateTime date)
         {
             name = string.Empty;
-            date = default(DateTime);
+            date = default;
 
             if (string.IsNullOrWhiteSpace(fileStem))
                 return false;
@@ -1257,20 +1264,7 @@ namespace AcdAnalysis
             return false;
         }
 
-        private bool TryParseDateFlexible(string s, out DateTime dt)
-        {
-            // Try specified formats first; then fallback to general parsing.
-            if (DateTime.TryParseExact(s,
-                                       FileDateFormats,
-                                       CultureInfo.InvariantCulture,
-                                       DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeLocal,
-                                       out dt))
-            {
-                return true;
-            }
 
-            return DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out dt);
-        }
 
         private void BtnPrint_Click(object sender, EventArgs e)
         {
@@ -1306,10 +1300,10 @@ namespace AcdAnalysis
             // This would be customized based on your data source
 
             // Example initialization
-            txtAge.Text = "45";
-            txtGender.Text = "男";
-            txtHeight.Text = "175";
-            txtWeight.Text = "75";
+            txtAge.Text = "";
+            txtGender.Text = "";
+            txtHeight.Text = "";
+            txtWeight.Text = "";
 
             // Populate rest data grid
             restDataSource.Add(new DataItem { Name = "HFMI" });
@@ -1347,10 +1341,7 @@ namespace AcdAnalysis
         }
 
         // "Load" button to fetch data for the currently typed/selected name.
-        private void BtnLoad_Click(object sender, EventArgs e)
-        {
-            // TODO: load the patient data based on cmbName.Text or selected item
-        }
+
 
         // If you want to programmatically filter the ComboBox items list
         private void ApplyNameFilter(string input)
@@ -1412,88 +1403,566 @@ namespace AcdAnalysis
 
             return settings[key].Value?.Trim() ?? string.Empty;
         }
-    }
 
-    public class RestPatientData
-    {
-        public string Name { get; set; }
-        public int Age { get; set; }
-        public string Gender { get; set; }
 
-        // Removed: TargetHeartRate, MaxHeartRate, MaxHeartRateRatio, MaxVoltage, ExerciseDuration, MinInitVoltage
-        public int RestingHeartRate { get; set; }
-        public int HighFreqQRSDuration { get; set; }
-
-        public string ECGAnalysisResult { get; set; }
-        public string QRSAnalysisResult { get; set; }
-        public string RiskLevel { get; set; }
-        public string MedName { get; set; }
-        public string ECGFlag { get; set; }
-        public string FinalAnalysisConclusion { get; set; }
-
-        public float Height { get; set; }
-        public float Weight { get; set; }
-        public float BMI { get; set; }
-
-        // New voltage summary fields: store as string for flexible formatting
-        public string PeakVoltageMax { get; set; }
-        public string PeakVoltageMin { get; set; }
-        public string PeakVoltageAvg12 { get; set; }
-        public string PeakVoltageAvgLimb { get; set; }
-        public string PeakVoltageAvgChest { get; set; }
-        public string VoltageRatioLimbChest { get; set; }
-        public string EcgReport { get; set; }
-    }
-    // Data models
-    public class StressPatientData
-    {
-        public string Name { get; set; }
-        public int Age { get; set; }
-        public string Gender { get; set; }
-        public int TargetHeartRate { get; set; }
-        public int MaxHeartRate { get; set; }
-        public double MaxHeartRateRatio { get; set; }
-        public float MaxVoltage { get; set; }
-        public int RestingHeartRate { get; set; }
-        public int HighFreqQRSDuration { get; set; }
-        public int ExerciseDuration { get; set; }
-        public string STAnalysisResult { get; set; }
-        public string QRSAnalysisResult { get; set; }
-        public string RiskLevel { get; set; }
-        public string MedName { get; set; }
-        public string STFlag { get; set; }
-        public string FinalAnalysisConclusion { get; set; }
-        public float MinInitVoltage { get; set; }
-        public float Height { get; set; }
-        public float Weight { get; set; }
-        public float BMI { get; set; }
-    }
-
-    // DataItem class for grid binding
-    public class DataItem
-    {
-        public string Name { get; set; }
-        public string IValue { get; set; }
-        public string IiValue { get; set; }
-        public string IiiValue { get; set; }
-        public string AvrValue { get; set; }
-        public string AvlValue { get; set; }
-        public string AvfValue { get; set; }
-        public string V1Value { get; set; }
-        public string V2Value { get; set; }
-        public string V3Value { get; set; }
-        public string V4Value { get; set; }
-        public string V5Value { get; set; }
-        public string V6Value { get; set; }
-
-        public DataItem() { }
-
-        public DataItem(string name)
+        // "Load" button to fetch data for the currently typed/selected name.
+        private void BtnLoad_Click(object sender, EventArgs e)
         {
-            Name = name;
+            string display = (cmbName.Text ?? string.Empty).Trim();
+            if (!TryParseDisplayNameAndDate(display, out string name, out DateTime examDate))
+            {
+                MessageBox.Show("请选择或输入格式为 name_yyyy-MM-dd 的条目。", "无效格式", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string restDir = GetRestExcelPath();
+            string stressDir = GetStressExcelPath();
+
+            if (string.IsNullOrWhiteSpace(restDir) || !Directory.Exists(restDir) ||
+                string.IsNullOrWhiteSpace(stressDir) || !Directory.Exists(stressDir))
+            {
+                MessageBox.Show("Rest / Stress 文件夹未配置或不存在。", "路径错误", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Find the best matching files (closest date within threshold) for given name + date.
+            string restPath = FindBestExamFile(restDir, name, examDate);
+            string stressPath = FindBestExamFile(stressDir, name, examDate);
+
+            if (string.IsNullOrEmpty(restPath) || !File.Exists(restPath))
+            {
+                MessageBox.Show("未找到匹配的 Rest Excel 文件。", "缺少文件", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (string.IsNullOrEmpty(stressPath) || !File.Exists(stressPath))
+            {
+                MessageBox.Show("未找到匹配的 Stress Excel 文件。", "缺少文件", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            try
+            {
+                // Import Rest
+                var restImporter = new RestExcelReportImporter();
+                var restResult = restImporter.ImportFromExcel(restPath);
+                if (restResult != null)
+                {
+                    CopyRestPatientData(_restData, restResult.Patient);
+
+                    restDataSource = restResult.DataItems ?? new List<DataItem>();
+                    BindRestGrid(restDataSource);
+                    PopulateRestUI(_restData);
+                }
+
+                // Import Stress
+                var stressImporter = new StressExcelReportImporter();
+                var stressResult = stressImporter.ImportFromExcel(stressPath);
+                if (stressResult != null)
+                {
+                    CopyStressPatientData(_stressData, stressResult.Patient);
+
+                    stressDataSource = stressResult.DataItems ?? new List<DataItem>();
+                    BindStressGrid(stressDataSource);
+                    PopulateStressUI(_stressData);
+                }
+
+                // Fill common top fields (prefer Rest; fallback to Stress for missing values)
+                PopulateTopPatientInfo(_restData, _stressData);
+
+                // Optional: notify success
+                // MessageBox.Show("导入完成。", "成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("导入失败: " + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        /* ====================== Helpers ====================== */
+
+        // Threshold for pairing date within 1 day.
+        private const double DateMatchThresholdDays = 1.0;
+
+        // Parse "name_yyyy-MM-dd" where name can contain underscores.
+        private bool TryParseDisplayNameAndDate(string display, out string name, out DateTime date)
+        {
+            name = string.Empty;
+            date = default(DateTime);
+
+            if (string.IsNullOrWhiteSpace(display))
+                return false;
+
+            int idx = display.LastIndexOf('_');
+            if (idx <= 0 || idx == display.Length - 1)
+                return false;
+
+            string dateStr = display.Substring(idx + 1);
+            string namePart = display.Substring(0, idx);
+
+            DateTime dt;
+            if (!DateTime.TryParseExact(dateStr, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dt))
+                return false;
+
+            name = namePart;
+            date = dt;
+            return true;
+        }
+
+        // Find the best matching file in directory for given name & near date.
+        // Files are expected as "name_date_randomId.xlsx".
+        private string FindBestExamFile(string directory, string name, DateTime anchorDate)
+        {
+            string best = null;
+            double bestSeconds = double.MaxValue;
+
+            foreach (var file in Directory.EnumerateFiles(directory, "*.xlsx", SearchOption.TopDirectoryOnly))
+            {
+                string stem = Path.GetFileNameWithoutExtension(file);
+                string parsedName;
+                DateTime parsedDate;
+
+                if (!TryParseNameAndDate(stem, out parsedName, out parsedDate))
+                    continue;
+
+                if (!string.Equals(parsedName, name, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                double diffDays = Math.Abs((parsedDate - anchorDate).TotalDays);
+                if (diffDays < DateMatchThresholdDays)
+                {
+                    double diffSeconds = Math.Abs((parsedDate - anchorDate).TotalSeconds);
+                    if (diffSeconds < bestSeconds)
+                    {
+                        bestSeconds = diffSeconds;
+                        best = file;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        // Copy into readonly target instance.
+        private void CopyRestPatientData(RestPatientData target, RestPatientData source)
+        {
+            if (target == null || source == null) return;
+
+            target.Name = source.Name;
+            target.Gender = source.Gender;
+            target.Age = source.Age;
+            target.Height = source.Height;
+            target.Weight = source.Weight;
+            target.BMI = source.BMI;
+            target.MedName = source.MedName;
+
+            target.RestingHeartRate = source.RestingHeartRate;
+            target.HighFreqQRSDuration = source.HighFreqQRSDuration;
+            target.PeakVoltageMax = source.PeakVoltageMax;
+            target.PeakVoltageMin = source.PeakVoltageMin;
+            target.PeakVoltageAvg12 = source.PeakVoltageAvg12;
+            target.PeakVoltageAvgLimb = source.PeakVoltageAvgLimb;
+            target.PeakVoltageAvgChest = source.PeakVoltageAvgChest;
+            target.VoltageRatioLimbChest = source.VoltageRatioLimbChest;
+
+            target.ECGAnalysisResult = source.ECGAnalysisResult;
+            target.FinalAnalysisConclusion = source.FinalAnalysisConclusion;
+
+            target.QRSAnalysisResult = source.QRSAnalysisResult;
+            target.RiskLevel = source.RiskLevel;
+            target.ECGFlag = source.ECGFlag;
+            target.EcgReport = source.EcgReport;
+        }
+
+        private void CopyStressPatientData(StressPatientData target, StressPatientData source)
+        {
+            if (target == null || source == null) return;
+
+            target.Name = source.Name;
+            target.Gender = source.Gender;
+            target.Age = source.Age;
+            target.Height = source.Height;
+            target.Weight = source.Weight;
+            target.BMI = source.BMI;
+            target.MedName = source.MedName;
+
+            target.RestingHeartRate = source.RestingHeartRate;
+            target.MaxHeartRate = source.MaxHeartRate;
+            target.MaxHeartRateRatio = source.MaxHeartRateRatio;
+            target.ExerciseDuration = source.ExerciseDuration;
+            target.HighFreqQRSDuration = source.HighFreqQRSDuration;
+            target.MaxVoltage = source.MaxVoltage;
+
+            target.STAnalysisResult = source.STAnalysisResult;
+            target.FinalAnalysisConclusion = source.FinalAnalysisConclusion;
+
+            target.TargetHeartRate = source.TargetHeartRate;
+            target.MinInitVoltage = source.MinInitVoltage;
+            target.QRSAnalysisResult = source.QRSAnalysisResult;
+            target.RiskLevel = source.RiskLevel;
+            target.STFlag = source.STFlag;
+        }
+
+        // Bind Rest grid
+        private void BindRestGrid(List<DataItem> data)
+        {
+            dgvRestIndicators.AutoGenerateColumns = false; // or keep false if you pre-defined columns to match DataItem properties
+            dgvRestIndicators.DataSource = null;
+            dgvRestIndicators.DataSource = new System.ComponentModel.BindingList<DataItem>(data);
+            dgvRestIndicators.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
+        }
+
+        // Map original names -> UI-only display aliases.
+        // Includes both ASCII () and full-width （） variants.
+        private static readonly (string original, string alias)[] UiNameAliases = new[]
+        {
+    // Existing long Stress name
+    ("高频QRS时间-强度曲线(波形)", "波形"),
+    ("高频QRS时间-强度曲线（波形）", "波形"),
+
+    // New shortened names
+    ("相对下降值(%)",   "相对下降"),
+    ("相对下降值（%）", "相对下降"),
+
+    ("绝对下降值(μV)",   "绝对下降"),
+    ("绝对下降值（μV）", "绝对下降"),
+
+    ("初始电压(μV)",    "初始电压"),
+    ("初始电压（μV）",  "初始电压"),
+};
+
+        private static bool TryGetDisplayAlias(string original, out string alias)
+        {
+            alias = null;
+            if (string.IsNullOrWhiteSpace(original))
+                return false;
+
+            foreach (var pair in UiNameAliases)
+            {
+                if (string.Equals(original, pair.original, StringComparison.OrdinalIgnoreCase))
+                {
+                    alias = pair.alias;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // One handler for both Rest & Stress grids.
+        // Only affects the "指标" column (bound to DataItem.Name).
+        private void LeadGrid_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            var grid = (DataGridView)sender;
+
+            // Ensure we're formatting the "指标" column
+            var col = grid.Columns[e.ColumnIndex];
+            if (!string.Equals(col.HeaderText?.Trim(), "指标", StringComparison.Ordinal))
+                return;
+
+            if (e.Value is string s && TryGetDisplayAlias(s, out var alias))
+            {
+                e.Value = alias;
+                e.FormattingApplied = true;
+            }
+        }
+
+        // Bind Stress grid
+        private void BindStressGrid(List<DataItem> data)
+        {
+            dgvStressIndicators.AutoGenerateColumns = false; // or keep false if you pre-defined columns
+            dgvStressIndicators.DataSource = null;
+            dgvStressIndicators.DataSource = new System.ComponentModel.BindingList<DataItem>(data);
+            dgvStressIndicators.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
+        }
+
+        // Populate top patient info; prefer Rest, fallback to Stress if missing
+        private void PopulateTopPatientInfo(RestPatientData rest, StressPatientData stress)
+        {
+            // Name at top is ComboBox already showing "name_date"; we keep it as-is.
+            string gender = !string.IsNullOrWhiteSpace(rest?.Gender) ? rest.Gender : stress?.Gender;
+            int age = (rest != null && rest.Age > 0) ? rest.Age : (stress?.Age ?? 0);
+            float height = (rest != null && rest.Height > 0) ? rest.Height : (stress?.Height ?? 0);
+            float weight = (rest != null && rest.Weight > 0) ? rest.Weight : (stress?.Weight ?? 0);
+            float bmi = (rest != null && rest.BMI > 0) ? rest.BMI : (stress?.BMI ?? 0);
+
+            txtGender.Text = gender ?? string.Empty;
+            txtAge.Text = age > 0 ? age.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            txtHeight.Text = height > 0 ? height.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            txtWeight.Text = weight > 0 ? weight.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            txtBMI.Text = bmi > 0 ? bmi.ToString(CultureInfo.InvariantCulture) : string.Empty;
+
+            // Medication
+            string med = !string.IsNullOrWhiteSpace(rest?.MedName) ? rest.MedName : stress?.MedName;
+            if (string.IsNullOrWhiteSpace(med))
+            {
+                rbMedNo.Checked = true;
+                txtMedName.Visible = false;
+                txtMedName.Text = string.Empty;
+            }
+            else
+            {
+                rbMedYes.Checked = true;
+                txtMedName.Visible = true;
+                txtMedName.Text = med;
+            }
+        }
+
+        // Populate Rest UI controls
+        private void PopulateRestUI(RestPatientData p)
+        {
+            if (p == null) return;
+
+            // Numbers / simple fields
+            txtRestRestingHeartRate.Text = p.RestingHeartRate > 0 ? p.RestingHeartRate.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            txtRestHighFreqQRSDuration.Text = p.HighFreqQRSDuration > 0 ? p.HighFreqQRSDuration.ToString(CultureInfo.InvariantCulture) : string.Empty;
+
+            txtRestPeakVoltageMax.Text = p.PeakVoltageMax ?? string.Empty;
+            txtRestPeakVoltageMin.Text = p.PeakVoltageMin ?? string.Empty;
+            txtRestPeakVoltageAvg12.Text = p.PeakVoltageAvg12 ?? string.Empty;
+            txtRestVoltageRatioLimbChest.Text = p.VoltageRatioLimbChest ?? string.Empty;
+
+            // Text areas
+            txtRestAnalysisRemark.Text = p.ECGAnalysisResult ?? string.Empty;
+            txtRestFinalConclusion.Text = p.FinalAnalysisConclusion ?? string.Empty;
+
+            // Apply radio-button logic
+            ApplyRestAnalysisRadioFromRemark(txtRestAnalysisRemark.Text);
+            ApplyRestRiskLevelFromConclusion(txtRestFinalConclusion.Text);
+        }
+
+        // “常规心电图报告” radio buttons: 阳性 / 阴性 / 可疑阳性
+        private void ApplyRestAnalysisRadioFromRemark(string remark)
+        {
+            // Clear existing selection
+            rbRestPositive.Checked = false;
+            rbRestNegative.Checked = false;
+            rbRestSuspectedPositive.Checked = false;
+
+            if (string.IsNullOrWhiteSpace(remark))
+                return;
+
+            string s = remark.Trim();
+
+            // Order matters: "可疑阳性" contains "阳性"
+            if (s.Contains("可疑阳性"))
+            {
+                rbRestSuspectedPositive.Checked = true;
+                return;
+            }
+
+            if (s.Equals("阳性", StringComparison.OrdinalIgnoreCase) || s.Contains("阳性"))
+            {
+                rbRestPositive.Checked = true;
+                return;
+            }
+
+            if (s.Equals("阴性", StringComparison.OrdinalIgnoreCase) || s.Contains("阴性"))
+            {
+                rbRestNegative.Checked = true;
+                return;
+            }
+
+            // If nothing matched, leave all unchecked.
+        }
+
+        // “高频QRS静息检测报告” risk level radios
+        // Text format example: "高频QRS静息检测报告：存在风险"
+        private void ApplyRestRiskLevelFromConclusion(string conclusion)
+        {
+            // Clear existing selection
+            rbRestLowRisk.Checked = false;
+            rbRestRiskExists.Checked = false;
+            rbRestMediumRisk.Checked = false;
+            rbRestHighRisk.Checked = false;
+            rbRestExtremelyHighRisk.Checked = false;
+
+            if (string.IsNullOrWhiteSpace(conclusion))
+                return;
+
+            string s = conclusion.Trim();
+
+            // Extract the part after the colon if present
+            int idx = s.IndexOf('：'); // full-width colon
+            if (idx < 0) idx = s.IndexOf(':'); // ASCII colon fallback
+            if (idx >= 0 && idx < s.Length - 1)
+                s = s.Substring(idx + 1).Trim();
+
+            // Check in order to avoid substring collisions.
+            // e.g., "极高风险" contains "高风险" → check "极高风险" first.
+            if (s.Contains("极高风险"))
+            {
+                rbRestExtremelyHighRisk.Checked = true;
+                return;
+            }
+
+            if (s.Contains("高风险"))
+            {
+                rbRestHighRisk.Checked = true;
+                return;
+            }
+
+            if (s.Contains("中风险"))
+            {
+                rbRestMediumRisk.Checked = true;
+                return;
+            }
+
+            if (s.Contains("存在风险"))
+            {
+                rbRestRiskExists.Checked = true;
+                return;
+            }
+
+            if (s.Contains("低风险"))
+            {
+                rbRestLowRisk.Checked = true;
+                return;
+            }
+
+            // If nothing matched, leave all unchecked.
+        }
+
+        // Populate Stress UI controls
+
+
+        private void PopulateStressUI(StressPatientData p)
+        {
+            if (p == null) return;
+
+            // TargetHeartRate not exported; keep whatever is present
+            txtStressRestingHeartRate.Text = p.RestingHeartRate > 0 ? p.RestingHeartRate.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            txtStressMaxHeartRate.Text = p.MaxHeartRate > 0 ? p.MaxHeartRate.ToString(CultureInfo.InvariantCulture) : string.Empty;
+
+            // Ratio as fraction (e.g., 0.85). Adjust formatting if you prefer percent.
+            if (p.MaxHeartRateRatio > 0)
+                txtStressMaxHeartRateRatio.Text = p.MaxHeartRateRatio.ToString("0.###", CultureInfo.InvariantCulture);
+            else
+                txtStressMaxHeartRateRatio.Text = string.Empty;
+
+            txtStressExerciseDuration.Text = p.ExerciseDuration > 0 ? p.ExerciseDuration.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            txtStressHighFreqQRSDuration.Text = p.HighFreqQRSDuration > 0 ? p.HighFreqQRSDuration.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            txtStressMaxVoltage.Text = p.MaxVoltage > 0 ? p.MaxVoltage.ToString(CultureInfo.InvariantCulture) : string.Empty;
+
+            // Text areas
+            txtStressSTAnalysisRemark.Text = p.STAnalysisResult ?? string.Empty;
+            txtStressFinalConclusion.Text = p.FinalAnalysisConclusion ?? string.Empty;
+
+            // Optional: QRS analysis result if available
+            if (!string.IsNullOrWhiteSpace(p.QRSAnalysisResult))
+                txtStressPositiveCritical.Text = p.QRSAnalysisResult;
+
+            // NEW: Apply radio-button logic for Stress
+            ApplyStressAnalysisRadioFromRemark(txtStressSTAnalysisRemark.Text);
+            ApplyStressRiskLevelFromConclusion(txtStressFinalConclusion.Text);
+        }
+        // Group 1: “运动/负荷心电图报告” radios: 阳性 / 阴性 / 可疑阳性
+        private void ApplyStressAnalysisRadioFromRemark(string remark)
+        {
+            // Clear existing selection
+            rbStressPositive.Checked = false;
+            rbStressNegative.Checked = false;
+            rbStressSuspectedPositive.Checked = false;
+
+            if (string.IsNullOrWhiteSpace(remark))
+                return;
+
+            string s = remark.Trim();
+
+            // Order matters: "可疑阳性" contains "阳性"
+            if (s.Contains("可疑阳性"))
+            {
+                rbStressSuspectedPositive.Checked = true;
+                return;
+            }
+
+            if (s.Contains("阳性"))
+            {
+                rbStressPositive.Checked = true;
+                return;
+            }
+
+            if (s.Contains("阴性"))
+            {
+                rbStressNegative.Checked = true;
+                return;
+            }
+
+            // If nothing matched, leave all unchecked.
+        }
+
+        // Group 2: 高频QRS负荷检测报告 风险等级
+        // Example formats:
+        //   "高频QRS负荷检测报告：存在风险"
+        //   "高频QRS运动检测报告: 极高风险"
+        private void ApplyStressRiskLevelFromConclusion(string conclusion)
+        {
+            // Clear existing selection
+            rbStressLowRisk.Checked = false;
+            rbStressRiskExists.Checked = false;
+            rbStressMediumRisk.Checked = false;
+            rbStressHighRisk.Checked = false;
+            rbStressExtremelyHighRisk.Checked = false;
+
+            if (string.IsNullOrWhiteSpace(conclusion))
+                return;
+
+            string s = conclusion.Trim();
+
+            // Extract the part after the colon, if present.
+            int idx = s.IndexOf('：'); // full-width colon
+            if (idx < 0) idx = s.IndexOf(':'); // ASCII colon fallback
+            if (idx >= 0 && idx < s.Length - 1)
+                s = s.Substring(idx + 1).Trim();
+
+            // Check in order to avoid substring collisions ("极高风险" contains "高风险")
+            if (s.Contains("极高风险"))
+            {
+                rbStressExtremelyHighRisk.Checked = true;
+                return;
+            }
+
+            if (s.Contains("高风险"))
+            {
+                rbStressHighRisk.Checked = true;
+                return;
+            }
+
+            if (s.Contains("中风险"))
+            {
+                rbStressMediumRisk.Checked = true;
+                return;
+            }
+
+            // Some documents may use "存在风险" or "有风险"
+            if (s.Contains("存在风险") || s.Contains("有风险"))
+            {
+                rbStressRiskExists.Checked = true;
+                return;
+            }
+
+            if (s.Contains("低风险"))
+            {
+                rbStressLowRisk.Checked = true;
+                return;
+            }
+
+            // If nothing matched, leave all unchecked.
+        }
+        // Reuse your existing filename parser; this version is .NET 4.8 compatible.
+
+        private bool TryParseDateFlexible(string s, out DateTime dt)
+        {
+            if (DateTime.TryParseExact(s,
+                                       FileDateFormats,
+                                       CultureInfo.InvariantCulture,
+                                       DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeLocal,
+                                       out dt))
+            {
+                return true;
+            }
+
+            return DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out dt);
         }
     }
-
     // Enum for curve shapes
     public enum CurveShape
     {
