@@ -51,14 +51,23 @@ namespace BspUniform1
             this.label7 = new System.Windows.Forms.Label();
             this.button5 = new System.Windows.Forms.Button();
             this.button6 = new System.Windows.Forms.Button();
+            this.textBoxRestExcelPath = new System.Windows.Forms.TextBox();
+            this.label8 = new System.Windows.Forms.Label();
+            this.button7 = new System.Windows.Forms.Button();
+            this.groupBox1 = new System.Windows.Forms.GroupBox();
+            this.button8 = new System.Windows.Forms.Button();
+            this.textBoxStresstExcelPath = new System.Windows.Forms.TextBox();
+            this.label9 = new System.Windows.Forms.Label();
+            this.groupBox2 = new System.Windows.Forms.GroupBox();
+            this.groupBox1.SuspendLayout();
             this.SuspendLayout();
             // 
             // EdanPath
             // 
-            this.EdanPath.Location = new System.Drawing.Point(311, 22);
+            this.EdanPath.Location = new System.Drawing.Point(311, 24);
             this.EdanPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.EdanPath.Name = "EdanPath";
-            this.EdanPath.Size = new System.Drawing.Size(133, 21);
+            this.EdanPath.Size = new System.Drawing.Size(133, 23);
             this.EdanPath.TabIndex = 0;
             this.EdanPath.Text = "设置";
             this.EdanPath.UseVisualStyleBackColor = true;
@@ -67,45 +76,45 @@ namespace BspUniform1
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(10, 26);
+            this.label1.Location = new System.Drawing.Point(10, 28);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(101, 12);
+            this.label1.Size = new System.Drawing.Size(103, 13);
             this.label1.TabIndex = 1;
             this.label1.Text = "心电工作站路径：";
             // 
             // textBoxEdanPath
             // 
             this.textBoxEdanPath.Enabled = false;
-            this.textBoxEdanPath.Location = new System.Drawing.Point(108, 22);
+            this.textBoxEdanPath.Location = new System.Drawing.Point(108, 24);
             this.textBoxEdanPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxEdanPath.Name = "textBoxEdanPath";
-            this.textBoxEdanPath.Size = new System.Drawing.Size(196, 21);
+            this.textBoxEdanPath.Size = new System.Drawing.Size(196, 20);
             this.textBoxEdanPath.TabIndex = 2;
             // 
             // textBoxStressHyperQPath
             // 
             this.textBoxStressHyperQPath.Enabled = false;
-            this.textBoxStressHyperQPath.Location = new System.Drawing.Point(108, 47);
+            this.textBoxStressHyperQPath.Location = new System.Drawing.Point(108, 51);
             this.textBoxStressHyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxStressHyperQPath.Name = "textBoxStressHyperQPath";
-            this.textBoxStressHyperQPath.Size = new System.Drawing.Size(196, 21);
+            this.textBoxStressHyperQPath.Size = new System.Drawing.Size(196, 20);
             this.textBoxStressHyperQPath.TabIndex = 5;
             // 
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(10, 51);
+            this.label2.Location = new System.Drawing.Point(10, 55);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(101, 12);
+            this.label2.Size = new System.Drawing.Size(103, 13);
             this.label2.TabIndex = 4;
             this.label2.Text = "运动HyperQ路径：";
             // 
             // HyperQPath
             // 
-            this.HyperQPath.Location = new System.Drawing.Point(311, 47);
+            this.HyperQPath.Location = new System.Drawing.Point(311, 51);
             this.HyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.HyperQPath.Name = "HyperQPath";
-            this.HyperQPath.Size = new System.Drawing.Size(133, 20);
+            this.HyperQPath.Size = new System.Drawing.Size(133, 22);
             this.HyperQPath.TabIndex = 3;
             this.HyperQPath.Text = "设置";
             this.HyperQPath.UseVisualStyleBackColor = true;
@@ -114,27 +123,27 @@ namespace BspUniform1
             // textBoxFilePath
             // 
             this.textBoxFilePath.Enabled = false;
-            this.textBoxFilePath.Location = new System.Drawing.Point(109, 99);
+            this.textBoxFilePath.Location = new System.Drawing.Point(109, 107);
             this.textBoxFilePath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxFilePath.Name = "textBoxFilePath";
-            this.textBoxFilePath.Size = new System.Drawing.Size(196, 21);
+            this.textBoxFilePath.Size = new System.Drawing.Size(196, 20);
             this.textBoxFilePath.TabIndex = 8;
             // 
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(22, 104);
+            this.label3.Location = new System.Drawing.Point(22, 113);
             this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(89, 12);
+            this.label3.Size = new System.Drawing.Size(91, 13);
             this.label3.TabIndex = 7;
             this.label3.Text = "数据文件路径：";
             // 
             // filePathSetting
             // 
-            this.filePathSetting.Location = new System.Drawing.Point(312, 99);
+            this.filePathSetting.Location = new System.Drawing.Point(312, 107);
             this.filePathSetting.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.filePathSetting.Name = "filePathSetting";
-            this.filePathSetting.Size = new System.Drawing.Size(133, 21);
+            this.filePathSetting.Size = new System.Drawing.Size(133, 23);
             this.filePathSetting.TabIndex = 6;
             this.filePathSetting.Text = "设置";
             this.filePathSetting.UseVisualStyleBackColor = true;
@@ -143,9 +152,9 @@ namespace BspUniform1
             // label4
             // 
             this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(267, 225);
+            this.label4.Location = new System.Drawing.Point(267, 320);
             this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(173, 12);
+            this.label4.Size = new System.Drawing.Size(175, 13);
             this.label4.TabIndex = 9;
             this.label4.Text = "修改设置后请保存并重启程序！";
             this.label4.Click += new System.EventHandler(this.label4_Click);
@@ -153,10 +162,10 @@ namespace BspUniform1
             // 
             // button1
             // 
-            this.button1.Location = new System.Drawing.Point(69, 199);
+            this.button1.Location = new System.Drawing.Point(69, 292);
             this.button1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(101, 24);
+            this.button1.Size = new System.Drawing.Size(101, 26);
             this.button1.TabIndex = 10;
             this.button1.Text = "保存";
             this.button1.UseVisualStyleBackColor = true;
@@ -164,10 +173,10 @@ namespace BspUniform1
             // 
             // button2
             // 
-            this.button2.Location = new System.Drawing.Point(176, 199);
+            this.button2.Location = new System.Drawing.Point(176, 292);
             this.button2.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button2.Name = "button2";
-            this.button2.Size = new System.Drawing.Size(99, 24);
+            this.button2.Size = new System.Drawing.Size(99, 26);
             this.button2.TabIndex = 11;
             this.button2.Text = "取消";
             this.button2.UseVisualStyleBackColor = true;
@@ -176,18 +185,18 @@ namespace BspUniform1
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(31, 171);
+            this.label5.Location = new System.Drawing.Point(31, 261);
             this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(53, 12);
+            this.label5.Size = new System.Drawing.Size(55, 13);
             this.label5.TabIndex = 14;
             this.label5.Text = "用户库：";
             // 
             // Edit
             // 
-            this.Edit.Location = new System.Drawing.Point(108, 167);
+            this.Edit.Location = new System.Drawing.Point(108, 257);
             this.Edit.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Edit.Name = "Edit";
-            this.Edit.Size = new System.Drawing.Size(48, 21);
+            this.Edit.Size = new System.Drawing.Size(48, 23);
             this.Edit.TabIndex = 17;
             this.Edit.Text = "编辑";
             this.Edit.UseVisualStyleBackColor = true;
@@ -195,10 +204,10 @@ namespace BspUniform1
             // 
             // button4
             // 
-            this.button4.Location = new System.Drawing.Point(281, 199);
+            this.button4.Location = new System.Drawing.Point(281, 292);
             this.button4.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button4.Name = "button4";
-            this.button4.Size = new System.Drawing.Size(102, 24);
+            this.button4.Size = new System.Drawing.Size(102, 26);
             this.button4.TabIndex = 18;
             this.button4.Text = "恢复默认";
             this.button4.UseVisualStyleBackColor = true;
@@ -207,27 +216,27 @@ namespace BspUniform1
             // textBoxRestHyperQPath
             // 
             this.textBoxRestHyperQPath.Enabled = false;
-            this.textBoxRestHyperQPath.Location = new System.Drawing.Point(108, 72);
+            this.textBoxRestHyperQPath.Location = new System.Drawing.Point(108, 78);
             this.textBoxRestHyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxRestHyperQPath.Name = "textBoxRestHyperQPath";
-            this.textBoxRestHyperQPath.Size = new System.Drawing.Size(196, 21);
+            this.textBoxRestHyperQPath.Size = new System.Drawing.Size(196, 20);
             this.textBoxRestHyperQPath.TabIndex = 21;
             // 
             // label6
             // 
             this.label6.AutoSize = true;
-            this.label6.Location = new System.Drawing.Point(10, 76);
+            this.label6.Location = new System.Drawing.Point(10, 82);
             this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(101, 12);
+            this.label6.Size = new System.Drawing.Size(103, 13);
             this.label6.TabIndex = 20;
             this.label6.Text = "静息HyperQ路径：";
             // 
             // button3
             // 
-            this.button3.Location = new System.Drawing.Point(311, 72);
+            this.button3.Location = new System.Drawing.Point(311, 78);
             this.button3.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button3.Name = "button3";
-            this.button3.Size = new System.Drawing.Size(133, 20);
+            this.button3.Size = new System.Drawing.Size(133, 22);
             this.button3.TabIndex = 19;
             this.button3.Text = "设置";
             this.button3.UseVisualStyleBackColor = true;
@@ -236,27 +245,27 @@ namespace BspUniform1
             // textBoxAcdPath
             // 
             this.textBoxAcdPath.Enabled = false;
-            this.textBoxAcdPath.Location = new System.Drawing.Point(108, 124);
+            this.textBoxAcdPath.Location = new System.Drawing.Point(108, 134);
             this.textBoxAcdPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxAcdPath.Name = "textBoxAcdPath";
-            this.textBoxAcdPath.Size = new System.Drawing.Size(196, 21);
+            this.textBoxAcdPath.Size = new System.Drawing.Size(196, 20);
             this.textBoxAcdPath.TabIndex = 24;
             // 
             // label7
             // 
             this.label7.AutoSize = true;
-            this.label7.Location = new System.Drawing.Point(21, 129);
+            this.label7.Location = new System.Drawing.Point(21, 140);
             this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(95, 12);
+            this.label7.Size = new System.Drawing.Size(98, 13);
             this.label7.TabIndex = 23;
             this.label7.Text = "Acd分析器路径：";
             // 
             // button5
             // 
-            this.button5.Location = new System.Drawing.Point(311, 124);
+            this.button5.Location = new System.Drawing.Point(311, 134);
             this.button5.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button5.Name = "button5";
-            this.button5.Size = new System.Drawing.Size(133, 21);
+            this.button5.Size = new System.Drawing.Size(133, 23);
             this.button5.TabIndex = 22;
             this.button5.Text = "设置";
             this.button5.UseVisualStyleBackColor = true;
@@ -269,11 +278,95 @@ namespace BspUniform1
             this.button6.Size = new System.Drawing.Size(75, 23);
             this.button6.TabIndex = 0;
             // 
+            // textBox1
+            // 
+            this.textBoxRestExcelPath.Enabled = false;
+            this.textBoxRestExcelPath.Location = new System.Drawing.Point(147, 200);
+            this.textBoxRestExcelPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.textBoxRestExcelPath.Name = "textBox1";
+            this.textBoxRestExcelPath.Size = new System.Drawing.Size(152, 20);
+            this.textBoxRestExcelPath.TabIndex = 27;
+            // 
+            // label8
+            // 
+            this.label8.AutoSize = true;
+            this.label8.Location = new System.Drawing.Point(16, 206);
+            this.label8.Name = "label8";
+            this.label8.Size = new System.Drawing.Size(115, 13);
+            this.label8.TabIndex = 26;
+            this.label8.Text = "RestExcel报告路径：";
+            // 
+            // button7
+            // 
+            this.button7.Location = new System.Drawing.Point(306, 200);
+            this.button7.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.button7.Name = "button7";
+            this.button7.Size = new System.Drawing.Size(133, 23);
+            this.button7.TabIndex = 25;
+            this.button7.Text = "设置";
+            this.button7.UseVisualStyleBackColor = true;
+            this.button7.Click += new System.EventHandler(this.buttonRestExcelSet_Click);
+            // 
+            // groupBox1
+            // 
+            this.groupBox1.Controls.Add(this.button8);
+            this.groupBox1.Controls.Add(this.textBoxStresstExcelPath);
+            this.groupBox1.Controls.Add(this.label9);
+            this.groupBox1.Location = new System.Drawing.Point(13, 177);
+            this.groupBox1.Name = "groupBox1";
+            this.groupBox1.Size = new System.Drawing.Size(432, 75);
+            this.groupBox1.TabIndex = 28;
+            this.groupBox1.TabStop = false;
+            this.groupBox1.Text = "冠脉狭窄相关设置";
+            this.groupBox1.Enter += new System.EventHandler(this.groupBox1_Enter);
+            // 
+            // button8
+            // 
+            this.button8.Location = new System.Drawing.Point(292, 47);
+            this.button8.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.button8.Name = "button8";
+            this.button8.Size = new System.Drawing.Size(133, 23);
+            this.button8.TabIndex = 29;
+            this.button8.Text = "设置";
+            this.button8.UseVisualStyleBackColor = true;
+            this.button8.Click += new System.EventHandler(this.buttonStressExcelSet_Click);
+            // 
+            // textBox2
+            // 
+            this.textBoxStresstExcelPath.Enabled = false;
+            this.textBoxStresstExcelPath.Location = new System.Drawing.Point(134, 47);
+            this.textBoxStresstExcelPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.textBoxStresstExcelPath.Name = "textBox2";
+            this.textBoxStresstExcelPath.Size = new System.Drawing.Size(152, 20);
+            this.textBoxStresstExcelPath.TabIndex = 29;
+            // 
+            // label9
+            // 
+            this.label9.AutoSize = true;
+            this.label9.Location = new System.Drawing.Point(3, 55);
+            this.label9.Name = "label9";
+            this.label9.Size = new System.Drawing.Size(125, 13);
+            this.label9.TabIndex = 29;
+            this.label9.Text = "StresstExcel报告路径：";
+            // 
+            // groupBox2
+            // 
+            this.groupBox2.Location = new System.Drawing.Point(11, -1);
+            this.groupBox2.Name = "groupBox2";
+            this.groupBox2.Size = new System.Drawing.Size(441, 172);
+            this.groupBox2.TabIndex = 29;
+            this.groupBox2.TabStop = false;
+            this.groupBox2.Text = "基础设置";
+            this.groupBox2.Enter += new System.EventHandler(this.groupBox2_Enter);
+            // 
             // Setting
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(455, 251);
+            this.ClientSize = new System.Drawing.Size(455, 370);
+            this.Controls.Add(this.textBoxRestExcelPath);
+            this.Controls.Add(this.label8);
+            this.Controls.Add(this.button7);
             this.Controls.Add(this.textBoxAcdPath);
             this.Controls.Add(this.label7);
             this.Controls.Add(this.button5);
@@ -295,12 +388,16 @@ namespace BspUniform1
             this.Controls.Add(this.textBoxEdanPath);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.EdanPath);
+            this.Controls.Add(this.groupBox1);
+            this.Controls.Add(this.groupBox2);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
             this.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Name = "Setting";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "设置";
             this.Load += new System.EventHandler(this.Setting_Load);
+            this.groupBox1.ResumeLayout(false);
+            this.groupBox1.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -330,6 +427,14 @@ namespace BspUniform1
         private System.Windows.Forms.Label label7;
         private System.Windows.Forms.Button button5;
         private System.Windows.Forms.Button button6;
+        private System.Windows.Forms.TextBox textBoxRestExcelPath;
+        private System.Windows.Forms.Label label8;
+        private System.Windows.Forms.Button button7;
+        private System.Windows.Forms.GroupBox groupBox1;
+        private System.Windows.Forms.Button button8;
+        private System.Windows.Forms.TextBox textBoxStresstExcelPath;
+        private System.Windows.Forms.Label label9;
+        private System.Windows.Forms.GroupBox groupBox2;
     }
 }
 

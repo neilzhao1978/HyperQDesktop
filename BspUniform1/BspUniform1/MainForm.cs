@@ -724,5 +724,11 @@ namespace BspUniform1
             }
             batchPartialAnalyze(FileExtractor.REST_SUFFIX, false,true);
         }
+
+        private void 冠脉狭窄诊断ToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            AcdAnalysis.CombinedMedicalAnalysisForm restReAnalyzer = new AcdAnalysis.CombinedMedicalAnalysisForm();
+            restReAnalyzer.Show();
+        }
     }
 }

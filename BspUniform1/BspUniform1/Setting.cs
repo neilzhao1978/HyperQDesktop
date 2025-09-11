@@ -5,6 +5,7 @@ using System.Data.SQLite;
 using System.IO;
 using BspUniform1.bspFileFormat;
 using System.Drawing;
+using System.Configuration;
 
 namespace BspUniform1
 {
@@ -122,6 +123,8 @@ namespace BspUniform1
             cfg.AppSettings.Settings["FilePath"].Value = this.textBoxFilePath.Text;
             cfg.AppSettings.Settings["HyperQRestPath"].Value = this.textBoxRestHyperQPath.Text;
             cfg.AppSettings.Settings["AcdAnalysisPath"].Value = this.textBoxAcdPath.Text;
+            cfg.AppSettings.Settings["RestExcelPath"].Value = this.textBoxRestExcelPath.Text;
+            cfg.AppSettings.Settings["StressExcelPath"].Value = this.textBoxStresstExcelPath.Text;
             // cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
             Program.mainForm.setLabelDataPath(cfg.AppSettings.Settings["FilePath"].Value);
@@ -171,6 +174,8 @@ namespace BspUniform1
             this.textBoxFilePath.Text = @"C:\SE-1515\Export";
             this.textBoxRestHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\HyperQAnalysisRest.exe";
             this.textBoxAcdPath.Text = @".\bsp.exe";
+            this.textBoxRestExcelPath.Text = @"C:\HyperBio\HyperQ Analyzer\Analyzer Rest\reports";
+            this.textBoxStresstExcelPath.Text = @"C:\HyperBio\HyperQ Analyzer\Analyzer Stress\reports";
         }
 
         private void restPathSetting(object sender, EventArgs e)
@@ -252,6 +257,63 @@ namespace BspUniform1
         private void label4_Click(object sender, EventArgs e)
         {
 
+        }
+
+        private void groupBox1_Enter(object sender, EventArgs e)
+        {
+
+        }
+
+        private void groupBox2_Enter(object sender, EventArgs e)
+        {
+
+        }
+
+        private void buttonRestExcelSet_Click(object sender, EventArgs e)
+        {
+            var restExcelPath = SelectPath();
+            if (string.IsNullOrWhiteSpace(restExcelPath)) return;
+
+            textBoxRestExcelPath.Text = restExcelPath;
+
+            var key = "RestExcelPath";
+            var settings = cfg.AppSettings.Settings;
+
+            if (settings[key] == null)
+                settings.Add(key, restExcelPath);
+            else
+                settings[key].Value = restExcelPath;
+
+            // Persist change if needed:
+            cfg.Save(ConfigurationSaveMode.Modified);
+            ConfigurationManager.RefreshSection("appSettings");
+        }
+
+        private void buttonStressExcelSet_Click(object sender, EventArgs e)
+        {
+            string stresstExcelPath = SelectPath();
+            if (string.IsNullOrWhiteSpace(stresstExcelPath))
+                return;
+
+            this.textBoxStresstExcelPath.Text = stresstExcelPath;
+
+            const string key = "StressExcelPath";
+            var settings = cfg.AppSettings.Settings;
+
+            if (settings[key] == null)
+            {
+                // Key doesn't exist: add it
+                settings.Add(key, stresstExcelPath);
+            }
+            else
+            {
+                // Key exists: update it
+                settings[key].Value = stresstExcelPath;
+            }
+
+            // Optional: persist and refresh immediately
+            cfg.Save(ConfigurationSaveMode.Modified);
+            ConfigurationManager.RefreshSection("appSettings");
         }
     }
         

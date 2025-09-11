@@ -25,6 +25,7 @@ namespace BspUniform1
             InitializeComponent();
         }
         System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+        public Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
         private void RestReAnalyzer_Load(object sender, EventArgs e)
         {
 
@@ -170,7 +171,8 @@ namespace BspUniform1
                 {
                     return;
                 }
-                if (!License.Instance.Avaliable())
+                bool newUI = this.cfg.AppSettings.Settings["NewUI"].Value == "true";
+                if (!License.Instance.Avaliable() && newUI )
                 {
                     MessageBox.Show("没有足够的点数，请联系管理员");
                     return;
