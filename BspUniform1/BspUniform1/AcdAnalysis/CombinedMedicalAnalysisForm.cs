@@ -40,6 +40,8 @@ namespace BspUniform1.AcdAnalysis
         private RadioButton rbRestPositive;
         private RadioButton rbRestNegative;
         private RadioButton rbRestSuspectedPositive;
+        private CheckBox ckbStPositive;
+        private CheckBox ckbArrhythmiaPostiive;
         private TextBox txtRestAnalysisRemark;
         private GroupBox grpRestRiskLevel;
         private RadioButton rbRestLowRisk;
@@ -84,6 +86,7 @@ namespace BspUniform1.AcdAnalysis
         // Common buttons
         private Button btnPrint;
         private Button btnClose;
+        private Button btnAnalyzeAcd;
         private ComboBox cmbPrinters;
 
         // Tab control for switching between views
@@ -360,6 +363,11 @@ namespace BspUniform1.AcdAnalysis
             rbRestPositive = new RadioButton { Text = "阳性", Location = new Point(20, 25), Size = new Size(60, 20) };
             rbRestNegative = new RadioButton { Text = "阴性", Location = new Point(100, 25), Size = new Size(60, 20) };
             rbRestSuspectedPositive = new RadioButton { Text = "可疑阳性", Location = new Point(180, 25), Size = new Size(80, 20) };
+            ckbStPositive = new CheckBox { Text = "ST段改变", Location = new Point(270, 25), Size = new Size(80, 20) , Checked = false };
+            ckbArrhythmiaPostiive = new CheckBox { Text = "心律失常", Location = new Point(350, 25), Size = new Size(80, 20), Checked = false };
+
+            ckbStPositive.CheckedChanged += CkbStPositive_CheckedChanged;
+            ckbArrhythmiaPostiive.CheckedChanged += CkbArrhythmiaPostiive_CheckedChanged;
 
             txtRestAnalysisRemark = new TextBox
             {
@@ -372,7 +380,7 @@ namespace BspUniform1.AcdAnalysis
 
             grpRestAnalysis.Controls.AddRange(new Control[]
             {
-                rbRestPositive, rbRestNegative, rbRestSuspectedPositive, txtRestAnalysisRemark
+                rbRestPositive, rbRestNegative, rbRestSuspectedPositive, txtRestAnalysisRemark,ckbStPositive,ckbArrhythmiaPostiive
             });
 
             // Rest Risk Level Group
@@ -545,17 +553,6 @@ namespace BspUniform1.AcdAnalysis
                 rbStressPositive, rbStressNegative, rbStressSuspectedPositive, txtStressSTAnalysisRemark
             });
 
-            // Stress QRS Analysis
-            //stressY += 110;
-            //Label lblStressPositiveCritical = new Label
-            //{
-            //    Text = "阳性/临界导联:",
-            //    Location = new Point(10, stressY),
-            //    Size = new Size(90, 20)
-            //};
-            //txtStressPositiveCritical = new TextBox();
-            //Wire(txtStressPositiveCritical, "StressQRSAnalysisResult", new Point(105, stressY), new Size(400, 20));
-
             // Stress Risk Level Group
             stressY += 110;
             grpStressRiskLevel = new GroupBox
@@ -617,6 +614,16 @@ namespace BspUniform1.AcdAnalysis
                 Font = new Font("Microsoft Sans Serif", 10, FontStyle.Bold)
             };
 
+            btnAnalyzeAcd = new Button
+            {
+                Name = "analyzeAcd",
+                Text = "分析",
+                Location = new Point(10, 35),
+                Size = new Size(100, 30),
+                Enabled = false
+            };
+            btnAnalyzeAcd.Click += BtnAnalyzeAcd_Click;
+
             TextBox textBoxConclution = new TextBox
             {
                 Location = new Point(125, 0),
@@ -629,7 +636,7 @@ namespace BspUniform1.AcdAnalysis
 
             pnlConclusion.Controls.AddRange(new Control[]
             {
-                lblConclusionTitle,textBoxConclution
+                lblConclusionTitle,btnAnalyzeAcd,textBoxConclution
             });
 
             // Bottom controls
@@ -725,6 +732,196 @@ namespace BspUniform1.AcdAnalysis
                 dgv.CellClick += DgvRestIndicators_CellClick;
             else
                 dgv.CellClick += DgvStressIndicators_CellClick;
+        }
+
+        // Then, modify the RestRadio_CheckedChanged method to include checkbox enable/disable logic:
+        private void RestRadio_CheckedChanged(object sender, EventArgs e)
+        {
+            RadioButton rb = sender as RadioButton;
+            if (rb == null || !rb.Checked) return;
+
+            ckbStPositive.Enabled = false;
+            ckbArrhythmiaPostiive.Enabled = false;
+            ckbStPositive.Checked = false;
+            ckbArrhythmiaPostiive.Checked = false;
+
+
+            if (rb == rbRestPositive)
+            {
+                _restData.ECGFlag = "Positive";
+                SetTextSilently(txtRestAnalysisRemark, "阳性");
+                _restData.ECGAnalysisResult = "阳性";
+
+                // Enable checkboxes for positive
+                ckbStPositive.Enabled = true;
+                ckbArrhythmiaPostiive.Enabled = true;
+            }
+            else if (rb == rbRestNegative)
+            {
+                _restData.ECGFlag = "Negative";
+                SetTextSilently(txtRestAnalysisRemark, "阴性");
+                _restData.ECGAnalysisResult = "阴性";
+
+                // Disable and uncheck checkboxes for negative
+                ckbStPositive.Enabled = false;
+                ckbArrhythmiaPostiive.Enabled = false;
+                ckbStPositive.Checked = false;
+                ckbArrhythmiaPostiive.Checked = false;
+            }
+            else if (rb == rbRestSuspectedPositive)
+            {
+                _restData.ECGFlag = "SuspectedPositive";
+                SetTextSilently(txtRestAnalysisRemark, "可疑阳性");
+                _restData.ECGAnalysisResult = "可疑阳性";
+
+                // Enable checkboxes for suspected positive
+                ckbStPositive.Enabled = true;
+                ckbArrhythmiaPostiive.Enabled = true;
+            }
+            else if (rb == rbRestLowRisk)
+            {
+                _restData.RiskLevel = "LowRisk";
+                string remark = grpRestRiskLevel.Text + "：" + rb.Text;
+                SetTextSilently(txtRestFinalConclusion, remark);
+                _restData.FinalAnalysisConclusion = remark;
+            }
+            else if (rb == rbRestRiskExists)
+            {
+                _restData.RiskLevel = "RiskExists";
+                string remark = grpRestRiskLevel.Text + "：" + rb.Text;
+                SetTextSilently(txtRestFinalConclusion, remark);
+                _restData.FinalAnalysisConclusion = remark;
+            }
+            else if (rb == rbRestMediumRisk)
+            {
+                _restData.RiskLevel = "MediumRisk";
+                string remark = grpRestRiskLevel.Text + "：" + rb.Text;
+                SetTextSilently(txtRestFinalConclusion, remark);
+                _restData.FinalAnalysisConclusion = remark;
+            }
+            else if (rb == rbRestHighRisk)
+            {
+                _restData.RiskLevel = "HighRisk";
+                string remark = grpRestRiskLevel.Text + "：" + rb.Text;
+                SetTextSilently(txtRestFinalConclusion, remark);
+                _restData.FinalAnalysisConclusion = remark;
+            }
+            else if (rb == rbRestExtremelyHighRisk)
+            {
+                _restData.RiskLevel = "ExtremelyHighRisk";
+                string remark = grpRestRiskLevel.Text + "：" + rb.Text;
+                SetTextSilently(txtRestFinalConclusion, remark);
+                _restData.FinalAnalysisConclusion = remark;
+            }
+        }
+
+        // Add new event handlers for the checkboxes:
+        private void CkbStPositive_CheckedChanged(object sender, EventArgs e)
+        {
+            UpdateRestAnalysisRemarkFromCheckboxes();
+        }
+
+        private void CkbArrhythmiaPostiive_CheckedChanged(object sender, EventArgs e)
+        {
+            UpdateRestAnalysisRemarkFromCheckboxes();
+        }
+
+        // Helper method to update the text based on radio buttons and checkboxes:
+        private void UpdateRestAnalysisRemarkFromCheckboxes()
+        {
+            string baseText = "";
+
+            // Get the base text from radio buttons
+            if (rbRestPositive.Checked)
+            {
+                baseText = "阳性";
+            }
+            else if (rbRestNegative.Checked)
+            {
+                baseText = "阴性";
+            }
+            else if (rbRestSuspectedPositive.Checked)
+            {
+                baseText = "可疑阳性";
+            }
+
+            // Build additional text from checkboxes
+            List<string> additionalInfo = new List<string>();
+
+            if (ckbStPositive.Checked)
+            {
+                additionalInfo.Add("ST段改变");
+            }
+
+            if (ckbArrhythmiaPostiive.Checked)
+            {
+                additionalInfo.Add("心律失常");
+            }
+
+            // Combine base text with additional info
+            string finalText = baseText;
+            if (additionalInfo.Count > 0)
+            {
+                finalText += "（" + string.Join("、", additionalInfo) + "）";
+            }
+
+            SetTextSilently(txtRestAnalysisRemark, finalText);
+            _restData.ECGAnalysisResult = finalText;
+        }
+
+        // Also, modify the ApplyRestAnalysisRadioFromRemark method to handle checkboxes:
+        private void ApplyRestAnalysisRadioFromRemark(string remark)
+        {
+            // Clear existing selection
+            rbRestPositive.Checked = false;
+            rbRestNegative.Checked = false;
+            rbRestSuspectedPositive.Checked = false;
+            ckbStPositive.Checked = false;
+            ckbArrhythmiaPostiive.Checked = false;
+
+            if (string.IsNullOrWhiteSpace(remark))
+                return;
+
+            string s = remark.Trim();
+
+            // Check for additional info in parentheses
+            bool hasStChange = s.Contains("ST段改变");
+            bool hasArrhythmia = s.Contains("心律失常");
+
+            // Order matters: "可疑阳性" contains "阳性"
+            if (s.Contains("可疑阳性"))
+            {
+                rbRestSuspectedPositive.Checked = true;
+                ckbStPositive.Enabled = true;
+                ckbArrhythmiaPostiive.Enabled = true;
+                ckbStPositive.Checked = hasStChange;
+                ckbArrhythmiaPostiive.Checked = hasArrhythmia;
+                return;
+            }
+
+            if (s.Contains("阳性"))
+            {
+                rbRestPositive.Checked = true;
+                ckbStPositive.Enabled = true;
+                ckbArrhythmiaPostiive.Enabled = true;
+                ckbStPositive.Checked = hasStChange;
+                ckbArrhythmiaPostiive.Checked = hasArrhythmia;
+                return;
+            }
+
+            if (s.Contains("阴性"))
+            {
+                rbRestNegative.Checked = true;
+                ckbStPositive.Enabled = false;
+                ckbArrhythmiaPostiive.Enabled = false;
+                ckbStPositive.Checked = false;
+                ckbArrhythmiaPostiive.Checked = false;
+                return;
+            }
+
+            // If nothing matched, leave all unchecked and disable checkboxes
+            ckbStPositive.Enabled = false;
+            ckbArrhythmiaPostiive.Enabled = false;
         }
 
         private void WireUpRadioButtonEvents()
@@ -1045,66 +1242,6 @@ namespace BspUniform1.AcdAnalysis
             }
         }
 
-        private void RestRadio_CheckedChanged(object sender, EventArgs e)
-        {
-            RadioButton rb = sender as RadioButton;
-            if (rb == null || !rb.Checked) return;
-
-            if (rb == rbRestPositive)
-            {
-                _restData.ECGFlag = "Positive";
-                SetTextSilently(txtRestAnalysisRemark, "阳性");
-                _restData.ECGAnalysisResult = "阳性";
-            }
-            else if (rb == rbRestNegative)
-            {
-                _restData.ECGFlag = "Negative";
-                SetTextSilently(txtRestAnalysisRemark, "阴性");
-                _restData.ECGAnalysisResult = "阴性";
-            }
-            else if (rb == rbRestSuspectedPositive)
-            {
-                _restData.ECGFlag = "SuspectedPositive";
-                SetTextSilently(txtRestAnalysisRemark, "可疑阳性");
-                _restData.ECGAnalysisResult = "可疑阳性";
-            }
-            else if (rb == rbRestLowRisk)
-            {
-                _restData.RiskLevel = "LowRisk";
-                string remark = grpRestRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtRestFinalConclusion, remark);
-                _restData.FinalAnalysisConclusion = remark;
-            }
-            else if (rb == rbRestRiskExists)
-            {
-                _restData.RiskLevel = "RiskExists";
-                string remark = grpRestRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtRestFinalConclusion, remark);
-                _restData.FinalAnalysisConclusion = remark;
-            }
-            else if (rb == rbRestMediumRisk)
-            {
-                _restData.RiskLevel = "MediumRisk";
-                string remark = grpRestRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtRestFinalConclusion, remark);
-                _restData.FinalAnalysisConclusion = remark;
-            }
-            else if (rb == rbRestHighRisk)
-            {
-                _restData.RiskLevel = "HighRisk";
-                string remark = grpRestRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtRestFinalConclusion, remark);
-                _restData.FinalAnalysisConclusion = remark;
-            }
-            else if (rb == rbRestExtremelyHighRisk)
-            {
-                _restData.RiskLevel = "ExtremelyHighRisk";
-                string remark = grpRestRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtRestFinalConclusion, remark);
-                _restData.FinalAnalysisConclusion = remark;
-            }
-        }
-
         private void StressRadio_CheckedChanged(object sender, EventArgs e)
         {
             RadioButton rb = sender as RadioButton;
@@ -1404,6 +1541,37 @@ namespace BspUniform1.AcdAnalysis
             return settings[key].Value?.Trim() ?? string.Empty;
         }
 
+        private void BtnAnalyzeAcd_Click(object sender, EventArgs e)
+        {
+            if (_restData == null || _stressData == null)
+            {
+                MessageBox.Show("请先加载 Rest 和 Stress 数据。", "数据缺失", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if(string.IsNullOrEmpty(_stressData.Name) || string.IsNullOrEmpty(_restData.Name) ||
+               !string.Equals(_stressData.Name, _restData.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("Rest 和 Stress 患者姓名不匹配。", "数据错误", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            ClinicalConclusionAnalyzer clinicalConclusionAnalyzer = new ClinicalConclusionAnalyzer();
+            var restImporterResult = new RestExcelReportImporter.RestImportResult
+            {
+                Patient = _restData,
+                DataItems = restDataSource
+            };
+
+            var stressImporterResult = new StressExcelReportImporter.StressImportResult
+            {
+                Patient = _stressData,
+                DataItems = stressDataSource
+            };
+
+            var clinicalConclusionResult = clinicalConclusionAnalyzer.Analyze(restImporterResult, stressImporterResult);
+
+            MessageBox.Show("分析冠脉狭窄功能", "分析", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
 
         // "Load" button to fetch data for the currently typed/selected name.
         private void BtnLoad_Click(object sender, EventArgs e)
@@ -1468,6 +1636,8 @@ namespace BspUniform1.AcdAnalysis
 
                 // Fill common top fields (prefer Rest; fallback to Stress for missing values)
                 PopulateTopPatientInfo(_restData, _stressData);
+
+                this.btnAnalyzeAcd.Enabled = true;
 
                 // Optional: notify success
                 // MessageBox.Show("导入完成。", "成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1615,20 +1785,20 @@ namespace BspUniform1.AcdAnalysis
         // Includes both ASCII () and full-width （） variants.
         private static readonly (string original, string alias)[] UiNameAliases = new[]
         {
-    // Existing long Stress name
-    ("高频QRS时间-强度曲线(波形)", "波形"),
-    ("高频QRS时间-强度曲线（波形）", "波形"),
+            // Existing long Stress name
+            ("高频QRS时间-强度曲线(波形)", "波形"),
+            ("高频QRS时间-强度曲线（波形）", "波形"),
 
-    // New shortened names
-    ("相对下降值(%)",   "相对下降"),
-    ("相对下降值（%）", "相对下降"),
+            // New shortened names
+            ("相对下降值(%)",   "相对下降"),
+            ("相对下降值（%）", "相对下降"),
 
-    ("绝对下降值(μV)",   "绝对下降"),
-    ("绝对下降值（μV）", "绝对下降"),
+            ("绝对下降值(μV)",   "绝对下降"),
+            ("绝对下降值（μV）", "绝对下降"),
 
-    ("初始电压(μV)",    "初始电压"),
-    ("初始电压（μV）",  "初始电压"),
-};
+            ("初始电压(μV)",    "初始电压"),
+            ("初始电压（μV）",  "初始电压"),
+        };
 
         private static bool TryGetDisplayAlias(string original, out string alias)
         {
@@ -1727,41 +1897,6 @@ namespace BspUniform1.AcdAnalysis
             // Apply radio-button logic
             ApplyRestAnalysisRadioFromRemark(txtRestAnalysisRemark.Text);
             ApplyRestRiskLevelFromConclusion(txtRestFinalConclusion.Text);
-        }
-
-        // “常规心电图报告” radio buttons: 阳性 / 阴性 / 可疑阳性
-        private void ApplyRestAnalysisRadioFromRemark(string remark)
-        {
-            // Clear existing selection
-            rbRestPositive.Checked = false;
-            rbRestNegative.Checked = false;
-            rbRestSuspectedPositive.Checked = false;
-
-            if (string.IsNullOrWhiteSpace(remark))
-                return;
-
-            string s = remark.Trim();
-
-            // Order matters: "可疑阳性" contains "阳性"
-            if (s.Contains("可疑阳性"))
-            {
-                rbRestSuspectedPositive.Checked = true;
-                return;
-            }
-
-            if (s.Equals("阳性", StringComparison.OrdinalIgnoreCase) || s.Contains("阳性"))
-            {
-                rbRestPositive.Checked = true;
-                return;
-            }
-
-            if (s.Equals("阴性", StringComparison.OrdinalIgnoreCase) || s.Contains("阴性"))
-            {
-                rbRestNegative.Checked = true;
-                return;
-            }
-
-            // If nothing matched, leave all unchecked.
         }
 
         // “高频QRS静息检测报告” risk level radios
