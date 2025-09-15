@@ -53,11 +53,52 @@ namespace BspUniform1.AcdAnalysis
             StressExcelReportImporter.StressImportResult stress)
         {
 
-            var summary = EcgResultReader.Read(rest.Patient, stress.Patient);
+            EcgInterpretationResult AllEcgSummary = EcgResultReader.Read(rest.Patient, stress.Patient);
 
-            var restResult = PositiveLeadReader.GetRestPositiveLeads(rest);
-            var stressResult = PositiveLeadReader.GetStressPositiveLeads(stress);
 
+            var restResultPositive = PositiveLeadReader.GetRestPositiveLeads(rest);
+            var stressResultPostive = PositiveLeadReader.GetStressPositiveLeads(stress);
+
+            var restResultSignificated = SignificatedLeadReader.GetRestSignificatedLeads(rest);
+            var stressResultSignificated = SignificatedLeadReader.GetStressSignificatedLeads(stress);
+
+            bool IsPositve = AllEcgSummary.IsRestSTPositive
+                || AllEcgSummary.IsStressPositiveLike
+                || restResultPositive.Leads.Count > 0 || stressResultPostive.Leads.Count > 0
+                || restResultSignificated.Leads.Count > 1 || stressResultSignificated.Leads.Count > 1;
+
+            if (!IsPositve)
+            {
+                return IschemiaQualitativeLevel.Negative;
+            }
+            int positiveCount = 0;
+            if (AllEcgSummary.IsRestSTPositive || AllEcgSummary.IsStressPositiveLike)
+            {
+                positiveCount++;
+            }
+
+            if (restResultPositive.Leads.Count > 0 || restResultSignificated.Leads.Count > 1)
+            {
+                positiveCount++;
+            }
+
+            if (stressResultPostive.Leads.Count > 0 || stressResultSignificated.Leads.Count > 1)
+            {
+                positiveCount++;
+            }
+
+            if (positiveCount == 1)
+            {
+                return IschemiaQualitativeLevel.Possible;
+            }
+            else if (positiveCount == 2)
+            {
+                return IschemiaQualitativeLevel.HighlySuspected;
+            }
+            else if (positiveCount == 3)
+            {
+                return IschemiaQualitativeLevel.Positive;
+            }
             return IschemiaQualitativeLevel.Unknown;
         }
 
