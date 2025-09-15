@@ -52,6 +52,9 @@ namespace BspUniform1.AcdAnalysis
             RestExcelReportImporter.RestImportResult rest,
             StressExcelReportImporter.StressImportResult stress)
         {
+
+            var summary = EcgResultReader.Read(rest.Patient, stress.Patient);
+
             var restResult = PositiveLeadReader.GetRestPositiveLeads(rest);
             var stressResult = PositiveLeadReader.GetStressPositiveLeads(stress);
 
