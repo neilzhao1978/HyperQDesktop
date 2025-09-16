@@ -1,10 +1,15 @@
-﻿using System;
+﻿using BspUniform1.AcdAnalysis.Reader;
+using Spire.Xls.Core.Converter.Exporting.UOF;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using static BspUniform1.AcdAnalysis.StressExcelReportImporter;
 
 namespace BspUniform1.AcdAnalysis
 {
     /// <summary>
     /// Produces final clinical conclusions from Rest / Stress results.
-    /// Judgment logic is intentionally left unimplemented (TODO).
     /// </summary>
     public sealed class ClinicalConclusionAnalyzer
     {
@@ -44,6 +49,55 @@ namespace BspUniform1.AcdAnalysis
             return result;
         }
 
+        // Add to ClinicalConclusionAnalyzer
+        public string BuildTextConclusion(ClinicalConclusionResult result)
+        {
+            var sb = new StringBuilder();
+
+            string ischemiaQual = result != null ? (result.IschemiaQualitativeText ?? "未知") : "未知";
+            string ischemiaQuant = result != null ? (result.IschemiaQuantitativeText ?? "未知") : "未知";
+            string stenosisQual = result != null ? (result.CoronaryStenosisQualitativeText ?? "未知") : "未知";
+            string stenosisQuant = result != null ? (result.CoronaryStenosisQuantitativeText ?? "未知") : "未知";
+            string bridge = result != null ? (result.MyocardialBridgeText ?? "未知") : "未知";
+            string micro = result != null ? (result.CoronaryMicrocirculationText ?? "未知") : "未知";
+
+            sb.Append("心肌缺血：").Append(ischemiaQual).Append("；程度：").Append(ischemiaQuant).AppendLine();
+            sb.Append("冠脉狭窄：").Append(stenosisQual).Append("；程度：").Append(stenosisQuant).AppendLine();
+            sb.Append("心肌桥：").Append(bridge).AppendLine();
+            sb.Append("冠脉微循环：").Append(micro).AppendLine();
+
+            string hint = result != null ? (result.MedicationHint ?? string.Empty) : string.Empty;
+            hint = hint.Trim();
+
+            if (string.IsNullOrWhiteSpace(hint))
+            {
+                sb.Append("用药提示：无");
+            }
+            else
+            {
+                // Avoid double label if the hint already includes "用药提示："
+                if (hint.StartsWith("用药提示", StringComparison.Ordinal))
+                {
+                    sb.Append(hint);
+                }
+                else
+                {
+                    sb.Append("用药提示：").Append(hint);
+                }
+            }
+
+            return sb.ToString();
+        }
+
+        // Convenience: run Analyze(...) and return the text conclusion directly.
+        public string AnalyzeAndBuildTextConclusion(
+        RestExcelReportImporter.RestImportResult rest,
+        StressExcelReportImporter.StressImportResult stress)
+        {
+            var result = Analyze(rest, stress);
+            return BuildTextConclusion(result);
+        }
+
         /* ===================== Placeholder Judgment Functions ===================== */
         // These functions are intentionally left without logic (TODO) and return default/Unknown.
 
@@ -52,20 +106,25 @@ namespace BspUniform1.AcdAnalysis
             RestExcelReportImporter.RestImportResult rest,
             StressExcelReportImporter.StressImportResult stress)
         {
+            // Leads
+            var restPos = new RestPositiveLeadReader().Read(rest);
+            var stressPos = new StressPositiveLeadReader().Read(stress);
+            var restSig = new RestSignificatedLeadReader().Read(rest);
+            var stressSig = new StressSignificatedLeadReader().Read(stress);
 
-            EcgInterpretationResult AllEcgSummary = EcgResultReader.Read(rest.Patient, stress.Patient);
-
-
-            var restResultPositive = PositiveLeadReader.GetRestPositiveLeads(rest);
-            var stressResultPostive = PositiveLeadReader.GetStressPositiveLeads(stress);
-
-            var restResultSignificated = SignificatedLeadReader.GetRestSignificatedLeads(rest);
-            var stressResultSignificated = SignificatedLeadReader.GetStressSignificatedLeads(stress);
+            // HFMI
+            var hfmi = new HfmiReader().Read(rest);
+            // ECG interpretation
+            EcgInterpretationResult AllEcgSummary = new EcgInterpretationReader().Read(new EcgInterpretationInput
+            {
+                Rest = rest.Patient,
+                Stress = stress.Patient
+            });
 
             bool IsPositve = AllEcgSummary.IsRestSTPositive
                 || AllEcgSummary.IsStressPositiveLike
-                || restResultPositive.Leads.Count > 0 || stressResultPostive.Leads.Count > 0
-                || restResultSignificated.Leads.Count > 1 || stressResultSignificated.Leads.Count > 1;
+                || restPos.Leads.Count > 0 || stressPos.Leads.Count > 0
+                || restSig.Leads.Count > 1 || stressSig.Leads.Count > 1;
 
             if (!IsPositve)
             {
@@ -77,12 +136,12 @@ namespace BspUniform1.AcdAnalysis
                 positiveCount++;
             }
 
-            if (restResultPositive.Leads.Count > 0 || restResultSignificated.Leads.Count > 1)
+            if (restPos.Leads.Count > 0 || restSig.Leads.Count > 1)
             {
                 positiveCount++;
             }
 
-            if (stressResultPostive.Leads.Count > 0 || stressResultSignificated.Leads.Count > 1)
+            if (stressPos.Leads.Count > 0 || stressSig.Leads.Count > 1)
             {
                 positiveCount++;
             }
@@ -106,7 +165,36 @@ namespace BspUniform1.AcdAnalysis
             RestExcelReportImporter.RestImportResult rest,
             StressExcelReportImporter.StressImportResult stress)
         {
-            // TODO: implement judgment logic for 轻度 / 中度 / 偏重 / 严重
+            var restPos = new RestPositiveLeadReader().Read(rest);
+            var stressPos = new StressPositiveLeadReader().Read(stress);
+            var restSig = new RestSignificatedLeadReader().Read(rest);
+            var stressSig = new StressSignificatedLeadReader().Read(stress);
+
+            // HFMI
+            var hfmi = new HfmiReader().Read(rest);
+            float maxHfmi = hfmi.GetMaxValue();
+
+            int stressPosCount = stressPos.Leads.Count + stressSig.Leads.Count / 2;
+            int restPosCount = restPos.Leads.Count + restSig.Leads.Count / 2;
+
+
+            if (stressPosCount >= 7 || restPosCount >= 10 || maxHfmi >= 0.45)
+            {
+                return IschemiaQuantitativeLevel.Severe;
+            }
+            else if (stressPosCount >= 5 || restPosCount >= 7 || maxHfmi >= 0.35)
+            {
+                return IschemiaQuantitativeLevel.ModeratelySevere;
+            }
+            else if (stressPosCount >= 3 || restPosCount >= 4 || maxHfmi >= 0.25)
+            {
+                return IschemiaQuantitativeLevel.Moderate;
+            }
+            else if (stressPosCount >= 1 || restPosCount >= 3 || maxHfmi >= 0.15)
+            {
+                return IschemiaQuantitativeLevel.Mild;
+            }
+
             return IschemiaQuantitativeLevel.Unknown;
         }
 
@@ -115,15 +203,38 @@ namespace BspUniform1.AcdAnalysis
             RestExcelReportImporter.RestImportResult rest,
             StressExcelReportImporter.StressImportResult stress)
         {
-            // TODO: implement judgment logic for 阴性 / 阳性
-            return TwoState.Unknown;
+            var stressCurveReader = new StressCurveShapeReader();
+            var stressCurves = stressCurveReader.Read(stress);
+
+            bool hasSharpDecline = StressCurveShapeReader.HasAnyNarrowTargetWave(stressCurves);
+            return hasSharpDecline ? TwoState.Positive : TwoState.Negative;
         }
 
         private StenosisQuantitativeLevel DetermineCoronaryStenosisQuantitative(
             RestExcelReportImporter.RestImportResult rest,
             StressExcelReportImporter.StressImportResult stress)
         {
-            // TODO: implement judgment logic for 25% / 50% / 70%
+            var relReader = new BspUniform1.AcdAnalysis.StressRelativeDepressionReader();
+            var absReader = new BspUniform1.AcdAnalysis.StressAbsoluteDepressionReader();
+            LeadFloatResult relative = relReader.Read(stress);
+            LeadFloatResult absolute = absReader.Read(stress);
+
+
+            float maxRel = StressDepressionUtils.GetMaxRelativeDepression(relative);
+            float maxAbs = StressDepressionUtils.GetMaxAbsoluteDepression(absolute);
+
+            if (maxRel >= 65 || maxAbs >= 3.0)
+            {
+                return StenosisQuantitativeLevel.Percent70;
+            }
+            else if (maxRel >= 50 || maxAbs >= 2.0)
+            {
+                return StenosisQuantitativeLevel.Percent50;
+            }
+            else if (maxRel >= 35 || maxAbs >= 1.0)
+            {
+                return StenosisQuantitativeLevel.Percent25;
+            }
             return StenosisQuantitativeLevel.Unknown;
         }
 
@@ -132,8 +243,11 @@ namespace BspUniform1.AcdAnalysis
             RestExcelReportImporter.RestImportResult rest,
             StressExcelReportImporter.StressImportResult stress)
         {
-            // TODO: implement judgment logic for 阴性 / 阳性
-            return TwoState.Unknown;
+            var stressCurveReader = new StressCurveShapeReader();
+            var stressCurves = stressCurveReader.Read(stress);
+
+            bool hasSlowDecline = StressCurveShapeReader.HasAnyMyocardialBridgeTargetWave(stressCurves);
+            return hasSlowDecline ? TwoState.Positive : TwoState.Negative;
         }
 
         // 4) 冠脉微循环
@@ -141,15 +255,34 @@ namespace BspUniform1.AcdAnalysis
             RestExcelReportImporter.RestImportResult rest,
             StressExcelReportImporter.StressImportResult stress)
         {
-            // TODO: implement judgment logic for 阴性 / 阳性
-            return TwoState.Unknown;
+            // Prepare inputs (replace extraction with your actual API)
+            var stressCurves = new StressCurveShapeReader().Read(stress);  // or StressCurveShapeReader if your stress has 波形
+            var stressPositive = new StressPositiveLeadReader().Read(stress); // yields positive leads during stress
+            var restLevel1 = new RestPositiveLeadReader().Read(rest);         // “一级关注” in rest
+
+            // Convert your positive-lead results into lead-name lists
+            // Replace SelectedLeads with how your PositiveLeadResult exposes them.
+            IEnumerable<string> stressPositiveLeads = stressPositive.Leads;
+            IEnumerable<string> restLevel1Leads = restLevel1.Leads;
+
+            // Check overlap
+            bool hasOverlap = LeadOverlapUtils.HasOverlapStressPositiveOtherAndRestLevel1(
+                stressCurves,
+                stressPositiveLeads,
+                restLevel1Leads
+            );
+
+            if (hasOverlap)
+                return TwoState.Positive;
+            else return TwoState.Negative;
         }
 
-        // 用药提示
         private string BuildMedicationHint(RestPatientData restPatient, StressPatientData stressPatient)
         {
-            // TODO: build hint text based on medication usage (e.g., β受体阻滞剂可能影响心率与负荷反应)
-            return string.Empty;
+            var builder = new BspUniform1.AcdAnalysis.MedicationHintBuilder();
+
+            string hint = builder.BuildMedicationHint(restPatient, stressPatient);
+            return hint;
         }
 
         /* ============================ Text Mappers (C# 7.3) ============================ */

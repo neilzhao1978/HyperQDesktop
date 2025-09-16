@@ -363,7 +363,7 @@ namespace BspUniform1.AcdAnalysis
             rbRestPositive = new RadioButton { Text = "阳性", Location = new Point(20, 25), Size = new Size(60, 20) };
             rbRestNegative = new RadioButton { Text = "阴性", Location = new Point(100, 25), Size = new Size(60, 20) };
             rbRestSuspectedPositive = new RadioButton { Text = "可疑阳性", Location = new Point(180, 25), Size = new Size(80, 20) };
-            ckbStPositive = new CheckBox { Text = "ST段改变", Location = new Point(270, 25), Size = new Size(80, 20) , Checked = false };
+            ckbStPositive = new CheckBox { Text = "ST段改变", Location = new Point(270, 25), Size = new Size(80, 20), Checked = false };
             ckbArrhythmiaPostiive = new CheckBox { Text = "心律失常", Location = new Point(350, 25), Size = new Size(80, 20), Checked = false };
 
             ckbStPositive.CheckedChanged += CkbStPositive_CheckedChanged;
@@ -1548,7 +1548,7 @@ namespace BspUniform1.AcdAnalysis
                 MessageBox.Show("请先加载 Rest 和 Stress 数据。", "数据缺失", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            if(string.IsNullOrEmpty(_stressData.Name) || string.IsNullOrEmpty(_restData.Name) ||
+            if (string.IsNullOrEmpty(_stressData.Name) || string.IsNullOrEmpty(_restData.Name) ||
                !string.Equals(_stressData.Name, _restData.Name, StringComparison.OrdinalIgnoreCase))
             {
                 MessageBox.Show("Rest 和 Stress 患者姓名不匹配。", "数据错误", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -2099,21 +2099,17 @@ namespace BspUniform1.AcdAnalysis
         }
     }
     // Enum for curve shapes
-    public enum CurveShape
+    public enum RestCurveShape
     {
         单峰,
         双峰,
         三峰,
-        多峰,
-        L,
-        U,
-        V,
-        Other
+        多峰
     }
 
     public static class CurveShapeExtensions
     {
-        public static string ToLocalizedString(this CurveShape shape)
+        public static string ToLocalizedString(this RestCurveShape shape)
         {
             return shape.ToString();
         }
