@@ -6,8 +6,11 @@ using System.Drawing.Printing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.Remoting.Contexts;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
-
 
 namespace BspUniform1.AcdAnalysis
 {
@@ -75,10 +78,13 @@ namespace BspUniform1.AcdAnalysis
         private RadioButton rbStressHighRisk;
         private RadioButton rbStressExtremelyHighRisk;
         private TextBox txtStressFinalConclusion;
-
+        private TextBox textBoxConclution;
+        private TextBox textBoxLogicProcess;
         // New controls for patient name
         private ComboBox cmbName;
         private Button btnLoad;
+
+        private System.Threading.CancellationTokenSource _typingCts;
 
         // Optional: if you plan to use AutoComplete with CustomSource
         private AutoCompleteStringCollection nameAutoCompleteSource;
@@ -609,7 +615,7 @@ namespace BspUniform1.AcdAnalysis
             Label lblConclusionTitle = new Label
             {
                 Text = "冠脉狭窄结论：",
-                Location = new Point(10, 5),
+                Location = new Point(630, 5),
                 Size = new Size(115, 20),
                 Font = new Font("Microsoft Sans Serif", 10, FontStyle.Bold)
             };
@@ -618,25 +624,35 @@ namespace BspUniform1.AcdAnalysis
             {
                 Name = "analyzeAcd",
                 Text = "分析",
-                Location = new Point(10, 35),
+                Location = new Point(10, 5),
                 Size = new Size(100, 30),
                 Enabled = false
             };
             btnAnalyzeAcd.Click += BtnAnalyzeAcd_Click;
 
-            TextBox textBoxConclution = new TextBox
+            textBoxConclution = new TextBox
+            {
+                Location = new Point(750, 0),
+                Size = new Size(600, 75),
+                Multiline = true,
+                Font = new Font("Microsoft YaHei", 10F, FontStyle.Regular, GraphicsUnit.Point),
+                ScrollBars = ScrollBars.Vertical,
+                Text = "结论"
+            };
+
+            textBoxLogicProcess = new TextBox
             {
                 Location = new Point(125, 0),
-                Size = new Size(1250, 75),
+                Size = new Size(485, 75),
                 Multiline = true,
-                Font = new Font("Microsoft YaHei", 10F, FontStyle.Bold, GraphicsUnit.Point),
+                Font = new Font("Microsoft YaHei", 10F, FontStyle.Regular, GraphicsUnit.Point),
                 ScrollBars = ScrollBars.Vertical,
-                Text = "显示分析过程及结论"
+                Text = "分析逻辑"
             };
 
             pnlConclusion.Controls.AddRange(new Control[]
             {
-                lblConclusionTitle,btnAnalyzeAcd,textBoxConclution
+                lblConclusionTitle, btnAnalyzeAcd, textBoxConclution, textBoxLogicProcess
             });
 
             // Bottom controls
@@ -1109,6 +1125,149 @@ namespace BspUniform1.AcdAnalysis
             }
         }
 
+        private async Task StartTypingAnimationsSequentialAsync(
+            string conclusionText,
+            string logText,
+            int logWordDelayMs = 40,
+            int conclusionWordDelayMs = 120,
+            bool animateConclusion = true,
+            bool hideConclusionUntilReady = true)
+        {
+            // Cancel previous animation if running
+            if (_typingCts != null)
+            {
+                _typingCts.Cancel();
+                _typingCts.Dispose();
+            }
+            _typingCts = new CancellationTokenSource();
+            var ct = _typingCts.Token;
+
+            // Ensure multiline for logs
+            this.textBoxLogicProcess.Multiline = true;
+
+            // Optionally hide the conclusion until logs finish
+            bool restoreVisibility = false;
+            if (hideConclusionUntilReady)
+            {
+                restoreVisibility = this.textBoxConclution.Visible;
+                this.textBoxConclution.Visible = false;
+            }
+
+            // Clear both boxes before starting
+            this.textBoxLogicProcess.Clear();
+            this.textBoxConclution.Clear();
+
+            try
+            {
+                // 1) Animate reasons (logs) first
+                await TypeTextByWordsAsync(this.textBoxLogicProcess, logText ?? string.Empty, logWordDelayMs, ct);
+
+                ct.ThrowIfCancellationRequested();
+
+                // 2) Reveal and animate the conclusion
+                if (hideConclusionUntilReady)
+                {
+                    // Reveal only after logs completed
+                    this.textBoxConclution.Visible = true;
+                }
+
+                if (animateConclusion)
+                {
+                    // Word-by-word (or swap to TypeTextByCharactersAsync for char-by-char)
+                    await TypeTextByWordsAsync(this.textBoxConclution, conclusionText ?? string.Empty, conclusionWordDelayMs, ct);
+                }
+                else
+                {
+                    // Show instantly
+                    this.textBoxConclution.Text = conclusionText ?? string.Empty;
+                    AutoScrollToEnd(this.textBoxConclution);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected if a new typing run starts; do not show the conclusion
+            }
+            finally
+            {
+                // If canceled before logs complete and you hid the conclusion, keep it hidden.
+                // If you want to always restore visibility on completion/cancel, use:
+                // if (hideConclusionUntilReady) this.textBoxConclution.Visible = restoreVisibility;
+            }
+        }
+
+        private async Task TypeTextByWordsAsync(TextBox tb, string text, int delayMs, CancellationToken ct)
+        {
+            if (tb == null || tb.IsDisposed) return;
+
+            tb.Clear();
+
+            var tokens = new List<string>();
+            foreach (Match m in Regex.Matches(text ?? string.Empty, "(\\S+|\\s+)"))
+                tokens.Add(m.Value);
+
+            for (int i = 0; i < tokens.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                if (tb.InvokeRequired)
+                {
+                    tb.Invoke(new Action(() =>
+                    {
+                        tb.AppendText(tokens[i]);
+                        AutoScrollToEnd(tb);
+                    }));
+                }
+                else
+                {
+                    tb.AppendText(tokens[i]);
+                    AutoScrollToEnd(tb);
+                }
+
+                await Task.Delay(delayMs, ct);
+            }
+        }
+        private async Task TypeTextByCharactersAsync(TextBox tb, string text, int delayMs, CancellationToken ct)
+        {
+            if (tb == null || tb.IsDisposed) return;
+
+            tb.Clear();
+            var s = text ?? string.Empty;
+            for (int i = 0; i < s.Length; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                if (tb.InvokeRequired)
+                {
+                    tb.Invoke(new Action(() =>
+                    {
+                        tb.AppendText(s[i].ToString());
+                        AutoScrollToEnd(tb);
+                    }));
+                }
+                else
+                {
+                    tb.AppendText(s[i].ToString());
+                    AutoScrollToEnd(tb);
+                }
+
+                await Task.Delay(delayMs, ct);
+            }
+        }
+
+        // Keep caret at end and auto-scroll
+        private void AutoScrollToEnd(TextBox tb)
+        {
+            try
+            {
+                tb.SelectionStart = tb.TextLength;
+                tb.ScrollToCaret();
+            }
+            catch
+            {
+                // ignore if not multiline etc.
+            }
+        }
+
         private void TextBox_TextChanged(object sender, EventArgs e)
         {
             if (_suspendEvents) return;
@@ -1541,7 +1700,7 @@ namespace BspUniform1.AcdAnalysis
             return settings[key].Value?.Trim() ?? string.Empty;
         }
 
-        private void BtnAnalyzeAcd_Click(object sender, EventArgs e)
+        async private void BtnAnalyzeAcd_Click(object sender, EventArgs e)
         {
             if (_restData == null || _stressData == null)
             {
@@ -1571,21 +1730,18 @@ namespace BspUniform1.AcdAnalysis
             var analyzer = new ClinicalConclusionAnalyzer();
             var result = analyzer.Analyze(restImporterResult, stressImporterResult);
 
+            // Build your strings as before
             string conclusionText = analyzer.BuildTextConclusion(result);
-            Console.WriteLine(conclusionText);
+            string logText = result.LogText ?? string.Empty;
 
-            // Show why each decision was made
-            Console.WriteLine();
-            Console.WriteLine("=== 分析日志 ===");
-            Console.WriteLine(result.LogText);
-
-            // Or iterate:
-            foreach (var line in result.LogLines)
-            {
-                // Persist to file, UI, etc.
-            }
-
-            MessageBox.Show("分析冠脉狭窄功能", "分析", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            await StartTypingAnimationsSequentialAsync(
+                conclusionText,
+                logText,
+                logWordDelayMs: 30,             // faster for logs if long
+                conclusionWordDelayMs: 120,     // slower for emphasis
+                animateConclusion: true,        // set false to show final line instantly
+                hideConclusionUntilReady: true  // ensures conclusion stays hidden until logs finish
+            );
         }
 
         // "Load" button to fetch data for the currently typed/selected name.

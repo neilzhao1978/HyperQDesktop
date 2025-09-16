@@ -67,11 +67,19 @@ namespace BspUniform1.AcdAnalysis
             string bridge = result != null ? (result.MyocardialBridgeText ?? "未知") : "未知";
             string micro = result != null ? (result.CoronaryMicrocirculationText ?? "未知") : "未知";
 
-            sb.Append("心肌缺血：").Append(ischemiaQual).Append("；程度：").Append(ischemiaQuant).AppendLine();
-            sb.Append("冠脉狭窄：").Append(stenosisQual).Append("；程度：").Append(stenosisQuant).AppendLine();
-            sb.Append("心肌桥：").Append(bridge).AppendLine();
-            sb.Append("冠脉微循环：").Append(micro).AppendLine();
+            // Build the one-line summary with '；' separators.
+            var segments = new List<string>
+            {
+                "心肌缺血：" + ischemiaQual + "；程度：" + ischemiaQuant,
+                "冠脉狭窄：" + stenosisQual + "；程度：" + stenosisQuant,
+                "心肌桥：" + bridge,
+                "冠脉微循环：" + micro
+            };
 
+            string summaryLine = string.Join("；", segments);
+            sb.AppendLine(summaryLine);
+
+            // Handle medication hint on a new line
             string hint = result != null ? (result.MedicationHint ?? string.Empty) : string.Empty;
             hint = hint.Trim();
 
@@ -229,9 +237,9 @@ namespace BspUniform1.AcdAnalysis
             var reasons = new List<string>();
             if (stressPosCount >= 7) reasons.Add("运动阳性导联数≥7(" + stressPosCount + ")");
             if (restPosCount >= 10) reasons.Add("静息阳性导联数≥10(" + restPosCount + ")");
-            if (maxHfmi >= 0.45f) reasons.Add("HFMI≥0.45(" + maxHfmi.ToString("F2") + ")");
+            if (maxHfmi >= 45.0f) reasons.Add("HFMI≥45.0(" + maxHfmi.ToString("F2") + ")");
 
-            if (reasons.Count > 0 && (stressPosCount >= 7 || restPosCount >= 10 || maxHfmi >= 0.45f))
+            if (reasons.Count > 0 && (stressPosCount >= 7 || restPosCount >= 10 || maxHfmi >= 45.0f))
             {
                 log.Decision(Section, "严重", string.Join("；", reasons.ToArray()));
                 return IschemiaQuantitativeLevel.Severe;
@@ -240,8 +248,8 @@ namespace BspUniform1.AcdAnalysis
             reasons.Clear();
             if (stressPosCount >= 5) reasons.Add("运动阳性导联数≥5(" + stressPosCount + ")");
             if (restPosCount >= 7) reasons.Add("静息阳性导联数≥7(" + restPosCount + ")");
-            if (maxHfmi >= 0.35f) reasons.Add("HFMI≥0.35(" + maxHfmi.ToString("F2") + ")");
-            if (reasons.Count > 0 && (stressPosCount >= 5 || restPosCount >= 7 || maxHfmi >= 0.35f))
+            if (maxHfmi >= 35.0f) reasons.Add("HFMI≥35.0(" + maxHfmi.ToString("F2") + ")");
+            if (reasons.Count > 0 && (stressPosCount >= 5 || restPosCount >= 7 || maxHfmi >= 35.0f))
             {
                 log.Decision(Section, "偏重", string.Join("；", reasons.ToArray()));
                 return IschemiaQuantitativeLevel.ModeratelySevere;
@@ -250,8 +258,8 @@ namespace BspUniform1.AcdAnalysis
             reasons.Clear();
             if (stressPosCount >= 3) reasons.Add("运动阳性导联数≥3(" + stressPosCount + ")");
             if (restPosCount >= 4) reasons.Add("静息阳性导联数≥4(" + restPosCount + ")");
-            if (maxHfmi >= 0.25f) reasons.Add("HFMI≥0.25(" + maxHfmi.ToString("F2") + ")");
-            if (reasons.Count > 0 && (stressPosCount >= 3 || restPosCount >= 4 || maxHfmi >= 0.25f))
+            if (maxHfmi >= 25.0f) reasons.Add("HFMI≥25.0(" + maxHfmi.ToString("F2") + ")");
+            if (reasons.Count > 0 && (stressPosCount >= 3 || restPosCount >= 4 || maxHfmi >= 25.0f))
             {
                 log.Decision(Section, "中度", string.Join("；", reasons.ToArray()));
                 return IschemiaQuantitativeLevel.Moderate;
@@ -260,8 +268,8 @@ namespace BspUniform1.AcdAnalysis
             reasons.Clear();
             if (stressPosCount >= 1) reasons.Add("运动阳性导联数≥1(" + stressPosCount + ")");
             if (restPosCount >= 3) reasons.Add("静息阳性导联数≥3(" + restPosCount + ")");
-            if (maxHfmi >= 0.15f) reasons.Add("HFMI≥0.15(" + maxHfmi.ToString("F2") + ")");
-            if (reasons.Count > 0 && (stressPosCount >= 1 || restPosCount >= 3 || maxHfmi >= 0.15f))
+            if (maxHfmi >= 15.0f) reasons.Add("HFMI≥15.0(" + maxHfmi.ToString("F2") + ")");
+            if (reasons.Count > 0 && (stressPosCount >= 1 || restPosCount >= 3 || maxHfmi >= 15.0f))
             {
                 log.Decision(Section, "轻度", string.Join("；", reasons.ToArray()));
                 return IschemiaQuantitativeLevel.Mild;
