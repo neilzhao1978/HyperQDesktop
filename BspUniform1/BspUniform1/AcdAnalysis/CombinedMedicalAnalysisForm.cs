@@ -1568,7 +1568,22 @@ namespace BspUniform1.AcdAnalysis
                 DataItems = stressDataSource
             };
 
-            var clinicalConclusionResult = clinicalConclusionAnalyzer.Analyze(restImporterResult, stressImporterResult);
+            var analyzer = new ClinicalConclusionAnalyzer();
+            var result = analyzer.Analyze(restImporterResult, stressImporterResult);
+
+            string conclusionText = analyzer.BuildTextConclusion(result);
+            Console.WriteLine(conclusionText);
+
+            // Show why each decision was made
+            Console.WriteLine();
+            Console.WriteLine("=== 分析日志 ===");
+            Console.WriteLine(result.LogText);
+
+            // Or iterate:
+            foreach (var line in result.LogLines)
+            {
+                // Persist to file, UI, etc.
+            }
 
             MessageBox.Show("分析冠脉狭窄功能", "分析", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
