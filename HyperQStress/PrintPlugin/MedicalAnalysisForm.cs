@@ -1076,7 +1076,7 @@ namespace PrintPlugin
         // order in which shapes are rotated
         private static readonly string[] _waveCycle =
             { CurveShape.L.ToString(), CurveShape.U.ToString(),
-      CurveShape.V.ToString(), CurveShape.Other.ToLocalizedString() };
+                CurveShape.V.ToString(),CurveShape.bV.ToString(), CurveShape.Other.ToLocalizedString() };
 
         private void DgvIndicators_CellClick(object sender, DataGridViewCellEventArgs e)
         {
