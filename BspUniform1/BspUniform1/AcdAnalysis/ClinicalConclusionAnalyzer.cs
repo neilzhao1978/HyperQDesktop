@@ -144,7 +144,7 @@ namespace BspUniform1.AcdAnalysis
             });
 
             log.Info(Section, string.Format(
-                "RestPos={0}, RestSig={1}, StressPos={2}, StressSig={3}, RestST+={4}, StressPositiveLike={5}",
+                "静息阳性数={0}, 静息临界数={1}, 运动阳性数={2}, 运动临界数={3}, 静息ST段改变={4}, 运动ST阳性={5}",
                 restPos.Leads != null ? restPos.Leads.Count : 0,
                 restSig.Leads != null ? restSig.Leads.Count : 0,
                 stressPos.Leads != null ? stressPos.Leads.Count : 0,
@@ -231,7 +231,7 @@ namespace BspUniform1.AcdAnalysis
             int restPosCount = (restPos.Leads != null ? restPos.Leads.Count : 0)
                                + ((restSig.Leads != null ? restSig.Leads.Count : 0) / 2);
 
-            log.Info(Section, string.Format("StressPosCount={0}, RestPosCount={1}, MaxHFMI={2:F2}",
+            log.Info(Section, string.Format("运动阳性数（折算临界）={0}, 静息阳性数（折算临界）={1}, 最大HFMI={2:F2}",
                 stressPosCount, restPosCount, maxHfmi));
 
             var reasons = new List<string>();
@@ -296,7 +296,7 @@ namespace BspUniform1.AcdAnalysis
             var stressCurves = stressCurveReader.Read(stress);
 
             bool hasSharpDecline = StressCurveShapeReader.HasAnyNarrowTargetWave(stressCurves);
-            log.Info(Section, "HasNarrowTargetWave=" + hasSharpDecline);
+            log.Info(Section, "存在狭窄型目标波形=" + hasSharpDecline);
 
             var decision = hasSharpDecline ? TwoState.Positive : TwoState.Negative;
             log.Decision(Section, hasSharpDecline ? "阳性" : "阴性",
@@ -325,7 +325,7 @@ namespace BspUniform1.AcdAnalysis
             float maxRel = StressDepressionUtils.GetMaxRelativeDepression(relative);
             float maxAbs = StressDepressionUtils.GetMaxAbsoluteDepression(absolute);
 
-            log.Info(Section, string.Format("MaxRelative={0:F2}, MaxAbsolute={1:F2}", maxRel, maxAbs));
+            log.Info(Section, string.Format("最大相对下降={0:F2}, 最大绝对下降={1:F2}", maxRel, maxAbs));
 
             if (maxRel >= 65f || maxAbs >= 3.0f)
             {
@@ -373,7 +373,7 @@ namespace BspUniform1.AcdAnalysis
             var stressCurves = stressCurveReader.Read(stress);
 
             bool hasSlowDecline = StressCurveShapeReader.HasAnyMyocardialBridgeTargetWave(stressCurves);
-            log.Info(Section, "HasBridgeTargetWave=" + hasSlowDecline);
+            log.Info(Section, "存在心肌桥型缓慢下降波形=" + hasSlowDecline);
 
             var decision = hasSlowDecline ? TwoState.Positive : TwoState.Negative;
             log.Decision(Section, hasSlowDecline ? "阳性" : "阴性",
@@ -407,7 +407,7 @@ namespace BspUniform1.AcdAnalysis
                 restLevel1Leads
             );
 
-            log.Info(Section, "Overlap(Stress+且Other ↔ Rest一级关注)=" + hasOverlap);
+            log.Info(Section, "重叠导联(Stress+且Other ↔ Rest一级关注)=" + hasOverlap);
             var decision = hasOverlap ? TwoState.Positive : TwoState.Negative;
             log.Decision(Section, hasOverlap ? "阳性" : "阴性",
                 hasOverlap ? "存在交集：提示微循环异常可能" : "未见交集：不支持微循环异常");

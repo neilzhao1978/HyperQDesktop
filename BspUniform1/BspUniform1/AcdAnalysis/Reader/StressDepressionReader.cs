@@ -99,13 +99,13 @@ namespace BspUniform1.AcdAnalysis
     public sealed class StressRelativeDepressionReader : StressFloatRowReaderBase
     {
         public override string Name => "StressRelativeDepressionReader";
-        protected override string RowName => "相对下降";
+        protected override string RowName => "相对下降值(%)";
     }
 
     // Reader for "绝对下降"
     public sealed class StressAbsoluteDepressionReader : StressFloatRowReaderBase
     {
         public override string Name => "StressAbsoluteDepressionReader";
-        protected override string RowName => "绝对下降";
+        protected override string RowName => "绝对下降值(μV)";
     }
 }

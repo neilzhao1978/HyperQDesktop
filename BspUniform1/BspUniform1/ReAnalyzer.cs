@@ -156,10 +156,10 @@ namespace BspUniform1
                     return;
                 }
             }
-            if (!isAnalyzed && !License.Instance.Avaliable())
-            {
-                MessageBox.Show("没有足够的点数，请联系管理员");
-            }
+            // if (!isAnalyzed && !License.Instance.Avaliable())
+            // {
+            //     MessageBox.Show("没有足够的点数，请联系管理员");
+            // }
             ECG_TYPE type = Util.Instance.GetFileType(abosulteFilePath);
             int timeLimitation = 120;
             if (type == ECG_TYPE.REST)

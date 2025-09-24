@@ -2144,7 +2144,17 @@ namespace BspUniform1.AcdAnalysis
             else
                 txtStressMaxHeartRateRatio.Text = string.Empty;
 
-            txtStressExerciseDuration.Text = p.ExerciseDuration > 0 ? p.ExerciseDuration.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            string ToMmSs(int totalSeconds)
+            {
+                if (totalSeconds < 0)
+                    throw new ArgumentOutOfRangeException(nameof(totalSeconds), "Seconds cannot be negative.");
+
+                int minutes = totalSeconds / 60;
+                int seconds = totalSeconds % 60;
+                return $"{minutes:D2}:{seconds:D2}";
+            }
+
+            txtStressExerciseDuration.Text = p.ExerciseDuration > 0 ? ToMmSs(p.ExerciseDuration) : string.Empty;
             txtStressHighFreqQRSDuration.Text = p.HighFreqQRSDuration > 0 ? p.HighFreqQRSDuration.ToString(CultureInfo.InvariantCulture) : string.Empty;
             txtStressMaxVoltage.Text = p.MaxVoltage > 0 ? p.MaxVoltage.ToString(CultureInfo.InvariantCulture) : string.Empty;
 
@@ -2269,20 +2279,5 @@ namespace BspUniform1.AcdAnalysis
             return DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out dt);
         }
     }
-    // Enum for curve shapes
-    public enum RestCurveShape
-    {
-        单峰,
-        双峰,
-        三峰,
-        多峰
-    }
 
-    public static class CurveShapeExtensions
-    {
-        public static string ToLocalizedString(this RestCurveShape shape)
-        {
-            return shape.ToString();
-        }
-    }
 }

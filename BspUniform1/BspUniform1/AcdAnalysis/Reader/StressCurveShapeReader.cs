@@ -75,7 +75,7 @@ namespace BspUniform1.AcdAnalysis.Reader
         : RowReaderBase<StressExcelReportImporter.StressImportResult, CurveShapeResult>
     {
         public override string Name => "StressCurveShapeReader";
-        protected override string RowName => "波形";
+        protected override string RowName => "高频QRS时间-强度曲线(波形)";
         protected override IList<DataItem> GetDataItems(StressExcelReportImporter.StressImportResult input)
             => input?.DataItems;
 
