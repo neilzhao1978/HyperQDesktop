@@ -1,28 +1,173 @@
 ﻿using BspUniform1.bspFileFormat;
-
+using BspUniform1.WaveTools;
+using iText.Commons.Utils;
 using ScottPlot;
 using ScottPlot.Plottable;
+using SelectPdf;
 using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Windows.Forms;
-
-using System.Configuration;
 using System.Reflection;
 using System.Text;
-
-using iText.Commons.Utils;
-using SelectPdf;
-using System.Web;
 using System.Threading;
-using BspUniform1.WaveTools;
+using System.Web;
+using System.Windows.Forms;
 
 namespace BspUniform1
 {
     public partial class HyperqTrends : Form
     {
+        // Sampling: 6 points per minute (1 point = 10 seconds)
+        private const int PointsPerMinute = 6;
+
+        // Detection parameters (modifiable via TrackBars)
+        private int SharpSmoothWin = 3;          // keep as a small integer or expose later
+        private double paramMaxSpanMinutes = 3.0; // bound to trackBarTimeRange
+        private double paramMinCumDrop = 0.08;  // bound to trackBarRelativeDrop (fraction)
+        private double paramAbsDrop = 2.0;   // bound to trackBarAbsolutedDrop (μV)
+
+        private const double EPS = 1e-12;
+        private readonly ToolTip _toolTip = new ToolTip();
+
+        // Segment to highlight
+        private struct Segment
+        {
+            public int Start; // index of peak
+            public int End;   // index of trough (or first crossing)
+        }
+
+        public static string ToTrimmedCsv(float[] values)
+        {
+            if (values == null) throw new ArgumentNullException(nameof(values));
+            // If you don't want to enforce length 360, remove this check.
+
+            int start = 0;
+            int end = values.Length - 1;
+
+            // Trim leading zeros
+            while (start <= end && values[start] == 0f) start++;
+            // Trim trailing zeros
+            while (end >= start && values[end] == 0f) end--;
+
+            // All zeros
+            if (start > end) return string.Empty;
+
+            var sb = new StringBuilder(capacity: (end - start + 1) * 8);
+            for (int i = start; i <= end; i++)
+            {
+                if (i > start) sb.Append(',');
+                sb.Append(values[i].ToString("R", CultureInfo.InvariantCulture));
+            }
+
+            return sb.ToString();
+        }
+
+        private static List<Segment> DetectSharpDeclineSegmentsToTrough(
+            double[] y,
+            int smoothWin,
+            double minCumDrop,
+            int maxSpanPoints,
+            double absDropThreshold,
+            bool resetAfterEvent = true)
+        {
+            const double EPS = 1e-12;
+            var segments = new List<Segment>();
+            if (y == null || y.Length < 2) return segments;
+
+            var ys = (smoothWin <= 1) ? (double[])y.Clone() : MovingAverageCentered(y, smoothWin);
+
+            int n = ys.Length;
+            int peakIdx = 0;
+            double peakVal = ys[0];
+
+            for (int t = 1; t < n; t++)
+            {
+                if (ys[t] > peakVal)
+                {
+                    peakVal = ys[t];
+                    peakIdx = t;
+                    continue;
+                }
+
+                int windowEnd = Math.Min(n - 1, peakIdx + maxSpanPoints);
+                if (t < windowEnd)
+                    continue;
+
+                int troughIdx = Math.Min(peakIdx + 1, windowEnd);
+                double troughVal = ys[troughIdx];
+                for (int j = peakIdx + 1; j <= windowEnd; j++)
+                {
+                    if (ys[j] < troughVal)
+                    {
+                        troughVal = ys[j];
+                        troughIdx = j;
+                    }
+                }
+
+                double denom = Math.Abs(peakVal) > 0 ? peakVal : (peakVal >= 0 ? EPS : -EPS);
+                double absDrop = peakVal - troughVal;
+                double relDrop = absDrop / denom;
+
+                bool isSharp = (relDrop >= minCumDrop) || (absDrop >= absDropThreshold);
+                if (isSharp)
+                {
+                    segments.Add(new Segment { Start = peakIdx, End = troughIdx });
+
+                    if (resetAfterEvent)
+                    {
+                        peakIdx = troughIdx;
+                        peakVal = ys[troughIdx];
+                    }
+
+                    t = Math.Max(t, troughIdx);
+                }
+                else
+                {
+                    int newPeakIdx = peakIdx;
+                    double newPeakVal = peakVal;
+                    for (int j = peakIdx + 1; j <= windowEnd; j++)
+                    {
+                        if (ys[j] > newPeakVal)
+                        {
+                            newPeakVal = ys[j];
+                            newPeakIdx = j;
+                        }
+                    }
+                    peakIdx = newPeakIdx;
+                    peakVal = newPeakVal;
+                }
+            }
+
+            return segments;
+        }
+
+        private static double[] MovingAverageCentered(double[] x, int window)
+        {
+            if (window <= 1) return (double[])x.Clone();
+            int n = x.Length;
+            var y = new double[n];
+
+            int left = (window - 1) / 2;
+            int right = window - 1 - left;
+
+            var ps = new double[n + 1];
+            for (int i = 0; i < n; i++) ps[i + 1] = ps[i] + x[i];
+
+            for (int i = 0; i < n; i++)
+            {
+                int start = Math.Max(0, i - left);
+                int end = Math.Min(n - 1, i + right);
+                double sum = ps[end + 1] - ps[start];
+                int count = end - start + 1;
+                y[i] = sum / Math.Max(1, count);
+            }
+            return y;
+        }
+
         public HyperqTrends()
         {
             InitializeComponent();
@@ -36,12 +181,72 @@ namespace BspUniform1
 
         private void hyperqTrends_Load(object sender, EventArgs e)
         {
+            InitTrendParamControls();
             ShowHyperqStressTrend();
+        }
+
+        private void InitTrendParamControls()
+        {
+            // Time range in minutes: 0.5 .. 10.0 (0.1 min steps)
+            trackBarTimeRange.Minimum = 5;    // 0.5 min
+            trackBarTimeRange.Maximum = 60;  // 10.0 min
+            trackBarTimeRange.TickFrequency = 5;
+            trackBarTimeRange.SmallChange = 1;
+            trackBarTimeRange.LargeChange = 5;
+            trackBarTimeRange.Value = (int)Math.Round(paramMaxSpanMinutes * 10.0);
+
+            // Relative drop in percent: 1% .. 80% (1% steps)
+            trackBarRelativeDrop.Minimum = 1;
+            trackBarRelativeDrop.Maximum = 80;
+            trackBarRelativeDrop.TickFrequency = 5;
+            trackBarRelativeDrop.SmallChange = 1;
+            trackBarRelativeDrop.LargeChange = 5;
+            trackBarRelativeDrop.Value = (int)Math.Round(paramMinCumDrop * 100.0);
+
+            // Absolute drop in μV: 0.0 .. 5.0 (0.1 μV steps)
+            trackBarAbsolutedDrop.Minimum = 0;
+            trackBarAbsolutedDrop.Maximum = 50;
+            trackBarAbsolutedDrop.TickFrequency = 5;
+            trackBarAbsolutedDrop.SmallChange = 1;
+            trackBarAbsolutedDrop.LargeChange = 5;
+            trackBarAbsolutedDrop.Value = (int)Math.Round(paramAbsDrop * 10.0);
+
+            // Avoid duplicate subscriptions if called more than once
+            trackBarTimeRange.ValueChanged -= TrackBarParams_ValueChanged;
+            trackBarRelativeDrop.ValueChanged -= TrackBarParams_ValueChanged;
+            trackBarAbsolutedDrop.ValueChanged -= TrackBarParams_ValueChanged;
+
+            trackBarTimeRange.ValueChanged += TrackBarParams_ValueChanged;
+            trackBarRelativeDrop.ValueChanged += TrackBarParams_ValueChanged;
+            trackBarAbsolutedDrop.ValueChanged += TrackBarParams_ValueChanged;
+
+            UpdateTrackBarToolTips();
+        }
+
+        private void TrackBarParams_ValueChanged(object sender, EventArgs e)
+        {
+            // Pull values from TrackBars
+            paramMaxSpanMinutes = trackBarTimeRange.Value / 10.0;     // minutes
+            paramMinCumDrop = trackBarRelativeDrop.Value / 100.0; // fraction
+            paramAbsDrop = trackBarAbsolutedDrop.Value / 10.0; // μV
+
+            UpdateTrackBarToolTips();
+
+            if (this.hyperQTest != null)
+                renderTrends(this.hyperQTest);
+        }
+
+        private void UpdateTrackBarToolTips()
+        {
+            if (_toolTip == null) return; // optional
+            _toolTip.SetToolTip(trackBarTimeRange, $"{paramMaxSpanMinutes:F1} min");
+            _toolTip.SetToolTip(trackBarRelativeDrop, $"{paramMinCumDrop:P0}");
+            _toolTip.SetToolTip(trackBarAbsolutedDrop, $"{paramAbsDrop:F1} μV");
         }
 
         private void ShowHyperqStressTrend()
         {
-            if(StringUtil.Equals(this.bspfileName, ""))
+            if (StringUtil.Equals(this.bspfileName, ""))
             {
                 bspfileName = Program.mainForm.CurrentBspFileName;
             }
@@ -78,7 +283,7 @@ namespace BspUniform1
         }
 
         private IPlottable hrCurveShow = null;
-        private void renderDataInForm(HyperQTest hyperQTest, LeadName leadName,ref FormsPlot plot)
+        private void renderDataInForm(HyperQTest hyperQTest, LeadName leadName, ref FormsPlot plot)
         {
 
             var data = hyperQTest.getCurve(leadName);
@@ -129,7 +334,37 @@ namespace BspUniform1
                 lineColor = Color.Gray;
             }
 
-            plot.Plot.AddSignal(System.Array.ConvertAll(dy, d => (double)d),1, lineColor);
+            plot.Plot.AddSignal(System.Array.ConvertAll(dy, d => (double)d), 1, lineColor);
+
+            if (this.checkBoxSharpDecline.Checked)
+            {
+                int maxSpanPts = (int)Math.Round(paramMaxSpanMinutes * PointsPerMinute);
+
+                var segments = DetectSharpDeclineSegmentsToTrough(
+                    dy,
+                    smoothWin: SharpSmoothWin,
+                    minCumDrop: paramMinCumDrop,
+                    maxSpanPoints: maxSpanPts,
+                    absDropThreshold: paramAbsDrop);
+
+                foreach (var seg in segments)
+                {
+                    int s = Math.Max(0, seg.Start);
+                    int e = Math.Min(dy.Length - 1, seg.End);
+                    int len = e - s + 1;
+                    if (len < 2) continue;
+
+                    double[] xs = new double[len];
+                    double[] ys = new double[len];
+                    for (int i = 0; i < len; i++)
+                    {
+                        xs[i] = s + i;
+                        ys[i] = dy[s + i];
+                    }
+
+                    plot.Plot.AddScatter(xs, ys, color: Color.Purple, lineWidth: 2, markerSize: 0);
+                }
+            }
 
             if (this.checkBoxShowHrCurve.Checked)
             {
@@ -174,12 +409,12 @@ namespace BspUniform1
 
         private void createXLable(double[] values, out double[] xPositions, out string[] xLabels)
         {
-            int minutes = values.Length*10/60;
+            int minutes = values.Length * 10 / 60;
             List<double> positions = new List<double>();
             List<string> labels = new List<string>();
-            for(int i = 0;i < minutes; i+=3)
+            for (int i = 0; i < minutes; i += 3)
             {
-                positions.Add(Convert.ToDouble((i+3)*6));
+                positions.Add(Convert.ToDouble((i + 3) * 6));
                 labels.Add(Convert.ToString(i));
             }
             xPositions = positions.ToArray();
@@ -249,7 +484,7 @@ namespace BspUniform1
             SaveFileDialog saveFileDialog = new SaveFileDialog();
             saveFileDialog.Filter = filter;
             saveFileDialog.RestoreDirectory = true;
-            
+
             //saveFileDialog.FileName = getOnlyFileName(trimExtention(Program.mainForm.CurrentXmlFileName)) + ".pdf";
             if (saveFileDialog.ShowDialog() == DialogResult.OK)
             {
@@ -317,8 +552,8 @@ namespace BspUniform1
                 string htmlFileName = replaceExtention(pdfDest, ".html");
                 // save the result to file
                 File.WriteAllText(htmlFileName, result);
-                System.IO.FileInfo fi = new FileInfo(pdfDest); 
-                
+                System.IO.FileInfo fi = new FileInfo(pdfDest);
+
                 var doc = SetPdfDocument(result);
                 doc.Save(pdfDest);
                 MessageBox.Show("保存成功");
@@ -329,7 +564,7 @@ namespace BspUniform1
         {
             var converter = new HtmlToPdf();
             converter.Options.PdfPageSize = PdfPageSize.A4;
-            converter.Options.PdfPageOrientation = PdfPageOrientation.Portrait; 
+            converter.Options.PdfPageOrientation = PdfPageOrientation.Portrait;
             html = HttpUtility.HtmlDecode(html);
 
             return converter.ConvertHtmlString(html);
@@ -366,15 +601,16 @@ namespace BspUniform1
             {
                 return path.Substring(path.LastIndexOf("\\") + 1);
             }
-            
-            string getOnlyPath(string fileName) { 
-                return fileName.Substring(0, fileName.LastIndexOf("\\")); 
-            }
-            
-            CheckBox checkBox = (CheckBox)sender;
-            if(!checkBox.Checked)
+
+            string getOnlyPath(string fileName)
             {
-                if(hyperqRestWave!=null)
+                return fileName.Substring(0, fileName.LastIndexOf("\\"));
+            }
+
+            CheckBox checkBox = (CheckBox)sender;
+            if (!checkBox.Checked)
+            {
+                if (hyperqRestWave != null)
                 {
                     hyperqRestWave.Close();
                     hyperqRestWave = null;
@@ -387,7 +623,7 @@ namespace BspUniform1
             {
                 return;
             }
-            
+
             string targetXmlFileName = partialAnalyze(sourceFileName, FileExtractor.REST_SUFFIX, false, true);
             targetXmlFileName = targetXmlFileName.Replace("/", "\\");
 
@@ -400,7 +636,7 @@ namespace BspUniform1
                 // OriginalSignaleGenerator.Instance.BatchOriginalWaveGenerate(targetXmlFileName);
                 thread.Join();
             }
-            if(this.hyperqRestWave == null)
+            if (this.hyperqRestWave == null)
             {
                 this.hyperqRestWave = new HyperqRestWave();
                 hyperqRestWave.StartPosition = FormStartPosition.Manual;
@@ -412,11 +648,11 @@ namespace BspUniform1
             }
             else
             {
-                hyperqRestWave.BringToFront();            
+                hyperqRestWave.BringToFront();
             }
         }
 
-        public string partialAnalyze(string fileName,string suffix, Boolean overwrite, Boolean quiet = false)
+        public string partialAnalyze(string fileName, string suffix, Boolean overwrite, Boolean quiet = false)
         {
 
             string latestFile = fileName;
@@ -626,6 +862,11 @@ namespace BspUniform1
             {
                 hyperqExcRestWave.BringToFront();
             }
+        }
+
+        private void checkBoxSharpDecline_CheckedChanged(object sender, EventArgs e)
+        {
+            renderTrends(this.hyperQTest);
         }
     }
 
