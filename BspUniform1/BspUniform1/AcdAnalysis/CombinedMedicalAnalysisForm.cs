@@ -45,14 +45,12 @@ namespace BspUniform1.AcdAnalysis
         private RadioButton rbRestSuspectedPositive;
         private CheckBox ckbStPositive;
         private CheckBox ckbArrhythmiaPostiive;
-        private TextBox txtRestAnalysisRemark;
         private GroupBox grpRestRiskLevel;
         private RadioButton rbRestLowRisk;
         private RadioButton rbRestRiskExists;
         private RadioButton rbRestMediumRisk;
         private RadioButton rbRestHighRisk;
         private RadioButton rbRestExtremelyHighRisk;
-        private TextBox txtRestFinalConclusion;
 
         // Stress ECG specific controls (Right side)
         private GroupBox grpStressECG;
@@ -69,7 +67,6 @@ namespace BspUniform1.AcdAnalysis
         private RadioButton rbStressPositive;
         private RadioButton rbStressNegative;
         private RadioButton rbStressSuspectedPositive;
-        private TextBox txtStressSTAnalysisRemark;
         private TextBox txtStressPositiveCritical;
         private GroupBox grpStressRiskLevel;
         private RadioButton rbStressLowRisk;
@@ -77,7 +74,6 @@ namespace BspUniform1.AcdAnalysis
         private RadioButton rbStressMediumRisk;
         private RadioButton rbStressHighRisk;
         private RadioButton rbStressExtremelyHighRisk;
-        private TextBox txtStressFinalConclusion;
         private TextBox textBoxConclution;
         private TextBox textBoxLogicProcess;
         // New controls for patient name
@@ -258,7 +254,7 @@ namespace BspUniform1.AcdAnalysis
             tabControl = new TabControl
             {
                 Location = new Point(10, 110),
-                Size = new Size(1380, 650)
+                Size = new Size(1380, 520)
             };
 
             // Combined view tab
@@ -266,7 +262,7 @@ namespace BspUniform1.AcdAnalysis
             Panel pnlCombined = new Panel
             {
                 Location = new Point(0, 0),
-                Size = new Size(1370, 620),
+                Size = new Size(1370, 500),
                 AutoScroll = true
             };
 
@@ -274,7 +270,7 @@ namespace BspUniform1.AcdAnalysis
             Panel pnlLeft = new Panel
             {
                 Location = new Point(5, 5),
-                Size = new Size(670, 600),
+                Size = new Size(670, 480),
                 BorderStyle = BorderStyle.FixedSingle
             };
 
@@ -358,44 +354,36 @@ namespace BspUniform1.AcdAnalysis
             SetupDataGridView(dgvRestIndicators, "Rest");
 
             // Rest Analysis Group
-            restY += 200;
+            restY += 200; // keep a small margin after the DataGridView
             grpRestAnalysis = new GroupBox
             {
                 Text = "常规心电图报告",
                 Location = new Point(10, restY),
-                Size = new Size(660, 100)
+                Size = new Size(660, 60) // reduced height
             };
 
             rbRestPositive = new RadioButton { Text = "阳性", Location = new Point(20, 25), Size = new Size(60, 20) };
-            rbRestNegative = new RadioButton { Text = "阴性", Location = new Point(100, 25), Size = new Size(60, 20) };
-            rbRestSuspectedPositive = new RadioButton { Text = "可疑阳性", Location = new Point(180, 25), Size = new Size(80, 20) };
-            ckbStPositive = new CheckBox { Text = "ST段改变", Location = new Point(270, 25), Size = new Size(80, 20), Checked = false };
+            rbRestNegative = new RadioButton { Text = "阴性", Location = new Point(90, 25), Size = new Size(60, 20) };
+            rbRestSuspectedPositive = new RadioButton { Text = "可疑阳性", Location = new Point(160, 25), Size = new Size(80, 20) };
+            ckbStPositive = new CheckBox { Text = "ST段改变", Location = new Point(260, 25), Size = new Size(80, 20), Checked = false };
             ckbArrhythmiaPostiive = new CheckBox { Text = "心律失常", Location = new Point(350, 25), Size = new Size(80, 20), Checked = false };
 
             ckbStPositive.CheckedChanged += CkbStPositive_CheckedChanged;
             ckbArrhythmiaPostiive.CheckedChanged += CkbArrhythmiaPostiive_CheckedChanged;
 
-            txtRestAnalysisRemark = new TextBox
-            {
-                Location = new Point(20, 50),
-                Size = new Size(620, 40),
-                Multiline = true,
-                ScrollBars = ScrollBars.Vertical,
-                Text = "详情参见ECG检测报告相关页"
-            };
-
             grpRestAnalysis.Controls.AddRange(new Control[]
             {
-                rbRestPositive, rbRestNegative, rbRestSuspectedPositive, txtRestAnalysisRemark,ckbStPositive,ckbArrhythmiaPostiive
+                rbRestPositive, rbRestNegative, rbRestSuspectedPositive, ckbStPositive, ckbArrhythmiaPostiive
             });
 
             // Rest Risk Level Group
-            restY += 110;
+            restY += 70;
+            // Rest Risk Level Group (removed txtRestFinalConclusion)
             grpRestRiskLevel = new GroupBox
             {
                 Text = "高频QRS静息检测报告",
                 Location = new Point(10, restY),
-                Size = new Size(660, 140)
+                Size = new Size(660, 70) // reduced height
             };
 
             rbRestLowRisk = new RadioButton { Text = "低风险", Location = new Point(20, 25), Size = new Size(70, 20) };
@@ -404,18 +392,15 @@ namespace BspUniform1.AcdAnalysis
             rbRestHighRisk = new RadioButton { Text = "高风险", Location = new Point(255, 25), Size = new Size(70, 20) };
             rbRestExtremelyHighRisk = new RadioButton { Text = "极高风险", Location = new Point(330, 25), Size = new Size(80, 20) };
 
-            txtRestFinalConclusion = new TextBox
+            grpRestRiskLevel.Controls.AddRange(new Control[]
             {
-                Location = new Point(20, 50),
-                Size = new Size(620, 75),
-                Multiline = true,
-                ScrollBars = ScrollBars.Vertical
-            };
+                rbRestLowRisk, rbRestRiskExists, rbRestMediumRisk, rbRestHighRisk, rbRestExtremelyHighRisk
+            });
 
             grpRestRiskLevel.Controls.AddRange(new Control[]
             {
                 rbRestLowRisk, rbRestRiskExists, rbRestMediumRisk,
-                rbRestHighRisk, rbRestExtremelyHighRisk, txtRestFinalConclusion
+                rbRestHighRisk, rbRestExtremelyHighRisk
             });
 
             pnlLeft.Controls.AddRange(new Control[]
@@ -431,7 +416,7 @@ namespace BspUniform1.AcdAnalysis
             Panel pnlRight = new Panel
             {
                 Location = new Point(690, 5),
-                Size = new Size(670, 600),
+                Size = new Size(670, 480),
                 BorderStyle = BorderStyle.FixedSingle
             };
 
@@ -532,40 +517,32 @@ namespace BspUniform1.AcdAnalysis
             };
             SetupDataGridView(dgvStressIndicators, "Stress");
 
-            // Stress ST Analysis Group
-            stressY += 200;
+            // Stress ST Analysis Group (removed txtStressSTAnalysisRemark)
+            stressY += 200; // keep a small margin after the DataGridView
             grpStressSTAnalysis = new GroupBox
             {
                 Text = "运动负荷ST段心肌缺血数据分析",
                 Location = new Point(10, stressY),
-                Size = new Size(660, 100)
+                Size = new Size(660, 60) // reduced height
             };
 
             rbStressPositive = new RadioButton { Text = "阳性", Location = new Point(20, 25), Size = new Size(60, 20) };
-            rbStressNegative = new RadioButton { Text = "阴性", Location = new Point(100, 25), Size = new Size(60, 20) };
-            rbStressSuspectedPositive = new RadioButton { Text = "可疑阳性", Location = new Point(180, 25), Size = new Size(80, 20) };
-
-            txtStressSTAnalysisRemark = new TextBox
-            {
-                Location = new Point(20, 50),
-                Size = new Size(620, 40),
-                Multiline = true,
-                ScrollBars = ScrollBars.Vertical,
-                Text = "详情参见运动负荷检测报告相关页"
-            };
+            rbStressNegative = new RadioButton { Text = "阴性", Location = new Point(90, 25), Size = new Size(60, 20) };
+            rbStressSuspectedPositive = new RadioButton { Text = "可疑阳性", Location = new Point(160, 25), Size = new Size(80, 20) };
 
             grpStressSTAnalysis.Controls.AddRange(new Control[]
             {
-                rbStressPositive, rbStressNegative, rbStressSuspectedPositive, txtStressSTAnalysisRemark
+                rbStressPositive, rbStressNegative, rbStressSuspectedPositive
             });
 
-            // Stress Risk Level Group
-            stressY += 110;
+            // Move the next section up to follow the reduced group
+            stressY += 70; // 60 height + 10 margin
+                           // Stress Risk Level Group (removed txtStressFinalConclusion)
             grpStressRiskLevel = new GroupBox
             {
                 Text = "心肌细胞缺血风险等级",
                 Location = new Point(10, stressY),
-                Size = new Size(660, 140)
+                Size = new Size(660, 70) // reduced height
             };
 
             rbStressLowRisk = new RadioButton { Text = "低风险", Location = new Point(20, 25), Size = new Size(70, 20) };
@@ -574,18 +551,9 @@ namespace BspUniform1.AcdAnalysis
             rbStressHighRisk = new RadioButton { Text = "高风险", Location = new Point(255, 25), Size = new Size(70, 20) };
             rbStressExtremelyHighRisk = new RadioButton { Text = "极高风险", Location = new Point(330, 25), Size = new Size(80, 20) };
 
-            txtStressFinalConclusion = new TextBox
-            {
-                Location = new Point(20, 50),
-                Size = new Size(620, 75),
-                Multiline = true,
-                ScrollBars = ScrollBars.Vertical
-            };
-
             grpStressRiskLevel.Controls.AddRange(new Control[]
             {
-                rbStressLowRisk, rbStressRiskExists, rbStressMediumRisk,
-                rbStressHighRisk, rbStressExtremelyHighRisk, txtStressFinalConclusion
+                rbStressLowRisk, rbStressRiskExists, rbStressMediumRisk, rbStressHighRisk, rbStressExtremelyHighRisk
             });
 
             pnlRight.Controls.AddRange(new Control[]
@@ -607,59 +575,39 @@ namespace BspUniform1.AcdAnalysis
 
             Panel pnlConclusion = new Panel
             {
-                Location = new Point(0, 763),
-                Size = new Size(1375, 73),
+                Location = new Point(10, 650),
+                Size = new Size(1365, 200),
                 BorderStyle = BorderStyle.FixedSingle
             };
 
             Label lblConclusionTitle = new Label
             {
-                Text = "冠脉狭窄结论：",
+                Text = "结论：",
                 Location = new Point(630, 5),
                 Size = new Size(115, 20),
                 Font = new Font("Microsoft Sans Serif", 10, FontStyle.Bold)
             };
 
-            btnAnalyzeAcd = new Button
-            {
-                Name = "analyzeAcd",
-                Text = "分析",
-                Location = new Point(10, 5),
-                Size = new Size(100, 30),
-                Enabled = false
-            };
-            btnAnalyzeAcd.Click += BtnAnalyzeAcd_Click;
-
             textBoxConclution = new TextBox
             {
-                Location = new Point(750, 0),
-                Size = new Size(600, 75),
+                Location = new Point(0, 0),
+                Size = new Size(1365, 200),
                 Multiline = true,
                 Font = new Font("Microsoft YaHei", 10F, FontStyle.Regular, GraphicsUnit.Point),
                 ScrollBars = ScrollBars.Vertical,
-                Text = "结论"
-            };
-
-            textBoxLogicProcess = new TextBox
-            {
-                Location = new Point(125, 0),
-                Size = new Size(485, 75),
-                Multiline = true,
-                Font = new Font("Microsoft YaHei", 10F, FontStyle.Regular, GraphicsUnit.Point),
-                ScrollBars = ScrollBars.Vertical,
-                Text = "分析逻辑"
+                Text = ""
             };
 
             pnlConclusion.Controls.AddRange(new Control[]
             {
-                lblConclusionTitle, btnAnalyzeAcd, textBoxConclution, textBoxLogicProcess
+                textBoxConclution
             });
 
             // Bottom controls
             Panel pnlBottom = new Panel
             {
-                Location = new Point(0, 855),
-                Size = new Size(1375, 50),
+                Location = new Point(10, 855),
+                Size = new Size(1365, 50),
                 BorderStyle = BorderStyle.FixedSingle
             };
 
@@ -764,20 +712,12 @@ namespace BspUniform1.AcdAnalysis
 
             if (rb == rbRestPositive)
             {
-                _restData.ECGFlag = "Positive";
-                SetTextSilently(txtRestAnalysisRemark, "阳性");
-                _restData.ECGAnalysisResult = "阳性";
-
                 // Enable checkboxes for positive
                 ckbStPositive.Enabled = true;
                 ckbArrhythmiaPostiive.Enabled = true;
             }
             else if (rb == rbRestNegative)
             {
-                _restData.ECGFlag = "Negative";
-                SetTextSilently(txtRestAnalysisRemark, "阴性");
-                _restData.ECGAnalysisResult = "阴性";
-
                 // Disable and uncheck checkboxes for negative
                 ckbStPositive.Enabled = false;
                 ckbArrhythmiaPostiive.Enabled = false;
@@ -786,10 +726,6 @@ namespace BspUniform1.AcdAnalysis
             }
             else if (rb == rbRestSuspectedPositive)
             {
-                _restData.ECGFlag = "SuspectedPositive";
-                SetTextSilently(txtRestAnalysisRemark, "可疑阳性");
-                _restData.ECGAnalysisResult = "可疑阳性";
-
                 // Enable checkboxes for suspected positive
                 ckbStPositive.Enabled = true;
                 ckbArrhythmiaPostiive.Enabled = true;
@@ -798,35 +734,35 @@ namespace BspUniform1.AcdAnalysis
             {
                 _restData.RiskLevel = "LowRisk";
                 string remark = grpRestRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtRestFinalConclusion, remark);
+
                 _restData.FinalAnalysisConclusion = remark;
             }
             else if (rb == rbRestRiskExists)
             {
                 _restData.RiskLevel = "RiskExists";
                 string remark = grpRestRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtRestFinalConclusion, remark);
+
                 _restData.FinalAnalysisConclusion = remark;
             }
             else if (rb == rbRestMediumRisk)
             {
                 _restData.RiskLevel = "MediumRisk";
                 string remark = grpRestRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtRestFinalConclusion, remark);
+
                 _restData.FinalAnalysisConclusion = remark;
             }
             else if (rb == rbRestHighRisk)
             {
                 _restData.RiskLevel = "HighRisk";
                 string remark = grpRestRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtRestFinalConclusion, remark);
+
                 _restData.FinalAnalysisConclusion = remark;
             }
             else if (rb == rbRestExtremelyHighRisk)
             {
                 _restData.RiskLevel = "ExtremelyHighRisk";
                 string remark = grpRestRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtRestFinalConclusion, remark);
+
                 _restData.FinalAnalysisConclusion = remark;
             }
         }
@@ -881,7 +817,6 @@ namespace BspUniform1.AcdAnalysis
                 finalText += "（" + string.Join("、", additionalInfo) + "）";
             }
 
-            SetTextSilently(txtRestAnalysisRemark, finalText);
             _restData.ECGAnalysisResult = finalText;
         }
 
@@ -1125,76 +1060,6 @@ namespace BspUniform1.AcdAnalysis
             }
         }
 
-        private async Task StartTypingAnimationsSequentialAsync(
-            string conclusionText,
-            string logText,
-            int logWordDelayMs = 40,
-            int conclusionWordDelayMs = 120,
-            bool animateConclusion = true,
-            bool hideConclusionUntilReady = true)
-        {
-            // Cancel previous animation if running
-            if (_typingCts != null)
-            {
-                _typingCts.Cancel();
-                _typingCts.Dispose();
-            }
-            _typingCts = new CancellationTokenSource();
-            var ct = _typingCts.Token;
-
-            // Ensure multiline for logs
-            this.textBoxLogicProcess.Multiline = true;
-
-            // Optionally hide the conclusion until logs finish
-            bool restoreVisibility = false;
-            if (hideConclusionUntilReady)
-            {
-                restoreVisibility = this.textBoxConclution.Visible;
-                this.textBoxConclution.Visible = false;
-            }
-
-            // Clear both boxes before starting
-            this.textBoxLogicProcess.Clear();
-            this.textBoxConclution.Clear();
-
-            try
-            {
-                // 1) Animate reasons (logs) first
-                await TypeTextByWordsAsync(this.textBoxLogicProcess, logText ?? string.Empty, logWordDelayMs, ct);
-
-                ct.ThrowIfCancellationRequested();
-
-                // 2) Reveal and animate the conclusion
-                if (hideConclusionUntilReady)
-                {
-                    // Reveal only after logs completed
-                    this.textBoxConclution.Visible = true;
-                }
-
-                if (animateConclusion)
-                {
-                    // Word-by-word (or swap to TypeTextByCharactersAsync for char-by-char)
-                    await TypeTextByWordsAsync(this.textBoxConclution, conclusionText ?? string.Empty, conclusionWordDelayMs, ct);
-                }
-                else
-                {
-                    // Show instantly
-                    this.textBoxConclution.Text = conclusionText ?? string.Empty;
-                    AutoScrollToEnd(this.textBoxConclution);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // Expected if a new typing run starts; do not show the conclusion
-            }
-            finally
-            {
-                // If canceled before logs complete and you hid the conclusion, keep it hidden.
-                // If you want to always restore visibility on completion/cancel, use:
-                // if (hideConclusionUntilReady) this.textBoxConclution.Visible = restoreVisibility;
-            }
-        }
-
         private async Task TypeTextByWordsAsync(TextBox tb, string text, int delayMs, CancellationToken ct)
         {
             if (tb == null || tb.IsDisposed) return;
@@ -1341,14 +1206,6 @@ namespace BspUniform1.AcdAnalysis
             {
                 _restData.VoltageRatioLimbChest = txt;
             }
-            else if (tb == txtRestAnalysisRemark)
-            {
-                _restData.ECGAnalysisResult = txt;
-            }
-            else if (tb == txtRestFinalConclusion)
-            {
-                _restData.FinalAnalysisConclusion = txt;
-            }
             // Stress-specific fields
             else if (tb == txtStressTargetHeartRate)
             {
@@ -1387,17 +1244,9 @@ namespace BspUniform1.AcdAnalysis
             {
                 if (int.TryParse(txt, out int val)) _stressData.ExerciseDuration = val;
             }
-            else if (tb == txtStressSTAnalysisRemark)
-            {
-                _stressData.STAnalysisResult = txt;
-            }
             else if (tb == txtStressPositiveCritical)
             {
                 _stressData.QRSAnalysisResult = txt;
-            }
-            else if (tb == txtStressFinalConclusion)
-            {
-                _stressData.FinalAnalysisConclusion = txt;
             }
         }
 
@@ -1409,54 +1258,46 @@ namespace BspUniform1.AcdAnalysis
             if (rb == rbStressPositive)
             {
                 _stressData.STFlag = "Positive";
-                SetTextSilently(txtStressSTAnalysisRemark, "阳性");
                 _stressData.STAnalysisResult = "阳性";
             }
             else if (rb == rbStressNegative)
             {
                 _stressData.STFlag = "Negative";
-                SetTextSilently(txtStressSTAnalysisRemark, "阴性");
                 _stressData.STAnalysisResult = "阴性";
             }
             else if (rb == rbStressSuspectedPositive)
             {
                 _stressData.STFlag = "SuspectedPositive";
-                SetTextSilently(txtStressSTAnalysisRemark, "可疑阳性");
                 _stressData.STAnalysisResult = "可疑阳性";
             }
             else if (rb == rbStressLowRisk)
             {
                 _stressData.RiskLevel = "LowRisk";
                 string remark = grpStressRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtStressFinalConclusion, remark);
                 _stressData.FinalAnalysisConclusion = remark;
             }
             else if (rb == rbStressRiskExists)
             {
                 _stressData.RiskLevel = "RiskExists";
                 string remark = grpStressRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtStressFinalConclusion, remark);
                 _stressData.FinalAnalysisConclusion = remark;
             }
             else if (rb == rbStressMediumRisk)
             {
                 _stressData.RiskLevel = "MediumRisk";
                 string remark = grpStressRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtStressFinalConclusion, remark);
                 _stressData.FinalAnalysisConclusion = remark;
             }
             else if (rb == rbStressHighRisk)
             {
                 _stressData.RiskLevel = "HighRisk";
                 string remark = grpStressRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtStressFinalConclusion, remark);
                 _stressData.FinalAnalysisConclusion = remark;
             }
             else if (rb == rbStressExtremelyHighRisk)
             {
                 _stressData.RiskLevel = "ExtremelyHighRisk";
                 string remark = grpStressRiskLevel.Text + "：" + rb.Text;
-                SetTextSilently(txtStressFinalConclusion, remark);
                 _stressData.FinalAnalysisConclusion = remark;
             }
         }
@@ -1700,17 +1541,15 @@ namespace BspUniform1.AcdAnalysis
             return settings[key].Value?.Trim() ?? string.Empty;
         }
 
-        async private void BtnAnalyzeAcd_Click(object sender, EventArgs e)
+        private void AnalyzeAcd()
         {
             if (_restData == null || _stressData == null)
             {
-                MessageBox.Show("请先加载 Rest 和 Stress 数据。", "数据缺失", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (string.IsNullOrEmpty(_stressData.Name) || string.IsNullOrEmpty(_restData.Name) ||
                !string.Equals(_stressData.Name, _restData.Name, StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show("Rest 和 Stress 患者姓名不匹配。", "数据错误", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -1734,14 +1573,8 @@ namespace BspUniform1.AcdAnalysis
             string conclusionText = analyzer.BuildTextConclusion(result);
             string logText = result.LogText ?? string.Empty;
 
-            await StartTypingAnimationsSequentialAsync(
-                conclusionText,
-                logText,
-                logWordDelayMs: 30,             // faster for logs if long
-                conclusionWordDelayMs: 120,     // slower for emphasis
-                animateConclusion: true,        // set false to show final line instantly
-                hideConclusionUntilReady: true  // ensures conclusion stays hidden until logs finish
-            );
+            this.textBoxConclution.Text = conclusionText ?? string.Empty;
+            AutoScrollToEnd(this.textBoxConclution);
         }
 
         // "Load" button to fetch data for the currently typed/selected name.
@@ -1808,7 +1641,7 @@ namespace BspUniform1.AcdAnalysis
                 // Fill common top fields (prefer Rest; fallback to Stress for missing values)
                 PopulateTopPatientInfo(_restData, _stressData);
 
-                this.btnAnalyzeAcd.Enabled = true;
+                this.AnalyzeAcd();
 
                 // Optional: notify success
                 // MessageBox.Show("导入完成。", "成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -2061,13 +1894,9 @@ namespace BspUniform1.AcdAnalysis
             txtRestPeakVoltageAvg12.Text = p.PeakVoltageAvg12 ?? string.Empty;
             txtRestVoltageRatioLimbChest.Text = p.VoltageRatioLimbChest ?? string.Empty;
 
-            // Text areas
-            txtRestAnalysisRemark.Text = p.ECGAnalysisResult ?? string.Empty;
-            txtRestFinalConclusion.Text = p.FinalAnalysisConclusion ?? string.Empty;
-
             // Apply radio-button logic
-            ApplyRestAnalysisRadioFromRemark(txtRestAnalysisRemark.Text);
-            ApplyRestRiskLevelFromConclusion(txtRestFinalConclusion.Text);
+            ApplyRestAnalysisRadioFromRemark(p.ECGAnalysisResult ?? string.Empty);
+            ApplyRestRiskLevelFromConclusion(p.FinalAnalysisConclusion ?? string.Empty);
         }
 
         // “高频QRS静息检测报告” risk level radios
@@ -2158,17 +1987,13 @@ namespace BspUniform1.AcdAnalysis
             txtStressHighFreqQRSDuration.Text = p.HighFreqQRSDuration > 0 ? p.HighFreqQRSDuration.ToString(CultureInfo.InvariantCulture) : string.Empty;
             txtStressMaxVoltage.Text = p.MaxVoltage > 0 ? p.MaxVoltage.ToString(CultureInfo.InvariantCulture) : string.Empty;
 
-            // Text areas
-            txtStressSTAnalysisRemark.Text = p.STAnalysisResult ?? string.Empty;
-            txtStressFinalConclusion.Text = p.FinalAnalysisConclusion ?? string.Empty;
-
             // Optional: QRS analysis result if available
             if (!string.IsNullOrWhiteSpace(p.QRSAnalysisResult))
                 txtStressPositiveCritical.Text = p.QRSAnalysisResult;
 
             // NEW: Apply radio-button logic for Stress
-            ApplyStressAnalysisRadioFromRemark(txtStressSTAnalysisRemark.Text);
-            ApplyStressRiskLevelFromConclusion(txtStressFinalConclusion.Text);
+            ApplyStressAnalysisRadioFromRemark(p.STAnalysisResult ?? string.Empty);
+            ApplyStressRiskLevelFromConclusion(p.FinalAnalysisConclusion ?? string.Empty);
         }
         // Group 1: “运动/负荷心电图报告” radios: 阳性 / 阴性 / 可疑阳性
         private void ApplyStressAnalysisRadioFromRemark(string remark)

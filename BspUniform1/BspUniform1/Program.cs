@@ -81,7 +81,6 @@ namespace BspUniform1
             {
                 return false;
             }
-
         }
 
         static public int getProccessNum(string proccessName)
