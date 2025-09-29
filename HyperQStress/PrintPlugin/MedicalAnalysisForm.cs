@@ -1204,9 +1204,9 @@ namespace PrintPlugin
                 string parentDir = Directory.GetParent(Application.StartupPath).FullName;
                 string reportsDir = Path.Combine(parentDir, "reports");
                 Directory.CreateDirectory(reportsDir);              // ok if it already exists
-
+                
                 // (3) build an output file name:  <Name>_yyyyMMdd_HHmmss.xlsx
-                string timeStamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                string timeStamp = testManager.AnalysisTestInfo.StartTime.ToString("yyyyMMdd_HHmmss");
                 // Fix for CS1503: Argument 1: cannot convert from 'char[]' to 'char'
                 // The issue is that Path.GetInvalidFileNameChars() returns a char array, but Replace expects a single char as the first argument.
                 // To fix this, we need to replace invalid characters one by one using a loop or use LINQ to filter and replace them.
