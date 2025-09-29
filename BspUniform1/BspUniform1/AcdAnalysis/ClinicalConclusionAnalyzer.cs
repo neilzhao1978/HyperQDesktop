@@ -13,6 +13,7 @@ namespace BspUniform1.AcdAnalysis
     /// </summary>
     public sealed class ClinicalConclusionAnalyzer
     {
+        public bool HasSharpCline { get; set; } = false;
         public ClinicalConclusionResult Analyze(
             RestExcelReportImporter.RestImportResult rest,
             StressExcelReportImporter.StressImportResult stress)
@@ -295,7 +296,7 @@ namespace BspUniform1.AcdAnalysis
             var stressCurveReader = new StressCurveShapeReader();
             var stressCurves = stressCurveReader.Read(stress);
 
-            bool hasSharpDecline = StressCurveShapeReader.HasAnyNarrowTargetWave(stressCurves);
+            bool hasSharpDecline = this.HasSharpCline;
             log.Info(Section, "存在狭窄型目标波形=" + hasSharpDecline);
 
             var decision = hasSharpDecline ? TwoState.Positive : TwoState.Negative;

@@ -1,5 +1,4 @@
 ﻿using BspUniform1.bspFileFormat;
-using BspUniform1.WaveTools;
 using iText.Commons.Utils;
 using ScottPlot;
 using ScottPlot.Plottable;

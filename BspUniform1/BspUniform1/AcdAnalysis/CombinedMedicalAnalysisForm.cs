@@ -1,4 +1,7 @@
-﻿using System;
+﻿using BspUniform1.bspFileFormat;
+using BspUniform1.TrendDetection;
+using iText.Kernel.XMP.Impl.XPath;
+using System;
 using System.Collections.Generic;
 using System.Configuration; // Make sure this is at the top
 using System.Drawing;
@@ -11,6 +14,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using static BspUniform1.TrendDetection.SharpDeclineDetector;
 
 namespace BspUniform1.AcdAnalysis
 {
@@ -28,15 +32,12 @@ namespace BspUniform1.AcdAnalysis
         private RadioButton rbMedNo;
         private TextBox txtMedName;
 
-        // Rest ECG specific controls (Left side)
-        private GroupBox grpRestECG;
         private TextBox txtRestRestingHeartRate;
         private TextBox txtRestHighFreqQRSDuration;
         private TextBox txtRestPeakVoltageMax;
         private TextBox txtRestPeakVoltageMin;
         private TextBox txtRestPeakVoltageAvg12;
-        private TextBox txtRestPeakVoltageAvgLimb;
-        private TextBox txtRestPeakVoltageAvgChest;
+
         private TextBox txtRestVoltageRatioLimbChest;
         private DataGridView dgvRestIndicators;
         private GroupBox grpRestAnalysis;
@@ -53,7 +54,6 @@ namespace BspUniform1.AcdAnalysis
         private RadioButton rbRestExtremelyHighRisk;
 
         // Stress ECG specific controls (Right side)
-        private GroupBox grpStressECG;
         private TextBox txtStressTargetHeartRate;
         private TextBox txtStressMaxHeartRate;
         private TextBox txtStressMaxHeartRateRatio;
@@ -75,12 +75,9 @@ namespace BspUniform1.AcdAnalysis
         private RadioButton rbStressHighRisk;
         private RadioButton rbStressExtremelyHighRisk;
         private TextBox textBoxConclution;
-        private TextBox textBoxLogicProcess;
         // New controls for patient name
         private ComboBox cmbName;
         private Button btnLoad;
-
-        private System.Threading.CancellationTokenSource _typingCts;
 
         // Optional: if you plan to use AutoComplete with CustomSource
         private AutoCompleteStringCollection nameAutoCompleteSource;
@@ -980,10 +977,20 @@ namespace BspUniform1.AcdAnalysis
             }
         }
 
+        private Dictionary<string, DateTime> _displayToExamDate =
+            new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+
+        // Precompile the regex for BSP filenames: <name>-yyyyMMdd-HHmmss-..._bsp
+        private static readonly Regex BspFileRegex = new Regex(
+            @"^(?<name>.+)-(?<date>\d{8})-(?<time>\d{6}).*_bsp$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled
+        );
+
         private void LoadCandidateNames()
         {
             try
             {
+                string bspDir = GetBspFilePath();
                 string restDir = GetRestExcelPath();
                 string stressDir = GetStressExcelPath();
 
@@ -1053,70 +1060,137 @@ namespace BspUniform1.AcdAnalysis
                     nameAutoCompleteSource.Clear();
                     nameAutoCompleteSource.AddRange(candidates);
                 }
+                _displayToExamDate = candidateMap;
             }
             catch
             {
                 // Log if desired
             }
         }
-
-        private async Task TypeTextByWordsAsync(TextBox tb, string text, int delayMs, CancellationToken ct)
+        public string GetBspFileForDisplayOrNull(string display)
         {
-            if (tb == null || tb.IsDisposed) return;
-
-            tb.Clear();
-
-            var tokens = new List<string>();
-            foreach (Match m in Regex.Matches(text ?? string.Empty, "(\\S+|\\s+)"))
-                tokens.Add(m.Value);
-
-            for (int i = 0; i < tokens.Count; i++)
-            {
-                ct.ThrowIfCancellationRequested();
-
-                if (tb.InvokeRequired)
-                {
-                    tb.Invoke(new Action(() =>
-                    {
-                        tb.AppendText(tokens[i]);
-                        AutoScrollToEnd(tb);
-                    }));
-                }
-                else
-                {
-                    tb.AppendText(tokens[i]);
-                    AutoScrollToEnd(tb);
-                }
-
-                await Task.Delay(delayMs, ct);
-            }
+            string path;
+            return TryGetBspFileForDisplay(display, out path) ? path : null;
         }
-        private async Task TypeTextByCharactersAsync(TextBox tb, string text, int delayMs, CancellationToken ct)
+        private bool TryGetBspFileForDisplay(string display, out string bspPath)
         {
-            if (tb == null || tb.IsDisposed) return;
+            bspPath = null;
 
-            tb.Clear();
-            var s = text ?? string.Empty;
-            for (int i = 0; i < s.Length; i++)
+            string displayName;
+            DateTime displayDate;
+            if (!TryParseDisplay(display, out displayName, out displayDate))
+                return false;
+
+            string bspDir = GetBspFilePath();
+            if (string.IsNullOrWhiteSpace(bspDir) || !Directory.Exists(bspDir))
+                return false;
+
+            // Collect candidate BSP files for the same name and same day
+            var candidates = new List<KeyValuePair<DateTime, string>>();
+
+            foreach (var file in Directory.EnumerateFiles(bspDir, "*_bsp", SearchOption.TopDirectoryOnly))
             {
-                ct.ThrowIfCancellationRequested();
+                string fn = Path.GetFileName(file);
+                if (string.IsNullOrEmpty(fn))
+                    continue;
 
-                if (tb.InvokeRequired)
-                {
-                    tb.Invoke(new Action(() =>
-                    {
-                        tb.AppendText(s[i].ToString());
-                        AutoScrollToEnd(tb);
-                    }));
-                }
-                else
-                {
-                    tb.AppendText(s[i].ToString());
-                    AutoScrollToEnd(tb);
-                }
+                var m = BspFileRegex.Match(fn);
+                if (!m.Success)
+                    continue;
 
-                await Task.Delay(delayMs, ct);
+                string fileNamePart = m.Groups["name"].Value;
+                if (!string.Equals(fileNamePart, displayName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                string dateStr = m.Groups["date"].Value; // yyyyMMdd
+                string timeStr = m.Groups["time"].Value; // HHmmss
+
+                DateTime fileDt;
+                if (!DateTime.TryParseExact(
+                        dateStr + timeStr, "yyyyMMddHHmmss",
+                        CultureInfo.InvariantCulture, DateTimeStyles.None, out fileDt))
+                    continue;
+
+                if (fileDt.Date != displayDate.Date)
+                    continue;
+
+                candidates.Add(new KeyValuePair<DateTime, string>(fileDt, file));
             }
+
+            if (candidates.Count == 0)
+                return false;
+
+            // Prefer the BSP whose time is closest to the actual exam time for this display, if known.
+            DateTime examDtWithTime = DateTime.Now;
+            bool haveExamTime = _displayToExamDate != null &&
+                                _displayToExamDate.TryGetValue(display, out examDtWithTime);
+
+            if (haveExamTime)
+            {
+                // Order by absolute time difference, then by latest time as tie-breaker
+                var best = candidates
+                    .OrderBy(c => Math.Abs((c.Key - examDtWithTime).TotalSeconds))
+                    .ThenByDescending(c => c.Key)
+                    .First();
+
+                bspPath = best.Value;
+            }
+            else
+            {
+                // Fallback: pick the latest time on that day
+                var best = candidates
+                    .OrderByDescending(c => c.Key)
+                    .First();
+
+                bspPath = best.Value;
+            }
+
+            return true;
+        }
+
+        private static bool TryParseDisplay(string display, out string name, out DateTime date)
+        {
+            name = string.Empty;
+            date = default(DateTime);
+
+            if (string.IsNullOrWhiteSpace(display))
+                return false;
+
+            // Use the last underscore to be safe if names can contain underscores
+            int i = display.LastIndexOf('_');
+            if (i <= 0 || i >= display.Length - 1)
+                return false;
+
+            name = display.Substring(0, i);
+            string datePart = display.Substring(i + 1);
+
+            return DateTime.TryParseExact(
+                datePart,
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out date
+            );
+        }
+        private string GetBspFilePath()
+        {
+            const string key = "FilePath";
+            var settings = cfg.AppSettings.Settings;
+
+            if (settings[key] == null)
+            {
+                // Add missing key with empty value
+                settings.Add(key, string.Empty);
+
+                // Optional: persist immediately
+                // cfg.Save(ConfigurationSaveMode.Modified);
+                // ConfigurationManager.RefreshSection("appSettings");
+
+                return string.Empty;
+            }
+
+            return settings[key].Value?.Trim() ?? string.Empty;
+
         }
 
         // Keep caret at end and auto-scroll
@@ -1401,8 +1475,6 @@ namespace BspUniform1.AcdAnalysis
             return false;
         }
 
-
-
         private void BtnPrint_Click(object sender, EventArgs e)
         {
             // Determine which tab is active and print accordingly
@@ -1459,6 +1531,7 @@ namespace BspUniform1.AcdAnalysis
             stressDataSource.Add(new DataItem { Name = "绝对下降值(μV)" });
             stressDataSource.Add(new DataItem { Name = "初始电压(μV)" });
             stressDataSource.Add(new DataItem { Name = "噪音导联" });
+            stressDataSource.Add(new DataItem { Name = "陡降" });
             dgvStressIndicators.DataSource = stressDataSource;
         }
 
@@ -1475,28 +1548,6 @@ namespace BspUniform1.AcdAnalysis
         private void CmbName_SelectedIndexChanged(object sender, EventArgs e)
         {
             // TODO: handle name selection (e.g., set current patient, preload fields, etc.)
-        }
-
-        // "Load" button to fetch data for the currently typed/selected name.
-
-
-        // If you want to programmatically filter the ComboBox items list
-        private void ApplyNameFilter(string input)
-        {
-            // TODO: filter your in-memory list and update cmbName.Items
-            // Consider preserving caret position if you manipulate text
-        }
-
-        // If using AutoCompleteCustomSource
-        private void PopulateAutocomplete(IEnumerable<string> names)
-        {
-            // TODO: nameAutoCompleteSource.Clear(); nameAutoCompleteSource.AddRange(...);
-        }
-
-        // If you want to initialize names when form loads
-        private void Form_Load(object sender, EventArgs e)
-        {
-            // TODO: LoadCandidateNames();
         }
 
         // Reads RestExcelPath from config. Ensures the key exists.
@@ -1541,7 +1592,7 @@ namespace BspUniform1.AcdAnalysis
             return settings[key].Value?.Trim() ?? string.Empty;
         }
 
-        private void AnalyzeAcd()
+        private void AnalyzeAcd(bool hasSharpDecline)
         {
             if (_restData == null || _stressData == null)
             {
@@ -1567,6 +1618,7 @@ namespace BspUniform1.AcdAnalysis
             };
 
             var analyzer = new ClinicalConclusionAnalyzer();
+            analyzer.HasSharpCline = hasSharpDecline;
             var result = analyzer.Analyze(restImporterResult, stressImporterResult);
 
             // Build your strings as before
@@ -1575,6 +1627,47 @@ namespace BspUniform1.AcdAnalysis
 
             this.textBoxConclution.Text = conclusionText ?? string.Empty;
             AutoScrollToEnd(this.textBoxConclution);
+        }
+
+        public static List<string> GetAllLeadDecline(string bspPath)
+        {
+            if (string.IsNullOrWhiteSpace(bspPath))
+                throw new ArgumentException("bspPath is null or empty.", nameof(bspPath));
+
+            var results = new List<string>();
+
+            // Parse the BSP file
+            HyperQTest hyperQTest = new HyperQTest();
+            Util.Instance.parseBspfile(bspPath, out hyperQTest);
+
+            // Iterate enum values via for-loop (0..V6)
+            for (int i = 0; i <= (int)LeadName.V6; i++)
+            {
+                var lead = (LeadName)i;
+                // Convert List<float> -> double[]
+                double[] curve = hyperQTest.getCurve(lead)
+                                           .Where(v => v > 0f)
+                                           .Select(f => (double)f)
+                                           .ToArray();
+
+                List<DrawdownEvent> drawdownEvents = SharpDeclineDetector.DetectSharpDeclineSegmentsToTrough(curve, 
+                    smoothWin: SharpDeclineDetector.SharpSmoothWin,
+                    minCumDrop: SharpDeclineDetector.paramMinCumDrop,
+                    maxSpanPoints: SharpDeclineDetector.paramMaxSpanPoints,
+                    absDropThreshold: SharpDeclineDetector.paramAbsDrop);
+
+                if(drawdownEvents.Count>0)
+                {
+                    results.Add("是");
+                }
+                else
+                {
+                    results.Add("否");
+                }
+
+            }
+
+            return results;
         }
 
         // "Load" button to fetch data for the currently typed/selected name.
@@ -1629,11 +1722,19 @@ namespace BspUniform1.AcdAnalysis
                 // Import Stress
                 var stressImporter = new StressExcelReportImporter();
                 var stressResult = stressImporter.ImportFromExcel(stressPath);
+                bool hasSharpDecline = false;
                 if (stressResult != null)
                 {
                     CopyStressPatientData(_stressData, stressResult.Patient);
 
                     stressDataSource = stressResult.DataItems ?? new List<DataItem>();
+                    string bspPath = "";
+                    TryGetBspFileForDisplay(display, out bspPath);
+
+                    List<string> sharpDecline = GetAllLeadDecline(bspPath);
+                    hasSharpDecline |= sharpDecline.Contains("是");
+
+                    // stressDataSource.Add(dataItem); // need not show the value now.
                     BindStressGrid(stressDataSource);
                     PopulateStressUI(_stressData);
                 }
@@ -1641,7 +1742,7 @@ namespace BspUniform1.AcdAnalysis
                 // Fill common top fields (prefer Rest; fallback to Stress for missing values)
                 PopulateTopPatientInfo(_restData, _stressData);
 
-                this.AnalyzeAcd();
+                this.AnalyzeAcd(hasSharpDecline);
 
                 // Optional: notify success
                 // MessageBox.Show("导入完成。", "成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1651,8 +1752,6 @@ namespace BspUniform1.AcdAnalysis
                 MessageBox.Show("导入失败: " + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-
-        /* ====================== Helpers ====================== */
 
         // Threshold for pairing date within 1 day.
         private const double DateMatchThresholdDays = 1.0;
@@ -1955,9 +2054,6 @@ namespace BspUniform1.AcdAnalysis
 
             // If nothing matched, leave all unchecked.
         }
-
-        // Populate Stress UI controls
-
 
         private void PopulateStressUI(StressPatientData p)
         {

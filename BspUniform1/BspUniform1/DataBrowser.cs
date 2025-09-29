@@ -12,7 +12,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Reflection;
-using BspUniform1.WaveTools;
 using HyperQAnalysis;
 
 namespace BspUniform1
