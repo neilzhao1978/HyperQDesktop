@@ -1477,25 +1477,31 @@ namespace BspUniform1.AcdAnalysis
 
         private void BtnPrint_Click(object sender, EventArgs e)
         {
-            // Determine which tab is active and print accordingly
-            if (tabControl.SelectedTab == tabCombined)
+            // Assuming you already have:
+            // - RestPatientData rest (with MedName for 用药)
+            // - ClinicalConclusionResult result
+            // - BuildFullTextConclusion(result) producing the 3 sections with those exact headings
+
+            var generator = new HfQrsExcelReportGenerator();
+
+            // Base directory of the running executable (ends with a trailing slash)
+            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+
+            string templatePath = Path.Combine(baseDir, "Templates", "CT检查报告模板.xlsx");
+            string outputPath = Path.Combine(baseDir, "Reports", "张三-报告.xlsx");
+            Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
+            string fullText = this.textBoxConclution.Text;
+
+            var options = new HfQrsExcelReportGenerator.ReportOptions
             {
-                // Print both reports
-                MessageBox.Show("打印综合报告功能", "打印", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                // Implement combined printing logic
-            }
-            else if (tabControl.SelectedTab == tabRest)
-            {
-                // Print Rest report only
-                MessageBox.Show("打印静息ECG报告", "打印", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                // Implement rest printing logic
-            }
-            else if (tabControl.SelectedTab == tabStress)
-            {
-                // Print Stress report only
-                MessageBox.Show("打印运动负荷ECG报告", "打印", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                // Implement stress printing logic
-            }
+                ReportDoctor = "李医生",
+                ReviewerDoctor = "王主任",
+                ReportDate = DateTime.Today,
+                WorksheetName = null, // or provide exact sheet name if needed
+                AutoAdjustRows = true
+            };
+
+            generator.GenerateReport(_restData, fullText, templatePath, outputPath, options);
         }
 
         private void BtnClose_Click(object sender, EventArgs e)
@@ -1622,7 +1628,8 @@ namespace BspUniform1.AcdAnalysis
             var result = analyzer.Analyze(restImporterResult, stressImporterResult);
 
             // Build your strings as before
-            string conclusionText = analyzer.BuildTextConclusion(result);
+            string conclusionText = analyzer.AnalyzeAndBuildFullTextConclusion(restImporterResult, stressImporterResult);
+            //string conclusionText = analyzer.BuildTextConclusion(result);
             string logText = result.LogText ?? string.Empty;
 
             this.textBoxConclution.Text = conclusionText ?? string.Empty;

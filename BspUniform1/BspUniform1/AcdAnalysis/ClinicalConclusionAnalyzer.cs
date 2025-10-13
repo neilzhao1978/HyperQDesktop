@@ -49,6 +49,9 @@ namespace BspUniform1.AcdAnalysis
             result.MyocardialBridgeText = ToChinese(result.MyocardialBridge);
             result.CoronaryMicrocirculationText = ToChinese(result.CoronaryMicrocirculation);
 
+            // NEW: compute and attach metrics snapshot
+            result.Metrics = ComputeExamMetrics(rest, stress);
+
             // Attach logs
             result.LogText = log.ToText();
             result.LogLines = log.ToLines();
@@ -113,7 +116,371 @@ namespace BspUniform1.AcdAnalysis
             return BuildTextConclusion(result);
         }
 
+        public string BuildFullTextConclusion(ClinicalConclusionResult result)
+        {
+            var sb = new StringBuilder();
+
+            // Part 1: Basic examining data
+            sb.AppendLine("基本检查数据");
+            sb.AppendLine(BuildBasicExamText(result?.Metrics));
+            sb.AppendLine();
+
+            // Part 2: Result
+            sb.AppendLine("检查结论");
+            sb.AppendLine(BuildResultsSectionText(result));
+            sb.AppendLine();
+
+            // Part 3: 后续检查/管理建议
+            sb.AppendLine("后续检查与管理建议");
+            sb.AppendLine(BuildRecommendations(result));
+
+            return sb.ToString().TrimEnd();
+        }
+
+        // Convenience wrapper
+        public string AnalyzeAndBuildFullTextConclusion(
+            RestExcelReportImporter.RestImportResult rest,
+            StressExcelReportImporter.StressImportResult stress)
+        {
+            var result = Analyze(rest, stress);
+            return BuildFullTextConclusion(result);
+        }
+
         /* ===================== Judgment Functions with Logging ===================== */
+        private PatientSex ParseSexFromGenderString(string gender)
+        {
+            if (string.IsNullOrWhiteSpace(gender)) return PatientSex.Unknown;
+            gender = gender.Trim();
+            if (gender == "男") return PatientSex.Male;
+            if (gender == "女") return PatientSex.Female;
+            return PatientSex.Unknown;
+        }
+
+        // 根据性别与电压值决定是否显示“运动最大电压”
+        private bool ShouldShowStressMaxVoltage(PatientSex sex, float value)
+        {
+            if (value <= 0f) return false;
+
+            switch (sex)
+            {
+                case PatientSex.Male:
+                    // 男性 [8,10] 不显示
+                    return !(value >= 8f && value <= 10f);
+                case PatientSex.Female:
+                    // 女性 [6,8] 不显示
+                    return !(value >= 6f && value <= 8f);
+                default:
+                    // 性别未知：显示
+                    return true;
+            }
+        }
+
+        private (float lower, float upper)? GetStressMaxVoltageNormalRange(PatientSex sex)
+        {
+            switch (sex)
+            {
+                case PatientSex.Male: return (8f, 10f);
+                case PatientSex.Female: return (6f, 8f);
+                default: return null; // 性别未知无法判定
+            }
+        }
+
+        private string BuildStressMaxVoltageExplanation(PatientSex sex, float value)
+        {
+            var range = GetStressMaxVoltageNormalRange(sex);
+            if (range == null) return null; // 无法给出区间参考则不解释
+
+            var (lower, upper) = range.Value;
+
+            if (value > upper)
+            {
+                return "运动最大电压与心肺功能正相关，本次数值高于常态范围，提示偏高。";
+            }
+            else if (value < lower)
+            {
+                float diff = lower - value;
+                if (diff < 2f)
+                    return "运动最大电压与心肺功能正相关，本次数值低于常态范围，程度为中等。";
+                else
+                    return "运动最大电压与心肺功能正相关，本次数值低于常态范围，提示偏低。";
+                // 如需区分 ≥4 可改为：
+                // else if (diff < 4f) return "……提示偏低。";
+                // else return "……提示明显偏低。";
+            }
+
+            // 落在常态范围内通常不会显示该指标，因此不返回解释
+            return null;
+        }
+
+        private string BuildBasicExamText(ExamMetrics m)
+        {
+            var sb = new StringBuilder();
+
+            if (m == null)
+            {
+                sb.AppendLine("• 数据：缺失");
+                return sb.ToString().TrimEnd();
+            }
+
+            // 1) 基本计数（始终显示）
+            sb.AppendLine("• 运动阳性导联（折算）： " + m.StressPositiveLeadCount);
+            sb.AppendLine("• 静息阳性导联（折算）： " + m.RestPositiveLeadCount);
+
+            // 2) 运动最大电压（>0 且不落入性别屏蔽区间时显示）
+            bool showStressMaxVoltage = ShouldShowStressMaxVoltage(m.Sex, m.StressMaxVoltage);
+            if (showStressMaxVoltage)
+                sb.AppendLine("• 运动最大电压： " + m.StressMaxVoltage.ToString("F2"));
+
+            // 3) HFMI（<3 不显示）
+            bool showHfmi = m.MaxHFMI >= 3.0f;
+            if (showHfmi)
+                sb.AppendLine("• 最大 HFMI： " + m.MaxHFMI.ToString("F2"));
+
+            // 4) Depression（保持一直显示，若需阈值隐藏可自行添加）
+            sb.AppendLine("• 最大相对下降（%）： " + m.MaxRelativeDepression.ToString("F2"));
+            sb.AppendLine("• 最大绝对下降（mm）： " + m.MaxAbsoluteDepression.ToString("F2"));
+
+            // 5) 波形与微循环：当两类阳性导联均为 0 时不显示；即使>0也仅在为“是”时显示
+            bool showWaveGroup = (m.StressPositiveLeadCount > 0 || m.RestPositiveLeadCount > 0);
+
+            bool showSharpDecline = showWaveGroup && m.HasSharpDecline;
+            if (showSharpDecline)
+                sb.AppendLine("• 狭窄型目标波形（陡降）： 是");
+
+            bool showBridge = showWaveGroup && m.HasMyocardialBridgeWave;
+            if (showBridge)
+                sb.AppendLine("• 心肌桥型波形（缓降）： 是");
+
+            bool showMicroOverlap = showWaveGroup && m.HasMicrocirculationOverlap;
+            if (showMicroOverlap)
+                sb.AppendLine("• 微循环重叠提示： 是");
+
+            // ===== 数据解释（仅对已显示的数据进行解释）=====
+            var explains = new List<string>();
+
+            // a) 运动最大电压：基于性别的区间分类，不显示区间本身
+            if (showStressMaxVoltage)
+            {
+                var vExplain = BuildStressMaxVoltageExplanation(m.Sex, m.StressMaxVoltage);
+                if (!string.IsNullOrWhiteSpace(vExplain))
+                    explains.Add(vExplain);
+            }
+
+            // b) 静息阳性导联 / HFMI 与活力的关系（根据显示情况拼接）
+            bool showRestLeads = true; // 静息阳性导联行始终显示
+            if (showRestLeads && showHfmi)
+            {
+                explains.Add("静息阳性导联数与 HFMI 与心肌细胞活力相关：HFMI 越低活力越强；静息阳性导联数越少活力越强。");
+            }
+            else if (showRestLeads && !showHfmi)
+            {
+                explains.Add("静息阳性导联数与心肌细胞活力相关：阳性数越少活力越强。");
+            }
+            else if (!showRestLeads && showHfmi)
+            {
+                explains.Add("HFMI 与心肌细胞活力相关：HFMI 越低活力越强。");
+            }
+
+            // c) 狭窄型目标波形（陡降）与血管响应能力
+            if (showSharpDecline)
+            {
+                explains.Add("存在狭窄型陡降波形提示血管响应能力可能较弱。");
+            }
+
+            if (explains.Count > 0)
+            {
+                sb.AppendLine(); // 与上文数据留空行
+                sb.AppendLine("• 数据解释：");
+                foreach (var line in explains)
+                    sb.AppendLine("  - " + line);
+            }
+
+            return sb.ToString().TrimEnd();
+        }
+        private string BuildResultsSectionText(ClinicalConclusionResult result)
+        {
+            if (result == null) return "• 结果：数据不足，结论暂不明确。";
+
+            var lines = new List<string>();
+
+            // 心肌缺血（定性 + 定量）
+            lines.Add("• 心肌缺血：" + DescribeIschemiaQualitative(result.IschemiaQualitative));
+            // 对于定量，若未知也给出审慎表述，避免生硬缺失
+            lines.Add("  - " + DescribeIschemiaQuantitative(result.IschemiaQuantitative));
+
+            // 冠脉狭窄（定性 + 定量）
+            lines.Add("• 冠脉狭窄：" + DescribeStenosisQualitative(result.CoronaryStenosisQualitative));
+            lines.Add("  - " + DescribeStenosisQuantitative(result.CoronaryStenosisQuantitative));
+
+            // 心肌桥
+            lines.Add("• 心肌桥：" + DescribeMyocardialBridge(result.MyocardialBridge));
+
+            // 冠脉微循环
+            lines.Add("• 冠脉微循环：" + DescribeMicrocirculation(result.CoronaryMicrocirculation));
+
+            return string.Join("\n", lines);
+        }
+
+        private string DescribeIschemiaQualitative(IschemiaQualitativeLevel v)
+        {
+            switch (v)
+            {
+                case IschemiaQualitativeLevel.Negative:
+                    return "目前未见明确心肌缺血证据。";
+                case IschemiaQualitativeLevel.Possible:
+                    return "存在心肌缺血的可能性。";
+                case IschemiaQualitativeLevel.HighlySuspected:
+                    return "心肌缺血的可能性较高（高度疑似）。";
+                case IschemiaQualitativeLevel.Positive:
+                    return "心肌缺血的证据较为充分，提示存在的可能性较大。";
+                default:
+                    return "心肌缺血情况暂不明确。";
+            }
+        }
+
+        private string DescribeIschemiaQuantitative(IschemiaQuantitativeLevel v)
+        {
+            switch (v)
+            {
+                case IschemiaQuantitativeLevel.Mild:
+                    return "缺血程度评估倾向于轻度。";
+                case IschemiaQuantitativeLevel.Moderate:
+                    return "缺血程度评估倾向于中度。";
+                case IschemiaQuantitativeLevel.ModeratelySevere:
+                    return "缺血程度评估提示偏重倾向。";
+                case IschemiaQuantitativeLevel.Severe:
+                    return "缺血程度评估提示严重倾向。";
+                default:
+                    return "缺血程度尚难以判断。";
+            }
+        }
+
+        private string DescribeStenosisQualitative(TwoState v)
+        {
+            switch (v)
+            {
+                case TwoState.Positive:
+                    return "存在冠状动脉狭窄的可能性。";
+                case TwoState.Negative:
+                    return "目前未见明确冠状动脉狭窄证据。";
+                default:
+                    return "冠状动脉狭窄情况暂不明确。";
+            }
+        }
+
+        private string DescribeStenosisQuantitative(StenosisQuantitativeLevel v)
+        {
+            switch (v)
+            {
+                case StenosisQuantitativeLevel.Percent70:
+                    return "狭窄程度的定量估计倾向于≥70%的可能性，建议结合影像进一步确认。";
+                case StenosisQuantitativeLevel.Percent50:
+                    return "狭窄程度的定量估计倾向于≥50%的可能性，建议结合功能/影像进一步确认。";
+                case StenosisQuantitativeLevel.Percent25:
+                    return "狭窄程度的定量估计倾向于≥25%的可能性，建议随访评估。";
+                default:
+                    return "狭窄程度的定量估计暂不明确。";
+            }
+        }
+
+        private string DescribeMyocardialBridge(TwoState v)
+        {
+            switch (v)
+            {
+                case TwoState.Positive:
+                    return "存在心肌桥的可能性。";
+                case TwoState.Negative:
+                    return "目前未见明确心肌桥证据。";
+                default:
+                    return "心肌桥情况暂不明确。";
+            }
+        }
+
+        private string DescribeMicrocirculation(TwoState v)
+        {
+            switch (v)
+            {
+                case TwoState.Positive:
+                    return "存在冠脉微循环异常的可能性。";
+                case TwoState.Negative:
+                    return "目前未见明确冠脉微循环异常证据。";
+                default:
+                    return "冠脉微循环情况暂不明确。";
+            }
+        }
+
+        private string BuildRecommendations(ClinicalConclusionResult result)
+        {
+            var recs = new List<string>();
+            if (result == null)
+            {
+                recs.Add("数据不足，建议结合临床完善检查。");
+                return "• " + string.Join("\n• ", recs);
+            }
+
+            // 1) 心肌缺血（定性 + 定量）
+            if (result.IschemiaQualitative == IschemiaQualitativeLevel.Positive
+                || result.IschemiaQualitative == IschemiaQualitativeLevel.HighlySuspected)
+            {
+                if (result.IschemiaQuantitative == IschemiaQuantitativeLevel.Severe
+                    || result.IschemiaQuantitative == IschemiaQuantitativeLevel.ModeratelySevere)
+                {
+                    recs.Add("建议尽快行冠状动脉影像学评估：优先 CCTA，必要时冠脉造影；并优化抗缺血与二级预防用药。");
+                }
+                else
+                {
+                    recs.Add("建议进一步功能学评估（运动负荷影像学、心肌灌注、CFR/FFR-CT）并优化心肌缺血相关用药与危险因素控制。");
+                }
+            }
+            else if (result.IschemiaQualitative == IschemiaQualitativeLevel.Possible)
+            {
+                recs.Add("提示可能缺血，建议复查或行负荷影像学以明确。");
+            }
+            else if (result.IschemiaQualitative == IschemiaQualitativeLevel.Negative)
+            {
+                recs.Add("缺血证据不足，建议常规随访及心血管危险因素管理。");
+            }
+
+            // 2) 冠脉狭窄（定量）
+            if (result.CoronaryStenosisQuantitative == StenosisQuantitativeLevel.Percent70)
+            {
+                recs.Add("狭窄程度约≥70%，建议心内科评估是否需要侵入性冠脉造影与血运重建可能。");
+            }
+            else if (result.CoronaryStenosisQuantitative == StenosisQuantitativeLevel.Percent50)
+            {
+                recs.Add("狭窄程度约≥50%，建议行 CCTA 或 FFR-CT/功能学检查评估血流动力学意义。");
+            }
+            else if (result.CoronaryStenosisQuantitative == StenosisQuantitativeLevel.Percent25)
+            {
+                recs.Add("轻中度狭窄，建议强化生活方式与危险因素控制，必要时随访复评。");
+            }
+
+            // 3) 心肌桥
+            if (result.MyocardialBridge == TwoState.Positive)
+            {
+                recs.Add("提示心肌桥：建议优先 β-受体阻滞剂或非二氢吡啶类钙拮抗剂，避免（或慎用）硝酸酯类；症状明显者考虑影像学进一步评估。");
+            }
+
+            // 4) 微循环
+            if (result.CoronaryMicrocirculation == TwoState.Positive)
+            {
+                recs.Add("提示微循环异常可能：可考虑 PET/CMR 评估冠脉流量与 CFR，或侵入性 CFR/IMR 测定；同时优化 ACEI/ARB、他汀及症状控制治疗。");
+            }
+
+            // 用药提示（已有）
+            if (!string.IsNullOrWhiteSpace(result.MedicationHint))
+            {
+                var hint = result.MedicationHint.Trim();
+                if (!hint.StartsWith("用药提示", StringComparison.Ordinal))
+                    hint = "用药提示：" + hint;
+                recs.Add(hint);
+            }
+
+            // 总提示（通用）
+            recs.Add("以上建议仅供临床参考，请结合症状、体征和既往史由心内科医师综合判断。");
+
+            return "• " + string.Join("\n• ", recs);
+        }
 
         // 1) 心肌缺血（定性）
         private IschemiaQualitativeLevel DetermineMyocardialIschemiaQualitative(
@@ -206,6 +573,95 @@ namespace BspUniform1.AcdAnalysis
             return IschemiaQualitativeLevel.Unknown;
         }
 
+        private ExamMetrics ComputeExamMetrics(
+            RestExcelReportImporter.RestImportResult rest,
+            StressExcelReportImporter.StressImportResult stress)
+        {
+            var m = new ExamMetrics();
+
+            try
+            {
+                // 1) HFMI（来自 REST）
+                if (rest != null)
+                {
+                    var hfmi = new HfmiReader().Read(rest);
+                    m.MaxHFMI = hfmi?.GetMaxValue() ?? 0f;
+                }
+
+                // 2) 运动侧数据（来自 STRESS）
+                if (stress != null)
+                {
+                    // 最大相对/绝对下降
+                    var relReader = new BspUniform1.AcdAnalysis.StressRelativeDepressionReader();
+                    var absReader = new BspUniform1.AcdAnalysis.StressAbsoluteDepressionReader();
+                    var relative = relReader.Read(stress);
+                    var absolute = absReader.Read(stress);
+
+                    m.MaxRelativeDepression = StressDepressionUtils.GetMaxRelativeDepression(relative);
+                    m.MaxAbsoluteDepression = StressDepressionUtils.GetMaxAbsoluteDepression(absolute);
+
+                    // 运动最大电压
+                    try
+                    {
+                        if (stress.Patient != null)
+                        {
+                            m.StressMaxVoltage = Convert.ToSingle(stress.Patient.MaxVoltage);
+                        }
+                    }
+                    catch { /* 忽略单项异常 */ }
+
+                    // 波形与微循环
+                    var stressCurveReader = new StressCurveShapeReader();
+                    var stressCurves = stressCurveReader.Read(stress);
+                    m.HasMyocardialBridgeWave = StressCurveShapeReader.HasAnyMyocardialBridgeTargetWave(stressCurves);
+
+                    var stressPositive = new StressPositiveLeadReader().Read(stress);
+                    var restLevel1 = rest != null ? new RestPositiveLeadReader().Read(rest) : null;
+
+                    IEnumerable<string> stressPositiveLeads = stressPositive?.Leads ?? new List<string>();
+                    IEnumerable<string> restLevel1Leads = restLevel1?.Leads ?? new List<string>();
+
+                    m.HasMicrocirculationOverlap = LeadOverlapUtils.HasOverlapStressPositiveOtherAndRestLevel1(
+                        stressCurves,
+                        stressPositiveLeads,
+                        restLevel1Leads
+                    );
+                }
+
+                // 3) 阳性导联计数（折算）
+                if (rest != null || stress != null)
+                {
+                    var restPos = rest != null ? new RestPositiveLeadReader().Read(rest) : null;
+                    var stressPos = stress != null ? new StressPositiveLeadReader().Read(stress) : null;
+                    var restSig = rest != null ? new RestSignificatedLeadReader().Read(rest) : null;
+                    var stressSig = stress != null ? new StressSignificatedLeadReader().Read(stress) : null;
+
+                    int stressPosCount = (stressPos?.Leads?.Count ?? 0) + ((stressSig?.Leads?.Count ?? 0) / 2);
+                    int restPosCount = (restPos?.Leads?.Count ?? 0) + ((restSig?.Leads?.Count ?? 0) / 2);
+
+                    m.StressPositiveLeadCount = stressPosCount;
+                    m.RestPositiveLeadCount = restPosCount;
+                }
+
+                // 4) 性别：优先用 STRESS 的 Gender，否则回退 REST 的 Gender
+                string genderStr = null;
+                if (stress?.Patient != null)
+                    genderStr = stress.Patient.Gender as string ?? stress.Patient.Gender?.ToString();
+                if (string.IsNullOrWhiteSpace(genderStr) && rest?.Patient != null)
+                    genderStr = rest.Patient.Gender as string ?? rest.Patient.Gender?.ToString();
+
+                m.Sex = ParseSexFromGenderString(genderStr);
+
+                // 5) 将 Analyzer 的开关同步到指标
+                m.HasSharpDecline = this.HasSharpCline;
+            }
+            catch
+            {
+                // fail-safe：保持默认值
+            }
+
+            return m;
+        }
         // 1) 心肌缺血（定量）
         private IschemiaQuantitativeLevel DetermineMyocardialIschemiaQuantitative(
             RestExcelReportImporter.RestImportResult rest,
@@ -501,7 +957,29 @@ namespace BspUniform1.AcdAnalysis
         }
     }
 
+    public enum PatientSex
+    {
+        Unknown = 0,
+        Male,
+        Female
+    }
+
+
     /* =============================== Models =============================== */
+    public sealed class ExamMetrics
+    {
+        public int StressPositiveLeadCount { get; set; }     // 运动阳性导联(折算)
+        public int RestPositiveLeadCount { get; set; }       // 静息阳性导联(折算)
+        public float MaxHFMI { get; set; }                   // 最大 HFMI
+        public float MaxRelativeDepression { get; set; }     // 最大相对下降(%)
+        public float MaxAbsoluteDepression { get; set; }     // 最大绝对下降(mm)
+        public bool HasSharpDecline { get; set; }            // 狭窄型目标波形（与你的 HasSharpCline 一致）
+        public bool HasMyocardialBridgeWave { get; set; }    // 心肌桥型缓慢下降波形
+        public bool HasMicrocirculationOverlap { get; set; } // 微循环重叠提示
+        public float RestMaxVoltage { get; set; }            // 静息最大电压（rest.Patient.PeakVoltageMax）
+        public float StressMaxVoltage { get; set; }          // 运动最大电压（stress.Patient.MaxVoltage）
+        public PatientSex Sex { get; set; } = PatientSex.Unknown;
+    }
 
     public sealed class ClinicalConclusionResult
     {
@@ -533,6 +1011,9 @@ namespace BspUniform1.AcdAnalysis
         // 日志输出
         public string LogText { get; set; } = string.Empty;
         public List<string> LogLines { get; set; } = new List<string>();
+
+        // 基本检查数据（指标快照）
+        public ExamMetrics Metrics { get; set; } = new ExamMetrics();
     }
 
     /* =============================== Enums =============================== */
