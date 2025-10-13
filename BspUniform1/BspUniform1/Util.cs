@@ -26,7 +26,7 @@ namespace BspUniform1
     {
         public const string BoyingExeFileName = "TeleECGU.exe";
         public const string EdanExeFileName = "ECG Workstation.exe";
-        public const string AcdAnalysisExeFileName = "bsp.exe";
+        public const string StressWaveAnalysisExeFileName = "bsp.exe";
         public const string MiAnalysisExeFileName = "bsp_mi.exe";
         public const string RestDataWaveRecog = "rest_data_wave_recog.exe";
         public const string RestCalcEngine = "./restlib/HyperQAnalysisRest.exe";
@@ -709,7 +709,13 @@ namespace BspUniform1
 
         public Thread StartAcdThread( string bspFilname, string jsonFileName)
         {
-            Thread thread = new Thread(() => startAcdAnalysis(AcdExeFile, bspFilname, jsonFileName));
+            if(File.Exists(StressWaveExeFile) == false)
+            {
+                MessageBox.Show("请将acd.exe放到可执行文件目录下");
+                return null;
+            }
+
+            Thread thread = new Thread(() => startAcdAnalysis(StressWaveExeFile, bspFilname, jsonFileName));
             thread.Start();
             return thread;
         }
@@ -723,6 +729,12 @@ namespace BspUniform1
             //test if the json file exists
             if (File.Exists(waveTypeJsonFileName))
             {
+                return null;
+            }
+
+            if (File.Exists(RestDataWaveRecog) == false)
+            {
+                MessageBox.Show("请将rest_data_wave_recog.exe放到可执行文件目录下");
                 return null;
             }
 
@@ -1572,11 +1584,11 @@ namespace BspUniform1
             }
         }
 
-        public string AcdExeFile
+        public string StressWaveExeFile
         {
             get {
                 string acdPath = AcdPathConfiged() ?
-                    this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + Util.AcdAnalysisExeFileName;
+                    this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + Util.StressWaveAnalysisExeFileName;
                 return acdPath;
             }
         }

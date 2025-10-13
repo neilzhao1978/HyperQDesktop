@@ -80,7 +80,7 @@ namespace BspUniform1
             .Where(x => (x.Length >= MainForm.BSP_EXERCISE_FILE_SIZE_THRESHOLD))
             .ToList();
 
-            if (File.Exists(Util.Instance.AcdExeFile))
+            if (File.Exists(Util.Instance.StressWaveExeFile))
             {
                 this.labelInfo.Text = "正在产生波形文件。";
                 batchWaveAnalysis(bspFiles);
@@ -433,6 +433,12 @@ namespace BspUniform1
 
         private void startMiAnalysis(object inputfileObj)
         {
+
+            if (!File.Exists(Util.Instance.MiAnnExeFile))
+            {
+                return;
+            }
+
             string miAnalysisPath = Util.Instance.MiAnnExeFile;
             FileInfo inputfile = (FileInfo)inputfileObj;
             var miJsonFileName = Util.Instance.ChangeInputFilenameSuffix(inputfile.FullName, "_mi.json");
@@ -474,7 +480,7 @@ namespace BspUniform1
         }
         private void startWaveAnalysis(object inputfileObj)
         {
-            string acdAnalysisPath = Util.Instance.AcdExeFile;
+            string acdAnalysisPath = Util.Instance.StressWaveExeFile;
 
             FileInfo inputfile = (FileInfo)inputfileObj;
             var wavejsonFileName = Util.Instance.ChangeInputFilenameSuffix(inputfile.FullName, ".json");

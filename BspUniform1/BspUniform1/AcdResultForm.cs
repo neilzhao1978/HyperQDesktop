@@ -1546,7 +1546,11 @@ namespace BspUniform1
             string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
             string bspFilname = Util.Instance.ChangeInputFilenameSuffix(latestFile, "_bsp");
             string jsonFileName = Util.Instance.ChangeInputFilenameSuffix(latestFile, "_mi.json");
-            startMiThread(Util.Instance.MiAnnExeFile, bspFilname, jsonFileName);
+            if(File.Exists(Util.Instance.MiAnnExeFile))
+            {
+                startMiThread(Util.Instance.MiAnnExeFile, bspFilname, jsonFileName);
+            }
+
         }
 
         private void startMiThread(string exePath, string bspFilname, string jsonFileName)
