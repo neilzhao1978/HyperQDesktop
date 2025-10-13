@@ -221,6 +221,9 @@ namespace BspUniform1.AcdAnalysis
                 sb.AppendLine("• 数据：缺失");
                 return sb.ToString().TrimEnd();
             }
+            // 0) EcgReport
+
+            sb.AppendLine("• 常规静息心电报告： " + m.EcgResultSummary);
 
             // 1) 基本计数（始终显示）
             sb.AppendLine("• 运动阳性导联（折算）： " + m.StressPositiveLeadCount);
@@ -238,7 +241,7 @@ namespace BspUniform1.AcdAnalysis
 
             // 4) Depression（保持一直显示，若需阈值隐藏可自行添加）
             sb.AppendLine("• 最大相对下降（%）： " + m.MaxRelativeDepression.ToString("F2"));
-            sb.AppendLine("• 最大绝对下降（mm）： " + m.MaxAbsoluteDepression.ToString("F2"));
+            sb.AppendLine("• 最大绝对下降（uV）： " + m.MaxAbsoluteDepression.ToString("F2"));
 
             // 5) 波形与微循环：当两类阳性导联均为 0 时不显示；即使>0也仅在为“是”时显示
             bool showWaveGroup = (m.StressPositiveLeadCount > 0 || m.RestPositiveLeadCount > 0);
@@ -581,9 +584,11 @@ namespace BspUniform1.AcdAnalysis
 
             try
             {
+
                 // 1) HFMI（来自 REST）
                 if (rest != null)
                 {
+                    m.EcgResultSummary = rest.Patient != null ? rest.Patient.ECGAnalysisResult : null;
                     var hfmi = new HfmiReader().Read(rest);
                     m.MaxHFMI = hfmi?.GetMaxValue() ?? 0f;
                 }
@@ -968,6 +973,7 @@ namespace BspUniform1.AcdAnalysis
     /* =============================== Models =============================== */
     public sealed class ExamMetrics
     {
+        public string EcgResultSummary { get; set; } = string.Empty; 
         public int StressPositiveLeadCount { get; set; }     // 运动阳性导联(折算)
         public int RestPositiveLeadCount { get; set; }       // 静息阳性导联(折算)
         public float MaxHFMI { get; set; }                   // 最大 HFMI

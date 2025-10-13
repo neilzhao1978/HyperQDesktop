@@ -14,6 +14,8 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using static BspUniform1.AcdAnalysis.RestExcelReportImporter;
+using static BspUniform1.AcdAnalysis.StressExcelReportImporter;
 using static BspUniform1.TrendDetection.SharpDeclineDetector;
 
 namespace BspUniform1.AcdAnalysis
@@ -93,6 +95,9 @@ namespace BspUniform1.AcdAnalysis
         private TabPage tabRest;
         private TabPage tabStress;
         private TabPage tabCombined;
+
+
+        private bool hasSharpDecline = false;
 
         // State
         private bool _suspendEvents = false;
@@ -701,17 +706,14 @@ namespace BspUniform1.AcdAnalysis
             RadioButton rb = sender as RadioButton;
             if (rb == null || !rb.Checked) return;
 
-            ckbStPositive.Enabled = false;
-            ckbArrhythmiaPostiive.Enabled = false;
-            ckbStPositive.Checked = false;
-            ckbArrhythmiaPostiive.Checked = false;
-
-
             if (rb == rbRestPositive)
             {
                 // Enable checkboxes for positive
                 ckbStPositive.Enabled = true;
                 ckbArrhythmiaPostiive.Enabled = true;
+                ckbStPositive.Checked = false;
+                ckbArrhythmiaPostiive.Checked = false;
+                UpdateRestAnalysisRemarkFromCheckboxes();
             }
             else if (rb == rbRestNegative)
             {
@@ -720,12 +722,16 @@ namespace BspUniform1.AcdAnalysis
                 ckbArrhythmiaPostiive.Enabled = false;
                 ckbStPositive.Checked = false;
                 ckbArrhythmiaPostiive.Checked = false;
+                UpdateRestAnalysisRemarkFromCheckboxes();
             }
             else if (rb == rbRestSuspectedPositive)
             {
                 // Enable checkboxes for suspected positive
                 ckbStPositive.Enabled = true;
                 ckbArrhythmiaPostiive.Enabled = true;
+                ckbStPositive.Checked = false;
+                ckbArrhythmiaPostiive.Checked = false;
+                UpdateRestAnalysisRemarkFromCheckboxes();
             }
             else if (rb == rbRestLowRisk)
             {
@@ -775,6 +781,14 @@ namespace BspUniform1.AcdAnalysis
             UpdateRestAnalysisRemarkFromCheckboxes();
         }
 
+
+        private void updateFinallyConclusion()
+        {
+
+            
+
+        }
+
         // Helper method to update the text based on radio buttons and checkboxes:
         private void UpdateRestAnalysisRemarkFromCheckboxes()
         {
@@ -815,6 +829,7 @@ namespace BspUniform1.AcdAnalysis
             }
 
             _restData.ECGAnalysisResult = finalText;
+            AnalyzeAcd(this.hasSharpDecline);
         }
 
         // Also, modify the ApplyRestAnalysisRadioFromRemark method to handle checkboxes:
@@ -1729,7 +1744,7 @@ namespace BspUniform1.AcdAnalysis
                 // Import Stress
                 var stressImporter = new StressExcelReportImporter();
                 var stressResult = stressImporter.ImportFromExcel(stressPath);
-                bool hasSharpDecline = false;
+                this.hasSharpDecline = false;
                 if (stressResult != null)
                 {
                     CopyStressPatientData(_stressData, stressResult.Patient);
@@ -1739,7 +1754,7 @@ namespace BspUniform1.AcdAnalysis
                     TryGetBspFileForDisplay(display, out bspPath);
 
                     List<string> sharpDecline = GetAllLeadDecline(bspPath);
-                    hasSharpDecline |= sharpDecline.Contains("是");
+                    this.hasSharpDecline |= sharpDecline.Contains("是");
 
                     // stressDataSource.Add(dataItem); // need not show the value now.
                     BindStressGrid(stressDataSource);
@@ -1749,7 +1764,7 @@ namespace BspUniform1.AcdAnalysis
                 // Fill common top fields (prefer Rest; fallback to Stress for missing values)
                 PopulateTopPatientInfo(_restData, _stressData);
 
-                this.AnalyzeAcd(hasSharpDecline);
+                this.AnalyzeAcd(this.hasSharpDecline);
 
                 // Optional: notify success
                 // MessageBox.Show("导入完成。", "成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
