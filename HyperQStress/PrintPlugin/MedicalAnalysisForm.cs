@@ -1,4 +1,5 @@
-﻿using GUIUtils;
+﻿using GemBox.Spreadsheet;
+using GUIUtils;
 using HyperQAnalysis;
 using HyperQAnalysis.Printouts;
 using HyperQAnalysis.Settings;
@@ -6,6 +7,8 @@ using Persistence.DataObj;
 using PrintPlugin;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
 using System.Drawing;
 using System.Drawing.Printing;
 using System.IO;
@@ -75,19 +78,32 @@ namespace PrintPlugin
         private TextBox txtHeight;
         private TextBox txtWeight;
 
+        // Fields
+        private Form adviceForm;
+        private Button btnShowAdvice; // if you declared it as 'var', make it a field so handlers can access it
+
         // --- in-memory object updated live ---
         private readonly PatientData _data = new PatientData();
 
+        class AdviceFormState
+        {
+            public DataTable Table { get; set; }
+            public BindingSource Binding { get; set; }
+            public DataGridView Grid { get; set; }
+        }
+
         public MedicalAnalysisForm(PrintForm hostPrintForm)
         {
+            SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY"); // or your key
             InitializeComponent();
-            this.Load += new System.EventHandler(this.MedicalAnalysisForm_Load);
+            this.Move += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
+            this.Resize += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
+            this.Load += new EventHandler(this.MedicalAnalysisForm_Load);
 
             _hostPrintForm = hostPrintForm;   // keep it for later use
                                               // NEW – must run after controls exist
             UpdatePrintButtonState();
         }
-
 
         private void InitializeComponent()
         {
@@ -294,13 +310,24 @@ namespace PrintPlugin
             rbMediumRisk = new RadioButton { Text = "中风险", Location = new Point(180, 28), Size = new Size(80, 20) };
             rbHighRisk = new RadioButton { Text = "高风险", Location = new Point(260, 28), Size = new Size(80, 20) };
             rbExtremelyHighRisk = new RadioButton { Text = "极高风险", Location = new Point(340, 28), Size = new Size(80, 20) };
+            btnShowAdvice = new Button
+            {
+                Name = "btnShowAdvice",
+                Text = "显示建议>>",
+                AutoSize = true,
+                Location = new Point(
+                    rbExtremelyHighRisk.Location.X + rbExtremelyHighRisk.Width + 140, // 10px gap to the right
+                    rbExtremelyHighRisk.Location.Y - 2 // slight vertical align tweak
+                )
+            };
+            btnShowAdvice.Click += BtnShowAdvice_Click;
 
             finalAnalysisConclusion = new TextBox();
             finalAnalysisConclusion.Multiline = true;
             finalAnalysisConclusion.ScrollBars = ScrollBars.Vertical;
             Wire(finalAnalysisConclusion, "FinalAnalysisConclusion", new Point(20, 60), new Size(630, 55));
 
-            grpRiskLevel.Controls.AddRange(new Control[] { rbLowRisk, rbRiskExists, rbMediumRisk, rbHighRisk, rbExtremelyHighRisk, finalAnalysisConclusion, });
+            grpRiskLevel.Controls.AddRange(new Control[] { rbLowRisk, rbRiskExists, rbMediumRisk, rbHighRisk, rbExtremelyHighRisk, btnShowAdvice, finalAnalysisConclusion, });
 
             // Radio events
             rbLowRisk.CheckedChanged += Radio_CheckedChanged;
@@ -579,6 +606,348 @@ namespace PrintPlugin
             }
 
             return dataItem;
+        }
+
+        private void BtnShowAdvice_Click(object sender, EventArgs e)
+        {
+            if (adviceForm == null || adviceForm.IsDisposed)
+            {
+                adviceForm = BuildAdviceForm();
+                adviceForm.StartPosition = FormStartPosition.Manual;
+                adviceForm.FormBorderStyle = FormBorderStyle.SizableToolWindow;
+                adviceForm.ShowInTaskbar = false;
+                adviceForm.FormClosed += (s, args) =>
+                {
+                    btnShowAdvice.Text = "显示建议>>";
+                    adviceForm = null;
+                };
+            }
+
+            if (adviceForm.Visible)
+            {
+                adviceForm.Hide();
+                btnShowAdvice.Text = "显示建议>>";
+            }
+            else
+            {
+                // Load Excel data each time we open (or guard with a flag if you prefer one-time load)
+                LoadAdviceFromExcel(adviceForm);
+
+                PositionAdviceFormToRight();
+                adviceForm.Show(this);
+                btnShowAdvice.Text = "<<隐藏建议";
+            }
+        }
+        private void PositionAdviceFormToRight()
+        {
+            if (adviceForm == null) return;
+
+            var wa = Screen.FromControl(this).WorkingArea;
+
+            // Desired size
+            int width = adviceForm.Width > 0 ? adviceForm.Width : 360;
+            int height = Math.Min(this.Height, wa.Height);
+
+            // Position to the right of current window
+            int x = this.Right - 8;
+            int y = this.Top;
+
+            // Keep inside working area
+            if (x + width > wa.Right) x = Math.Max(wa.Left, wa.Right - width);
+            if (y + height > wa.Bottom) y = Math.Max(wa.Top, wa.Bottom - height);
+
+            adviceForm.Bounds = new Rectangle(x, y, width, height);
+        }
+
+        private Form BuildAdviceForm()
+        {
+            var f = new Form
+            {
+                Name = "adviceForm",
+                Text = "建议",
+                Size = new Size(420, this.Height),
+                StartPosition = FormStartPosition.Manual,
+                FormBorderStyle = FormBorderStyle.SizableToolWindow,
+                ShowInTaskbar = false
+            };
+
+            var grid = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                RowHeadersVisible = false,
+                MultiSelect = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                AutoGenerateColumns = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
+            };
+
+            // Data model: no rows yet
+            var dt = new DataTable();
+            dt.Columns.Add("Selected", typeof(bool));
+            dt.Columns.Add("类型", typeof(string));
+            dt.Columns.Add("描述", typeof(string));
+
+            var bs = new BindingSource { DataSource = dt };
+
+            var colCheck = new DataGridViewCheckBoxColumn
+            {
+                Name = "colSelected",
+                DataPropertyName = "Selected",
+                HeaderText = "",
+                Width = 36,
+                AutoSizeMode = DataGridViewAutoSizeColumnMode.None
+            };
+            var colType = new DataGridViewTextBoxColumn
+            {
+                Name = "colType",
+                DataPropertyName = "类型",
+                HeaderText = "类型",
+                SortMode = DataGridViewColumnSortMode.Programmatic,
+                AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                FillWeight = 17.5f,
+                MinimumWidth = 60
+            };
+            var colDesc = new DataGridViewTextBoxColumn
+            {
+                Name = "colDesc",
+                DataPropertyName = "描述",
+                HeaderText = "描述",
+                ReadOnly = true,
+                AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                FillWeight = 82.5f
+            };
+
+            grid.Columns.AddRange(colCheck, colType, colDesc);
+            grid.DataSource = bs;
+
+            // Sorting on “类型”
+            grid.ColumnHeaderMouseClick += (s, e) =>
+            {
+                var col = grid.Columns[e.ColumnIndex];
+                if (col.DataPropertyName != "类型") return;
+
+                var nextDir = col.HeaderCell.SortGlyphDirection == SortOrder.Ascending
+                    ? ListSortDirection.Descending
+                    : ListSortDirection.Ascending;
+
+                bs.Sort = $"类型 {(nextDir == ListSortDirection.Ascending ? "ASC" : "DESC")}";
+                col.HeaderCell.SortGlyphDirection = nextDir == ListSortDirection.Ascending
+                    ? SortOrder.Ascending
+                    : SortOrder.Descending;
+            };
+
+            // Ensure checkbox clicks commit immediately so CellValueChanged fires
+            grid.CurrentCellDirtyStateChanged += (s, e) =>
+            {
+                if (grid.IsCurrentCellDirty)
+                    grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            };
+
+            // Append/remove to parent textbox on checkbox change
+            grid.CellValueChanged += (s, e) =>
+            {
+                if (e.RowIndex < 0) return;
+                if (e.ColumnIndex != grid.Columns["colSelected"].Index) return;
+
+                var row = grid.Rows[e.RowIndex];
+                var desc = Convert.ToString(row.Cells["colDesc"].Value)?.Trim();
+                if (string.IsNullOrWhiteSpace(desc)) return;
+
+                bool nowChecked = false;
+                var v = row.Cells["colSelected"].Value;
+                if (v != null && v != DBNull.Value) nowChecked = Convert.ToBoolean(v);
+
+                if (nowChecked)
+                {
+                    AppendLineToConclusion(desc);
+                }
+                else
+                {
+                    RemoveLineFromConclusion(desc);
+                }
+            };
+
+            f.Controls.Add(grid);
+
+            // Store references
+            f.Tag = new AdviceFormState { Table = dt, Binding = bs, Grid = grid };
+
+            return f;
+        }
+
+
+        private void LoadAdviceFromExcel(Form adviceForm)
+        {
+            if (!(adviceForm?.Tag is AdviceFormState state)) return;
+
+            var excelPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Templates", "diagnosis.xlsx");
+            if (!File.Exists(excelPath))
+            {
+                MessageBox.Show("未找到文件：Templates/diagnosis.xlsx");
+                return;
+            }
+
+            try
+            {
+                var workbook = ExcelFile.Load(excelPath);
+
+                // First visible worksheet
+                var ws = workbook.Worksheets
+                    .FirstOrDefault(w => w.Visibility == SheetVisibility.Visible)
+                    ?? workbook.Worksheets[0];
+
+                // Locate header row and column indexes for "类型" & "描述"
+                int headerRowIndex = -1;
+                int typeCol = -1, descCol = -1;
+
+                // Scan first few rows to find headers
+                foreach (var row in ws.Rows.Take(20))
+                {
+                    foreach (var cell in row.AllocatedCells)
+                    {
+                        var text = Convert.ToString(cell.Value)?.Trim();
+                        if (string.Equals(text, "类型", StringComparison.Ordinal))
+                            typeCol = cell.Column.Index;
+                        else if (string.Equals(text, "描述", StringComparison.Ordinal))
+                            descCol = cell.Column.Index;
+                    }
+
+                    if (typeCol >= 0 && descCol >= 0)
+                    {
+                        headerRowIndex = row.Index;
+                        break;
+                    }
+                    else
+                    {
+                        // reset for next candidate row
+                        typeCol = -1; descCol = -1;
+                    }
+                }
+
+                // Fallback: assume first row, first 2 columns
+                if (headerRowIndex < 0)
+                {
+                    headerRowIndex = 0;
+                    typeCol = 0;
+                    descCol = 1;
+                }
+
+                // Clear sort glyphs and data
+                state.Binding.Sort = "";
+                foreach (DataGridViewColumn c in state.Grid.Columns)
+                    c.HeaderCell.SortGlyphDirection = SortOrder.None;
+
+                state.Table.Clear();
+
+                // Read data rows after header
+                int lastRowIdx = ws.Rows.Count - 1; // GemBox keeps a compact collection; iterating all is fine
+                for (int r = headerRowIndex + 1; r <= lastRowIdx; r++)
+                {
+                    var row = ws.Rows[r];
+
+                    // Safe read: empty cells return null Value
+                    string type = null, desc = null;
+
+                    if (typeCol >= 0)
+                        type = Convert.ToString(row.Cells[typeCol].Value)?.Trim();
+                    if (descCol >= 0)
+                        desc = Convert.ToString(row.Cells[descCol].Value)?.Trim();
+
+                    // Skip completely empty rows
+                    if (string.IsNullOrWhiteSpace(type) && string.IsNullOrWhiteSpace(desc))
+                        continue;
+
+                    state.Table.Rows.Add(false, type ?? "", desc ?? "");
+                }
+
+                state.Binding.ResetBindings(false);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("读取 Excel 失败：" + ex.Message);
+            }
+        }
+        private void AppendLineToConclusion(string line)
+        {
+            if (string.IsNullOrWhiteSpace(line)) return;
+            var target = finalAnalysisConclusion;
+
+            // Avoid duplicate lines
+            var existing = target.Lines.Select(l => l.Trim()).ToList();
+            if (existing.Contains(line)) return;
+
+            if (target.TextLength > 0)
+                target.AppendText(Environment.NewLine);
+            target.AppendText(line);
+        }
+
+        private void RemoveLineFromConclusion(string line)
+        {
+            if (string.IsNullOrWhiteSpace(line)) return;
+            var target = finalAnalysisConclusion;
+
+            // Remove all lines that match (trimmed, case-sensitive)
+            var filtered = target
+                .Lines
+                .Where(l => !string.Equals(l.Trim(), line.Trim(), StringComparison.Ordinal))
+                .ToArray();
+
+            // Only update if something changed
+            if (filtered.Length != target.Lines.Length)
+                target.Lines = filtered;
+        }
+
+
+
+		private bool TryGetAdviceState(out AdviceFormState state)
+        {
+            state = null;
+            if (adviceForm != null && !adviceForm.IsDisposed && adviceForm.Tag is AdviceFormState s)
+            {
+                state = s;
+                return true;
+            }
+            return false;
+        }
+
+        // Clears all checkboxes and removes their lines from the conclusion textbox.
+        public void ClearAllAdviceChecks()
+        {
+            if (!TryGetAdviceState(out var state)) return;
+
+            state.Grid.SuspendLayout();
+            try
+            {
+                foreach (DataGridViewRow row in state.Grid.Rows)
+                {
+                    if (row.IsNewRow) continue;
+
+                    // Was it checked?
+                    var v = row.Cells["colSelected"].Value;
+                    bool wasChecked = v != null && v != DBNull.Value && Convert.ToBoolean(v);
+
+                    if (wasChecked)
+                    {
+                        // Uncheck
+                        row.Cells["colSelected"].Value = false;
+
+                        // Remove its description line from the conclusion
+                        var desc = Convert.ToString(row.Cells["colDesc"].Value)?.Trim();
+                        if (!string.IsNullOrWhiteSpace(desc))
+                            RemoveLineFromConclusion(desc);
+                    }
+                }
+
+                // Ensure UI reflects changes
+                state.Binding.ResetBindings(false);
+            }
+            finally
+            {
+                state.Grid.ResumeLayout();
+            }
         }
 
         /// <summary>
