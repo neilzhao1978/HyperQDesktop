@@ -1,5 +1,7 @@
 ﻿using BspUniform1.bspFileFormat;
 using BspUniform1.TrendDetection;
+using DocumentFormat.OpenXml.Bibliography;
+using GemBox.Spreadsheet;
 using iText.Kernel.XMP.Impl.XPath;
 using System;
 using System.Collections.Generic;
@@ -185,7 +187,7 @@ namespace BspUniform1.AcdAnalysis
             btnLoad = new Button
             {
                 Name = "btnLoad",
-                Text = "Load",
+                Text = "加载",
                 Location = new Point(210, 26),
                 Size = new Size(60, 24)
             };
@@ -1503,20 +1505,59 @@ namespace BspUniform1.AcdAnalysis
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
 
             string templatePath = Path.Combine(baseDir, "Templates", "CT检查报告模板.xlsx");
-            string outputPath = Path.Combine(baseDir, "Reports", "张三-报告.xlsx");
+            string fileName = _restData.Name + ".xlsx";
+
+            string outputPath = Path.Combine(baseDir, "Reports", fileName);
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
             string fullText = this.textBoxConclution.Text;
 
             var options = new HfQrsExcelReportGenerator.ReportOptions
             {
-                ReportDoctor = "李医生",
-                ReviewerDoctor = "王主任",
+                ReportDoctor = "",
+                ReviewerDoctor = "",
                 ReportDate = DateTime.Today,
                 WorksheetName = null, // or provide exact sheet name if needed
                 AutoAdjustRows = true
             };
 
             generator.GenerateReport(_restData, fullText, templatePath, outputPath, options);
+
+            if (MessageBox.Show($"报告将导出到:\n{outputPath}\n\n是否打印?",
+                    "打印报告",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question) == DialogResult.Yes)
+            {
+                Print(outputPath);
+            }
+        }
+
+        private void Print(string filePath, string printerName = null, bool showDialog = false)
+        {
+            ExcelFile wb = ExcelFile.Load(filePath);
+
+            string targetPrinter = printerName;
+
+            if (showDialog)
+            {
+                using (PrintDialog dlg = new PrintDialog())
+                {
+                    if (!string.IsNullOrEmpty(printerName))
+                        dlg.PrinterSettings.PrinterName = printerName;
+
+                    dlg.AllowSomePages = true;
+                    dlg.UseEXDialog = true;
+
+                    if (dlg.ShowDialog() != DialogResult.OK)
+                        return;                     // user cancelled
+
+                    targetPrinter = dlg.PrinterSettings.PrinterName;
+                }
+            }
+
+            if (string.IsNullOrEmpty(targetPrinter))
+                wb.Print();                          // default printer
+            else
+                wb.Print(targetPrinter);             // specific printer
         }
 
         private void BtnClose_Click(object sender, EventArgs e)
