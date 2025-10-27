@@ -302,7 +302,7 @@ namespace PrintPlugin
             {
                 Text = "心肌细胞缺血风险等级",
                 Location = new Point(20, 575),
-                Size = new Size(650, 140)
+                Size = new Size(650, 200)
             };
 
             rbLowRisk = new RadioButton { Text = "低风险", Location = new Point(20, 28), Size = new Size(80, 20) };
@@ -325,7 +325,7 @@ namespace PrintPlugin
             finalAnalysisConclusion = new TextBox();
             finalAnalysisConclusion.Multiline = true;
             finalAnalysisConclusion.ScrollBars = ScrollBars.Vertical;
-            Wire(finalAnalysisConclusion, "FinalAnalysisConclusion", new Point(20, 60), new Size(630, 55));
+            Wire(finalAnalysisConclusion, "FinalAnalysisConclusion", new Point(10, 50), new Size(630, 125));
 
             grpRiskLevel.Controls.AddRange(new Control[] { rbLowRisk, rbRiskExists, rbMediumRisk, rbHighRisk, rbExtremelyHighRisk, btnShowAdvice, finalAnalysisConclusion, });
 
@@ -337,19 +337,19 @@ namespace PrintPlugin
             rbExtremelyHighRisk.CheckedChanged += Radio_CheckedChanged;
 
             // Buttons
-            btnPrint = new Button { Text = "打印", Location = new Point(450, 740), Size = new Size(100, 30) };
+            btnPrint = new Button { Text = "打印", Location = new Point(450, 780), Size = new Size(100, 30) };
             btnPrint.Click += BtnPrint_Click;
-            btnClose = new Button { Text = "关闭", Location = new Point(550, 740), Size = new Size(100, 30) };
+            btnClose = new Button { Text = "关闭", Location = new Point(550, 780), Size = new Size(100, 30) };
             btnClose.Click += BtnClose_Click;
 
 
-            Label chooseDefaultPrinter = new Label { Text = "修改系统默认打印机：", Location = new Point(70, 748), Size = new Size(130, 20) };
+            Label chooseDefaultPrinter = new Label { Text = "修改系统默认打印机：", Location = new Point(70, 790), Size = new Size(130, 20) };
 
             // PRINTER  SELECTOR — NEW —
             cmbPrinters = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new Point(200, 744),   // just left of “打印”
+                Location = new Point(220, 785),   // just left of “打印”
                 Size = new Size(140, 24)
             };
             // fill with installed devices
