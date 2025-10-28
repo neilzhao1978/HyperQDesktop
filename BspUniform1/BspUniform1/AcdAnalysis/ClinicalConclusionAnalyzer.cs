@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using static BspUniform1.AcdAnalysis.StressExcelReportImporter;
 
 namespace BspUniform1.AcdAnalysis
@@ -14,6 +15,16 @@ namespace BspUniform1.AcdAnalysis
     public sealed class ClinicalConclusionAnalyzer
     {
         public bool HasSharpCline { get; set; } = false;
+
+        public ClinicalConclusionResult Result
+        {
+            get { return result; }
+            set { result = value; }
+        }
+
+        private ClinicalConclusionResult result = null;
+
+
         public ClinicalConclusionResult Analyze(
             RestExcelReportImporter.RestImportResult rest,
             StressExcelReportImporter.StressImportResult stress)
@@ -56,6 +67,8 @@ namespace BspUniform1.AcdAnalysis
             result.LogText = log.ToText();
             result.LogLines = log.ToLines();
 
+            this.Result = result;
+
             return result;
         }
 
@@ -76,7 +89,7 @@ namespace BspUniform1.AcdAnalysis
             {
                 "心肌缺血：" + ischemiaQual + "；程度：" + ischemiaQuant,
                 "冠脉狭窄：" + stenosisQual + "；程度：" + stenosisQuant,
-                "心肌桥：" + bridge,
+                "纵深型心肌桥：" + bridge,
                 "冠脉微循环：" + micro
             };
 
@@ -108,31 +121,28 @@ namespace BspUniform1.AcdAnalysis
         }
 
         // Convenience: run Analyze(...) and return the text conclusion directly.
-        public string AnalyzeAndBuildTextConclusion(
-            RestExcelReportImporter.RestImportResult rest,
-            StressExcelReportImporter.StressImportResult stress)
-        {
-            var result = Analyze(rest, stress);
-            return BuildTextConclusion(result);
-        }
-
         public string BuildFullTextConclusion(ClinicalConclusionResult result)
         {
             var sb = new StringBuilder();
 
             // Part 1: Basic examining data
-            sb.AppendLine("基本检查数据");
+            sb.AppendLine("基本检查数据：");
             sb.AppendLine(BuildBasicExamText(result?.Metrics));
             sb.AppendLine();
 
             // Part 2: Result
-            sb.AppendLine("检查结论");
-            sb.AppendLine(BuildResultsSectionText(result));
+            sb.AppendLine("综合检查结论：");
+
+            // Replace this line:
+            // sb.AppendLine(BuildResultsSectionText(result));
+            foreach (var line in BuildResultsSectionText(result))
+                sb.AppendLine(line);
             sb.AppendLine();
 
             // Part 3: 后续检查/管理建议
-            sb.AppendLine("后续检查与管理建议");
-            sb.AppendLine(BuildRecommendations(result));
+            sb.AppendLine("后续检查建议：");
+            foreach (var line in BuildRecommendations(result))
+                sb.AppendLine(line);
 
             return sb.ToString().TrimEnd();
         }
@@ -142,7 +152,7 @@ namespace BspUniform1.AcdAnalysis
             RestExcelReportImporter.RestImportResult rest,
             StressExcelReportImporter.StressImportResult stress)
         {
-            var result = Analyze(rest, stress);
+            this.Result = Analyze(rest, stress);
             return BuildFullTextConclusion(result);
         }
 
@@ -300,28 +310,28 @@ namespace BspUniform1.AcdAnalysis
 
             return sb.ToString().TrimEnd();
         }
-        private string BuildResultsSectionText(ClinicalConclusionResult result)
+        private List<string> BuildResultsSectionText(ClinicalConclusionResult result)
         {
-            if (result == null) return "• 结果：数据不足，结论暂不明确。";
-
             var lines = new List<string>();
+            if (result == null)
+            {
+                lines.Add("• 结果：数据不足，结论暂不明确。");
+                return lines;
+            }
 
-            // 心肌缺血（定性 + 定量）
-            lines.Add("• 心肌缺血：" + DescribeIschemiaQualitative(result.IschemiaQualitative));
-            // 对于定量，若未知也给出审慎表述，避免生硬缺失
-            lines.Add("  - " + DescribeIschemiaQuantitative(result.IschemiaQuantitative));
+            // 心肌缺血（定性 + 定量）// 对于定量，若未知也给出审慎表述，避免生硬缺失
+            lines.Add("• 心肌缺血：" + DescribeIschemiaQualitative(result.IschemiaQualitative) + "  - " + DescribeIschemiaQuantitative(result.IschemiaQuantitative));
 
             // 冠脉狭窄（定性 + 定量）
-            lines.Add("• 冠脉狭窄：" + DescribeStenosisQualitative(result.CoronaryStenosisQualitative));
-            lines.Add("  - " + DescribeStenosisQuantitative(result.CoronaryStenosisQuantitative));
+            lines.Add("• 冠脉狭窄：" + DescribeStenosisQualitative(result.CoronaryStenosisQualitative) + "  - " + DescribeStenosisQuantitative(result.CoronaryStenosisQuantitative));
 
             // 心肌桥
-            lines.Add("• 心肌桥：" + DescribeMyocardialBridge(result.MyocardialBridge));
+            lines.Add("• 纵深型心肌桥：" + DescribeMyocardialBridge(result.MyocardialBridge));
 
             // 冠脉微循环
             lines.Add("• 冠脉微循环：" + DescribeMicrocirculation(result.CoronaryMicrocirculation));
 
-            return string.Join("\n", lines);
+            return lines;
         }
 
         private string DescribeIschemiaQualitative(IschemiaQualitativeLevel v)
@@ -375,12 +385,12 @@ namespace BspUniform1.AcdAnalysis
         {
             switch (v)
             {
-                case StenosisQuantitativeLevel.Percent70:
-                    return "狭窄程度的定量估计倾向于≥70%的可能性，建议结合影像进一步确认。";
+                case StenosisQuantitativeLevel.Percent75:
+                    return "狭窄程度的定量估计倾向于≥70%的可能性。";
                 case StenosisQuantitativeLevel.Percent50:
-                    return "狭窄程度的定量估计倾向于≥50%的可能性，建议结合功能/影像进一步确认。";
+                    return "狭窄程度的定量估计倾向于≥50%的可能性。";
                 case StenosisQuantitativeLevel.Percent25:
-                    return "狭窄程度的定量估计倾向于≥25%的可能性，建议随访评估。";
+                    return "狭窄程度的定量估计倾向于≥25%的可能性。";
                 default:
                     return "狭窄程度的定量估计暂不明确。";
             }
@@ -391,11 +401,11 @@ namespace BspUniform1.AcdAnalysis
             switch (v)
             {
                 case TwoState.Positive:
-                    return "存在心肌桥的可能性。";
+                    return "存在纵深型心肌桥的可能性。";
                 case TwoState.Negative:
-                    return "目前未见明确心肌桥证据。";
+                    return "目前未见明确纵深型心肌桥证据。";
                 default:
-                    return "心肌桥情况暂不明确。";
+                    return "纵深型心肌桥情况暂不明确。";
             }
         }
 
@@ -412,13 +422,13 @@ namespace BspUniform1.AcdAnalysis
             }
         }
 
-        private string BuildRecommendations(ClinicalConclusionResult result)
+        private List<string> BuildRecommendations(ClinicalConclusionResult result)
         {
             var recs = new List<string>();
             if (result == null)
             {
                 recs.Add("数据不足，建议结合临床完善检查。");
-                return "• " + string.Join("\n• ", recs);
+                return recs;
             }
 
             // 1) 心肌缺血（定性 + 定量）
@@ -428,46 +438,46 @@ namespace BspUniform1.AcdAnalysis
                 if (result.IschemiaQuantitative == IschemiaQuantitativeLevel.Severe
                     || result.IschemiaQuantitative == IschemiaQuantitativeLevel.ModeratelySevere)
                 {
-                    recs.Add("建议尽快行冠状动脉影像学评估：优先 CCTA，必要时冠脉造影；并优化抗缺血与二级预防用药。");
+                    recs.Add("• 建议尽快行冠状动脉影像学评估：优先 CCTA，必要时冠脉造影。");
                 }
                 else
                 {
-                    recs.Add("建议进一步功能学评估（运动负荷影像学、心肌灌注、CFR/FFR-CT）并优化心肌缺血相关用药与危险因素控制。");
+                    recs.Add("• 建议进一步功能学评估（运动负荷影像学、心肌灌注、CFR/FFR-CT）。");
                 }
             }
             else if (result.IschemiaQualitative == IschemiaQualitativeLevel.Possible)
             {
-                recs.Add("提示可能缺血，建议复查或行负荷影像学以明确。");
+                recs.Add("• 提示可能缺血，建议复查或行负荷影像学以明确。");
             }
             else if (result.IschemiaQualitative == IschemiaQualitativeLevel.Negative)
             {
-                recs.Add("缺血证据不足，建议常规随访及心血管危险因素管理。");
+                recs.Add("• 缺血证据不足，建议常规随访及心血管危险因素管理。");
             }
 
             // 2) 冠脉狭窄（定量）
-            if (result.CoronaryStenosisQuantitative == StenosisQuantitativeLevel.Percent70)
+            if (result.CoronaryStenosisQuantitative == StenosisQuantitativeLevel.Percent75)
             {
-                recs.Add("狭窄程度约≥70%，建议心内科评估是否需要侵入性冠脉造影与血运重建可能。");
+                recs.Add("• 狭窄程度约≥70%，建议行 CCTA 或 FFR-CT/功能学检查评估血流动力学意义。");
             }
             else if (result.CoronaryStenosisQuantitative == StenosisQuantitativeLevel.Percent50)
             {
-                recs.Add("狭窄程度约≥50%，建议行 CCTA 或 FFR-CT/功能学检查评估血流动力学意义。");
+                recs.Add("• 狭窄程度约≥50%，建议行 CCTA 或 FFR-CT/功能学检查评估血流动力学意义。");
             }
             else if (result.CoronaryStenosisQuantitative == StenosisQuantitativeLevel.Percent25)
             {
-                recs.Add("轻中度狭窄，建议强化生活方式与危险因素控制，必要时随访复评。");
+                recs.Add("• 轻中度狭窄，建议强化生活方式与危险因素控制，必要时随访复评。");
             }
 
             // 3) 心肌桥
             if (result.MyocardialBridge == TwoState.Positive)
             {
-                recs.Add("提示心肌桥：建议优先 β-受体阻滞剂或非二氢吡啶类钙拮抗剂，避免（或慎用）硝酸酯类；症状明显者考虑影像学进一步评估。");
+                recs.Add("• 提示纵深型心肌桥：症状明显者考虑影像学进一步评估。");
             }
 
             // 4) 微循环
             if (result.CoronaryMicrocirculation == TwoState.Positive)
             {
-                recs.Add("提示微循环异常可能：可考虑 PET/CMR 评估冠脉流量与 CFR，或侵入性 CFR/IMR 测定；同时优化 ACEI/ARB、他汀及症状控制治疗。");
+                recs.Add("• 提示微循环异常可能：可考虑 PET/CMR 评估冠脉流量与 CFR，或侵入性 CFR/IMR 测定。");
             }
 
             // 用药提示（已有）
@@ -480,9 +490,10 @@ namespace BspUniform1.AcdAnalysis
             }
 
             // 总提示（通用）
-            recs.Add("以上建议仅供临床参考，请结合症状、体征和既往史由心内科医师综合判断。");
+            recs.Add("注意：以上建议仅供临床参考，请结合症状、体征和既往史由心内科医师综合判断。");
 
-            return "• " + string.Join("\n• ", recs);
+            // Return as a list of strings, not a single string
+            return recs;
         }
 
         // 1) 心肌缺血（定性）
@@ -520,8 +531,8 @@ namespace BspUniform1.AcdAnalysis
                 restSig.Leads != null ? restSig.Leads.Count : 0,
                 stressPos.Leads != null ? stressPos.Leads.Count : 0,
                 stressSig.Leads != null ? stressSig.Leads.Count : 0,
-                AllEcgSummary != null && AllEcgSummary.IsRestSTPositive,
-                AllEcgSummary != null && AllEcgSummary.IsStressPositiveLike
+                AllEcgSummary != null && AllEcgSummary.IsRestSTPositive ? "真": "假",
+                AllEcgSummary != null && AllEcgSummary.IsStressPositiveLike ? "真" : "假"
             ));
 
             bool IsPositve = (AllEcgSummary != null && (AllEcgSummary.IsRestSTPositive || AllEcgSummary.IsStressPositiveLike))
@@ -758,7 +769,7 @@ namespace BspUniform1.AcdAnalysis
             var stressCurves = stressCurveReader.Read(stress);
 
             bool hasSharpDecline = this.HasSharpCline;
-            log.Info(Section, "存在狭窄型目标波形=" + hasSharpDecline);
+            log.Info(Section, "存在狭窄型目标波形=" + (hasSharpDecline ? "真" : "假"));
 
             var decision = hasSharpDecline ? TwoState.Positive : TwoState.Negative;
             log.Decision(Section, hasSharpDecline ? "阳性" : "阴性",
@@ -795,7 +806,7 @@ namespace BspUniform1.AcdAnalysis
                 if (maxRel >= 65f) why.Add("相对下降≥65");
                 if (maxAbs >= 3.0f) why.Add("绝对下降≥3.0");
                 log.Decision(Section, "70%", string.Join("；", why.ToArray()));
-                return StenosisQuantitativeLevel.Percent70;
+                return StenosisQuantitativeLevel.Percent75;
             }
             else if (maxRel >= 50f || maxAbs >= 2.0f)
             {
@@ -824,7 +835,7 @@ namespace BspUniform1.AcdAnalysis
             StressExcelReportImporter.StressImportResult stress,
             AnalysisLog log)
         {
-            const string Section = "心肌桥";
+            const string Section = "纵深型心肌桥";
             if (stress == null)
             {
                 log.Decision(Section, "未知", "Stress 输入为 null");
@@ -835,11 +846,11 @@ namespace BspUniform1.AcdAnalysis
             var stressCurves = stressCurveReader.Read(stress);
 
             bool hasSlowDecline = StressCurveShapeReader.HasAnyMyocardialBridgeTargetWave(stressCurves);
-            log.Info(Section, "存在心肌桥型缓慢下降波形=" + hasSlowDecline);
+            log.Info(Section, "存在纵深型心肌桥型缓慢下降波形=" + hasSlowDecline);
 
             var decision = hasSlowDecline ? TwoState.Positive : TwoState.Negative;
             log.Decision(Section, hasSlowDecline ? "阳性" : "阴性",
-                hasSlowDecline ? "存在心肌桥型缓慢下降波形" : "未见心肌桥型缓慢下降波形");
+                hasSlowDecline ? "存在纵深型心肌桥型缓慢下降波形" : "未见纵深型心肌桥型缓慢下降波形");
             return decision;
         }
 
@@ -869,7 +880,7 @@ namespace BspUniform1.AcdAnalysis
                 restLevel1Leads
             );
 
-            log.Info(Section, "重叠导联(Stress+且Other ↔ Rest一级关注)=" + hasOverlap);
+            log.Info(Section, "重叠导联(Stress+且Other ↔ Rest一级关注)=" + (hasOverlap ? "存在交集" : "未见交集"));
             var decision = hasOverlap ? TwoState.Positive : TwoState.Negative;
             log.Decision(Section, hasOverlap ? "阳性" : "阴性",
                 hasOverlap ? "存在交集：提示微循环异常可能" : "未见交集：不支持微循环异常");
@@ -926,7 +937,7 @@ namespace BspUniform1.AcdAnalysis
             {
                 case StenosisQuantitativeLevel.Percent25: return "25%";
                 case StenosisQuantitativeLevel.Percent50: return "50%";
-                case StenosisQuantitativeLevel.Percent70: return "70%";
+                case StenosisQuantitativeLevel.Percent75: return "70%";
                 default: return "未知";
             }
         }
@@ -953,7 +964,7 @@ namespace BspUniform1.AcdAnalysis
 
         public string ToText()
         {
-            return string.Join(Environment.NewLine, _lines.ToArray());
+            return Environment.NewLine + Environment.NewLine + "机器诊断依据：" + Environment.NewLine  + string.Join(Environment.NewLine, _lines.ToArray());
         }
 
         public List<string> ToLines()
@@ -1054,6 +1065,6 @@ namespace BspUniform1.AcdAnalysis
         Unknown = 0,
         Percent25, // 25%
         Percent50, // 50%
-        Percent70  // 70%
+        Percent75  // 70%
     }
 }

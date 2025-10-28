@@ -3,6 +3,7 @@ using BspUniform1.TrendDetection;
 using DocumentFormat.OpenXml.Bibliography;
 using GemBox.Spreadsheet;
 using iText.Kernel.XMP.Impl.XPath;
+using Persistence.DataObj;
 using System;
 using System.Collections.Generic;
 using System.Configuration; // Make sure this is at the top
@@ -45,6 +46,9 @@ namespace BspUniform1.AcdAnalysis
         private TextBox txtRestVoltageRatioLimbChest;
         private DataGridView dgvRestIndicators;
         private GroupBox grpRestAnalysis;
+        private CheckBox ckbStElevation;
+        private CheckBox ckbReversedT;
+        private CheckBox ckbAbnormalQWave;
         private RadioButton rbRestPositive;
         private RadioButton rbRestNegative;
         private RadioButton rbRestSuspectedPositive;
@@ -98,7 +102,14 @@ namespace BspUniform1.AcdAnalysis
         private TabPage tabStress;
         private TabPage tabCombined;
 
+        private CheckBox showLog;
 
+        private TextTrackBar trackBarMI;
+        private TextTrackBar trackBarCAD;
+
+        private HelpOverlayForm _help;
+        private CheckBox microCAD;
+        private CheckBox bridge;
         private bool hasSharpDecline = false;
 
         // State
@@ -113,7 +124,7 @@ namespace BspUniform1.AcdAnalysis
         private List<DataItem> stressDataSource = new List<DataItem>();
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
-
+        ClinicalConclusionAnalyzer analyzer = new ClinicalConclusionAnalyzer();
         public CombinedMedicalAnalysisForm()
         {
             InitializeComponent();
@@ -280,7 +291,7 @@ namespace BspUniform1.AcdAnalysis
 
             Label lblRestTitle = new Label
             {
-                Text = "Rest数据",
+                Text = "引用Rest报告数据",
                 Location = new Point(10, 5),
                 Size = new Size(200, 20),
                 Font = new Font("Microsoft Sans Serif", 10, FontStyle.Bold)
@@ -367,17 +378,55 @@ namespace BspUniform1.AcdAnalysis
             };
 
             rbRestPositive = new RadioButton { Text = "阳性", Location = new Point(20, 25), Size = new Size(60, 20) };
-            rbRestNegative = new RadioButton { Text = "阴性", Location = new Point(90, 25), Size = new Size(60, 20) };
-            rbRestSuspectedPositive = new RadioButton { Text = "可疑阳性", Location = new Point(160, 25), Size = new Size(80, 20) };
-            ckbStPositive = new CheckBox { Text = "ST段改变", Location = new Point(260, 25), Size = new Size(80, 20), Checked = false };
+            rbRestNegative = new RadioButton { Text = "阴性", Location = new Point(100, 25), Size = new Size(60, 20) };
+            rbRestSuspectedPositive = new RadioButton { Text = "可疑阳性", Location = new Point(180, 25), Size = new Size(80, 20) };
+            ckbStElevation = new CheckBox { Text = "ST段抬高", Location = new Point(20, 25), Size = new Size(80, 20), Checked = false };
+            ckbReversedT = new CheckBox { Text = "T波倒置", Location = new Point(100, 25), Size = new Size(80, 20), Checked = false };
+            ckbAbnormalQWave = new CheckBox { Text = "异常Q波", Location = new Point(180, 25), Size = new Size(80, 20), Checked = false };
+            ckbStPositive = new CheckBox { Text = "ST段下移", Location = new Point(260, 25), Size = new Size(80, 20), Checked = false };
             ckbArrhythmiaPostiive = new CheckBox { Text = "心律失常", Location = new Point(350, 25), Size = new Size(80, 20), Checked = false };
+
+
+            var btnHelp = new Button
+            {
+                Text = "显示原始内容",
+                Location = new Point(480, 25),
+                Size = new Size(100, 25)
+            };
+
+
+
+            btnHelp.Click += (s, e) =>
+            {
+                if (string.IsNullOrWhiteSpace(this._restData.ECGAnalysisResult))
+                {
+                    return;
+                }
+
+                if (_help == null || _help.IsDisposed)
+                {
+                    _help = new HelpOverlayForm(this._restData.ECGAnalysisResult, width: 360);
+
+                    // 是否允许点击穿透（显示但不拦截鼠标命中）
+                    _help.ClickThrough = false;
+
+                    // 以 buttonHelp 为锚点，向下偏移 6 像素
+                    _help.ShowNear(btnHelp, new Point(-280, 6), width: 560);
+                }
+                else
+                {
+                    // 已存在则切换可见/关闭
+                    if (_help.Visible) _help.Close();
+                    else _help.ShowNear(btnHelp, new Point(0, 6), width: 360);
+                }
+            };
 
             ckbStPositive.CheckedChanged += CkbStPositive_CheckedChanged;
             ckbArrhythmiaPostiive.CheckedChanged += CkbArrhythmiaPostiive_CheckedChanged;
 
             grpRestAnalysis.Controls.AddRange(new Control[]
             {
-                rbRestPositive, rbRestNegative, rbRestSuspectedPositive, ckbStPositive, ckbArrhythmiaPostiive
+                ckbAbnormalQWave, ckbReversedT, ckbStElevation, ckbStPositive, ckbArrhythmiaPostiive, btnHelp
             });
 
             // Rest Risk Level Group
@@ -426,7 +475,7 @@ namespace BspUniform1.AcdAnalysis
 
             Label lblStressTitle = new Label
             {
-                Text = "Stress 数据",
+                Text = "引用Stress报告数据",
                 Location = new Point(10, 5),
                 Size = new Size(200, 20),
                 Font = new Font("Microsoft Sans Serif", 10, FontStyle.Bold)
@@ -640,6 +689,191 @@ namespace BspUniform1.AcdAnalysis
 
             cmbPrinters.SelectedIndexChanged += CmbPrinters_SelectedIndexChanged;
 
+            Label miManuall = new Label
+            {
+                Text = "心肌缺血程度：",
+                Location = new Point(20, 15),
+                Size = new Size(100, 20)
+            };
+            trackBarMI = new TextTrackBar
+            {
+                UseCustomThumb = true,
+                ThumbWidth = 10,     // make the marker larger
+                ThumbHeight = 10,
+                LabelMargin = 1,
+                ExtraPadding = 0,
+                Maximum = 4,
+                Minimum = 0,
+                Location = new Point(120, 10),
+                Size = new Size(150, 24),
+                TextLabels = new[] { "未知", "轻度", "中度", "偏重", "严重"  }
+            };
+
+            trackBarMI.ValueChanged += (s, e) =>
+            {
+                string labelText = trackBarMI.CurrentLabel;
+
+                switch (labelText)
+                {
+                    case "轻度":
+                        this.analyzer.Result.IschemiaQuantitative = IschemiaQuantitativeLevel.Mild;
+                        break;
+                    case "中度":
+                        this.analyzer.Result.IschemiaQuantitative = IschemiaQuantitativeLevel.Moderate;
+                        break;
+                    case "偏重":
+                        this.analyzer.Result.IschemiaQuantitative = IschemiaQuantitativeLevel.ModeratelySevere;
+                        break;
+                    case "严重":
+                        this.analyzer.Result.IschemiaQuantitative = IschemiaQuantitativeLevel.Severe;
+                        break;
+                    case "未知":
+                        this.analyzer.Result.IschemiaQuantitative = IschemiaQuantitativeLevel.Unknown;
+                        break;
+                    default:
+                        // Optional: handle unknown labels
+                        this.analyzer.Result.IschemiaQuantitative = IschemiaQuantitativeLevel.Unknown;
+                        break;
+                }
+                switch (this.analyzer.Result.IschemiaQuantitative)
+                {
+                    case IschemiaQuantitativeLevel.Unknown:
+                        this.analyzer.Result.IschemiaQualitative = IschemiaQualitativeLevel.Unknown;
+                        break;
+                    case IschemiaQuantitativeLevel.Mild:
+                        this.analyzer.Result.IschemiaQualitative = IschemiaQualitativeLevel.Negative;
+                        break;
+                    case IschemiaQuantitativeLevel.Moderate:
+                        this.analyzer.Result.IschemiaQualitative = IschemiaQualitativeLevel.HighlySuspected;
+                        break;
+                    case IschemiaQuantitativeLevel.ModeratelySevere:
+                        this.analyzer.Result.IschemiaQualitative = IschemiaQualitativeLevel.Positive;
+                        break;
+                    case IschemiaQuantitativeLevel.Severe:
+                        this.analyzer.Result.IschemiaQualitative = IschemiaQualitativeLevel.Positive;
+                        break;
+                    default:
+                        this.analyzer.Result.IschemiaQualitative = IschemiaQualitativeLevel.Unknown;
+                        break;
+
+                }
+
+                var conclusionText = analyzer.BuildFullTextConclusion(this.analyzer.Result);
+                this.textBoxConclution.Text = conclusionText ?? string.Empty;
+            };
+
+            Label cadManuall = new Label
+            {
+                Text = "冠脉狭窄程度：",
+                Location = new Point(320, 15),
+                Size = new Size(100, 20)
+            };
+            trackBarCAD = new TextTrackBar
+            {
+                UseCustomThumb = true,
+                ThumbWidth = 10,     // make the marker larger
+                ThumbHeight = 10,
+                LabelMargin = 1,
+                ExtraPadding = 0,
+                Maximum = 3,
+                Minimum = 0,
+                
+                Location = new Point(420, 10),
+                Size = new Size(150, 24),
+                TextLabels = new[] { "未知", ">25%", ">50%", ">75%"}
+            };
+            trackBarCAD.ValueChanged += (s, e) =>
+            {
+                string labelText = trackBarCAD.CurrentLabel;
+                switch (labelText)
+                {
+                    case ">25%":
+                        this.analyzer.Result.CoronaryStenosisQuantitative = StenosisQuantitativeLevel.Percent25;
+                        break;
+                    case ">50%":
+                        this.analyzer.Result.CoronaryStenosisQuantitative = StenosisQuantitativeLevel.Percent50;
+                        break;
+                    case ">75%":
+                        this.analyzer.Result.CoronaryStenosisQuantitative = StenosisQuantitativeLevel.Percent75;
+                        break;
+                    case "未知":
+                        this.analyzer.Result.CoronaryStenosisQuantitative = StenosisQuantitativeLevel.Unknown;
+                        break;
+                    default:
+                        // Optional: handle unknown labels
+                        this.analyzer.Result.CoronaryStenosisQuantitative = StenosisQuantitativeLevel.Unknown;
+                        break;
+                }
+                switch (this.analyzer.Result.CoronaryStenosisQuantitative)
+                {
+                    case StenosisQuantitativeLevel.Unknown:
+                        this.analyzer.Result.CoronaryStenosisQualitative = TwoState.Negative;
+                        break;
+                    case StenosisQuantitativeLevel.Percent25:
+                        this.analyzer.Result.CoronaryStenosisQualitative = TwoState.Negative;
+                        break;
+                    case StenosisQuantitativeLevel.Percent50:
+                        this.analyzer.Result.CoronaryStenosisQualitative = TwoState.Positive;
+                        break;
+                    case StenosisQuantitativeLevel.Percent75:
+                        this.analyzer.Result.CoronaryStenosisQualitative = TwoState.Positive;
+                        break;
+                    default:
+                        this.analyzer.Result.CoronaryStenosisQualitative = TwoState.Unknown;
+                        break;
+                }
+
+                var conclusionText = analyzer.BuildFullTextConclusion(this.analyzer.Result);
+                this.textBoxConclution.Text = conclusionText ?? string.Empty;
+            };
+
+
+            bridge = new CheckBox
+            {
+                Text = "纵深型心肌桥",
+                Location = new Point(650, 10),
+                Size = new Size(120, 24)
+            };
+
+            bridge.CheckedChanged += (s, e) =>
+            {
+                this.analyzer.Result.MyocardialBridge = bridge.Checked?TwoState.Positive: TwoState.Negative;
+                var conclusionText = analyzer.BuildFullTextConclusion(this.analyzer.Result);
+                this.textBoxConclution.Text = conclusionText ?? string.Empty;
+            };
+
+            microCAD = new CheckBox
+            {
+                Text = "微循环障碍",
+                Location = new Point(800, 10),
+                Size = new Size(120, 24)
+            };
+            microCAD.CheckedChanged += (s, e) =>
+            {
+                this.analyzer.Result.CoronaryMicrocirculation = microCAD.Checked ? TwoState.Positive : TwoState.Negative;
+                var conclusionText = analyzer.BuildFullTextConclusion(this.analyzer.Result);
+                this.textBoxConclution.Text = conclusionText ?? string.Empty;
+            };
+
+            showLog = new CheckBox
+            {
+                Text = "显示机器分析过程",
+                Location = new Point(1000, 10),
+                Size = new Size(140, 24)
+            };
+
+            showLog.CheckedChanged += (s, e) =>
+            {
+                if(showLog.Checked)
+                {
+                    this.textBoxConclution.Text = this.textBoxConclution.Text + this.analyzer.Result.LogText;
+                }
+                else
+                {
+                    this.textBoxConclution.Text = this.textBoxConclution.Text.Replace(this.analyzer.Result.LogText, string.Empty);
+                }
+            };
+
             btnPrint = new Button
             {
                 Text = "打印",
@@ -656,7 +890,7 @@ namespace BspUniform1.AcdAnalysis
             };
             btnClose.Click += BtnClose_Click;
 
-            pnlBottom.Controls.AddRange(new Control[] { lblPrinter, cmbPrinters, btnPrint, btnClose });
+            pnlBottom.Controls.AddRange(new Control[] { miManuall, trackBarMI,cadManuall,trackBarCAD, bridge, microCAD, showLog, btnPrint, btnClose });
 
             // Add all controls to form
             Controls.Add(pnlTop);
@@ -783,14 +1017,6 @@ namespace BspUniform1.AcdAnalysis
             UpdateRestAnalysisRemarkFromCheckboxes();
         }
 
-
-        private void updateFinallyConclusion()
-        {
-
-            
-
-        }
-
         // Helper method to update the text based on radio buttons and checkboxes:
         private void UpdateRestAnalysisRemarkFromCheckboxes()
         {
@@ -841,6 +1067,13 @@ namespace BspUniform1.AcdAnalysis
             rbRestPositive.Checked = false;
             rbRestNegative.Checked = false;
             rbRestSuspectedPositive.Checked = false;
+
+
+            ///////////////////////
+            ///
+            ckbStElevation.Checked = false;
+            ckbAbnormalQWave.Checked = false;
+            ckbReversedT.Checked = false;
             ckbStPositive.Checked = false;
             ckbArrhythmiaPostiive.Checked = false;
 
@@ -849,44 +1082,25 @@ namespace BspUniform1.AcdAnalysis
 
             string s = remark.Trim();
 
+            var parser = new ECGDiagnosisParser();
+            var result = parser.Parse(s);
+
+            ckbStElevation.Checked = result.HasSTElevation;
+            ckbAbnormalQWave.Checked = result.HasAbnormalQWave;
+            ckbReversedT.Checked = result.HasSymmetricTWaveInversion;
+            ckbStPositive.Checked = result.HasSTDepression;
+            ckbArrhythmiaPostiive.Checked = s.Contains("心律失常");
+
+
             // Check for additional info in parentheses
-            bool hasStChange = s.Contains("ST段改变");
-            bool hasArrhythmia = s.Contains("心律失常");
+            //bool hasStChange = s.Contains("ST段改变");
+            //bool hasArrhythmia = s.Contains("心律失常");
 
-            // Order matters: "可疑阳性" contains "阳性"
-            if (s.Contains("可疑阳性"))
-            {
-                rbRestSuspectedPositive.Checked = true;
-                ckbStPositive.Enabled = true;
-                ckbArrhythmiaPostiive.Enabled = true;
-                ckbStPositive.Checked = hasStChange;
-                ckbArrhythmiaPostiive.Checked = hasArrhythmia;
-                return;
-            }
 
-            if (s.Contains("阳性"))
-            {
-                rbRestPositive.Checked = true;
-                ckbStPositive.Enabled = true;
-                ckbArrhythmiaPostiive.Enabled = true;
-                ckbStPositive.Checked = hasStChange;
-                ckbArrhythmiaPostiive.Checked = hasArrhythmia;
-                return;
-            }
-
-            if (s.Contains("阴性"))
-            {
-                rbRestNegative.Checked = true;
-                ckbStPositive.Enabled = false;
-                ckbArrhythmiaPostiive.Enabled = false;
-                ckbStPositive.Checked = false;
-                ckbArrhythmiaPostiive.Checked = false;
-                return;
-            }
 
             // If nothing matched, leave all unchecked and disable checkboxes
-            ckbStPositive.Enabled = false;
-            ckbArrhythmiaPostiive.Enabled = false;
+            //ckbStPositive.Enabled = false;
+            //ckbArrhythmiaPostiive.Enabled = false;
         }
 
         private void WireUpRadioButtonEvents()
@@ -1391,6 +1605,7 @@ namespace BspUniform1.AcdAnalysis
                 string remark = grpStressRiskLevel.Text + "：" + rb.Text;
                 _stressData.FinalAnalysisConclusion = remark;
             }
+            this.AnalyzeAcd(this.hasSharpDecline);
         }
 
         private void DgvRestIndicators_CellClick(object sender, DataGridViewCellEventArgs e)
@@ -1679,17 +1894,21 @@ namespace BspUniform1.AcdAnalysis
                 DataItems = stressDataSource
             };
 
-            var analyzer = new ClinicalConclusionAnalyzer();
-            analyzer.HasSharpCline = hasSharpDecline;
-            var result = analyzer.Analyze(restImporterResult, stressImporterResult);
 
-            // Build your strings as before
+            analyzer.HasSharpCline = hasSharpDecline;
+            var log = new AnalysisLog();
+            analyzer.Analyze(restImporterResult, stressImporterResult);
+
             string conclusionText = analyzer.AnalyzeAndBuildFullTextConclusion(restImporterResult, stressImporterResult);
-            //string conclusionText = analyzer.BuildTextConclusion(result);
-            string logText = result.LogText ?? string.Empty;
 
             this.textBoxConclution.Text = conclusionText ?? string.Empty;
-            AutoScrollToEnd(this.textBoxConclution);
+
+            this.trackBarCAD.CurrentLabelIndex = (int)this.analyzer.Result.CoronaryStenosisQuantitative;
+            this.trackBarMI.CurrentLabelIndex = (int)this.analyzer.Result.IschemiaQuantitative;
+            this.microCAD.Checked = analyzer.Result.CoronaryMicrocirculation == TwoState.Positive;
+            this.bridge.Checked = analyzer.Result.MyocardialBridge == TwoState.Positive;
+
+            //AutoScrollToEnd(this.textBoxConclution);
         }
 
         public static List<string> GetAllLeadDecline(string bspPath)
@@ -1806,6 +2025,11 @@ namespace BspUniform1.AcdAnalysis
                 PopulateTopPatientInfo(_restData, _stressData);
 
                 this.AnalyzeAcd(this.hasSharpDecline);
+
+                this.trackBarCAD.CurrentLabelIndex = (int)this.analyzer.Result.CoronaryStenosisQuantitative;
+                this.trackBarMI.CurrentLabelIndex = (int)this.analyzer.Result.IschemiaQuantitative;
+                this.microCAD.Checked = analyzer.Result.CoronaryMicrocirculation == TwoState.Positive;
+                this.bridge.Checked = analyzer.Result.MyocardialBridge == TwoState.Positive;
 
                 // Optional: notify success
                 // MessageBox.Show("导入完成。", "成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
