@@ -52,7 +52,7 @@ namespace BspUniform1.AcdAnalysis
         private RadioButton rbRestPositive;
         private RadioButton rbRestNegative;
         private RadioButton rbRestSuspectedPositive;
-        private CheckBox ckbStPositive;
+        private CheckBox ckbStDepression;
         private CheckBox ckbArrhythmiaPostiive;
         private GroupBox grpRestRiskLevel;
         private RadioButton rbRestLowRisk;
@@ -248,11 +248,31 @@ namespace BspUniform1.AcdAnalysis
                 Checked = false
             };
 
+
             txtMedName = new TextBox { Visible = false };
             Wire(txtMedName, "MedName", new Point(240, 58), new Size(200, 20));
 
+
+            var btnReAnalyze = new Button
+            {
+                Name = "btnLoad",
+                Text = "重分析",
+                Location = new Point(440, 60),
+                Size = new Size(60, 24)
+            };
+            btnReAnalyze.Click += (s, e) => this.AnalyzeAcd(this.hasSharpDecline);
+
             rbMedYes.CheckedChanged += (s, e) => { if (rbMedYes.Checked) txtMedName.Visible = true; };
-            rbMedNo.CheckedChanged += (s, e) => { if (rbMedNo.Checked) txtMedName.Visible = false; };
+            rbMedNo.CheckedChanged += (s, e) => 
+            {
+                if (rbMedNo.Checked)
+                {
+                    _restData.MedName = "";
+                    _stressData.MedName = "";
+                    this.txtMedName.Text = "";
+                    txtMedName.Visible = false;
+                }
+            };
             rbMedYes.CheckedChanged += MedRadio_CheckedChanged;
             rbMedNo.CheckedChanged += MedRadio_CheckedChanged;
 
@@ -262,7 +282,7 @@ namespace BspUniform1.AcdAnalysis
                 lblName, cmbName, btnLoad,
                 lblAge, txtAge, lblGender, txtGender,
                 lblHeight, txtHeight, lblWeight, txtWeight, lblBMI, txtBMI,
-                lblMedName, rbMedYes, rbMedNo, txtMedName
+                lblMedName, rbMedYes, rbMedNo, txtMedName, btnReAnalyze
             });
 
             // Create TabControl for different views
@@ -383,29 +403,27 @@ namespace BspUniform1.AcdAnalysis
             ckbStElevation = new CheckBox { Text = "ST段抬高", Location = new Point(20, 25), Size = new Size(80, 20), Checked = false };
             ckbReversedT = new CheckBox { Text = "T波倒置", Location = new Point(100, 25), Size = new Size(80, 20), Checked = false };
             ckbAbnormalQWave = new CheckBox { Text = "异常Q波", Location = new Point(180, 25), Size = new Size(80, 20), Checked = false };
-            ckbStPositive = new CheckBox { Text = "ST段下移", Location = new Point(260, 25), Size = new Size(80, 20), Checked = false };
+            ckbStDepression = new CheckBox { Text = "ST段下移", Location = new Point(260, 25), Size = new Size(80, 20), Checked = false };
             ckbArrhythmiaPostiive = new CheckBox { Text = "心律失常", Location = new Point(350, 25), Size = new Size(80, 20), Checked = false };
 
 
             var btnHelp = new Button
             {
-                Text = "显示原始内容",
+                Text = "原始内容",
                 Location = new Point(480, 25),
                 Size = new Size(100, 25)
             };
 
-
-
             btnHelp.Click += (s, e) =>
             {
-                if (string.IsNullOrWhiteSpace(this._restData.ECGAnalysisResult))
+                if (string.IsNullOrWhiteSpace(this._restData.EcgReport))
                 {
                     return;
                 }
 
                 if (_help == null || _help.IsDisposed)
                 {
-                    _help = new HelpOverlayForm(this._restData.ECGAnalysisResult, width: 360);
+                    _help = new HelpOverlayForm(this._restData.EcgReport, width: 360);
 
                     // 是否允许点击穿透（显示但不拦截鼠标命中）
                     _help.ClickThrough = false;
@@ -421,12 +439,12 @@ namespace BspUniform1.AcdAnalysis
                 }
             };
 
-            ckbStPositive.CheckedChanged += CkbStPositive_CheckedChanged;
+            ckbStDepression.CheckedChanged += CkbStPositive_CheckedChanged;
             ckbArrhythmiaPostiive.CheckedChanged += CkbArrhythmiaPostiive_CheckedChanged;
 
             grpRestAnalysis.Controls.AddRange(new Control[]
             {
-                ckbAbnormalQWave, ckbReversedT, ckbStElevation, ckbStPositive, ckbArrhythmiaPostiive, btnHelp
+                ckbAbnormalQWave, ckbReversedT, ckbStElevation, ckbStDepression, ckbArrhythmiaPostiive, btnHelp
             });
 
             // Rest Risk Level Group
@@ -827,7 +845,6 @@ namespace BspUniform1.AcdAnalysis
                 this.textBoxConclution.Text = conclusionText ?? string.Empty;
             };
 
-
             bridge = new CheckBox
             {
                 Text = "纵深型心肌桥",
@@ -945,27 +962,27 @@ namespace BspUniform1.AcdAnalysis
             if (rb == rbRestPositive)
             {
                 // Enable checkboxes for positive
-                ckbStPositive.Enabled = true;
+                ckbStDepression.Enabled = true;
                 ckbArrhythmiaPostiive.Enabled = true;
-                ckbStPositive.Checked = false;
+                ckbStDepression.Checked = false;
                 ckbArrhythmiaPostiive.Checked = false;
                 UpdateRestAnalysisRemarkFromCheckboxes();
             }
             else if (rb == rbRestNegative)
             {
                 // Disable and uncheck checkboxes for negative
-                ckbStPositive.Enabled = false;
+                ckbStDepression.Enabled = false;
                 ckbArrhythmiaPostiive.Enabled = false;
-                ckbStPositive.Checked = false;
+                ckbStDepression.Checked = false;
                 ckbArrhythmiaPostiive.Checked = false;
                 UpdateRestAnalysisRemarkFromCheckboxes();
             }
             else if (rb == rbRestSuspectedPositive)
             {
                 // Enable checkboxes for suspected positive
-                ckbStPositive.Enabled = true;
+                ckbStDepression.Enabled = true;
                 ckbArrhythmiaPostiive.Enabled = true;
-                ckbStPositive.Checked = false;
+                ckbStDepression.Checked = false;
                 ckbArrhythmiaPostiive.Checked = false;
                 UpdateRestAnalysisRemarkFromCheckboxes();
             }
@@ -1023,30 +1040,45 @@ namespace BspUniform1.AcdAnalysis
             string baseText = "";
 
             // Get the base text from radio buttons
-            if (rbRestPositive.Checked)
-            {
-                baseText = "阳性";
-            }
-            else if (rbRestNegative.Checked)
-            {
-                baseText = "阴性";
-            }
-            else if (rbRestSuspectedPositive.Checked)
-            {
-                baseText = "可疑阳性";
-            }
+            //if (rbRestPositive.Checked)
+            //{
+            //    baseText = "阳性";
+            //}
+            //else if (rbRestNegative.Checked)
+            //{
+            //    baseText = "阴性";
+            //}
+            //else if (rbRestSuspectedPositive.Checked)
+            //{
+            //    baseText = "可疑阳性";
+            //}
 
             // Build additional text from checkboxes
             List<string> additionalInfo = new List<string>();
 
-            if (ckbStPositive.Checked)
+            if (ckbStDepression.Checked)
             {
-                additionalInfo.Add("ST段改变");
+                additionalInfo.Add("ST段下移");
             }
 
             if (ckbArrhythmiaPostiive.Checked)
             {
                 additionalInfo.Add("心律失常");
+            }
+
+            if (ckbStElevation.Checked)
+            {
+                additionalInfo.Add("ST段抬高");
+            }
+
+            if (ckbReversedT.Checked)
+            {
+                additionalInfo.Add("T波倒置");
+            }
+
+            if (ckbAbnormalQWave.Checked)
+            {
+                additionalInfo.Add("异常Q波");
             }
 
             // Combine base text with additional info
@@ -1074,7 +1106,7 @@ namespace BspUniform1.AcdAnalysis
             ckbStElevation.Checked = false;
             ckbAbnormalQWave.Checked = false;
             ckbReversedT.Checked = false;
-            ckbStPositive.Checked = false;
+            ckbStDepression.Checked = false;
             ckbArrhythmiaPostiive.Checked = false;
 
             if (string.IsNullOrWhiteSpace(remark))
@@ -1088,7 +1120,7 @@ namespace BspUniform1.AcdAnalysis
             ckbStElevation.Checked = result.HasSTElevation;
             ckbAbnormalQWave.Checked = result.HasAbnormalQWave;
             ckbReversedT.Checked = result.HasSymmetricTWaveInversion;
-            ckbStPositive.Checked = result.HasSTDepression;
+            ckbStDepression.Checked = result.HasSTDepression;
             ckbArrhythmiaPostiive.Checked = s.Contains("心律失常");
 
 

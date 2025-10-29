@@ -72,7 +72,7 @@ namespace BspUniform1.AcdAnalysis
             p.QRSAnalysisResult = null;
             p.RiskLevel = null;
             p.ECGFlag = null;
-            p.EcgReport = null;
+            p.EcgReport = GetCellString(ws, "A19"); 
 
             return p;
         }
