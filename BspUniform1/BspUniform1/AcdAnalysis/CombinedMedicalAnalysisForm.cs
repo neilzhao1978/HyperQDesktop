@@ -1754,7 +1754,15 @@ namespace BspUniform1.AcdAnalysis
             string templatePath = Path.Combine(baseDir, "Templates", "CT检查报告模板.xlsx");
             string fileName = _restData.Name + ".xlsx";
 
-            string outputPath = Path.Combine(baseDir, "Reports", fileName);
+
+            string outputPath = cfg.AppSettings.Settings["AcdReportPath"].Value;
+            if (string.IsNullOrWhiteSpace(outputPath))
+            {
+                outputPath = Path.Combine(baseDir, "Reports");
+            }
+
+            outputPath =Path.Combine(outputPath, fileName);
+
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
             string fullText = this.textBoxConclution.Text;
 
@@ -1769,7 +1777,7 @@ namespace BspUniform1.AcdAnalysis
 
             generator.GenerateReport(_restData, fullText, templatePath, outputPath, options);
 
-            if (MessageBox.Show($"报告将导出到:\n{outputPath}\n\n是否打印?",
+            if (MessageBox.Show($"报告已导出到:\n{outputPath}\n\n是否立刻打印?",
                     "打印报告",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question) == DialogResult.Yes)

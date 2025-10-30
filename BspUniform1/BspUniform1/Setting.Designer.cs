@@ -59,6 +59,9 @@ namespace BspUniform1
             this.textBoxStresstExcelPath = new System.Windows.Forms.TextBox();
             this.label9 = new System.Windows.Forms.Label();
             this.groupBox2 = new System.Windows.Forms.GroupBox();
+            this.button9 = new System.Windows.Forms.Button();
+            this.textBoxCADReport = new System.Windows.Forms.TextBox();
+            this.label10 = new System.Windows.Forms.Label();
             this.groupBox1.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -152,7 +155,7 @@ namespace BspUniform1
             // label4
             // 
             this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(267, 320);
+            this.label4.Location = new System.Drawing.Point(267, 386);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(175, 13);
             this.label4.TabIndex = 9;
@@ -162,7 +165,7 @@ namespace BspUniform1
             // 
             // button1
             // 
-            this.button1.Location = new System.Drawing.Point(69, 292);
+            this.button1.Location = new System.Drawing.Point(69, 358);
             this.button1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button1.Name = "button1";
             this.button1.Size = new System.Drawing.Size(101, 26);
@@ -173,7 +176,7 @@ namespace BspUniform1
             // 
             // button2
             // 
-            this.button2.Location = new System.Drawing.Point(176, 292);
+            this.button2.Location = new System.Drawing.Point(176, 358);
             this.button2.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button2.Name = "button2";
             this.button2.Size = new System.Drawing.Size(99, 26);
@@ -185,7 +188,7 @@ namespace BspUniform1
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(31, 261);
+            this.label5.Location = new System.Drawing.Point(31, 326);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(55, 13);
             this.label5.TabIndex = 14;
@@ -193,7 +196,7 @@ namespace BspUniform1
             // 
             // Edit
             // 
-            this.Edit.Location = new System.Drawing.Point(108, 257);
+            this.Edit.Location = new System.Drawing.Point(108, 322);
             this.Edit.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Edit.Name = "Edit";
             this.Edit.Size = new System.Drawing.Size(48, 23);
@@ -204,7 +207,7 @@ namespace BspUniform1
             // 
             // button4
             // 
-            this.button4.Location = new System.Drawing.Point(281, 292);
+            this.button4.Location = new System.Drawing.Point(281, 358);
             this.button4.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button4.Name = "button4";
             this.button4.Size = new System.Drawing.Size(102, 26);
@@ -278,12 +281,12 @@ namespace BspUniform1
             this.button6.Size = new System.Drawing.Size(75, 23);
             this.button6.TabIndex = 0;
             // 
-            // textBox1
+            // textBoxRestExcelPath
             // 
             this.textBoxRestExcelPath.Enabled = false;
             this.textBoxRestExcelPath.Location = new System.Drawing.Point(147, 200);
             this.textBoxRestExcelPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxRestExcelPath.Name = "textBox1";
+            this.textBoxRestExcelPath.Name = "textBoxRestExcelPath";
             this.textBoxRestExcelPath.Size = new System.Drawing.Size(152, 20);
             this.textBoxRestExcelPath.TabIndex = 27;
             // 
@@ -309,12 +312,15 @@ namespace BspUniform1
             // 
             // groupBox1
             // 
+            this.groupBox1.Controls.Add(this.button9);
+            this.groupBox1.Controls.Add(this.textBoxCADReport);
+            this.groupBox1.Controls.Add(this.label10);
             this.groupBox1.Controls.Add(this.button8);
             this.groupBox1.Controls.Add(this.textBoxStresstExcelPath);
             this.groupBox1.Controls.Add(this.label9);
             this.groupBox1.Location = new System.Drawing.Point(13, 177);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(432, 75);
+            this.groupBox1.Size = new System.Drawing.Size(432, 104);
             this.groupBox1.TabIndex = 28;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "冠脉狭窄相关设置";
@@ -331,12 +337,12 @@ namespace BspUniform1
             this.button8.UseVisualStyleBackColor = true;
             this.button8.Click += new System.EventHandler(this.buttonStressExcelSet_Click);
             // 
-            // textBox2
+            // textBoxStresstExcelPath
             // 
             this.textBoxStresstExcelPath.Enabled = false;
             this.textBoxStresstExcelPath.Location = new System.Drawing.Point(134, 47);
             this.textBoxStresstExcelPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxStresstExcelPath.Name = "textBox2";
+            this.textBoxStresstExcelPath.Name = "textBoxStresstExcelPath";
             this.textBoxStresstExcelPath.Size = new System.Drawing.Size(152, 20);
             this.textBoxStresstExcelPath.TabIndex = 29;
             // 
@@ -359,11 +365,40 @@ namespace BspUniform1
             this.groupBox2.Text = "基础设置";
             this.groupBox2.Enter += new System.EventHandler(this.groupBox2_Enter);
             // 
+            // button9
+            // 
+            this.button9.Location = new System.Drawing.Point(292, 71);
+            this.button9.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.button9.Name = "button9";
+            this.button9.Size = new System.Drawing.Size(133, 23);
+            this.button9.TabIndex = 30;
+            this.button9.Text = "设置";
+            this.button9.UseVisualStyleBackColor = true;
+            this.button9.Click += new System.EventHandler(this.button9_Click);
+            // 
+            // textBoxCADReport
+            // 
+            this.textBoxCADReport.Enabled = false;
+            this.textBoxCADReport.Location = new System.Drawing.Point(134, 71);
+            this.textBoxCADReport.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.textBoxCADReport.Name = "textBoxCADReport";
+            this.textBoxCADReport.Size = new System.Drawing.Size(152, 20);
+            this.textBoxCADReport.TabIndex = 31;
+            // 
+            // label10
+            // 
+            this.label10.AutoSize = true;
+            this.label10.Location = new System.Drawing.Point(3, 79);
+            this.label10.Name = "label10";
+            this.label10.Size = new System.Drawing.Size(91, 13);
+            this.label10.TabIndex = 32;
+            this.label10.Text = "最终输出路径：";
+            // 
             // Setting
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(455, 370);
+            this.ClientSize = new System.Drawing.Size(459, 413);
             this.Controls.Add(this.textBoxRestExcelPath);
             this.Controls.Add(this.label8);
             this.Controls.Add(this.button7);
@@ -435,6 +470,9 @@ namespace BspUniform1
         private System.Windows.Forms.TextBox textBoxStresstExcelPath;
         private System.Windows.Forms.Label label9;
         private System.Windows.Forms.GroupBox groupBox2;
+        private System.Windows.Forms.Button button9;
+        private System.Windows.Forms.TextBox textBoxCADReport;
+        private System.Windows.Forms.Label label10;
     }
 }
 

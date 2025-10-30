@@ -37,8 +37,6 @@ namespace BspUniform1.AcdAnalysis
             }
         }
 
-
-
         public void GenerateReport(
             RestPatientData restPatient,
             string fullTextConclusion,
@@ -233,9 +231,9 @@ namespace BspUniform1.AcdAnalysis
                 var s = full.Replace("\r\n", "\n").Replace('\r', '\n');
 
                 // Headings used by your BuildFullTextConclusion:
-                const string H1 = "基本检查数据";
-                const string H2 = "检查结论";
-                const string H3 = "后续检查与管理建议";
+                const string H1 = "基本检查数据：";
+                const string H2 = "综合检查结论：";
+                const string H3 = "后续检查建议：";
 
                 rs.BasicExam = Extract(s, H1, H2);
                 rs.Result = Extract(s, H2, H3);

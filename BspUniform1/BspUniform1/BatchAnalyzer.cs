@@ -1070,16 +1070,37 @@ namespace BspUniform1
 
         private void WriteItems2File(List<ExportExcelItem> excelItems, string targetExcelFileName)
         {
-            Assembly assm = this.GetType().Assembly;
-            using (Stream fsRead = assm.GetManifestResourceStream("BspUniform1.Resources.template.xlsx"))
+            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+            string templatePath = Path.Combine(exeDir, "Templates", "template.xlsx");
+            string resourceName = "BspUniform1.Resources.template.xlsx";
+
+            labelInfo.Text = "准备写入Excel文件...";
+            labelInfo.Update();
+            this.progressBar1.Value = 0;
+
+            IWorkbook workbook;
+
+            if (File.Exists(templatePath))
             {
-                labelInfo.Text = "准备写入Excel文件...";
-                labelInfo.Update();
-                this.progressBar1.Value = 0;
-                IWorkbook workbook = WorkbookFactory.Create(fsRead);
-                ISheet sheet = workbook.GetSheetAt(0);
-                
-                for (int i = 0; i < excelItems.Count; i++)
+                using (FileStream fs = new FileStream(templatePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    workbook = WorkbookFactory.Create(fs);
+                }
+            }
+            else
+            {
+                Assembly assm = this.GetType().Assembly;
+                using (Stream fsRead = assm.GetManifestResourceStream(resourceName))
+                {
+                    if (fsRead == null)
+                        throw new FileNotFoundException($"模板文件未找到：{templatePath}，且未找到内嵌资源：{resourceName}");
+                    workbook = WorkbookFactory.Create(fsRead);
+                }
+            }
+
+            ISheet sheet = workbook.GetSheetAt(0);
+
+            for (int i = 0; i < excelItems.Count; i++)
                 {
                     if (excelItems[i].Name.Length == 0)
                     {
@@ -1556,9 +1577,6 @@ namespace BspUniform1
                 {
                     labelInfo.Text = "我异常了，你是不是打开了目标excel文件?";
                 }
-            }
         }
-
-
     }
 }

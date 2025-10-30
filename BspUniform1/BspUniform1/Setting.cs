@@ -60,6 +60,30 @@ namespace BspUniform1
             }
             string AcdAnalysisPath = cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
             this.textBoxAcdPath.Text = AcdAnalysisPath;
+
+            bool hasRestExcelPathKey = cfg.AppSettings.Settings["RestExcelPath"] != null;
+            if (!hasRestExcelPathKey)
+            {
+                cfg.AppSettings.Settings.Add("RestExcelPath", "");
+            }
+            string RestExcelPath = cfg.AppSettings.Settings["RestExcelPath"].Value;
+            this.textBoxRestExcelPath.Text = RestExcelPath;
+
+            bool hasStressExcelPathKey = cfg.AppSettings.Settings["StressExcelPath"] != null;
+            if (!hasStressExcelPathKey)
+            {
+                cfg.AppSettings.Settings.Add("StressExcelPath", "");
+            }
+            string StressExcelPath = cfg.AppSettings.Settings["StressExcelPath"].Value;
+            this.textBoxStresstExcelPath.Text = StressExcelPath;
+
+            bool hasAcdReportPathKey = cfg.AppSettings.Settings["AcdReportPath"] != null;
+            if (!hasAcdReportPathKey) {
+                cfg.AppSettings.Settings.Add("AcdReportPath", "");
+            }
+            string AcdReportPath = cfg.AppSettings.Settings["AcdReportPath"].Value;
+            this.textBoxCADReport.Text = AcdReportPath;
+
         }
 
         private void EdanPath_Click(object sender, EventArgs e)
@@ -125,6 +149,7 @@ namespace BspUniform1
             cfg.AppSettings.Settings["AcdAnalysisPath"].Value = this.textBoxAcdPath.Text;
             cfg.AppSettings.Settings["RestExcelPath"].Value = this.textBoxRestExcelPath.Text;
             cfg.AppSettings.Settings["StressExcelPath"].Value = this.textBoxStresstExcelPath.Text;
+            cfg.AppSettings.Settings["AcdReportPath"].Value = this.textBoxCADReport.Text;
             // cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
             Program.mainForm.setLabelDataPath(cfg.AppSettings.Settings["FilePath"].Value);
@@ -176,6 +201,7 @@ namespace BspUniform1
             this.textBoxAcdPath.Text = @".\bsp.exe";
             this.textBoxRestExcelPath.Text = @"C:\HyperBio\HyperQ Analyzer\Analyzer Rest\reports";
             this.textBoxStresstExcelPath.Text = @"C:\HyperBio\HyperQ Analyzer\Analyzer Stress\reports";
+            this.textBoxCADReport.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\System\Reports";
         }
 
         private void restPathSetting(object sender, EventArgs e)
@@ -309,6 +335,30 @@ namespace BspUniform1
             {
                 // Key exists: update it
                 settings[key].Value = stresstExcelPath;
+            }
+
+            // Optional: persist and refresh immediately
+            cfg.Save(ConfigurationSaveMode.Modified);
+            ConfigurationManager.RefreshSection("appSettings");
+        }
+
+        private void button9_Click(object sender, EventArgs e)
+        {
+            string cadExcelPath = SelectPath();
+            if (string.IsNullOrWhiteSpace(cadExcelPath))
+                return;
+            this.textBoxCADReport.Text = cadExcelPath;
+            const string key = "AcdReportPath";
+            var settings = cfg.AppSettings.Settings;
+            if (settings[key] == null)
+            {
+                // Key doesn't exist: add it
+                settings.Add(key, cadExcelPath);
+            }
+            else
+            {
+                // Key exists: update it
+                settings[key].Value = cadExcelPath;
             }
 
             // Optional: persist and refresh immediately
