@@ -1,18 +1,12 @@
-﻿using NPOI.SS.Formula.Functions;
-using NPOI.SS.UserModel;
+﻿using NPOI.SS.UserModel;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Configuration;
-using System.Data;
 using System.Diagnostics;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace BspUniform1
@@ -744,281 +738,306 @@ namespace BspUniform1
 
         private void WriteItems2File(List<ExportExcelItemRest> excelItems, string targetExcelFileName)
         {
-            Assembly assm = this.GetType().Assembly;
-            using (Stream fsRead = assm.GetManifestResourceStream("BspUniform1.Resources.template_rest.xlsx"))
+
+            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+            string templatePath = Path.Combine(exeDir, "Templates", "template_rest.xlsx");
+            string resourceName = "BspUniform1.Resources.template_rest.xlsx";
+
+            labelInfo.Text = "准备写入Excel文件...";
+            labelInfo.Update();
+            this.progressBar1.Value = 0;
+
+            IWorkbook workbook;
+
+            if (File.Exists(templatePath))
             {
-                labelInfo.Text = "准备写入Excel文件...";
-                IWorkbook workbook = WorkbookFactory.Create(fsRead);
-                ISheet sheet = workbook.GetSheetAt(0);
-                this.progressBar1.Value = 0;
-                for (int i = 0; i < excelItems.Count; i++)
+                using (FileStream fs = new FileStream(templatePath, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    IRow row = sheet.CreateRow(1 + i);
-                    List<string> rowValueList = new List<string>(256);
-                    labelInfo.Text = "写入Excel文件行数:" + i;
-                    this.progressBar1.Value = (i + 1) * 100 / excelItems.Count;
-                    Application.DoEvents();
-                    if (this.IsDisposed)
-                    {
-                        return;
-                    }
-                    rowValueList.Add(excelItems[i].Name);
-                    rowValueList.Add(excelItems[i].StartTime);
-                    rowValueList.Add(excelItems[i].Gender);
-                    rowValueList.Add(excelItems[i].Age);
-                    rowValueList.Add(excelItems[i].Height);
-                    rowValueList.Add(excelItems[i].Weight);
-                    rowValueList.Add(excelItems[i].AverageHeartRate);// rest hr
-                    rowValueList.Add(excelItems[i].TestDuration);
-                    rowValueList.Add(excelItems[i].MaxPower);
-                    rowValueList.Add(excelItems[i].QrsDuration);
-                    rowValueList.Add(excelItems[i].NumberOfPositives);
-                    rowValueList.Add(excelItems[i].PositiveLeads);
-                    rowValueList.Add(excelItems[i].NumberOfBorderLine);
-                    rowValueList.Add(excelItems[i].BorderLineLeads);
-                    rowValueList.Add(excelItems[i].NoiseLeads);
-                    rowValueList.Add(excelItems[i].HyperQConclusions);
-                    rowValueList.Add(excelItems[i].AverageOfAllLeadsMaxVoltage);
-                    rowValueList.Add(excelItems[i].SumOfAllLeadMax);
-                    rowValueList.Add(excelItems[i].MaximumVoltageDifference);
-
-                    rowValueList.Add(excelItems[i].IHfmi);
-                    rowValueList.Add(excelItems[i].IiHfmi);
-                    rowValueList.Add(excelItems[i].IiiHfmi);
-                    rowValueList.Add(excelItems[i].AvrHfmi);
-                    rowValueList.Add(excelItems[i].AvlHfmi);
-                    rowValueList.Add(excelItems[i].AvfHfmi);
-                    rowValueList.Add(excelItems[i].V1Hfmi);
-                    rowValueList.Add(excelItems[i].V2Hfmi);
-                    rowValueList.Add(excelItems[i].V3Hfmi);
-                    rowValueList.Add(excelItems[i].V4Hfmi);
-                    rowValueList.Add(excelItems[i].V5Hfmi);
-                    rowValueList.Add(excelItems[i].V6Hfmi);
-
-                    rowValueList.Add(excelItems[i].IWaveform);
-                    rowValueList.Add(excelItems[i].IiWaveform);
-                    rowValueList.Add(excelItems[i].IiiWaveform);
-                    rowValueList.Add(excelItems[i].AvrWaveform);
-                    rowValueList.Add(excelItems[i].AvlWaveform);
-                    rowValueList.Add(excelItems[i].AvfWaveform);
-                    rowValueList.Add(excelItems[i].V1Waveform);
-                    rowValueList.Add(excelItems[i].V2Waveform);
-                    rowValueList.Add(excelItems[i].V3Waveform);
-                    rowValueList.Add(excelItems[i].V4Waveform);
-                    rowValueList.Add(excelItems[i].V5Waveform);
-                    rowValueList.Add(excelItems[i].V6Waveform);
-
-                    rowValueList.Add(excelItems[i].IVoltage);
-                    rowValueList.Add(excelItems[i].IiVoltage);
-                    rowValueList.Add(excelItems[i].IiiVoltage);
-                    rowValueList.Add(excelItems[i].AvrVoltage);
-                    rowValueList.Add(excelItems[i].AvlVoltage);
-                    rowValueList.Add(excelItems[i].AvfVoltage);
-                    rowValueList.Add(excelItems[i].V1Voltage);
-                    rowValueList.Add(excelItems[i].V2Voltage);
-                    rowValueList.Add(excelItems[i].V3Voltage);
-                    rowValueList.Add(excelItems[i].V4Voltage);
-                    rowValueList.Add(excelItems[i].V5Voltage);
-                    rowValueList.Add(excelItems[i].V6Voltage);
-
-                    rowValueList.Add(excelItems[i].SavedLimbLeadNum);
-                    rowValueList.Add(excelItems[i].SavedChestLeadNum);
-                    rowValueList.Add(excelItems[i].LowestPeakVoltage);
-                    rowValueList.Add(excelItems[i].AverageLimbLeadPeakVoltage);
-                    rowValueList.Add(excelItems[i].AverageChestPeakVoltage);
-                    rowValueList.Add(excelItems[i].RatioOfLimbPeakVsChestPeak);
-
-                    rowValueList.Add(excelItems[i].IAverageVoltage);
-                    rowValueList.Add(excelItems[i].IiAverageVoltage);
-                    rowValueList.Add(excelItems[i].IiiAverageVoltage);
-                    rowValueList.Add(excelItems[i].AvrAverageVoltage);
-                    rowValueList.Add(excelItems[i].AvlAverageVoltage);
-                    rowValueList.Add(excelItems[i].AvfAverageVoltage);
-                    rowValueList.Add(excelItems[i].V1AverageVoltage);
-                    rowValueList.Add(excelItems[i].V2AverageVoltage);
-                    rowValueList.Add(excelItems[i].V3AverageVoltage);
-                    rowValueList.Add(excelItems[i].V4AverageVoltage);
-                    rowValueList.Add(excelItems[i].V5AverageVoltage);
-                    rowValueList.Add(excelItems[i].V6AverageVoltage);
-
-                    rowValueList.Add(excelItems[i].IShadowArea);
-                    rowValueList.Add(excelItems[i].IiShadowArea);
-                    rowValueList.Add(excelItems[i].IiiShadowArea);
-                    rowValueList.Add(excelItems[i].AvrShadowArea);
-                    rowValueList.Add(excelItems[i].AvlShadowArea);
-                    rowValueList.Add(excelItems[i].AvfShadowArea);
-                    rowValueList.Add(excelItems[i].V1ShadowArea);
-                    rowValueList.Add(excelItems[i].V2ShadowArea);
-                    rowValueList.Add(excelItems[i].V3ShadowArea);
-                    rowValueList.Add(excelItems[i].V4ShadowArea);
-                    rowValueList.Add(excelItems[i].V5ShadowArea);
-                    rowValueList.Add(excelItems[i].V6ShadowArea);
-
-                    rowValueList.Add(excelItems[i].IRazArea);
-                    rowValueList.Add(excelItems[i].IiRazArea);
-                    rowValueList.Add(excelItems[i].IiiRazArea);
-                    rowValueList.Add(excelItems[i].AvrRazArea);
-                    rowValueList.Add(excelItems[i].AvlRazArea);
-                    rowValueList.Add(excelItems[i].AvfRazArea);
-                    rowValueList.Add(excelItems[i].V1RazArea);
-                    rowValueList.Add(excelItems[i].V2RazArea);
-                    rowValueList.Add(excelItems[i].V3RazArea);
-                    rowValueList.Add(excelItems[i].V4RazArea);
-                    rowValueList.Add(excelItems[i].V5RazArea);
-                    rowValueList.Add(excelItems[i].V6RazArea);
-
-                    rowValueList.Add(excelItems[i].IFirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].IiFirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].IiiFirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].AvrFirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].AvlFirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].AvfFirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].V1FirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].V2FirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].V3FirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].V4FirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].V5FirstPeakVoltage);
-                    rowValueList.Add(excelItems[i].V6FirstPeakVoltage);
-
-                    rowValueList.Add(excelItems[i].IFirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].IiFirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].IiiFirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].AvrFirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].AvlFirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].AvfFirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V1FirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V2FirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V3FirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V4FirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V5FirstPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V6FirstPeakVoltageTime);
-
-                    rowValueList.Add(excelItems[i].IFirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].IiFirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].IiiFirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].AvrFirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].AvlFirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].AvfFirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].V1FirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].V2FirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].V3FirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].V4FirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].V5FirstValleyVoltage);
-                    rowValueList.Add(excelItems[i].V6FirstValleyVoltage);
-
-                    rowValueList.Add(excelItems[i].IFirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].IiFirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].IiiFirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].AvrFirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].AvlFirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].AvfFirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V1FirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V2FirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V3FirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V4FirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V5FirstValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V6FirstValleyVoltageTime);
-
-                    rowValueList.Add(excelItems[i].ISecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].IiSecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].IiiSecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].AvrSecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].AvlSecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].AvfSecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].V1SecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].V2SecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].V3SecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].V4SecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].V5SecondPeakVoltage);
-                    rowValueList.Add(excelItems[i].V6SecondPeakVoltage);
-
-                    rowValueList.Add(excelItems[i].ISecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].IiSecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].IiiSecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].AvrSecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].AvlSecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].AvfSecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V1SecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V2SecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V3SecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V4SecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V5SecondPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V6SecondPeakVoltageTime);
-
-                    rowValueList.Add(excelItems[i].ISecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].IiSecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].IiiSecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].AvrSecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].AvlSecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].AvfSecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].V1SecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].V2SecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].V3SecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].V4SecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].V5SecondValleyVoltage);
-                    rowValueList.Add(excelItems[i].V6SecondValleyVoltage);
-
-                    rowValueList.Add(excelItems[i].ISecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].IiSecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].IiiSecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].AvrSecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].AvlSecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].AvfSecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V1SecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V2SecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V3SecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V4SecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V5SecondValleyVoltageTime);
-                    rowValueList.Add(excelItems[i].V6SecondValleyVoltageTime);
-
-                    rowValueList.Add(excelItems[i].IThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].IiThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].IiiThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].AvrThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].AvlThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].AvfThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].V1ThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].V2ThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].V3ThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].V4ThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].V5ThirdPeakVoltage);
-                    rowValueList.Add(excelItems[i].V6ThirdPeakVoltage);
-
-                    rowValueList.Add(excelItems[i].IThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].IiThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].IiiThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].AvrThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].AvlThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].AvfThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V1ThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V2ThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V3ThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V4ThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V5ThirdPeakVoltageTime);
-                    rowValueList.Add(excelItems[i].V6ThirdPeakVoltageTime);
-
-                    for (int j = 0; j < rowValueList.Count; j++)
-                    {
-                        row.CreateCell(j).SetCellValue(rowValueList[j].ToString());
-                    }
-                }
-                String path = this.cfg.AppSettings.Settings["FilePath"].Value;
-                DirectoryInfo info = new DirectoryInfo(path);
-
-                string fullFilePath = info.ToString() + "\\" + targetExcelFileName;
-                try
-                {
-                    using (FileStream fs = new FileStream(fullFilePath, FileMode.Create, FileAccess.ReadWrite))
-                    {
-                        workbook.Write(fs);
-                        labelInfo.Text = "导出成功";
-                    }
-                }
-                catch (Exception e)
-                {
-                    labelInfo.Text = "我异常了，你是不是打开了目标excel文件?";
+                    workbook = WorkbookFactory.Create(fs);
                 }
             }
+            else
+            {
+                Assembly assm = this.GetType().Assembly;
+                using (Stream fsRead = assm.GetManifestResourceStream(resourceName))
+                {
+                    if (fsRead == null)
+                        throw new FileNotFoundException($"模板文件未找到：{templatePath}，且未找到内嵌资源：{resourceName}");
+                    workbook = WorkbookFactory.Create(fsRead);
+                }
+            }
+
+            labelInfo.Text = "准备写入Excel文件...";
+            ISheet sheet = workbook.GetSheetAt(0);
+            this.progressBar1.Value = 0;
+            for (int i = 0; i < excelItems.Count; i++)
+            {
+                IRow row = sheet.CreateRow(1 + i);
+                List<string> rowValueList = new List<string>(256);
+                labelInfo.Text = "写入Excel文件行数:" + i;
+                this.progressBar1.Value = (i + 1) * 100 / excelItems.Count;
+                Application.DoEvents();
+                if (this.IsDisposed)
+                {
+                    return;
+                }
+                rowValueList.Add(excelItems[i].Name);
+                rowValueList.Add(excelItems[i].StartTime);
+                rowValueList.Add(excelItems[i].Gender);
+                rowValueList.Add(excelItems[i].Age);
+                rowValueList.Add(excelItems[i].Height);
+                rowValueList.Add(excelItems[i].Weight);
+                rowValueList.Add(excelItems[i].AverageHeartRate);// rest hr
+                rowValueList.Add(excelItems[i].TestDuration);
+                rowValueList.Add(excelItems[i].MaxPower);
+                rowValueList.Add(excelItems[i].QrsDuration);
+                rowValueList.Add(excelItems[i].NumberOfPositives);
+                rowValueList.Add(excelItems[i].PositiveLeads);
+                rowValueList.Add(excelItems[i].NumberOfBorderLine);
+                rowValueList.Add(excelItems[i].BorderLineLeads);
+                rowValueList.Add(excelItems[i].NoiseLeads);
+                rowValueList.Add(excelItems[i].HyperQConclusions);
+                rowValueList.Add(excelItems[i].AverageOfAllLeadsMaxVoltage);
+                rowValueList.Add(excelItems[i].SumOfAllLeadMax);
+                rowValueList.Add(excelItems[i].MaximumVoltageDifference);
+
+                rowValueList.Add(excelItems[i].IHfmi);
+                rowValueList.Add(excelItems[i].IiHfmi);
+                rowValueList.Add(excelItems[i].IiiHfmi);
+                rowValueList.Add(excelItems[i].AvrHfmi);
+                rowValueList.Add(excelItems[i].AvlHfmi);
+                rowValueList.Add(excelItems[i].AvfHfmi);
+                rowValueList.Add(excelItems[i].V1Hfmi);
+                rowValueList.Add(excelItems[i].V2Hfmi);
+                rowValueList.Add(excelItems[i].V3Hfmi);
+                rowValueList.Add(excelItems[i].V4Hfmi);
+                rowValueList.Add(excelItems[i].V5Hfmi);
+                rowValueList.Add(excelItems[i].V6Hfmi);
+
+                rowValueList.Add(excelItems[i].IWaveform);
+                rowValueList.Add(excelItems[i].IiWaveform);
+                rowValueList.Add(excelItems[i].IiiWaveform);
+                rowValueList.Add(excelItems[i].AvrWaveform);
+                rowValueList.Add(excelItems[i].AvlWaveform);
+                rowValueList.Add(excelItems[i].AvfWaveform);
+                rowValueList.Add(excelItems[i].V1Waveform);
+                rowValueList.Add(excelItems[i].V2Waveform);
+                rowValueList.Add(excelItems[i].V3Waveform);
+                rowValueList.Add(excelItems[i].V4Waveform);
+                rowValueList.Add(excelItems[i].V5Waveform);
+                rowValueList.Add(excelItems[i].V6Waveform);
+
+                rowValueList.Add(excelItems[i].IVoltage);
+                rowValueList.Add(excelItems[i].IiVoltage);
+                rowValueList.Add(excelItems[i].IiiVoltage);
+                rowValueList.Add(excelItems[i].AvrVoltage);
+                rowValueList.Add(excelItems[i].AvlVoltage);
+                rowValueList.Add(excelItems[i].AvfVoltage);
+                rowValueList.Add(excelItems[i].V1Voltage);
+                rowValueList.Add(excelItems[i].V2Voltage);
+                rowValueList.Add(excelItems[i].V3Voltage);
+                rowValueList.Add(excelItems[i].V4Voltage);
+                rowValueList.Add(excelItems[i].V5Voltage);
+                rowValueList.Add(excelItems[i].V6Voltage);
+
+                rowValueList.Add(excelItems[i].SavedLimbLeadNum);
+                rowValueList.Add(excelItems[i].SavedChestLeadNum);
+                rowValueList.Add(excelItems[i].LowestPeakVoltage);
+                rowValueList.Add(excelItems[i].AverageLimbLeadPeakVoltage);
+                rowValueList.Add(excelItems[i].AverageChestPeakVoltage);
+                rowValueList.Add(excelItems[i].RatioOfLimbPeakVsChestPeak);
+
+                rowValueList.Add(excelItems[i].IAverageVoltage);
+                rowValueList.Add(excelItems[i].IiAverageVoltage);
+                rowValueList.Add(excelItems[i].IiiAverageVoltage);
+                rowValueList.Add(excelItems[i].AvrAverageVoltage);
+                rowValueList.Add(excelItems[i].AvlAverageVoltage);
+                rowValueList.Add(excelItems[i].AvfAverageVoltage);
+                rowValueList.Add(excelItems[i].V1AverageVoltage);
+                rowValueList.Add(excelItems[i].V2AverageVoltage);
+                rowValueList.Add(excelItems[i].V3AverageVoltage);
+                rowValueList.Add(excelItems[i].V4AverageVoltage);
+                rowValueList.Add(excelItems[i].V5AverageVoltage);
+                rowValueList.Add(excelItems[i].V6AverageVoltage);
+
+                rowValueList.Add(excelItems[i].IShadowArea);
+                rowValueList.Add(excelItems[i].IiShadowArea);
+                rowValueList.Add(excelItems[i].IiiShadowArea);
+                rowValueList.Add(excelItems[i].AvrShadowArea);
+                rowValueList.Add(excelItems[i].AvlShadowArea);
+                rowValueList.Add(excelItems[i].AvfShadowArea);
+                rowValueList.Add(excelItems[i].V1ShadowArea);
+                rowValueList.Add(excelItems[i].V2ShadowArea);
+                rowValueList.Add(excelItems[i].V3ShadowArea);
+                rowValueList.Add(excelItems[i].V4ShadowArea);
+                rowValueList.Add(excelItems[i].V5ShadowArea);
+                rowValueList.Add(excelItems[i].V6ShadowArea);
+
+                rowValueList.Add(excelItems[i].IRazArea);
+                rowValueList.Add(excelItems[i].IiRazArea);
+                rowValueList.Add(excelItems[i].IiiRazArea);
+                rowValueList.Add(excelItems[i].AvrRazArea);
+                rowValueList.Add(excelItems[i].AvlRazArea);
+                rowValueList.Add(excelItems[i].AvfRazArea);
+                rowValueList.Add(excelItems[i].V1RazArea);
+                rowValueList.Add(excelItems[i].V2RazArea);
+                rowValueList.Add(excelItems[i].V3RazArea);
+                rowValueList.Add(excelItems[i].V4RazArea);
+                rowValueList.Add(excelItems[i].V5RazArea);
+                rowValueList.Add(excelItems[i].V6RazArea);
+
+                rowValueList.Add(excelItems[i].IFirstPeakVoltage);
+                rowValueList.Add(excelItems[i].IiFirstPeakVoltage);
+                rowValueList.Add(excelItems[i].IiiFirstPeakVoltage);
+                rowValueList.Add(excelItems[i].AvrFirstPeakVoltage);
+                rowValueList.Add(excelItems[i].AvlFirstPeakVoltage);
+                rowValueList.Add(excelItems[i].AvfFirstPeakVoltage);
+                rowValueList.Add(excelItems[i].V1FirstPeakVoltage);
+                rowValueList.Add(excelItems[i].V2FirstPeakVoltage);
+                rowValueList.Add(excelItems[i].V3FirstPeakVoltage);
+                rowValueList.Add(excelItems[i].V4FirstPeakVoltage);
+                rowValueList.Add(excelItems[i].V5FirstPeakVoltage);
+                rowValueList.Add(excelItems[i].V6FirstPeakVoltage);
+
+                rowValueList.Add(excelItems[i].IFirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].IiFirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].IiiFirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].AvrFirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].AvlFirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].AvfFirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V1FirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V2FirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V3FirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V4FirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V5FirstPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V6FirstPeakVoltageTime);
+
+                rowValueList.Add(excelItems[i].IFirstValleyVoltage);
+                rowValueList.Add(excelItems[i].IiFirstValleyVoltage);
+                rowValueList.Add(excelItems[i].IiiFirstValleyVoltage);
+                rowValueList.Add(excelItems[i].AvrFirstValleyVoltage);
+                rowValueList.Add(excelItems[i].AvlFirstValleyVoltage);
+                rowValueList.Add(excelItems[i].AvfFirstValleyVoltage);
+                rowValueList.Add(excelItems[i].V1FirstValleyVoltage);
+                rowValueList.Add(excelItems[i].V2FirstValleyVoltage);
+                rowValueList.Add(excelItems[i].V3FirstValleyVoltage);
+                rowValueList.Add(excelItems[i].V4FirstValleyVoltage);
+                rowValueList.Add(excelItems[i].V5FirstValleyVoltage);
+                rowValueList.Add(excelItems[i].V6FirstValleyVoltage);
+
+                rowValueList.Add(excelItems[i].IFirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].IiFirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].IiiFirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].AvrFirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].AvlFirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].AvfFirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V1FirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V2FirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V3FirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V4FirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V5FirstValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V6FirstValleyVoltageTime);
+
+                rowValueList.Add(excelItems[i].ISecondPeakVoltage);
+                rowValueList.Add(excelItems[i].IiSecondPeakVoltage);
+                rowValueList.Add(excelItems[i].IiiSecondPeakVoltage);
+                rowValueList.Add(excelItems[i].AvrSecondPeakVoltage);
+                rowValueList.Add(excelItems[i].AvlSecondPeakVoltage);
+                rowValueList.Add(excelItems[i].AvfSecondPeakVoltage);
+                rowValueList.Add(excelItems[i].V1SecondPeakVoltage);
+                rowValueList.Add(excelItems[i].V2SecondPeakVoltage);
+                rowValueList.Add(excelItems[i].V3SecondPeakVoltage);
+                rowValueList.Add(excelItems[i].V4SecondPeakVoltage);
+                rowValueList.Add(excelItems[i].V5SecondPeakVoltage);
+                rowValueList.Add(excelItems[i].V6SecondPeakVoltage);
+
+                rowValueList.Add(excelItems[i].ISecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].IiSecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].IiiSecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].AvrSecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].AvlSecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].AvfSecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V1SecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V2SecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V3SecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V4SecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V5SecondPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V6SecondPeakVoltageTime);
+
+                rowValueList.Add(excelItems[i].ISecondValleyVoltage);
+                rowValueList.Add(excelItems[i].IiSecondValleyVoltage);
+                rowValueList.Add(excelItems[i].IiiSecondValleyVoltage);
+                rowValueList.Add(excelItems[i].AvrSecondValleyVoltage);
+                rowValueList.Add(excelItems[i].AvlSecondValleyVoltage);
+                rowValueList.Add(excelItems[i].AvfSecondValleyVoltage);
+                rowValueList.Add(excelItems[i].V1SecondValleyVoltage);
+                rowValueList.Add(excelItems[i].V2SecondValleyVoltage);
+                rowValueList.Add(excelItems[i].V3SecondValleyVoltage);
+                rowValueList.Add(excelItems[i].V4SecondValleyVoltage);
+                rowValueList.Add(excelItems[i].V5SecondValleyVoltage);
+                rowValueList.Add(excelItems[i].V6SecondValleyVoltage);
+
+                rowValueList.Add(excelItems[i].ISecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].IiSecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].IiiSecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].AvrSecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].AvlSecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].AvfSecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V1SecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V2SecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V3SecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V4SecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V5SecondValleyVoltageTime);
+                rowValueList.Add(excelItems[i].V6SecondValleyVoltageTime);
+
+                rowValueList.Add(excelItems[i].IThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].IiThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].IiiThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].AvrThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].AvlThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].AvfThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].V1ThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].V2ThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].V3ThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].V4ThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].V5ThirdPeakVoltage);
+                rowValueList.Add(excelItems[i].V6ThirdPeakVoltage);
+
+                rowValueList.Add(excelItems[i].IThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].IiThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].IiiThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].AvrThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].AvlThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].AvfThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V1ThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V2ThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V3ThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V4ThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V5ThirdPeakVoltageTime);
+                rowValueList.Add(excelItems[i].V6ThirdPeakVoltageTime);
+
+                for (int j = 0; j < rowValueList.Count; j++)
+                {
+                    row.CreateCell(j).SetCellValue(rowValueList[j].ToString());
+                }
+            }
+            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            DirectoryInfo info = new DirectoryInfo(path);
+
+            string fullFilePath = info.ToString() + "\\" + targetExcelFileName;
+            try
+            {
+                using (FileStream fs = new FileStream(fullFilePath, FileMode.Create, FileAccess.ReadWrite))
+                {
+                    workbook.Write(fs);
+                    labelInfo.Text = "导出成功";
+                }
+            }
+            catch (Exception e)
+            {
+                labelInfo.Text = "我异常了，你是不是打开了目标excel文件?";
+            }
+            
         }
 
         private void exportStressBsp(string targetExcelFileName, List<FileInfo> bspFiles)
