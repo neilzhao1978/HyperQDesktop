@@ -112,7 +112,7 @@ namespace BspUniform1.AcdAnalysis
                 }
                 else
                 {
-                    sb.Append("用药提示：").Append(hint);
+                    sb.Append("提示：").Append(hint);
                 }
             }
 

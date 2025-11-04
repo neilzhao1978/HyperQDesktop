@@ -53,12 +53,11 @@ namespace BspUniform1.AcdAnalysis
                 return string.Empty;
             var merged = string.Join("；", new[] { restMedName, stressMedName }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
-            if (string.IsNullOrEmpty(merged))
+            if (!string.IsNullOrEmpty(merged))
             {
                 var sb = new StringBuilder();
-                sb.Append("用药：\n");
-                sb.Append(merged).Append('\n');
-                sb.Append("•如服用降血压、降血脂、降血糖、控制心率、扩张血管等药物，检测结果可能受到药物影响。\n");
+                //sb.Append(merged).Append('\n');
+                sb.Append("如服用降血压、降血脂、降血糖、控制心率、扩张血管等药物，检测结果可能受到药物影响。\n");
                 return sb.ToString().TrimEnd();
             }
             else
@@ -171,7 +170,7 @@ namespace BspUniform1.AcdAnalysis
 
             // Render output
             var sb = new StringBuilder();
-            sb.Append("用药提示：以下药物可能影响运动心电图判读或运动反应（根据病历 MedName 自动识别）\n");
+            sb.Append("提示：以下药物可能影响运动心电图判读或运动反应（根据病历 MedName 自动识别）\n");
             foreach (var h in hits.OrderBy(h => h.Order).ThenBy(h => h.ClassName, StringComparer.Ordinal))
             {
                 var examples = h.Examples.Count > 0
