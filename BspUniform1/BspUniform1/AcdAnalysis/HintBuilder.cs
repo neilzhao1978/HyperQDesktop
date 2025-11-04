@@ -8,24 +8,106 @@ namespace BspUniform1.AcdAnalysis
     /// <summary>
     /// Builds a medication hint string from MedName fields in rest/stress data.
     /// </summary>
-    public sealed class MedicationHintBuilder
+    public sealed class HintBuilder
     {
         /// <summary>
         /// Reads rest/stress MedName and returns a human-readable hint describing
         /// possible medication effects on exercise ECG/hemodynamics.
         /// Returns empty string if nothing recognized.
         /// </summary>
-        public string BuildMedicationHint(RestPatientData restPatient, StressPatientData stressPatient)
+        public string BuildHint(RestExcelReportImporter.RestImportResult rest,
+            StressExcelReportImporter.StressImportResult stress)
         {
+            var restPatient = rest != null ? rest.Patient : null;
+            var stressPatient = stress != null ? stress.Patient : null;
             var restMed = restPatient?.MedName?.Trim();
             var stressMed = stressPatient?.MedName?.Trim();
-            return BuildMedicationHint(restMed, stressMed);
+            return BuildMedicationHint(restMed, stressMed) + 
+                   BuildHeartRateHint(restPatient, stressPatient) +
+                   BuildNoiseHint(stress);
+        }
+
+        public string BuildHeartRateHint(RestPatientData restPatient, StressPatientData stressPatient)
+        {
+            if (restPatient == null || stressPatient == null)
+                return string.Empty;
+            var restHR = restPatient.RestingHeartRate;
+            var maxHR = stressPatient.MaxHeartRate;
+            var targetHR = stressPatient.TargetHeartRate;
+
+            if (maxHR < targetHR)
+            {
+                var sb = new StringBuilder();
+                sb.Append("心率提示：");
+                sb.Append("运动负荷检测未达到目标心率（最大心率80%以上），检测结果可能会加重。\n");
+                return sb.ToString().TrimEnd();
+            }
+            else {
+                return string.Empty;
+            }
+        }
+
+        public string BuildMedicationHint(string restMedName, string stressMedName)
+        {
+            if (string.IsNullOrWhiteSpace(restMedName) && string.IsNullOrWhiteSpace(stressMedName))
+                return string.Empty;
+            var merged = string.Join("；", new[] { restMedName, stressMedName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+            if (string.IsNullOrEmpty(merged))
+            {
+                var sb = new StringBuilder();
+                sb.Append("用药：\n");
+                sb.Append(merged).Append('\n');
+                sb.Append("•如服用降血压、降血脂、降血糖、控制心率、扩张血管等药物，检测结果可能受到药物影响。\n");
+                return sb.ToString().TrimEnd();
+            }
+            else
+            {
+                return "";
+            }
+        }
+
+
+        public string BuildNoiseHint(StressExcelReportImporter.StressImportResult stress)
+        {
+            if (HasNonEmptyLeadValues(stress.DataItems))
+            {
+                var sb = new StringBuilder();
+                sb.Append("噪声提示：\n");
+                sb.Append("存在噪声导联，检测结果可能会加重。\n");
+                return sb.ToString().TrimEnd();
+            }
+            else
+            {
+                return string.Empty;
+            }
+        }
+
+        private bool HasNonEmptyLeadValues(List<DataItem> dataItems)
+        {
+            if (dataItems == null || dataItems.Count == 0)
+                return false;
+
+            // Find item with Name == "噪声导联"
+            var item = dataItems.FirstOrDefault(d => d.Name == "噪声导联");
+
+            if (item == null)
+                return false;
+
+            // Check if any of the lead values are not empty
+            return new[]
+            {
+                item.IValue, item.IiValue, item.IiiValue,
+                item.AvrValue, item.AvlValue, item.AvfValue,
+                item.V1Value, item.V2Value, item.V3Value,
+                item.V4Value, item.V5Value, item.V6Value
+            }.Any(v => !string.IsNullOrEmpty(v));
         }
 
         /// <summary>
         /// Overload that takes raw MedName strings (useful for unit tests).
         /// </summary>
-        public string BuildMedicationHint(string restMedName, string stressMedName)
+        public string BuildMedicationHintBack(string restMedName, string stressMedName)
         {
             // Merge both sources
             var merged = string.Join("；", new[] { restMedName, stressMedName }.Where(s => !string.IsNullOrWhiteSpace(s)));

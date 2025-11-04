@@ -48,8 +48,7 @@ namespace BspUniform1.AcdAnalysis
                 CoronaryMicrocirculation = DetermineCoronaryMicrocirculation(rest, stress, log),
 
                 // 用药提示（基于用药的提示）
-                MedicationHint = BuildMedicationHint(rest != null ? rest.Patient : null,
-                                                     stress != null ? stress.Patient : null)
+                MedicationHint = BuildMedicationHint(rest, stress)
             };
 
             // Fill Chinese text for UI
@@ -888,10 +887,11 @@ namespace BspUniform1.AcdAnalysis
             return decision;
         }
 
-        private string BuildMedicationHint(RestPatientData restPatient, StressPatientData stressPatient)
+        private string BuildMedicationHint(RestExcelReportImporter.RestImportResult rest,
+            StressExcelReportImporter.StressImportResult stress)
         {
-            var builder = new BspUniform1.AcdAnalysis.MedicationHintBuilder();
-            string hint = builder.BuildMedicationHint(restPatient, stressPatient);
+            var builder = new BspUniform1.AcdAnalysis.HintBuilder();
+            string hint = builder.BuildHint(rest , stress );
             return hint;
         }
 
