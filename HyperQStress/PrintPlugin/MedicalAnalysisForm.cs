@@ -3,6 +3,7 @@ using GUIUtils;
 using HyperQAnalysis;
 using HyperQAnalysis.Printouts;
 using HyperQAnalysis.Settings;
+using Org.BouncyCastle.Bcpg.OpenPgp;
 using Persistence.DataObj;
 using PrintPlugin;
 using System;
@@ -61,6 +62,7 @@ namespace PrintPlugin
         private RadioButton rbMedNo;
 
         private Button btnPrint;
+        private Button btnSave;
         private Button btnClose;
 
         // put with the other fields
@@ -337,19 +339,21 @@ namespace PrintPlugin
             rbExtremelyHighRisk.CheckedChanged += Radio_CheckedChanged;
 
             // Buttons
+            btnSave = new Button { Text = "暂存", Location = new Point(350, 780), Size = new Size(100, 30) };
+            btnSave.Click += BtnSave_Click;
             btnPrint = new Button { Text = "打印", Location = new Point(450, 780), Size = new Size(100, 30) };
             btnPrint.Click += BtnPrint_Click;
             btnClose = new Button { Text = "关闭", Location = new Point(550, 780), Size = new Size(100, 30) };
             btnClose.Click += BtnClose_Click;
 
 
-            Label chooseDefaultPrinter = new Label { Text = "修改系统默认打印机：", Location = new Point(70, 790), Size = new Size(130, 20) };
+            Label chooseDefaultPrinter = new Label { Text = "修改系统默认打印机：", Location = new Point(40, 790), Size = new Size(130, 20) };
 
             // PRINTER  SELECTOR — NEW —
             cmbPrinters = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new Point(220, 785),   // just left of “打印”
+                Location = new Point(190, 785),   // just left of “打印”
                 Size = new Size(140, 24)
             };
             // fill with installed devices
@@ -378,8 +382,8 @@ namespace PrintPlugin
                 dgvIndicators,
                 grpSTAnalysis,
                 grpQRSAnalysis,chooseDefaultPrinter,
-                grpRiskLevel, cmbPrinters, 
-                btnPrint, btnClose
+                grpRiskLevel, cmbPrinters,
+                btnSave, btnPrint, btnClose
             });
         }
 
@@ -783,10 +787,10 @@ namespace PrintPlugin
         {
             if (!(adviceForm?.Tag is AdviceFormState state)) return;
 
-            var excelPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Templates", "diagnosis.xlsx");
+            var excelPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Templates", "Sdiagnosis.xlsx");
             if (!File.Exists(excelPath))
             {
-                MessageBox.Show("未找到文件：Templates/diagnosis.xlsx");
+                MessageBox.Show("未找到文件：Templates/Sdiagnosis.xlsx");
                 return;
             }
 
@@ -1520,7 +1524,7 @@ namespace PrintPlugin
             RefreshQrsDuration();
             RefreshExerciseDuration();   
             RefreshMaxHeartRate();
-            RefreshRestingHeartRate();   
+            RefreshRestingHeartRate();
             RefreshPositiveCriticalLeads();
             RefreshMaxVoltage();
             RefreshMinInitVoltage();
@@ -1560,6 +1564,52 @@ namespace PrintPlugin
             RecalcTargetHeartRate();
         }
 
+        private void BtnSave_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                // (1) Excel template under “Templates” in the EXE folder
+                string templatePath = Path.Combine(Application.StartupPath,
+                                                   "Templates",
+                                                   "print_template.xlsx");
+
+                // (2) ===== target folder  ..\repors  =================================
+                string parentDir = Directory.GetParent(Application.StartupPath).FullName;
+                string reportsDir = Path.Combine(parentDir, "reports");
+                Directory.CreateDirectory(reportsDir);              // ok if it already exists
+
+                // (3) build an output file name:  <Name>_yyyyMMdd_HHmmss.xlsx
+                string timeStamp = testManager.AnalysisTestInfo.StartTime.ToString("yyyyMMdd_HHmmss");
+                // Fix for CS1503: Argument 1: cannot convert from 'char[]' to 'char'
+                // The issue is that Path.GetInvalidFileNameChars() returns a char array, but Replace expects a single char as the first argument.
+                // To fix this, we need to replace invalid characters one by one using a loop or use LINQ to filter and replace them.
+
+                string safeName = string.IsNullOrWhiteSpace(_data.Name)
+                    ? "报告"
+                    : new string(_data.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
+                string outputPath = Path.Combine(reportsDir,
+                                  $"{safeName}_{timeStamp}.xlsx");
+
+                // (4) create exporter and write the file
+                ExcelReportExporter exporter = new ExcelReportExporter(templatePath,
+                                                                       _data,
+                                                                       dataSource);
+                exporter.OutputPath = outputPath;  // <-- set the output path explicitly
+
+                // (5) offer to print
+
+                exporter.ExportToExcel();                  // export to file only
+                MessageBox.Show("暂存成功。");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"导出报告时出错:\n{ex.Message}",
+                                "错误",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Error);
+            }
+        }
+
         private void BtnPrint_Click(object sender, EventArgs e)
         {
             try
@@ -1591,6 +1641,23 @@ namespace PrintPlugin
                                                                        _data,
                                                                        dataSource);
                 exporter.OutputPath = outputPath;  // <-- set the output path explicitly
+
+                // test if there is an excel file already
+                if(File.Exists(outputPath))
+                {
+                    try
+                    {
+                        File.Delete(outputPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"无法删除已存在的报告文件:\n{ex.Message}",
+                                        "文件删除失败",
+                                        MessageBoxButtons.OK,
+                                        MessageBoxIcon.Warning);
+                        return; // abort printing
+                    }
+                }
 
                 // (5) offer to print
                 if (MessageBox.Show($"报告将导出到:\n{outputPath}\n\n是否打印?",
