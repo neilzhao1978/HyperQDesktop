@@ -68,6 +68,60 @@ namespace PrintPlugin
         private string v5Value;
         private string v6Value;
 
+        public DataItem(string name, string iValue, string iiValue, string iiiValue,
+            string avrValue, string avlValue, string avfValue,
+            string v1Value, string v2Value, string v3Value,
+            string v4Value, string v5Value, string v6Value)
+        {
+            this.name = name;
+            this.iValue = iValue;
+            this.iiValue = iiValue;
+            this.iiiValue = iiiValue;
+            this.avrValue = avrValue;
+            this.avlValue = avlValue;
+            this.avfValue = avfValue;
+            this.v1Value = v1Value;
+            this.v2Value = v2Value;
+            this.v3Value = v3Value;
+            this.v4Value = v4Value;
+            this.v5Value = v5Value;
+            this.v6Value = v6Value;
+        }
+
+        public DataItem(string name)
+        {
+            this.name = name;
+            this.iValue = string.Empty;
+            this.iiValue = string.Empty;
+            this.iiiValue = string.Empty;
+            this.avrValue = string.Empty;
+            this.avlValue = string.Empty;
+            this.avfValue = string.Empty;
+            this.v1Value = string.Empty;
+            this.v2Value = string.Empty;
+            this.v3Value = string.Empty;
+            this.v4Value = string.Empty;
+            this.v5Value = string.Empty;
+            this.v6Value = string.Empty;
+        }
+
+        public DataItem()
+        {
+            this.name = string.Empty;
+            this.iValue = string.Empty;
+            this.iiValue = string.Empty;
+            this.iiiValue = string.Empty;
+            this.avrValue = string.Empty;
+            this.avlValue = string.Empty;
+            this.avfValue = string.Empty;
+            this.v1Value = string.Empty;
+            this.v2Value = string.Empty;
+            this.v3Value = string.Empty;
+            this.v4Value = string.Empty;
+            this.v5Value = string.Empty;
+            this.v6Value = string.Empty;
+        }
+
         public string Name { get => name; set => name = value; }
         public string IValue { get => iValue; set => iValue = value; }
         public string IiValue { get => iiValue; set => iiValue = value; }

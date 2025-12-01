@@ -9,6 +9,7 @@ using PrintPlugin;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Drawing;
 using System.Drawing.Printing;
@@ -17,6 +18,7 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using System.Xml.Linq;
+using static PrintPlugin.StressExcelReportImporter;
 using static PrintPlugin.Util;
 
 namespace PrintPlugin
@@ -71,7 +73,7 @@ namespace PrintPlugin
 
         private TestManager testManager;
         private DataManager dataManager;
-        private HRTrend hRTrend; 
+        private HRTrend hRTrend;
         private HQHandler GetHQHandler => dataManager?.HQHandler; // helper for HQHandler access
 
         private List<DataItem> dataSource = new List<DataItem>();
@@ -85,7 +87,7 @@ namespace PrintPlugin
         private Button btnShowAdvice; // if you declared it as 'var', make it a field so handlers can access it
 
         // --- in-memory object updated live ---
-        private readonly PatientData _data = new PatientData();
+        private PatientData _data = new PatientData();
 
         class AdviceFormState
         {
@@ -103,7 +105,7 @@ namespace PrintPlugin
             this.Load += new EventHandler(this.MedicalAnalysisForm_Load);
 
             _hostPrintForm = hostPrintForm;   // keep it for later use
-                                              // NEW – must run after controls exist
+
             UpdatePrintButtonState();
         }
 
@@ -475,7 +477,7 @@ namespace PrintPlugin
         {
             var dataItem = new DataItem
             {
-                Name = "波形"
+                Name = "高频QRS时间-强度曲线(波形)"
             };
             HQHandler hQHandler = GetHQHandler;
             if (hQHandler == null) return dataItem;
@@ -906,7 +908,7 @@ namespace PrintPlugin
 
 
 
-		private bool TryGetAdviceState(out AdviceFormState state)
+        private bool TryGetAdviceState(out AdviceFormState state)
         {
             state = null;
             if (adviceForm != null && !adviceForm.IsDisposed && adviceForm.Tag is AdviceFormState s)
@@ -1251,12 +1253,12 @@ namespace PrintPlugin
                 int val;
                 if (int.TryParse(txt, out val)) _data.ExerciseDuration = val;
             }
-            else if(tb == txtHeight)
+            else if (tb == txtHeight)
             {
                 float val;
-                if(float.TryParse(txt, out val)) _data.Height = val;
+                if (float.TryParse(txt, out val)) _data.Height = val;
             }
-            else if(tb == txtWeight)
+            else if (tb == txtWeight)
             {
                 float val;
                 if (float.TryParse(txt, out val)) _data.Weight = val;
@@ -1280,7 +1282,8 @@ namespace PrintPlugin
 
             if (_data.MaxHeartRate > 0)
             {
-                double ratio = ((double)maxHr / (220 - _data.Age)) ;
+                double f = _data.MaxHeartRate;
+                double ratio = (f / (220 - _data.Age));
                 _data.MaxHeartRateRatio = ratio;
 
                 _suspendEvents = true;
@@ -1326,7 +1329,7 @@ namespace PrintPlugin
 
             int startSec = testManager.StartStress;     // integer seconds
             int endSec = testManager.StartRecovery;   // integer seconds
-            
+
             // basic validation
             if (startSec <= 0 || endSec <= 0 || endSec <= startSec) return;
 
@@ -1458,7 +1461,8 @@ namespace PrintPlugin
 
             // is this the “波形” row?
             var rowItem = dataSource[e.RowIndex];
-            if (!string.Equals(rowItem.Name, "波形", StringComparison.Ordinal)) return;
+
+            if (!rowItem.Name.Contains("波形")) return;
 
             // current value
             DataGridViewCell cell = dgvIndicators.Rows[e.RowIndex].Cells[e.ColumnIndex];
@@ -1512,23 +1516,167 @@ namespace PrintPlugin
         {
             testManager = TestManager.GetInstance();
             dataManager = DataManager.GetInstance();
-            this.hRTrend = dataManager.HRHandler.HRTrend;
 
-            if (testManager != null && testManager.PatientInfo != null)
+            string excelFile = GetReportOutputPath(testManager);
+            if (File.Exists(excelFile)) // try to load existing report data
             {
-                PopulatePatientInfo(testManager.PatientInfo);
-                PopulateDataSource(ref this.dataSource);
-                dgvIndicators.DataSource = this.dataSource;
-            }
+                StressExcelReportImporter stressExcelReportImporter = new StressExcelReportImporter();
+                StressImportResult stressImportResult = stressExcelReportImporter.ImportFromExcel(excelFile);
+                if (stressImportResult != null && stressImportResult.PatientData != null)
+                {
+                    _data = stressImportResult.PatientData;
 
-            RefreshQrsDuration();
-            RefreshExerciseDuration();   
-            RefreshMaxHeartRate();
-            RefreshRestingHeartRate();
-            RefreshPositiveCriticalLeads();
-            RefreshMaxVoltage();
-            RefreshMinInitVoltage();
+                    PopulatePatientInfo(stressImportResult.PatientData);
+
+                    //PopulateDataSource(ref stressImportResult.DataItems);
+                    this.dataSource = stressImportResult.DataItems;
+                    dgvIndicators.DataSource = this.dataSource;
+                    // populate UI from _data
+                    SetTextSilently(txtMedName, _data.MedName);
+                    if (string.IsNullOrEmpty(_data.MedName))
+                    {
+                        this.rbMedNo.Checked = false;
+                    }
+                    else
+                    {
+                        this.rbMedYes.Checked = true;
+                    }
+
+                    SetTextSilently(txtSTAnalysisRemark, _data.STAnalysisResult);
+
+                    if (!string.IsNullOrEmpty(_data.STAnalysisResult))
+                    {
+                        var stResult = _data.STAnalysisResult;
+
+                        //rbPositive, rbNegative, rbSuspectedPositive
+                        if (stResult.Contains("阴性"))
+                        {
+                            this.rbNegative.Checked = true;
+                        }
+                        else if (stResult.Contains("阳性"))
+                        {
+                            this.rbPositive.Checked = true;
+                        }
+                        else if (stResult.Contains("可疑阳性"))
+                        {
+                            this.rbSuspectedPositive.Checked = true;
+                        }
+                    }
+
+                    SetTextSilently(txtPositiveCritical, _data.QRSAnalysisResult);
+                    SetTextSilently(finalAnalysisConclusion, _data.FinalAnalysisConclusion);
+
+                    if(!string.IsNullOrEmpty(_data.FinalAnalysisConclusion))
+                    {
+                        var conclusion = _data.FinalAnalysisConclusion;
+                        if (conclusion.Contains("低风险"))
+                        {
+                            this.rbLowRisk.Checked = true;
+                        }
+                        else if (conclusion.Contains("存在风险"))
+                        {
+                            this.rbRiskExists.Checked = true;
+                        }
+                        else if (conclusion.Contains("中风险"))
+                        {
+                            this.rbMediumRisk.Checked = true;
+                        }
+                        else if (conclusion.Contains("高风险"))
+                        {
+                            this.rbHighRisk.Checked = true;
+                        }
+                        else if (conclusion.Contains("极高风险"))
+                        {
+                            this.rbExtremelyHighRisk.Checked = true;
+                        }
+                    }
+
+
+                    SetTextSilently(txtTargetHeartRate, _data.TargetHeartRate.ToString());
+                    SetTextSilently(txtMaxHeartRate, _data.MaxHeartRate.ToString());
+                    SetTextSilently(txtMaxHeartRateRatio, _data.MaxHeartRateRatio.ToString("00.00%"));
+                    SetTextSilently(txtMinInitVotage, _data.MinInitVoltage.ToString("0.00"));
+                    SetTextSilently(txtMaxVoltage, _data.MaxVoltage.ToString("0.00"));
+                    SetTextSilently(txtRestingHeartRate, _data.RestingHeartRate.ToString());
+                    SetTextSilently(txtHighFreqQRSDuration, _data.HighFreqQRSDuration.ToString());
+                    SetTextSilently(txtExerciseDuration, FormatExerciseDuration(_data.ExerciseDuration));
+                    // set radio buttons
+                    switch (_data.STFlag)
+                    {
+                        case "Positive":
+                            rbPositive.Checked = true;
+                            break;
+                        case "Negative":
+                            rbNegative.Checked = true;
+                            break;
+                        case "SuspectedNegative":
+                            rbSuspectedPositive.Checked = true;
+                            break;
+                    }
+                    switch (_data.RiskLevel)
+                    {
+                        case "LowRisk":
+                            rbLowRisk.Checked = true;
+                            break;
+                        case "RiskExists":
+                            rbRiskExists.Checked = true;
+                            break;
+                        case "MediumRisk":
+                            rbMediumRisk.Checked = true;
+                            break;
+                        case "HighRisk":
+                            rbHighRisk.Checked = true;
+                            break;
+                        case "ExtremelyHighRisk":
+                            rbExtremelyHighRisk.Checked = true;
+                            break;
+                    }
+                }
+
+            }
+            else
+            {
+                this.hRTrend = dataManager.HRHandler.HRTrend;
+
+                if (testManager != null && testManager.PatientInfo != null)
+                {
+                    PopulatePatientInfo(testManager.PatientInfo);
+                    PopulateDataSource(ref this.dataSource);
+                    dgvIndicators.DataSource = this.dataSource;
+                }
+
+                RefreshQrsDuration();
+                RefreshExerciseDuration();
+                RefreshMaxHeartRate();
+                RefreshRestingHeartRate();
+                RefreshPositiveCriticalLeads();
+                RefreshMaxVoltage();
+                RefreshMinInitVoltage();
+            }
         }
+
+        private string FormatExerciseDuration(int exerciseDuration)
+        {
+            int minutes = exerciseDuration / 60;
+            int seconds = exerciseDuration % 60;
+
+            // format as mm:ss with leading zeros
+            return $"{minutes:D2}:{seconds:D2}";
+        }
+
+        private void PopulatePatientInfo(PatientData p)
+        {
+            if (p == null) return;
+            // ---- push values into the UI ----
+            SetTextSilently(txtName, p.Name);
+            SetTextSilently(txtAge, p.Age.ToString());
+            SetTextSilently(txtGender, p.Gender);
+            SetTextSilently(txtHeight, p.Height.ToString());
+            SetTextSilently(txtWeight, p.Weight.ToString());
+            RecalcTargetHeartRate();
+
+        }
+
 
         // Put this inside MedicalAnalysisForm (anywhere after the ctor)
         private void PopulatePatientInfo(PatientInfo p)
@@ -1564,6 +1712,30 @@ namespace PrintPlugin
             RecalcTargetHeartRate();
         }
 
+        public string GetReportOutputPath(TestManager testManager)
+        {
+            // (2) ===== target folder  ..\reports  =================================
+            string parentDir = Directory.GetParent(Application.StartupPath).FullName;
+            string reportsDir = Path.Combine(parentDir, "reports");
+            Directory.CreateDirectory(reportsDir); // ok if it already exists
+
+            // (3) build an output file name:  <Name>_yyyyMMdd_HHmmss.xlsx
+            string timeStamp = testManager.AnalysisTestInfo.StartTime.ToString("yyyyMMdd_HHmmss");
+            string fullName = (testManager.PatientInfo.FirstName ?? string.Empty).Trim() +
+                  (testManager.PatientInfo.LastName ?? string.Empty).Trim();
+            // sanitize name
+            string safeName = string.IsNullOrWhiteSpace(fullName)
+                ? "报告"
+                : new string(
+                    fullName
+                        .Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)
+                        .ToArray()
+                  );
+
+            string outputPath = Path.Combine(reportsDir, $"{safeName}_{timeStamp}.xlsx");
+            return outputPath;
+        }
+
         private void BtnSave_Click(object sender, EventArgs e)
         {
             try
@@ -1578,26 +1750,13 @@ namespace PrintPlugin
                 string reportsDir = Path.Combine(parentDir, "reports");
                 Directory.CreateDirectory(reportsDir);              // ok if it already exists
 
-                // (3) build an output file name:  <Name>_yyyyMMdd_HHmmss.xlsx
-                string timeStamp = testManager.AnalysisTestInfo.StartTime.ToString("yyyyMMdd_HHmmss");
-                // Fix for CS1503: Argument 1: cannot convert from 'char[]' to 'char'
-                // The issue is that Path.GetInvalidFileNameChars() returns a char array, but Replace expects a single char as the first argument.
-                // To fix this, we need to replace invalid characters one by one using a loop or use LINQ to filter and replace them.
 
-                string safeName = string.IsNullOrWhiteSpace(_data.Name)
-                    ? "报告"
-                    : new string(_data.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
-                string outputPath = Path.Combine(reportsDir,
-                                  $"{safeName}_{timeStamp}.xlsx");
 
                 // (4) create exporter and write the file
                 ExcelReportExporter exporter = new ExcelReportExporter(templatePath,
                                                                        _data,
                                                                        dataSource);
-                exporter.OutputPath = outputPath;  // <-- set the output path explicitly
-
-                // (5) offer to print
-
+                exporter.OutputPath = GetReportOutputPath(testManager);  // <-- set the output path explicitly
                 exporter.ExportToExcel();                  // export to file only
                 MessageBox.Show("暂存成功。");
             }
@@ -1623,7 +1782,7 @@ namespace PrintPlugin
                 string parentDir = Directory.GetParent(Application.StartupPath).FullName;
                 string reportsDir = Path.Combine(parentDir, "reports");
                 Directory.CreateDirectory(reportsDir);              // ok if it already exists
-                
+
                 // (3) build an output file name:  <Name>_yyyyMMdd_HHmmss.xlsx
                 string timeStamp = testManager.AnalysisTestInfo.StartTime.ToString("yyyyMMdd_HHmmss");
                 // Fix for CS1503: Argument 1: cannot convert from 'char[]' to 'char'
@@ -1643,7 +1802,7 @@ namespace PrintPlugin
                 exporter.OutputPath = outputPath;  // <-- set the output path explicitly
 
                 // test if there is an excel file already
-                if(File.Exists(outputPath))
+                if (File.Exists(outputPath))
                 {
                     try
                     {

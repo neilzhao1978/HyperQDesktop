@@ -126,6 +126,8 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="StressExcelReportImporter.cs" />
+    <Compile Include="StressPatientData.cs" />
     <Compile Include="EcgUtilities.cs" />
     <Compile Include="RestExcelReportExporter.cs" />
     <Compile Include="ExcelReportExporter.cs" />
