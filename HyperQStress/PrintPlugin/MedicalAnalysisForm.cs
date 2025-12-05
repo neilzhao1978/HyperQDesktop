@@ -5,6 +5,7 @@ using HyperQAnalysis.Printouts;
 using HyperQAnalysis.Settings;
 using Org.BouncyCastle.Bcpg.OpenPgp;
 using Persistence.DataObj;
+using PgReader;
 using PrintPlugin;
 using System;
 using System.Collections.Generic;
@@ -81,6 +82,8 @@ namespace PrintPlugin
         private ComboBox cmbPrinters;          // ← NEW
         private TextBox txtHeight;
         private TextBox txtWeight;
+
+        private PostgreSQLReader postgreSQLReader;
 
         // Fields
         private Form adviceForm;
@@ -1645,6 +1648,21 @@ namespace PrintPlugin
                     dgvIndicators.DataSource = this.dataSource;
                 }
 
+
+                string fullName = (testManager.PatientInfo.FirstName ?? string.Empty).Trim() +
+                  " " +
+                  (testManager.PatientInfo.LastName ?? string.Empty).Trim();
+                fullName = fullName.Trim();
+
+
+                if(this.postgreSQLReader == null)
+                {
+                    this.postgreSQLReader = new PostgreSQLReader();
+                }
+
+                var diagResult = this.postgreSQLReader.GetLatestExerciseEcgResultByPatientName(fullName);
+                this.txtSTAnalysisRemark.Text = diagResult;
+
                 RefreshQrsDuration();
                 RefreshExerciseDuration();
                 RefreshMaxHeartRate();
@@ -1652,6 +1670,7 @@ namespace PrintPlugin
                 RefreshPositiveCriticalLeads();
                 RefreshMaxVoltage();
                 RefreshMinInitVoltage();
+                this.txtSTAnalysisRemark.Text = diagResult;
             }
         }
 

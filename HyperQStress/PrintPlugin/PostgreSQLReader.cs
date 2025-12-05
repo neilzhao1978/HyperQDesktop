@@ -77,7 +77,7 @@ namespace PgReader
                         em.stress_duke
                     FROM exam_master em
                     JOIN patient_info pi ON em.patient_id = pi.patient_id
-                    WHERE pi.patient_name = @patientName and em.exam_class='1'
+                    WHERE pi.patient_name = @patientName and em.exam_class='2'
                     ORDER BY em.exam_date_time DESC
                     LIMIT 1;";
 
@@ -102,7 +102,7 @@ namespace PgReader
                             var duke = GetVal(7);
 
                             // Construct the readable sentence in Chinese
-                            resultSentence = $"最新运动心电图结果如下：最高ST段为 {stMax}，出现在时间点 {stMaxTime}；" +
+                            resultSentence = $"运动心电图相关数据：最高ST段为 {stMax}，出现在时间点 {stMaxTime}；" +
                                              $"最低ST段为 {stMin}，出现在时间点 {stMinTime}；" +
                                              $"ST段改变为 {stChange}，出现在时间点 {stChangeTime}。" +
                                              $"此外，达到的最大代谢当量（METs）为 {metsMax}，" +
