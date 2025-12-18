@@ -430,6 +430,8 @@ namespace BspUniform1
         private string v6WaveType;
 
         private string miResultOfAnn;
+
+        private string sharpDecline;
         
         public List<float> curveI;
         public List<float> curveII;
@@ -672,6 +674,7 @@ namespace BspUniform1
         public string V5WaveType { get => v5WaveType; set => v5WaveType = value; }
         public string V6WaveType { get => v6WaveType; set => v6WaveType = value; }
         public string MiResultOfAnn { get => miResultOfAnn; set => miResultOfAnn = value; }
+        public string SharpDecline { get => sharpDecline; set => sharpDecline = value; }
         public string IMaxTimeInWholeRange { get => iMaxTimeInWholeRange; set => iMaxTimeInWholeRange = value; }
         public string IiMaxTimeInWholeRange { get => iiMaxTimeInWholeRange; set => iiMaxTimeInWholeRange = value; }
         public string IiiMaxTimeInWholeRange { get => iiiMaxTimeInWholeRange; set => iiiMaxTimeInWholeRange = value; }

@@ -62,6 +62,10 @@ namespace BspUniform1
             IList<XmlFileInfo> currentList = fileList2RestFileInfo(rawXmlFiles);
             currentList = filterByUserChoice(currentList);
             this.dataGridView1.DataSource = currentList;
+            this.dataGridView1.Columns[0].Width = 180;
+            this.dataGridView1.Columns[1].Width = 30;
+            this.dataGridView1.Columns[2].Width = 30;
+            this.dataGridView1.Columns[3].Width = 30;
             this.dataGridView1.Update();
             this.dataGridView1.Refresh();
         }
@@ -75,12 +79,12 @@ namespace BspUniform1
             List<XmlFileInfo> newList = new List<XmlFileInfo>();
             if (this.checkBoxAnalyzed.Checked)
             {
-                newList.AddRange(currentList.Where(x => (x.是否已分析 == true)).ToList());
+                newList.AddRange(currentList.Where(x => (x.已分析 == true)).ToList());
             }
 
             if (this.checkBoxUnanalyzed.Checked)
             {
-                newList.AddRange(currentList.Where(x => (x.是否已分析 == false)).ToList());
+                newList.AddRange(currentList.Where(x => (x.已分析 == false)).ToList());
             }
             
             List<XmlFileInfo> resultList = new List<XmlFileInfo>();
@@ -103,25 +107,6 @@ namespace BspUniform1
                 resultList = resultList.OrderBy(x => x.产生时间).Reverse().ToList();
             }
             return resultList;
-        }
-
-        private Boolean isSameList(IList<XmlFileInfo> list1, IList<XmlFileInfo> list2)
-        {
-            //list1.OrderBy(x => x.文件名);
-            //list2.OrderBy(x => x.文件名);
-            if (list1.Count != list2.Count)
-            {
-                return false;
-            }
-            for (int i = 0; i < list1.Count; i++)
-            {
-                if (list1[i].Equals(list2[i]))
-                {
-                    continue;
-                }
-                return false;
-            }
-            return true;
         }
 
         private IList<XmlFileInfo> fileList2RestFileInfo(List<System.IO.FileInfo> fileInfos)
@@ -228,7 +213,7 @@ namespace BspUniform1
                 }
                 string wantedJsonFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, ".json");
                 // Util.Instance.WaitForFileReadyWithTimeLimitation(wantedBspFileName, timeLimitation);
-                Thread thread = Util.Instance.StartAcdThread(wantedBspFileName, wantedJsonFileName);
+                //Thread thread = Util.Instance.StartAcdThread(wantedBspFileName, wantedJsonFileName);
                 Program.mdiHyperQ.CurrentBspFileName = wantedBspFileName;
                 Program.mdiHyperQ.CurrentJsonFileName = wantedJsonFileName;
                 HyperQTest hyperQTest = null;
@@ -253,7 +238,7 @@ namespace BspUniform1
         {
             new Thread(() =>
             {
-                Util.Instance.openStress(targetFile,true);
+                Util.Instance.openStress(targetFile,forPrint:false, hide: false);
             }
             ).Start();
         }

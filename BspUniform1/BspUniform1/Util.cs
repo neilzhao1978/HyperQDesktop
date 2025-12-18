@@ -478,7 +478,7 @@ namespace BspUniform1
             {
                 targetFile = getLatestEcgFile(ECG_TYPE.STRESS);
             }
-            thread = new Thread(() => Util.Instance.openStress(targetFile, toPrint));
+            thread = new Thread(() => Util.Instance.openStress(targetFile, toPrint,hide:true));
             return thread;
         }
 
@@ -631,7 +631,7 @@ namespace BspUniform1
             }
         }
 
-        public void openStress(string targetFile, bool forPrint = false)
+        public void openStress(string targetFile, bool forPrint, bool hide)
         {
             string hyperQStressExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
             bool isEdan = getExeFileName().Contains("edan");
@@ -647,16 +647,21 @@ namespace BspUniform1
             pro.StartInfo.FileName = hyperQStressExePath; //启动的程序路径
             //pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (isEdan ? " -edan " : " -bio ") + (forPrint ? " -p -h " : "") + "\"" + targetFile + "\"";
-            if (!forPrint)
-            {
-                KillProcess("HyperQAnalysis");
-            }
-            pro.Start();
+            string arguments = " ";
             if (forPrint)
             {
-                pro.WaitForExit();
+                arguments += " -p ";
+            } 
+            if (hide)
+            {
+                arguments += " -h ";
             }
+
+            pro.StartInfo.Arguments = (isEdan ? " -edan " : " -bio ") + arguments + "\"" + targetFile + "\"";
+            // KillProcess("HyperQAnalysis");
+            
+            pro.Start();
+            pro.WaitForExit();
         }
 
         public void openStressOfSchiller(string targetFile, bool forPrint = false)
@@ -700,48 +705,48 @@ namespace BspUniform1
             pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
             pro.StartInfo.WorkingDirectory = workpath;
             pro.StartInfo.FileName = "cmd.exe";
-            // pro.StartInfo.Verb = "runas";
+            pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = " /c " + hyperqStressExePath + " -x \"" + targetFile + "\"";
             pro.Start();
             pro.WaitForExit();
             // pro.Close();
         }
 
-        public Thread StartAcdThread( string bspFilname, string jsonFileName)
-        {
-            if(File.Exists(StressWaveExeFile) == false)
-            {
-                MessageBox.Show("请将acd.exe放到可执行文件目录下");
-                return null;
-            }
+        //public Thread StartAcdThread( string bspFilname, string jsonFileName)
+        //{
+        //    if(File.Exists(StressWaveExeFile) == false)
+        //    {
+        //        // MessageBox.Show("请将acd.exe放到可执行文件目录下");
+        //        return null;
+        //    }
 
-            Thread thread = new Thread(() => startAcdAnalysis(StressWaveExeFile, bspFilname, jsonFileName));
-            thread.Start();
-            return thread;
-        }
+        //    Thread thread = new Thread(() => startAcdAnalysis(StressWaveExeFile, bspFilname, jsonFileName));
+        //    thread.Start();
+        //    return thread;
+        //}
 
-        public Thread StartRestWaveRecgThread(string bspFilname, out string jsonFileName)
-        {
-            // remove path from bspFilename
-            string bspFilenameTemp = Path.GetFileName(bspFilname);
-            string waveTypeJsonFileName = Path.GetDirectoryName(bspFilname) + "\\" + "rest_wave_result-" + Path.GetFileNameWithoutExtension(bspFilenameTemp) + ".json";
-            jsonFileName = waveTypeJsonFileName;
-            //test if the json file exists
-            if (File.Exists(waveTypeJsonFileName))
-            {
-                return null;
-            }
+        //public Thread StartRestWaveRecgThread(string bspFilname, out string jsonFileName)
+        //{
+        //    // remove path from bspFilename
+        //    string bspFilenameTemp = Path.GetFileName(bspFilname);
+        //    string waveTypeJsonFileName = Path.GetDirectoryName(bspFilname) + "\\" + "rest_wave_result-" + Path.GetFileNameWithoutExtension(bspFilenameTemp) + ".json";
+        //    jsonFileName = waveTypeJsonFileName;
+        //    //test if the json file exists
+        //    if (File.Exists(waveTypeJsonFileName))
+        //    {
+        //        return null;
+        //    }
 
-            if (File.Exists(RestDataWaveRecog) == false)
-            {
-                MessageBox.Show("请将rest_data_wave_recog.exe放到可执行文件目录下");
-                return null;
-            }
+        //    if (File.Exists(RestDataWaveRecog) == false)
+        //    {
+        //        MessageBox.Show("请将rest_data_wave_recog.exe放到可执行文件目录下");
+        //        return null;
+        //    }
 
-            Thread thread = new Thread(() => startRestWaveRecgAnalysis(RestDataWaveRecog, bspFilname));
-            thread.Start();
-            return thread;
-        }
+        //    Thread thread = new Thread(() => startRestWaveRecgAnalysis(RestDataWaveRecog, bspFilname));
+        //    thread.Start();
+        //    return thread;
+        //}
 
         private void startRestWaveRecgAnalysis(string restWaveAnalysisPath, string inputfile)
         {

@@ -1,4 +1,5 @@
-﻿using BspUniform1.bspFileFormat;
+﻿using BspUniform1.AcdAnalysis.Reader;
+using BspUniform1.bspFileFormat;
 using BspUniform1.TrendDetection;
 using DocumentFormat.OpenXml.Bibliography;
 using GemBox.Spreadsheet;
@@ -2053,8 +2054,13 @@ namespace BspUniform1.AcdAnalysis
                     string bspPath = "";
                     TryGetBspFileForDisplay(display, out bspPath);
 
-                    List<string> sharpDecline = GetAllLeadDecline(bspPath);
-                    this.hasSharpDecline |= sharpDecline.Contains("是");
+                    // List<string> sharpDecline = GetAllLeadDecline(bspPath);
+                    // this.hasSharpDecline |= sharpDecline.Contains("是");
+
+                    var stressCurveReader = new StressCurveShapeReader();
+                    var stressCurves = stressCurveReader.Read(stressResult);
+
+                    this.hasSharpDecline = StressCurveShapeReader.HasAnyNarrowTargetWave(stressCurves);
 
                     // stressDataSource.Add(dataItem); // need not show the value now.
                     BindStressGrid(stressDataSource);

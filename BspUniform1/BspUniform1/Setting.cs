@@ -229,7 +229,8 @@ namespace BspUniform1
             string input = getEncryptyedResourceText();
             string pass = "bspresources";
             string output = StringCipher.Decrypt(input, pass);
-            string replacedText = output.Replace("HyperQ总结不可用", "HyperQ置信度下降");
+            string replacedText = output.Replace("BSP医疗有限公司", "毕胜普生物科技有限公司");
+
             string encryptedText = StringCipher.Encrypt(replacedText, pass);
             writeEncryptyedResourceText(encryptedText);
         }

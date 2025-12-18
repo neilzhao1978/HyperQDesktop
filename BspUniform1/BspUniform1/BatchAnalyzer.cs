@@ -1,4 +1,5 @@
-﻿using NPOI.SS.UserModel;
+﻿using BspUniform1.bspFileFormat;
+using NPOI.SS.UserModel;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -378,7 +379,7 @@ namespace BspUniform1
                 bool isAnalyzed = getIsAnalyzed(fileWithoutExtension);
                 if (!isAnalyzed)
                 {
-                    Util.Instance.openStressByEngine(xmlFile.FullName);
+                    Util.Instance.openStress(xmlFile.FullName, false, true);
                 }
             }
             else if (type == ECG_TYPE.REST)
@@ -580,7 +581,6 @@ namespace BspUniform1
                 }
             }
         }
-
         private void button3_Click(object sender, EventArgs e)
         {
             string filePath = cfg.AppSettings.Settings["FilePath"].Value;
@@ -590,7 +590,6 @@ namespace BspUniform1
             clearMiFile(filePath);
             clearCoventedFile(filePath);
         }
-
         private void buttonExportStress_Click(object sender, EventArgs e)
         {
             disableAllButton(sender,e);
@@ -1039,6 +1038,34 @@ namespace BspUniform1
             }
             
         }
+        private const int PointsPerMinute = 6;
+        private int SharpSmoothWin = 3;
+        private bool hasSharpDecline(HyperQTest hyperQTest, SharpParam sharpParam)
+        {
+            for (LeadName i = LeadName.I; i <= LeadName.V6; i++)
+            {
+                var data = hyperQTest.getCurve(i);
+                var y = data.Where((item, index) => item > 0).ToArray();
+                double[] dy = Array.ConvertAll(y, d => (double)d);
+
+                int maxSpanPts = (int)Math.Round(sharpParam.ParamMaxSpanMinutes * PointsPerMinute);
+
+                var segments = HyperqTrends.DetectSharpDeclineSegmentsToTrough(
+                    dy,
+                    smoothWin: SharpSmoothWin,
+                    minCumDrop: sharpParam.ParamMinCumDrop,
+                    maxSpanPoints: maxSpanPts,
+                    absDropThreshold: sharpParam.ParamAbsDrop,
+                    resetAfterEvent: true,
+                    isAnd: sharpParam.IsAnd
+                );
+
+                if (segments.Count > 0)
+                    return true;
+            }
+
+            return false;
+        }
 
         private void exportStressBsp(string targetExcelFileName, List<FileInfo> bspFiles)
         {
@@ -1047,7 +1074,7 @@ namespace BspUniform1
                 MessageBox.Show("没有找到任何bsp文件");
                 return;
             }
-
+            SharpParam sharpParam = SharpParam.Load();
             List<ExportExcelItem> excelItems = new List<ExportExcelItem>(2048);
             StreamWriter writer = null;
             String path = this.cfg.AppSettings.Settings["FilePath"].Value;
@@ -1071,6 +1098,10 @@ namespace BspUniform1
                         labelInfo.Text = "正在解析BSP文件:" + fi.Name;
                         labelInfo.Update();
                         ExportExcelItem exportExcelItem = Util.Instance.parseBspfile(fi.FullName, out hyperQTest);
+
+                        bool hasDecline = hasSharpDecline(hyperQTest, sharpParam);
+                        exportExcelItem.SharpDecline = hasDecline ? "是" : "否";
+
                         excelItems.Add(exportExcelItem);
                         // add message pump
                         Application.DoEvents();
@@ -1554,8 +1585,9 @@ namespace BspUniform1
                     rowValueList.Add(excelItems[i].V6WaveType);
 
                     rowValueList.Add(excelItems[i].MiResultOfAnn);
+                    rowValueList.Add(excelItems[i].SharpDecline);
 
-                    for (int j = 0; j < rowValueList.Count; j++)
+                for (int j = 0; j < rowValueList.Count; j++)
                     {
                         bool isPureDigital(string str)
                         {

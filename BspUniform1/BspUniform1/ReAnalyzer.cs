@@ -66,12 +66,12 @@ namespace BspUniform1
             List<XmlFileInfo> newList = new List<XmlFileInfo>();
             if (this.checkBoxAnalyzed.Checked)
             {
-                newList.AddRange(currentList.Where(x => (x.是否已分析 == true)).ToList());
+                newList.AddRange(currentList.Where(x => (x.已分析 == true)).ToList());
             }
 
             if (this.checkBoxUnanalyzed.Checked)
             {
-                newList.AddRange(currentList.Where(x => (x.是否已分析 == false)).ToList());
+                newList.AddRange(currentList.Where(x => (x.已分析 == false)).ToList());
             }
             
             List<XmlFileInfo> resultList = new List<XmlFileInfo>();
@@ -176,17 +176,17 @@ namespace BspUniform1
 
                 // TODO analysis rest wave type.
                 string waveTypeJsonFile;
-                Thread thread2 = Util.Instance.StartRestWaveRecgThread(bspFileNameAfterConversion, out waveTypeJsonFile);
+                //Thread thread2 = Util.Instance.StartRestWaveRecgThread(bspFileNameAfterConversion, out waveTypeJsonFile);
 
                 File.WriteAllText(wantedJsonFileName, "{}");
 
                 Program.mainForm.CurrentJsonFileName = wantedJsonFileName;
                 BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null;
                 Program.mainForm.CurrentExportExcelItem = Util.Instance.parseRestBspfile(bspFileNameAfterConversion, out hyperQRestTest);
-                if (thread2 != null)
-                {
-                    thread2.Join();
-                }
+                //if (thread2 != null)
+                //{
+                //    thread2.Join();
+                //}
             }
             else
             {
@@ -195,7 +195,7 @@ namespace BspUniform1
                 string wantedBspFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, "_bsp");
                 string wantedJsonFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, ".json");
                 Util.Instance.WaitForFileReadyWithTimeLimitation(wantedBspFileName, timeLimitation);
-                Thread thread = Util.Instance.StartAcdThread(wantedBspFileName, wantedJsonFileName);
+                //Thread thread = Util.Instance.StartAcdThread(wantedBspFileName, wantedJsonFileName);
                 Program.mainForm.CurrentBspFileName = wantedBspFileName;
                 Program.mainForm.CurrentJsonFileName = wantedJsonFileName;
                 HyperQTest hyperQTest = null;
@@ -213,7 +213,7 @@ namespace BspUniform1
         {
             new Thread(() =>
             {
-                Util.Instance.openStress(targetFile);
+                Util.Instance.openStress(targetFile,forPrint:false,hide:false);
             }
             ).Start();
         }
@@ -281,7 +281,7 @@ namespace BspUniform1
         {
             this.文件名 = name;
             this.产生时间 = time;
-            this.是否已分析 = analyzed;
+            this.已分析 = analyzed;
             this.类型 = type;
         }
         private string name;
@@ -291,7 +291,7 @@ namespace BspUniform1
 
         public string 文件名 { get => name; set => name = value; }
         public string 产生时间 { get => time; set => time = value; }
-        public bool 是否已分析 { get => analyzed; set => analyzed = value; }
+        public bool 已分析 { get => analyzed; set => analyzed = value; }
         public ECG_TYPE 类型 { get => type; set => type = value; }
 
     }

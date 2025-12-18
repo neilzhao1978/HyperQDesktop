@@ -38,9 +38,7 @@ namespace BspUniform1
             this.批量分析静息期高频ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItem3 = new System.Windows.Forms.ToolStripMenuItem();
             this.分析恢复期高频ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.数据批量分析ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.静息数据批量导出ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.hyperQ趋势图ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.startSetting = new System.Windows.Forms.Button();
             this.help = new System.Windows.Forms.Button();
@@ -48,11 +46,11 @@ namespace BspUniform1
             this.buttonPrint = new System.Windows.Forms.Button();
             this.contextMenuStrip2 = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.toolStripMenuItem9 = new System.Windows.Forms.ToolStripMenuItem();
+            this.冠脉狭窄诊断ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.label1 = new System.Windows.Forms.Label();
             this.labelDataPath = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.statusStrip1 = new System.Windows.Forms.StatusStrip();
-            this.冠脉狭窄诊断ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.contextMenuStrip1.SuspendLayout();
             this.panel1.SuspendLayout();
             this.contextMenuStrip2.SuspendLayout();
@@ -99,12 +97,10 @@ namespace BspUniform1
             this.批量分析静息期高频ToolStripMenuItem,
             this.toolStripMenuItem3,
             this.分析恢复期高频ToolStripMenuItem,
-            this.数据批量导出ToolStripMenuItem,
             this.数据批量分析ToolStripMenuItem,
-            this.静息数据批量导出ToolStripMenuItem,
             this.hyperQ趋势图ToolStripMenuItem});
             this.contextMenuStrip1.Name = "contextMenuStrip1";
-            this.contextMenuStrip1.Size = new System.Drawing.Size(192, 180);
+            this.contextMenuStrip1.Size = new System.Drawing.Size(192, 158);
             this.contextMenuStrip1.Opening += new System.ComponentModel.CancelEventHandler(this.contextMenuStrip1_Opening);
             // 
             // toolStripMenuItem2
@@ -135,26 +131,12 @@ namespace BspUniform1
             this.分析恢复期高频ToolStripMenuItem.Text = "分析恢复期高频";
             this.分析恢复期高频ToolStripMenuItem.Click += new System.EventHandler(this.toolStripMenuItem4_Click);
             // 
-            // 数据批量导出ToolStripMenuItem
-            // 
-            this.数据批量导出ToolStripMenuItem.Name = "数据批量导出ToolStripMenuItem";
-            this.数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(191, 22);
-            this.数据批量导出ToolStripMenuItem.Text = "运动数据批量导出";
-            this.数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllStressDataToolStripMenuItem_Click);
-            // 
             // 数据批量分析ToolStripMenuItem
             // 
             this.数据批量分析ToolStripMenuItem.Name = "数据批量分析ToolStripMenuItem";
             this.数据批量分析ToolStripMenuItem.Size = new System.Drawing.Size(191, 22);
             this.数据批量分析ToolStripMenuItem.Text = "数据批量分析";
             this.数据批量分析ToolStripMenuItem.Click += new System.EventHandler(this.batchAnalyseToolStripMenuItem_Click);
-            // 
-            // 静息数据批量导出ToolStripMenuItem
-            // 
-            this.静息数据批量导出ToolStripMenuItem.Name = "静息数据批量导出ToolStripMenuItem";
-            this.静息数据批量导出ToolStripMenuItem.Size = new System.Drawing.Size(191, 22);
-            this.静息数据批量导出ToolStripMenuItem.Text = "静息数据批量导出";
-            this.静息数据批量导出ToolStripMenuItem.Click += new System.EventHandler(this.ExportAllRestDataToolStripMenuItem_Click);
             // 
             // hyperQ趋势图ToolStripMenuItem
             // 
@@ -233,14 +215,21 @@ namespace BspUniform1
             this.toolStripMenuItem9,
             this.冠脉狭窄诊断ToolStripMenuItem});
             this.contextMenuStrip2.Name = "contextMenuStrip1";
-            this.contextMenuStrip2.Size = new System.Drawing.Size(181, 70);
+            this.contextMenuStrip2.Size = new System.Drawing.Size(153, 48);
             // 
             // toolStripMenuItem9
             // 
             this.toolStripMenuItem9.Name = "toolStripMenuItem9";
-            this.toolStripMenuItem9.Size = new System.Drawing.Size(180, 22);
+            this.toolStripMenuItem9.Size = new System.Drawing.Size(152, 22);
             this.toolStripMenuItem9.Text = "数据浏览分析";
             this.toolStripMenuItem9.Click += new System.EventHandler(this.toolStripMenuItem9_Click);
+            // 
+            // 冠脉狭窄诊断ToolStripMenuItem
+            // 
+            this.冠脉狭窄诊断ToolStripMenuItem.Name = "冠脉狭窄诊断ToolStripMenuItem";
+            this.冠脉狭窄诊断ToolStripMenuItem.Size = new System.Drawing.Size(152, 22);
+            this.冠脉狭窄诊断ToolStripMenuItem.Text = "冠脉狭窄诊断";
+            this.冠脉狭窄诊断ToolStripMenuItem.Click += new System.EventHandler(this.冠脉狭窄诊断ToolStripMenuItem_Click);
             // 
             // label1
             // 
@@ -279,13 +268,6 @@ namespace BspUniform1
             this.statusStrip1.Size = new System.Drawing.Size(735, 22);
             this.statusStrip1.TabIndex = 9;
             this.statusStrip1.Text = "statusStrip1";
-            // 
-            // 冠脉狭窄诊断ToolStripMenuItem
-            // 
-            this.冠脉狭窄诊断ToolStripMenuItem.Name = "冠脉狭窄诊断ToolStripMenuItem";
-            this.冠脉狭窄诊断ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.冠脉狭窄诊断ToolStripMenuItem.Text = "冠脉狭窄诊断";
-            this.冠脉狭窄诊断ToolStripMenuItem.Click += new System.EventHandler(this.冠脉狭窄诊断ToolStripMenuItem_Click);
             // 
             // MainForm
             // 
@@ -330,9 +312,7 @@ namespace BspUniform1
         private System.Windows.Forms.ToolStripMenuItem toolStripMenuItem2;
         private System.Windows.Forms.ToolStripMenuItem toolStripMenuItem3;
         private System.Windows.Forms.ToolStripMenuItem 分析恢复期高频ToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem 数据批量导出ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 数据批量分析ToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem 静息数据批量导出ToolStripMenuItem;
         private System.Windows.Forms.Button buttonPrint;
         private System.Windows.Forms.ContextMenuStrip contextMenuStrip2;
         private System.Windows.Forms.ToolStripMenuItem toolStripMenuItem9;

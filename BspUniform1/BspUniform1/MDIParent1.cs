@@ -135,7 +135,7 @@ namespace BspUniform1
             this.dataBrowser.MdiParent = this;
             this.dataBrowser.ClientSize = new System.Drawing.Size(318, 828);
             ///this.dataBrowser.Dock = System.Windows.Forms.DockStyle.Left;
-            this.dataBrowser.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
+            this.dataBrowser.FormBorderStyle = System.Windows.Forms.FormBorderStyle.SizableToolWindow;
             this.dataBrowser.Location = new System.Drawing.Point(0, 0);
             this.dataBrowser.Name = "dataBrowser";
             this.dataBrowser.Text = "数据浏览分析";

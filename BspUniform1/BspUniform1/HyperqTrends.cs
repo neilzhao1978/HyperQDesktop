@@ -1,4 +1,5 @@
 ﻿using BspUniform1.bspFileFormat;
+using BspUniform1.WaveTools;
 using iText.Commons.Utils;
 using ScottPlot;
 using ScottPlot.Plottable;
@@ -33,7 +34,7 @@ namespace BspUniform1
         private readonly ToolTip _toolTip = new ToolTip();
 
         // Segment to highlight
-        private struct Segment
+        public struct Segment
         {
             public int Start; // index of peak
             public int End;   // index of trough (or first crossing)
@@ -65,13 +66,14 @@ namespace BspUniform1
             return sb.ToString();
         }
 
-        private static List<Segment> DetectSharpDeclineSegmentsToTrough(
+        public static List<Segment> DetectSharpDeclineSegmentsToTrough(
             double[] y,
             int smoothWin,
             double minCumDrop,
             int maxSpanPoints,
             double absDropThreshold,
-            bool resetAfterEvent = true)
+            bool resetAfterEvent = true,
+            bool isAnd = false)
         {
             const double EPS = 1e-12;
             var segments = new List<Segment>();
@@ -112,6 +114,12 @@ namespace BspUniform1
                 double relDrop = absDrop / denom;
 
                 bool isSharp = (relDrop >= minCumDrop) || (absDrop >= absDropThreshold);
+
+                if(isAnd)
+                {
+                    isSharp = (relDrop >= minCumDrop) && (absDrop >= absDropThreshold);
+                }
+
                 if (isSharp)
                 {
                     segments.Add(new Segment { Start = peakIdx, End = troughIdx });
@@ -228,6 +236,16 @@ namespace BspUniform1
             paramMaxSpanMinutes = trackBarTimeRange.Value / 10.0;     // minutes
             paramMinCumDrop = trackBarRelativeDrop.Value / 100.0; // fraction
             paramAbsDrop = trackBarAbsolutedDrop.Value / 10.0; // μV
+            bool isAnd = this.checkBoxIsAnd.Checked;
+
+            var param = new SharpParam
+            {
+                ParamMaxSpanMinutes = paramMaxSpanMinutes,
+                ParamMinCumDrop = paramMinCumDrop,
+                ParamAbsDrop = paramAbsDrop,
+                IsAnd = this.checkBoxIsAnd.Checked
+            };
+            param.Save();
 
             UpdateTrackBarToolTips();
 
@@ -285,9 +303,11 @@ namespace BspUniform1
         private void renderDataInForm(HyperQTest hyperQTest, LeadName leadName, ref FormsPlot plot)
         {
 
-            var data = hyperQTest.getCurve(leadName);
+            List<float> data = hyperQTest.getCurve(leadName);
             var y = data.Where((item, index) => item > 0).ToArray();
             double[] dy = System.Array.ConvertAll(y, d => (double)d);
+
+            var name  = hyperQTest.PatientInfos.PatientInfo.FirstName + " " + hyperQTest.PatientInfos.PatientInfo.UniqueId;
 
             var x = createArray<double>(0, dy.Length);
             double[] yPositions = { 0, 3, 6 };
@@ -334,6 +354,7 @@ namespace BspUniform1
             }
 
             plot.Plot.AddSignal(System.Array.ConvertAll(dy, d => (double)d), 1, lineColor);
+            bool isAnd = this.checkBoxIsAnd.Checked;
 
             if (this.checkBoxSharpDecline.Checked)
             {
@@ -344,7 +365,10 @@ namespace BspUniform1
                     smoothWin: SharpSmoothWin,
                     minCumDrop: paramMinCumDrop,
                     maxSpanPoints: maxSpanPts,
-                    absDropThreshold: paramAbsDrop);
+                    absDropThreshold: paramAbsDrop,
+                    resetAfterEvent: true,
+                    isAnd : isAnd
+                    );
 
                 foreach (var seg in segments)
                 {
@@ -866,6 +890,28 @@ namespace BspUniform1
         private void checkBoxSharpDecline_CheckedChanged(object sender, EventArgs e)
         {
             renderTrends(this.hyperQTest);
+        }
+
+        private void checkBoxIsAnd_CheckedChanged(object sender, EventArgs e)
+        {
+            var param = new SharpParam
+            {
+                ParamMaxSpanMinutes = paramMaxSpanMinutes,
+                ParamMinCumDrop = paramMinCumDrop,
+                ParamAbsDrop = paramAbsDrop,
+                IsAnd = this.checkBoxIsAnd.Checked
+            };
+            param.Save();
+
+            renderTrends(this.hyperQTest);
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            EcgDataProcessor processor = new EcgDataProcessor();
+            var dataPath = getDataPathFromConf();
+            processor.ExportDerivativesToJson(this.hyperQTest, dataPath, smoothWindowSize: 5);
+            MessageBox.Show("斜率导出成功！");
         }
     }
 

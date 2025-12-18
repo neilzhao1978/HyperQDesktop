@@ -200,7 +200,7 @@ namespace BspUniform1
             Util.Instance.WaitForFileReadyWithTimeLimitation(bspFile, TimeLimitation);
 
             // 3. Wave recognition
-            _ = Util.Instance.StartRestWaveRecgThread(bspFile, out var waveJson);
+            // _ = Util.Instance.StartRestWaveRecgThread(bspFile, out var waveJson);
 
             // 4. BSP parsing
             BspUniform1.bspFileFormat.HyperQTest restTest;
@@ -214,13 +214,13 @@ namespace BspUniform1
             Util.Instance.WaitForFileReadyWithTimeLimitation(bspFile, TimeLimitation);
 
             // 2. ACD processing
-            var acdThread = Util.Instance.StartAcdThread(bspFile, jsonFile);
+            //var acdThread = Util.Instance.StartAcdThread(bspFile, jsonFile);
 
             // 3. BSP parsing
             BspUniform1.HyperQTest stressTest;
             CurrentExportExcelItem = Util.Instance.parseBspfile(bspFile, out stressTest);
 
-            acdThread.Join();
+            //acdThread.Join();
         }
 
         private void WaitForFileUnlock(string path)

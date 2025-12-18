@@ -50,15 +50,17 @@
             this.checkBoxShowRoiLine = new System.Windows.Forms.CheckBox();
             this.checkBoxShowHrCurve = new System.Windows.Forms.CheckBox();
             this.panel4 = new System.Windows.Forms.Panel();
+            this.checkBoxIsAnd = new System.Windows.Forms.CheckBox();
+            this.label3 = new System.Windows.Forms.Label();
+            this.label2 = new System.Windows.Forms.Label();
+            this.label1 = new System.Windows.Forms.Label();
             this.trackBarAbsolutedDrop = new System.Windows.Forms.TrackBar();
             this.trackBarRelativeDrop = new System.Windows.Forms.TrackBar();
             this.trackBarTimeRange = new System.Windows.Forms.TrackBar();
             this.checkBoxSharpDecline = new System.Windows.Forms.CheckBox();
             this.checkBoxExe = new System.Windows.Forms.CheckBox();
             this.checkBoxRecover = new System.Windows.Forms.CheckBox();
-            this.label1 = new System.Windows.Forms.Label();
-            this.label2 = new System.Windows.Forms.Label();
-            this.label3 = new System.Windows.Forms.Label();
+            this.button1 = new System.Windows.Forms.Button();
             this.panel1.SuspendLayout();
             this.panel3.SuspendLayout();
             this.panel4.SuspendLayout();
@@ -271,6 +273,8 @@
             // panel4
             // 
             this.panel4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panel4.Controls.Add(this.button1);
+            this.panel4.Controls.Add(this.checkBoxIsAnd);
             this.panel4.Controls.Add(this.label3);
             this.panel4.Controls.Add(this.label2);
             this.panel4.Controls.Add(this.label1);
@@ -291,23 +295,61 @@
             this.panel4.Size = new System.Drawing.Size(1545, 49);
             this.panel4.TabIndex = 16;
             // 
+            // checkBoxIsAnd
+            // 
+            this.checkBoxIsAnd.AutoSize = true;
+            this.checkBoxIsAnd.Location = new System.Drawing.Point(1432, -1);
+            this.checkBoxIsAnd.Name = "checkBoxIsAnd";
+            this.checkBoxIsAnd.Size = new System.Drawing.Size(87, 17);
+            this.checkBoxIsAnd.TabIndex = 14;
+            this.checkBoxIsAnd.Text = "勾选为 \"且\"";
+            this.checkBoxIsAnd.UseVisualStyleBackColor = true;
+            this.checkBoxIsAnd.CheckedChanged += new System.EventHandler(this.checkBoxIsAnd_CheckedChanged);
+            // 
+            // label3
+            // 
+            this.label3.AutoSize = true;
+            this.label3.Location = new System.Drawing.Point(1225, 8);
+            this.label3.Name = "label3";
+            this.label3.Size = new System.Drawing.Size(91, 13);
+            this.label3.TabIndex = 13;
+            this.label3.Text = "绝对下降阈值：";
+            // 
+            // label2
+            // 
+            this.label2.AutoSize = true;
+            this.label2.Location = new System.Drawing.Point(1025, 8);
+            this.label2.Name = "label2";
+            this.label2.Size = new System.Drawing.Size(91, 13);
+            this.label2.TabIndex = 12;
+            this.label2.Text = "相对下降阈值：";
+            // 
+            // label1
+            // 
+            this.label1.AutoSize = true;
+            this.label1.Location = new System.Drawing.Point(813, 8);
+            this.label1.Name = "label1";
+            this.label1.Size = new System.Drawing.Size(91, 13);
+            this.label1.TabIndex = 11;
+            this.label1.Text = "向前检索时长：";
+            // 
             // trackBarAbsolutedDrop
             // 
-            this.trackBarAbsolutedDrop.Location = new System.Drawing.Point(1410, 8);
+            this.trackBarAbsolutedDrop.Location = new System.Drawing.Point(1322, 8);
             this.trackBarAbsolutedDrop.Name = "trackBarAbsolutedDrop";
             this.trackBarAbsolutedDrop.Size = new System.Drawing.Size(104, 45);
             this.trackBarAbsolutedDrop.TabIndex = 10;
             // 
             // trackBarRelativeDrop
             // 
-            this.trackBarRelativeDrop.Location = new System.Drawing.Point(1198, 8);
+            this.trackBarRelativeDrop.Location = new System.Drawing.Point(1110, 8);
             this.trackBarRelativeDrop.Name = "trackBarRelativeDrop";
             this.trackBarRelativeDrop.Size = new System.Drawing.Size(104, 45);
             this.trackBarRelativeDrop.TabIndex = 9;
             // 
             // trackBarTimeRange
             // 
-            this.trackBarTimeRange.Location = new System.Drawing.Point(973, 3);
+            this.trackBarTimeRange.Location = new System.Drawing.Point(910, 3);
             this.trackBarTimeRange.Name = "trackBarTimeRange";
             this.trackBarTimeRange.Size = new System.Drawing.Size(104, 45);
             this.trackBarTimeRange.TabIndex = 8;
@@ -345,32 +387,15 @@
             this.checkBoxRecover.UseVisualStyleBackColor = true;
             this.checkBoxRecover.CheckedChanged += new System.EventHandler(this.checkBoxRecover_CheckedChanged);
             // 
-            // label1
+            // button1
             // 
-            this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(876, 8);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(91, 13);
-            this.label1.TabIndex = 11;
-            this.label1.Text = "向前检索时长：";
-            // 
-            // label2
-            // 
-            this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(1113, 8);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(91, 13);
-            this.label2.TabIndex = 12;
-            this.label2.Text = "相对下降阈值：";
-            // 
-            // label3
-            // 
-            this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(1313, 8);
-            this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(91, 13);
-            this.label3.TabIndex = 13;
-            this.label3.Text = "绝对下降阈值：";
+            this.button1.Location = new System.Drawing.Point(1432, 20);
+            this.button1.Name = "button1";
+            this.button1.Size = new System.Drawing.Size(85, 28);
+            this.button1.TabIndex = 15;
+            this.button1.Text = "斜率(求导)";
+            this.button1.UseVisualStyleBackColor = true;
+            this.button1.Click += new System.EventHandler(this.button1_Click);
             // 
             // HyperqTrends
             // 
@@ -432,5 +457,7 @@
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.Label label1;
+        private System.Windows.Forms.CheckBox checkBoxIsAnd;
+        private System.Windows.Forms.Button button1;
     }
 }
