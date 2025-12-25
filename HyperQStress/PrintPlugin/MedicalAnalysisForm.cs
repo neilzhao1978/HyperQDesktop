@@ -17,6 +17,7 @@ using System.Drawing.Printing;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using System.Xml.Linq;
 using static PrintPlugin.StressExcelReportImporter;
@@ -200,12 +201,12 @@ namespace PrintPlugin
 
             Label lblMinInitVotage = new Label
             {
-                Text = "最小初始电压:",
+                Text = "最小初始电压(μV):",
                 Location = new Point(465, 50),
-                Size = new Size(85, 20)
+                Size = new Size(110, 20)
             };
             txtMinInitVotage = new TextBox();
-            Wire(txtMinInitVotage, "MinInitVotage", new Point(555, 50), new Size(120, 20));
+            Wire(txtMinInitVotage, "MinInitVotage", new Point(585, 50), new Size(100, 20));
 
             // Heart-rate parameters
             Label lblMaxHR = new Label { Text = "最大心率:", Location = new Point(20, 80), Size = new Size(60, 20) };
@@ -224,9 +225,9 @@ namespace PrintPlugin
             txtRestingHeartRate = new TextBox();
             Wire(txtRestingHeartRate, "RestingHeartRate", new Point(85, 108), new Size(130, 20));
 
-            Label lblHighFreqQRS = new Label { Text = "高频QRS时限(mm):", Location = new Point(230, 110), Size = new Size(85, 20) };
+            Label lblHighFreqQRS = new Label { Text = "高频QRS时限(mm):", Location = new Point(230, 110), Size = new Size(110, 20) };
             txtHighFreqQRSDuration = new TextBox();
-            Wire(txtHighFreqQRSDuration, "HighFreqQRSDuration", new Point(320, 108), new Size(130, 20));
+            Wire(txtHighFreqQRSDuration, "HighFreqQRSDuration", new Point(350, 108), new Size(100, 20));
 
             Label lblExerciseDur = new Label { Text = "运动时长(min):", Location = new Point(465, 110), Size = new Size(85, 20) };
             txtExerciseDuration = new TextBox();
@@ -1129,9 +1130,37 @@ namespace PrintPlugin
             // Whichever risk radio just became checked ⇒ build the remark
             if (rb.Parent == grpRiskLevel)          // i.e. came from that group
             {
-                string remark = grpRiskLevel.Text + "：" + rb.Text;   // Chinese colon
-                SetTextSilently(finalAnalysisConclusion, remark);
-                _data.FinalAnalysisConclusion = remark;
+                bool IsEmptyConclusion = string.IsNullOrEmpty(finalAnalysisConclusion.Text);
+
+                if (IsEmptyConclusion) {
+                    // If the conclusion box is empty, just set the remark
+                    string remark = grpRiskLevel.Text + "：" + rb.Text;   // Chinese colon
+                    SetTextSilently(finalAnalysisConclusion, remark);
+                    _data.FinalAnalysisConclusion = remark;
+                }
+                else
+                {
+                    string remark = finalAnalysisConclusion.Text;
+                    string shortRemark = grpRiskLevel.Text + "：" + rb.Text + "";
+                    string pattern = @"心肌细胞缺血风险等级：(低风险|存在风险|中风险|高风险|极高风险)";
+
+                    // Check if the pattern exists and replace it
+                    if (Regex.IsMatch(remark, pattern))
+                    {
+                        // This replaces the found pattern (e.g., "心肌细胞缺血风险等级：中风险") 
+                        // with the new shortRemark (e.g., "心肌细胞缺血风险等级：高风险; ")
+                        remark = Regex.Replace(remark, pattern, shortRemark);
+                        SetTextSilently(finalAnalysisConclusion, remark);
+                        _data.FinalAnalysisConclusion = remark;
+                    }
+                    else
+                    {
+                        // Optional: If the pattern wasn't found, you might want to prepend/append it?
+                        // If not, simply leave this empty.
+                        SetTextSilently(finalAnalysisConclusion, remark);
+                        _data.FinalAnalysisConclusion = remark;
+                    }
+                }
             }
         }
 
@@ -1634,6 +1663,7 @@ namespace PrintPlugin
                             rbExtremelyHighRisk.Checked = true;
                             break;
                     }
+                    RefreshPositiveCriticalLeads();
                 }
 
             }
@@ -1762,7 +1792,7 @@ namespace PrintPlugin
                 // (1) Excel template under “Templates” in the EXE folder
                 string templatePath = Path.Combine(Application.StartupPath,
                                                    "Templates",
-                                                   "print_template.xlsx");
+                                                   "Sprint_template.xlsx");
 
                 // (2) ===== target folder  ..\repors  =================================
                 string parentDir = Directory.GetParent(Application.StartupPath).FullName;
@@ -1795,7 +1825,7 @@ namespace PrintPlugin
                 // (1) Excel template under “Templates” in the EXE folder
                 string templatePath = Path.Combine(Application.StartupPath,
                                                    "Templates",
-                                                   "print_template.xlsx");
+                                                   "Sprint_template.xlsx");
 
                 // (2) ===== target folder  ..\repors  =================================
                 string parentDir = Directory.GetParent(Application.StartupPath).FullName;

@@ -29,20 +29,21 @@ namespace PrintPlugin
         private const string CELL_MAX_HR_RATIO = "J8";
         private const string CELL_EXERCISE_DURATION = "D9";
         private const string CELL_HIGH_FREQ_QRS_DURATION = "D10";
-        private const string CELL_MAX_VOLTAGE = "D11";
+        private const string CELL_INIT_VOLTAGE = "D11";
+        private const string CELL_MAX_VOLTAGE = "D12";
         // If Target HR is present elsewhere, please specify row/column!
 
         // Lead-data table (first data row):
-        private const int LEAD_TABLE_START_ROW = 13; // row index in template (1-based)
+        private const int LEAD_TABLE_START_ROW = 14; // row index in template (1-based)
         private static readonly string[] LEAD_TABLE_COLS =
             { "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O" };
 
         // Analysis results / conclusions:
-        private const string CELL_CONCLUSION_TITLE = "A20"; // just the word "结论："
-        private const string CELL_CONCLUSION_VAL = "A22"; // conclusion result field
-        private const string CELL_SPORTS_TEST = "B20"; // first report text
-        private const string CELL_ST_ANALYSIS_RESULT = "B24"; // (if you want, adjust as needed)
-        private const string CELL_FINAL_CONCLUSION = "A25"; // (if you want, adjust as needed)
+        private const string CELL_CONCLUSION_TITLE = "A21"; // just the word "结论："
+        private const string CELL_CONCLUSION_VAL = "A23"; // conclusion result field
+        private const string CELL_SPORTS_TEST = "B21"; // first report text
+        private const string CELL_ST_ANALYSIS_RESULT = "B25"; // (if you want, adjust as needed)
+        private const string CELL_FINAL_CONCLUSION = "A26"; // (if you want, adjust as needed)
 
         /* ====================================================== */
         /*  Fields / properties                                   */
@@ -154,6 +155,7 @@ namespace PrintPlugin
             Set(ws, CELL_PATIENT_AGE, _patientData.Age);
             Set(ws, CELL_PATIENT_HEIGHT, _patientData.Height);
             Set(ws, CELL_PATIENT_WEIGHT, _patientData.Weight);
+            Set(ws, CELL_INIT_VOLTAGE, _patientData.MinInitVoltage);
             Set(ws, CELL_PATIENT_BMI, _patientData.BMI);
             Set(ws, CELL_PATIENT_MEDICATION, _patientData.MedName);
         }

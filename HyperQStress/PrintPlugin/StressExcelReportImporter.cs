@@ -15,7 +15,6 @@ namespace PrintPlugin
         /*  Worksheet address constants (match exporter)          */
         /* ====================================================== */
 
-        // Patient information
         private const string CELL_PATIENT_NAME = "C2";
         private const string CELL_PATIENT_GENDER = "E2";
         private const string CELL_PATIENT_AGE = "G2";
@@ -30,18 +29,24 @@ namespace PrintPlugin
         private const string CELL_MAX_HR_RATIO = "J8";
         private const string CELL_EXERCISE_DURATION = "D9";
         private const string CELL_HIGH_FREQ_QRS_DURATION = "D10";
-        private const string CELL_MAX_VOLTAGE = "D11";
-        // NOTE: TargetHeartRate is not written by exporter; will remain default (0).
+        private const string CELL_INIT_VOLTAGE = "D11";
+        private const string CELL_MAX_VOLTAGE = "D12";
+        // If Target HR is present elsewhere, please specify row/column!
 
-        // Lead-data table
-        private const int LEAD_TABLE_START_ROW = 13; // 1-based
-        private const string COL_NAME = "C";
+        // Lead-data table (first data row):
+        private const int LEAD_TABLE_START_ROW = 14; // row index in template (1-based)
         private static readonly string[] LEAD_TABLE_COLS =
             { "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O" };
 
-        // Analysis / conclusions
-        private const string CELL_CONCLUSION_VAL = "A22"; // STAnalysisResult
-        private const string CELL_FINAL_CONCLUSION = "A25";
+        // Analysis results / conclusions:
+        private const string CELL_CONCLUSION_TITLE = "A21"; // just the word "结论："
+        private const string CELL_CONCLUSION_VAL = "A23"; // conclusion result field
+        private const string CELL_SPORTS_TEST = "B21"; // first report text
+        private const string CELL_ST_ANALYSIS_RESULT = "B25"; // (if you want, adjust as needed)
+        private const string CELL_FINAL_CONCLUSION = "A26"; // (if you want, adjust as needed)
+
+        private const string COL_NAME = "C";
+
 
         static StressExcelReportImporter()
         {
@@ -87,7 +92,7 @@ namespace PrintPlugin
 
                 // Not exported; leave defaults
                 TargetHeartRate = 0,
-                MinInitVoltage = 0f,
+                MinInitVoltage = GetCellFloat(ws, CELL_INIT_VOLTAGE), // Not exported; leave default
                 QRSAnalysisResult = null,
                 RiskLevel = null,
                 STFlag = null
