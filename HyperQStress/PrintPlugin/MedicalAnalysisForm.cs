@@ -1369,7 +1369,7 @@ namespace PrintPlugin
             int mm = diffSec / 60;
             int ss = diffSec % 60;
 
-            string formatted = mm.ToString("00") + ":" + ss.ToString("00") + " 分钟";
+            string formatted = mm.ToString("00") + ":" + ss.ToString("00");
 
             _data.ExerciseDuration = diffSec;           // keep the raw seconds
 
