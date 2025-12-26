@@ -30,18 +30,19 @@ namespace BspUniform1.AcdAnalysis
         private const string CELL_MAX_HR_RATIO = "J8";
         private const string CELL_EXERCISE_DURATION = "D9";
         private const string CELL_HIGH_FREQ_QRS_DURATION = "D10";
-        private const string CELL_MAX_VOLTAGE = "D11";
+        private const string CELL_INIT_VOLTAGE = "D11";
+        private const string CELL_MAX_VOLTAGE = "D12";
         // NOTE: TargetHeartRate is not written by exporter; will remain default (0).
 
         // Lead-data table
-        private const int LEAD_TABLE_START_ROW = 13; // 1-based
+        private const int LEAD_TABLE_START_ROW = 14; // 1-based
         private const string COL_NAME = "C";
         private static readonly string[] LEAD_TABLE_COLS =
             { "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O" };
 
         // Analysis / conclusions
-        private const string CELL_CONCLUSION_VAL = "A22"; // STAnalysisResult
-        private const string CELL_FINAL_CONCLUSION = "A25";
+        private const string CELL_CONCLUSION_VAL = "A23"; // STAnalysisResult
+        private const string CELL_FINAL_CONCLUSION = "A26";
 
         static StressExcelReportImporter()
         {
@@ -87,7 +88,7 @@ namespace BspUniform1.AcdAnalysis
 
                 // Not exported; leave defaults
                 TargetHeartRate = 0,
-                MinInitVoltage = 0f,
+                MinInitVoltage = GetCellFloat(ws, CELL_INIT_VOLTAGE),
                 QRSAnalysisResult = null,
                 RiskLevel = null,
                 STFlag = null

@@ -341,31 +341,31 @@ namespace BspUniform1.AcdAnalysis
             restY += 30;
             Label lblRestPeakMax = new Label
             {
-                Text = "最高峰值电压:",
+                Text = "最高峰值电压(μV):",
                 Location = new Point(10, restY),
-                Size = new Size(90, 20)
+                Size = new Size(115, 20)
             };
             txtRestPeakVoltageMax = new TextBox();
-            Wire(txtRestPeakVoltageMax, "RestPeakVoltageMax", new Point(105, restY), new Size(100, 20));
+            Wire(txtRestPeakVoltageMax, "RestPeakVoltageMax", new Point(125, restY), new Size(90, 20));
 
             Label lblRestPeakMin = new Label
             {
-                Text = "最低峰值电压:",
+                Text = "最低峰值电压(μV):",
                 Location = new Point(220, restY),
-                Size = new Size(90, 20)
+                Size = new Size(115, 20)
             };
             txtRestPeakVoltageMin = new TextBox();
-            Wire(txtRestPeakVoltageMin, "RestPeakVoltageMin", new Point(315, restY), new Size(100, 20));
+            Wire(txtRestPeakVoltageMin, "RestPeakVoltageMin", new Point(335, restY), new Size(90, 20));
 
             restY += 30;
             Label lblRestAvg12 = new Label
             {
-                Text = "12导峰值平均:",
+                Text = "12导峰值平均(μV):",
                 Location = new Point(10, restY),
-                Size = new Size(90, 20)
+                Size = new Size(115, 20)
             };
             txtRestPeakVoltageAvg12 = new TextBox();
-            Wire(txtRestPeakVoltageAvg12, "RestPeakVoltageAvg12", new Point(105, restY), new Size(100, 20));
+            Wire(txtRestPeakVoltageAvg12, "RestPeakVoltageAvg12", new Point(115, restY), new Size(100, 20));
 
             Label lblRestRatio = new Label
             {
@@ -541,12 +541,12 @@ namespace BspUniform1.AcdAnalysis
 
             Label lblMinInitVolt = new Label
             {
-                Text = "最小初始电压:",
+                Text = "最小初始电压(μV):",
                 Location = new Point(215, stressY),
-                Size = new Size(85, 20)
+                Size = new Size(115, 20)
             };
             txtStressMinInitVoltage = new TextBox();
-            Wire(txtStressMinInitVoltage, "StressMinInitVoltage", new Point(305, stressY), new Size(100, 20));
+            Wire(txtStressMinInitVoltage, "StressMinInitVoltage", new Point(320, stressY), new Size(100, 20));
 
             stressY += 30;
             Label lblStressRestingHR = new Label
@@ -560,21 +560,21 @@ namespace BspUniform1.AcdAnalysis
 
             Label lblStressQRS = new Label
             {
-                Text = "高频QRS时限(m):",
+                Text = "高频QRS时限(ms):",
                 Location = new Point(190, stressY),
-                Size = new Size(110, 20)
+                Size = new Size(120, 20)
             };
             txtStressHighFreqQRSDuration = new TextBox();
-            Wire(txtStressHighFreqQRSDuration, "StressHighFreqQRSDuration", new Point(305, stressY), new Size(100, 20));
+            Wire(txtStressHighFreqQRSDuration, "StressHighFreqQRSDuration", new Point(315, stressY), new Size(100, 20));
 
             Label lblExerciseDur = new Label
             {
-                Text = "运动时长:",
+                Text = "运动时长(min):",
                 Location = new Point(420, stressY),
-                Size = new Size(60, 20)
+                Size = new Size(90, 20)
             };
             txtStressExerciseDuration = new TextBox();
-            Wire(txtStressExerciseDuration, "StressExerciseDuration", new Point(485, stressY), new Size(100, 20));
+            Wire(txtStressExerciseDuration, "StressExerciseDuration", new Point(515, stressY), new Size(80, 20));
 
             // Stress DataGridView
             stressY += 35;
@@ -1752,8 +1752,9 @@ namespace BspUniform1.AcdAnalysis
             // Base directory of the running executable (ends with a trailing slash)
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
 
-            string templatePath = Path.Combine(baseDir, "Templates", "CT检查报告模板.xlsx");
-            string fileName = _restData.Name + ".xlsx";
+            string templatePath = Path.Combine(baseDir, "Templates", "CAD_template.xlsx");
+
+            string fileName = this.FinalName + "" + ".xlsx";
 
 
             string outputPath = cfg.AppSettings.Settings["AcdReportPath"].Value;
@@ -1993,6 +1994,21 @@ namespace BspUniform1.AcdAnalysis
             return results;
         }
 
+        private string FinalName = "";
+        string ExtractNameDate(string path)
+        {
+            // Gets the file name without extension: "余落星_20250826_172004"
+            string fileName = Path.GetFileNameWithoutExtension(path);
+
+            // Split by underscore
+            var parts = fileName.Split('_');
+            if (parts.Length < 2)
+                return string.Empty; // Not enough parts
+
+            // Join the first and second parts with '_'
+            return parts[0] + "_" + parts[1];
+        }
+
         // "Load" button to fetch data for the currently typed/selected name.
         private void BtnLoad_Click(object sender, EventArgs e)
         {
@@ -2027,6 +2043,8 @@ namespace BspUniform1.AcdAnalysis
                 MessageBox.Show("未找到匹配的 Stress Excel 文件。", "缺少文件", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+
+            this.FinalName = ExtractNameDate(restPath);
 
             try
             {
@@ -2415,6 +2433,7 @@ namespace BspUniform1.AcdAnalysis
             txtStressExerciseDuration.Text = p.ExerciseDuration > 0 ? ToMmSs(p.ExerciseDuration) : string.Empty;
             txtStressHighFreqQRSDuration.Text = p.HighFreqQRSDuration > 0 ? p.HighFreqQRSDuration.ToString(CultureInfo.InvariantCulture) : string.Empty;
             txtStressMaxVoltage.Text = p.MaxVoltage > 0 ? p.MaxVoltage.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            txtStressMinInitVoltage.Text = p.MinInitVoltage > 0 ? p.MinInitVoltage.ToString(CultureInfo.InvariantCulture) : string.Empty;
 
             // Optional: QRS analysis result if available
             if (!string.IsNullOrWhiteSpace(p.QRSAnalysisResult))

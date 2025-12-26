@@ -385,7 +385,7 @@ namespace BspUniform1.AcdAnalysis
             switch (v)
             {
                 case StenosisQuantitativeLevel.Percent75:
-                    return "狭窄程度的定量估计倾向于≥70%的可能性。";
+                    return "狭窄程度的定量估计倾向于≥75%的可能性。";
                 case StenosisQuantitativeLevel.Percent50:
                     return "狭窄程度的定量估计倾向于≥50%的可能性。";
                 case StenosisQuantitativeLevel.Percent25:
@@ -456,7 +456,7 @@ namespace BspUniform1.AcdAnalysis
             // 2) 冠脉狭窄（定量）
             if (result.CoronaryStenosisQuantitative == StenosisQuantitativeLevel.Percent75)
             {
-                recs.Add("• 狭窄程度约≥70%，建议行 CCTA 或 FFR-CT/功能学检查评估血流动力学意义。");
+                recs.Add("• 狭窄程度约≥75%，建议行 CCTA 或 FFR-CT/功能学检查评估血流动力学意义。");
             }
             else if (result.CoronaryStenosisQuantitative == StenosisQuantitativeLevel.Percent50)
             {

@@ -284,7 +284,7 @@ namespace BspUniform1.bspFileFormat
                 }
                 else if (NarrowBig75)
                 {
-                    return "≥70%";
+                    return "≥75%";
                 }
                 else
                 {
