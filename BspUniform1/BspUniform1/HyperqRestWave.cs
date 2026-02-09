@@ -1,22 +1,24 @@
 ﻿using BspUniform1.bspFileFormat;
+using BspUniform1.HyperQRest;
+using BspUniform1.WaveTools;
+using ECGViewer;
+using iText.Commons.Utils;
+using Org.BouncyCastle.Ocsp;
+using RBush;
 using ScottPlot;
 using ScottPlot.Plottable;
+using SelectPdf;
 using System;
 using System.Collections.Generic;
+using System.Configuration;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
-using System.Windows.Forms;
-
-using System.Configuration;
 using System.Reflection;
 using System.Text;
-using iText.Commons.Utils;
-using SelectPdf;
-using System.Web;
-using System.Diagnostics;
 using System.Threading;
-using ECGViewer;
-using Org.BouncyCastle.Ocsp;
+using System.Web;
+using System.Windows.Forms;
 
 namespace BspUniform1
 {
@@ -49,7 +51,7 @@ namespace BspUniform1
 
         private void ShowHyperqRestQrs()
         {
-            if(this.sourceFileName.Length == 0)
+            if (this.sourceFileName.Length == 0)
             {
                 sourceFileName = Program.mainForm.CurrentXmlFileName;
             }
@@ -57,13 +59,13 @@ namespace BspUniform1
             {
                 return;
             }
-            if(this.bspfileName.Length == 0)
+            if (this.bspfileName.Length == 0)
             {
                 this.bspfileName = Program.mainForm.CurrentBspFileName;
             }
 
             ECG_TYPE ecgType = Util.Instance.GetFileType(sourceFileName);
-            if(ecgType != ECG_TYPE.REST)
+            if (ecgType != ECG_TYPE.REST)
             {
                 MessageBox.Show("当前文件不是静息心电图文件");
                 return;
@@ -111,7 +113,7 @@ namespace BspUniform1
             SaveFileDialog saveFileDialog = new SaveFileDialog();
             saveFileDialog.Filter = filter;
             saveFileDialog.RestoreDirectory = true;
-            
+
             if (saveFileDialog.ShowDialog() == DialogResult.OK)
             {
                 return saveFileDialog.FileName;
@@ -267,7 +269,7 @@ namespace BspUniform1
                 var xs = DataGen.Consecutive(envolopDataDoubleList.Count);
                 xs = System.Array.ConvertAll(xs, d => d + offset);
 
-                hrCurveShow = plot.Plot.AddScatterLines(xs, 
+                hrCurveShow = plot.Plot.AddScatterLines(xs,
                     System.Array.ConvertAll(envolopDataDoubleList.ToArray(), d => (Double)d),
                     Color.Red,
                     3,
@@ -277,7 +279,7 @@ namespace BspUniform1
 
                 hrCurveShow.XAxisIndex = plot.Plot.XAxis.AxisIndex;
 
-                
+
                 var abs = hyperQTestRest.getHfmi(leadName);
 
                 var label = String.Format("{0}", abs);
@@ -323,16 +325,17 @@ namespace BspUniform1
                 {
                     x = new ECGViewer.ECGViewer(args);
                 }
-                
+
                 x.Show();
 
-            } else
+            }
+            else
             {
                 // get all windows of ECGViewer
                 var allWindows = Application.OpenForms;
-                for (int i = 0; i< allWindows.Count; i++)
+                for (int i = 0; i < allWindows.Count; i++)
                 {
-                    if (allWindows[i] is ECGViewer.ECGViewer )
+                    if (allWindows[i] is ECGViewer.ECGViewer)
                     {
                         var temp = (ECGViewer.ECGViewer)allWindows[i];
                         if (temp.OpenECGFileFileName.Equals(this.sourceFileName))
@@ -344,10 +347,32 @@ namespace BspUniform1
             }
         }
 
-        private void button1_Click(object sender, EventArgs e)
-        {
 
+        private void button1_Click_1(object sender, EventArgs e)
+        {
+            for (LeadName leadName = LeadName.I; leadName <= LeadName.V6; leadName++)
+            {
+                List<float> envolopData = hyperQRestTest.getEnvolope(leadName);
+                // convert envolop data to double list
+                List<Double> envolopDataDoubleList = new List<double>(System.Array.ConvertAll(envolopData.ToArray(), d => (double)d));
+                Double[] envolopDataDoulb = envolopDataDoubleList.ToArray();
+                Dent dent = new Dent();
+
+                // 1. Get the directory where the .exe is running
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+
+                // 2. Combine with the "image" folder and filename
+                // Result: ...\bin\Debug\net6.0\image\LeadName.png
+                string filePath = System.IO.Path.Combine(baseDir, "image", $"{leadName}.png");
+
+                // 3. Ensure the directory exists (otherwise SavePlot will crash)
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(filePath));
+
+                // 4. Call the function
+                dent.SavePlot(envolopDataDoulb, filePath, sigma: 2.0);
+            }
+            MessageBox.Show(Text="各导联包络线凹陷图已保存至image文件夹中");
         }
     }
-    
+
 }

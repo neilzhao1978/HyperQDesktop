@@ -1,12 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using BspUniform1.WaveTools;
 using EnumsNET;
 using MathNet.Numerics.Interpolation;
 using MathNet.Numerics.LinearAlgebra.Double;
 using RamerDouglasPeuckerNetV2;
+using RBush;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using static alglib;
 
 namespace BspUniform1.bspFileFormat
@@ -559,6 +561,20 @@ namespace BspUniform1.bspFileFormat
             {
                 return SHADOW_DIRECTION.RIGHT;
             }
+        }
+
+        public string calcRaz(LeadName leadName)
+        {
+            List<float> curve = getCurve(leadName);
+            List<double> curveInDouble = toDoubles(curve);
+            double[] envelope = curveInDouble.ToArray();
+
+            Dent dent = new Dent();
+
+            var totalArea = dent.CalculateTotalArea(envelope, sigma: 2.0);
+
+            Console.WriteLine($"Total significant dent area: {totalArea:F4}");
+            return string.Format("{0:f2}", totalArea);
         }
 
         public string calcRazByExtreamValue(LeadName leadName)

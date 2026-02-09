@@ -1023,18 +1023,18 @@ namespace BspUniform1
             exportExcelItemRest.V5ShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.V5);
             exportExcelItemRest.V6ShadowArea = hyperQRestTest.getShadowAreaOfEnolope(LeadName.V6);
 
-            exportExcelItemRest.IRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.I);
-            exportExcelItemRest.IiRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.II);
-            exportExcelItemRest.IiiRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.III);
-            exportExcelItemRest.AvrRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.aVR);
-            exportExcelItemRest.AvlRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.aVL);
-            exportExcelItemRest.AvfRazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.aVF);
-            exportExcelItemRest.V1RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V1);
-            exportExcelItemRest.V2RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V2);
-            exportExcelItemRest.V3RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V3);
-            exportExcelItemRest.V4RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V4);
-            exportExcelItemRest.V5RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V5);
-            exportExcelItemRest.V6RazArea = hyperQRestTest.calcRazByExtreamValue(LeadName.V6);
+            exportExcelItemRest.IRazArea = hyperQRestTest.calcRaz(LeadName.I);
+            exportExcelItemRest.IiRazArea = hyperQRestTest.calcRaz(LeadName.II);
+            exportExcelItemRest.IiiRazArea = hyperQRestTest.calcRaz(LeadName.III);
+            exportExcelItemRest.AvrRazArea = hyperQRestTest.calcRaz(LeadName.aVR);
+            exportExcelItemRest.AvlRazArea = hyperQRestTest.calcRaz(LeadName.aVL);
+            exportExcelItemRest.AvfRazArea = hyperQRestTest.calcRaz(LeadName.aVF);
+            exportExcelItemRest.V1RazArea = hyperQRestTest.calcRaz(LeadName.V1);
+            exportExcelItemRest.V2RazArea = hyperQRestTest.calcRaz(LeadName.V2);
+            exportExcelItemRest.V3RazArea = hyperQRestTest.calcRaz(LeadName.V3);
+            exportExcelItemRest.V4RazArea = hyperQRestTest.calcRaz(LeadName.V4);
+            exportExcelItemRest.V5RazArea = hyperQRestTest.calcRaz(LeadName.V5);
+            exportExcelItemRest.V6RazArea = hyperQRestTest.calcRaz(LeadName.V6);
 
             return exportExcelItemRest;
         }
