@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing.Printing;
 using System.IO;
+using System.Printing;
 using System.Windows.Forms;
 
 namespace PrintPlugin
@@ -85,7 +86,7 @@ namespace PrintPlugin
 
             ExcelFile wb = ExcelFile.Load(_templatePath);
             var ws = wb.Worksheets[0];
-
+            
             try
             {
                 WritePatientInfo(ws);

@@ -894,6 +894,65 @@ namespace PrintPlugin
             target.AppendText(line);
         }
 
+        public void AutoPrint()
+        {
+            // Manually trigger the load logic to populate _data and dataSource 
+            // because ShowDialog() isn't being called.
+            MedicalAnalysisForm_Load(this, EventArgs.Empty);
+
+            try
+            {
+                // 1. Get Excel template path
+                string templatePath = Path.Combine(Application.StartupPath, "Templates", "Sprint_template.xlsx");
+
+                // 2. Create the target reports folder
+                string parentDir = Directory.GetParent(Application.StartupPath).FullName;
+                string reportsDir = Path.Combine(parentDir, "reports");
+                Directory.CreateDirectory(reportsDir);
+
+                // 3. Build the output file name
+                string timeStamp = testManager?.AnalysisTestInfo != null
+                    ? testManager.AnalysisTestInfo.StartTime.ToString("yyyyMMdd_HHmmss")
+                    : DateTime.Now.ToString("yyyyMMdd_HHmmss");
+
+                string safeName = string.IsNullOrWhiteSpace(_data.Name)
+                    ? "报告"
+                    : new string(_data.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
+
+                string outputPath = Path.Combine(reportsDir, $"{safeName}_{timeStamp}.xlsx");
+
+                // 4. Create exporter and set the path
+                ExcelReportExporter exporter = new ExcelReportExporter(templatePath, _data, dataSource);
+                exporter.OutputPath = outputPath;
+
+                if (File.Exists(outputPath))
+                {
+                    try
+                    {
+                        File.Delete(outputPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"无法删除已存在的报告文件 (Failed to delete existing report): {ex.Message}");
+                        return; // Abort printing
+                    }
+                }
+
+                // 5. Execute host print logic and print silently (bypassing the MessageBox)
+                if (this._hostPrintForm != null)
+                {
+                    this._hostPrintForm.Execute();
+                }
+
+                exporter.Print(); // Silent print to default printer
+            }
+            catch (Exception ex)
+            {
+                // Log the error silently instead of blocking the thread with a MessageBox
+                Console.WriteLine($"AutoPrint failed: {ex.Message}");
+            }
+        }
+
         private void RemoveLineFromConclusion(string line)
         {
             if (string.IsNullOrWhiteSpace(line)) return;
@@ -909,8 +968,6 @@ namespace PrintPlugin
             if (filtered.Length != target.Lines.Length)
                 target.Lines = filtered;
         }
-
-
 
         private bool TryGetAdviceState(out AdviceFormState state)
         {
