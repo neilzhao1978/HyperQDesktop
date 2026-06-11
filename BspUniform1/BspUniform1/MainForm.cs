@@ -210,7 +210,7 @@ namespace BspUniform1
         private void ProcessStressAnalysis(string xmlFile, string bspFile, string jsonFile)
         {
             // 1. Launch STRESS analysis
-            Util.Instance.createStressAnalysisThread(xmlFile, false).Start();
+            Util.Instance.createStressAnalysisThreadWithStressUI(xmlFile, false).Start();
             Util.Instance.WaitForFileReadyWithTimeLimitation(bspFile, TimeLimitation);
 
             // 2. ACD processing

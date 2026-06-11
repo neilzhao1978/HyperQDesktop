@@ -1015,6 +1015,73 @@ namespace BspUniform1
                 rowValueList.Add(excelItems[i].V5ThirdPeakVoltageTime);
                 rowValueList.Add(excelItems[i].V6ThirdPeakVoltageTime);
 
+                rowValueList.Add(excelItems[i].IShadowArea);
+                rowValueList.Add(excelItems[i].IiShadowArea);
+                rowValueList.Add(excelItems[i].IiiShadowArea);
+                rowValueList.Add(excelItems[i].AvrShadowArea);
+                rowValueList.Add(excelItems[i].AvlShadowArea);
+                rowValueList.Add(excelItems[i].AvfShadowArea);
+                rowValueList.Add(excelItems[i].V1ShadowArea);
+                rowValueList.Add(excelItems[i].V2ShadowArea);
+                rowValueList.Add(excelItems[i].V3ShadowArea);
+                rowValueList.Add(excelItems[i].V4ShadowArea);
+                rowValueList.Add(excelItems[i].V5ShadowArea);
+                rowValueList.Add(excelItems[i].V6ShadowArea);
+
+                rowValueList.Add(excelItems[i].IRazArea);
+                rowValueList.Add(excelItems[i].IiRazArea);
+                rowValueList.Add(excelItems[i].IiiRazArea);
+                rowValueList.Add(excelItems[i].AvrRazArea);
+                rowValueList.Add(excelItems[i].AvlRazArea);
+                rowValueList.Add(excelItems[i].AvfRazArea);
+                rowValueList.Add(excelItems[i].V1RazArea);
+                rowValueList.Add(excelItems[i].V2RazArea);
+                rowValueList.Add(excelItems[i].V3RazArea);
+                rowValueList.Add(excelItems[i].V4RazArea);
+                rowValueList.Add(excelItems[i].V5RazArea);
+                rowValueList.Add(excelItems[i].V6RazArea);
+
+                rowValueList.Add(excelItems[i].IHfmi);
+                rowValueList.Add(excelItems[i].IiHfmi);
+                rowValueList.Add(excelItems[i].IiiHfmi);
+                rowValueList.Add(excelItems[i].AvrHfmi);
+                rowValueList.Add(excelItems[i].AvlHfmi);
+                rowValueList.Add(excelItems[i].AvfHfmi);
+                rowValueList.Add(excelItems[i].V1Hfmi);
+                rowValueList.Add(excelItems[i].V2Hfmi);
+                rowValueList.Add(excelItems[i].V3Hfmi);
+                rowValueList.Add(excelItems[i].V4Hfmi);
+                rowValueList.Add(excelItems[i].V5Hfmi);
+                rowValueList.Add(excelItems[i].V6Hfmi);
+
+                // 1. Create a local helper function to safely parse and calculate the ratio
+                string CalculateRatio(string razStr, string shadowStr)
+                {
+                    double.TryParse(razStr, out double raz);
+                    double.TryParse(shadowStr, out double shadow);
+
+                    // Prevent division by zero and format to 2 decimal places using "F2"
+                    return shadow != 0 ? ((raz / (shadow/2))*100.00).ToString("F2")+"%" : "0.00%";
+                }
+
+                // 2. Assign the current item to a variable to make the code shorter and easier to read
+                var item = excelItems[i];
+
+                // 3. Calculate and add all leads
+                // NOTE: If rowValueList is a List<string>, add .ToString() at the end of each CalculateRatio call.
+                rowValueList.Add(CalculateRatio(item.IRazArea, item.IShadowArea));
+                rowValueList.Add(CalculateRatio(item.IiRazArea, item.IiShadowArea));
+                rowValueList.Add(CalculateRatio(item.IiiRazArea, item.IiiShadowArea));
+                rowValueList.Add(CalculateRatio(item.AvrRazArea, item.AvrShadowArea));
+                rowValueList.Add(CalculateRatio(item.AvlRazArea, item.AvlShadowArea));
+                rowValueList.Add(CalculateRatio(item.AvfRazArea, item.AvfShadowArea));
+                rowValueList.Add(CalculateRatio(item.V1RazArea, item.V1ShadowArea));
+                rowValueList.Add(CalculateRatio(item.V2RazArea, item.V2ShadowArea));
+                rowValueList.Add(CalculateRatio(item.V3RazArea, item.V3ShadowArea));
+                rowValueList.Add(CalculateRatio(item.V4RazArea, item.V4ShadowArea));
+                rowValueList.Add(CalculateRatio(item.V5RazArea, item.V5ShadowArea));
+                rowValueList.Add(CalculateRatio(item.V6RazArea, item.V6ShadowArea));
+
                 for (int j = 0; j < rowValueList.Count; j++)
                 {
                     row.CreateCell(j).SetCellValue(rowValueList[j].ToString());

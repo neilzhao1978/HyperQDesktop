@@ -229,7 +229,7 @@ namespace BspUniform1
             string input = getEncryptyedResourceText();
             string pass = "bspresources";
             string output = StringCipher.Decrypt(input, pass);
-            string replacedText = output.Replace("BSP医疗有限公司", "毕胜普生物科技有限公司");
+            string replacedText = output.Replace("以下因素可能影响结果，请结合临床诊断", "以下因素可能影响结果，请结合临床综合判断");
 
             string encryptedText = StringCipher.Encrypt(replacedText, pass);
             writeEncryptyedResourceText(encryptedText);

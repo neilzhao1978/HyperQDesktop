@@ -482,6 +482,17 @@ namespace BspUniform1
             return thread;
         }
 
+        public Thread createStressAnalysisThreadWithStressUI(string targetFile = null, bool toPrint = false)
+        {
+            Thread thread = null;
+            if (targetFile == null)
+            {
+                targetFile = getLatestEcgFile(ECG_TYPE.STRESS);
+            }
+            thread = new Thread(() => Util.Instance.openStress(targetFile, toPrint, hide: false));
+            return thread;
+        }
+
         public Thread createRestAnalysisThread(string targetFile)
         {
             Thread thread = null;

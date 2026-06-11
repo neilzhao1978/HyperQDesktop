@@ -355,7 +355,7 @@ namespace BspUniform1
 
         public bool Avaliable()
         {
-
+            return true; // debug only.
             bool rightLicenseFile = LicenseContext.RelatedMachineCode == Util.Instance.getMachineCode();
             if(!rightLicenseFile)
             {

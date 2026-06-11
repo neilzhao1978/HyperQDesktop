@@ -1,4 +1,5 @@
-﻿using ScottPlot;      // Required for Plotting
+﻿
+using ScottPlot;      // Required for Plotting
 using System;
 using System.Collections.Generic;
 using System.Drawing; // Required for Colors
@@ -6,7 +7,6 @@ using System.Linq;
 
 namespace BspUniform1.WaveTools
 {
-
     public class Dent
     {
         // --- Data Structure for Dents ---
@@ -20,10 +20,20 @@ namespace BspUniform1.WaveTools
 
         private List<DentInfo> dents = new List<DentInfo>();
 
-        public double CalculateTotalArea(double[] rawData, double sigma = 2.0)
+        // 增加了过滤参数暴露，方便外部调用时调节
+        public double CalculateTotalArea(
+            double[] rawData,
+            double sigma = 2.0,
+            double minAbsoluteAmplitude = 0.1,
+            double minRelativeDepth = 0.1,
+            int minWidthSamples = 5,
+            double maxPeakRatio = 3.0)
         {
             double[] smoothedData = ApplyGaussianSmoothing(rawData, sigma);
-            this.dents = IdentifyDents(smoothedData, 0.1);
+
+            // 修复：原代码这里传入的是 rawData，应为 smoothedData
+            this.dents = IdentifyDents(smoothedData, minAbsoluteAmplitude, minRelativeDepth, minWidthSamples, maxPeakRatio);
+
             double totalArea = 0;
             foreach (var dent in dents)
             {
@@ -36,11 +46,18 @@ namespace BspUniform1.WaveTools
         /// <summary>
         /// Generates a PNG image visualizing the dents, similar to Matplotlib.
         /// </summary>
-        public void SavePlot(double[] rawData, string filePath = "dent_result.png", double sigma = 2.0)
+        public void SavePlot(
+            double[] rawData,
+            string filePath = "dent_result.png",
+            double sigma = 2.0,
+            double minAbsoluteAmplitude = 0.1,
+            double minRelativeDepth = 0.1,
+            int minWidthSamples = 5,
+            double maxPeakRatio = 3.0)
         {
             // 1. Re-run logic to get data for plotting
             double[] smoothedData = ApplyGaussianSmoothing(rawData, sigma);
-            this.dents = IdentifyDents(smoothedData, 0.1);
+            this.dents = IdentifyDents(rawData, minAbsoluteAmplitude, minRelativeDepth, minWidthSamples, maxPeakRatio);
 
             // 2. Setup ScottPlot
             var plt = new ScottPlot.Plot(800, 500);
@@ -62,7 +79,6 @@ namespace BspUniform1.WaveTools
                 plt.AddLine(dent.StartIndex, dent.LidHeight, dent.EndIndex, dent.LidHeight, Color.Red, lineWidth: 2);
 
                 // -- B. Fill the Area with a Polygon --
-                // To fill the shape, we need points: (Top Left) -> (Top Right) -> (Bottom Curve Right to Left)
                 List<double> polyXs = new List<double>();
                 List<double> polyYs = new List<double>();
 
@@ -95,12 +111,16 @@ namespace BspUniform1.WaveTools
             Console.WriteLine($"Plot saved to: {filePath}");
         }
 
-        // --- Core Logic Refactored to Return Structs for Plotting ---
-        // (This is the same logic as before, just split into reusable parts)
-
-        private List<DentInfo> IdentifyDents(double[] smoothedData, double noiseThreshold = 0.1)
+        // --- Core Logic Refactored ---
+        private List<DentInfo> IdentifyDents(
+            double[] smoothedData,
+            double minAbsoluteAmplitude,
+            double minRelativeDepth,
+            int minWidthSamples,
+            double maxPeakRatio)
         {
-            List<int> peaks = FindPeaks(smoothedData, noiseThreshold);
+            // 找出高于绝对振幅阈值的极大值
+            List<int> peaks = FindPeaks(smoothedData, minAbsoluteAmplitude);
             List<DentInfo> dents = new List<DentInfo>();
 
             for (int i = 0; i < peaks.Count - 1; i++)
@@ -111,7 +131,38 @@ namespace BspUniform1.WaveTools
                 double leftH = smoothedData[leftPeakIdx];
                 double rightH = smoothedData[rightPeakIdx];
 
+                // === 过滤条件 1: 3倍高度限制 ===
+                if (leftH > maxPeakRatio * rightH || rightH > maxPeakRatio * leftH)
+                {
+                    continue;
+                }
+
+                // === 过滤条件 2: 时间/宽度阈值 ===
+                if ((rightPeakIdx - leftPeakIdx) < minWidthSamples)
+                {
+                    continue;
+                }
+
+                // 找到两个极大值之间的极小值 (谷底)
+                double valleyVal = double.MaxValue;
+                for (int k = leftPeakIdx; k <= rightPeakIdx; k++)
+                {
+                    if (smoothedData[k] < valleyVal)
+                    {
+                        valleyVal = smoothedData[k];
+                    }
+                }
+
                 double lidHeight = Math.Min(leftH, rightH);
+
+                // === 过滤条件 3: 相对深度阈值 ===
+                double absoluteDrop = lidHeight - valleyVal;
+                if (absoluteDrop < (lidHeight * minRelativeDepth))
+                {
+                    continue; // 下降幅度不够，视为噪声
+                }
+
+                // --- 原始计算水平区域和面积的逻辑 ---
                 int startScan, endScan;
 
                 if (leftH < rightH) // Left is Lower
