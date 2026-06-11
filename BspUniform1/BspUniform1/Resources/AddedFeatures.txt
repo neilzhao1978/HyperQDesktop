@@ -1,9 +1,1 @@
-Recent Feature Additions:
-
-- Added feature 1: Description of the new feature
-- Added feature 2: Description of the new feature
-- Added feature 3: Description of the new feature
-- Added feature 4: Description of the new feature
-- Added feature 5: Description of the new feature
-
-For a complete list of all features, please refer to the AddedFeatures.txt file in the Resources folder.
+2026-6-11：增加功能日志；
