@@ -20,6 +20,7 @@ namespace BspUniform1
         public string strDataTableName = "";
         public string strUName = "";
         private Button btn1;
+        private Button buttonFeatrueList;
         public string strUPassWord = "";
 
 
@@ -28,6 +29,7 @@ namespace BspUniform1
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(About));
             this.btn1 = new System.Windows.Forms.Button();
+            this.buttonFeatrueList = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // btn1
@@ -42,12 +44,22 @@ namespace BspUniform1
             this.btn1.UseVisualStyleBackColor = true;
             this.btn1.Click += new System.EventHandler(this.btn1_Click);
             // 
+            // buttonFeatrueList
+            // 
+            this.buttonFeatrueList.Location = new System.Drawing.Point(661, 286);
+            this.buttonFeatrueList.Name = "buttonFeatrueList";
+            this.buttonFeatrueList.Size = new System.Drawing.Size(75, 23);
+            this.buttonFeatrueList.TabIndex = 7;
+            this.buttonFeatrueList.UseVisualStyleBackColor = true;
+            this.buttonFeatrueList.Click += new System.EventHandler(this.buttonFeatrueList_Click);
+            // 
             // About
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("$this.BackgroundImage")));
             this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
             this.ClientSize = new System.Drawing.Size(735, 308);
+            this.Controls.Add(this.buttonFeatrueList);
             this.Controls.Add(this.btn1);
             this.Enabled = false;
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
@@ -73,6 +85,55 @@ namespace BspUniform1
         private void textBox1_TextChanged(object sender, EventArgs e)
         {
 
+        }
+
+        private void buttonFeatrueList_Click(object sender, EventArgs e)
+        {
+            string featureContent = "";
+
+            try
+            {
+                using (var stream = System.Reflection.Assembly.GetExecutingAssembly()
+                    .GetManifestResourceStream("BspUniform1.Resources.AddedFeatures.txt"))
+                using (var reader = new System.IO.StreamReader(stream, System.Text.Encoding.UTF8))
+                {
+                    featureContent = reader.ReadToEnd();
+                }
+                // Normalize line endings for WinForms TextBox (handle both \n and \r\n)
+                featureContent = featureContent.Replace("\r\n", "\n").Replace("\n", "\r\n");
+            }
+            catch
+            {
+                featureContent = "AddedFeatures.txt not found.";
+            }
+
+            Form dialog = new Form();
+            dialog.Text = "Feature Additions";
+            dialog.StartPosition = FormStartPosition.CenterParent;
+            dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+            dialog.MaximizeBox = false;
+            dialog.MinimizeBox = false;
+            dialog.ClientSize = new System.Drawing.Size(500, 350);
+
+            TextBox textBox = new TextBox();
+            textBox.Multiline = true;
+            textBox.ReadOnly = true;
+            textBox.ScrollBars = ScrollBars.Vertical;
+            textBox.Text = featureContent;
+            textBox.Location = new System.Drawing.Point(12, 12);
+            textBox.Size = new System.Drawing.Size(476, 280);
+            textBox.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+
+            Button okButton = new Button();
+            okButton.Text = "确定";
+            okButton.Location = new System.Drawing.Point(200, 305);
+            okButton.Size = new System.Drawing.Size(100, 30);
+            okButton.Anchor = AnchorStyles.Bottom;
+            okButton.Click += (s, args) => dialog.Close();
+
+            dialog.Controls.Add(textBox);
+            dialog.Controls.Add(okButton);
+            dialog.ShowDialog(this);
         }
     }
 
