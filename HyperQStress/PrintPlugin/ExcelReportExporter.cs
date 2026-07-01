@@ -144,8 +144,8 @@ namespace PrintPlugin
             {
                 double height_m = height_cm / 100.0;
                 bmi = weight_kg / (height_m * height_m);
-                // Optional: round to 1 decimal place
-                bmi = Math.Round(bmi, 1);
+                // Optional: round to 2 decimal places
+                bmi = Math.Round(bmi, 2);
             }
 
             _patientData.BMI = ((float)bmi);
