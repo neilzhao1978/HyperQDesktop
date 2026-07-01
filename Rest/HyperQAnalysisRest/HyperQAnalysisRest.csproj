@@ -23,43 +23,43 @@
   </ItemGroup>
   <ItemGroup>
     <Reference Include="log4net">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\log4net.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\log4net.dll</HintPath>
     </Reference>
     <Reference Include="Persistence">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\Persistence.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\Persistence.dll</HintPath>
     </Reference>
     <Reference Include="AlgorithmInterface">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\AlgorithmInterface.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\AlgorithmInterface.dll</HintPath>
     </Reference>
     <Reference Include="GUIUtils">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\GUIUtils.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\GUIUtils.dll</HintPath>
     </Reference>
     <Reference Include="System.Xml" />
     <Reference Include="DAQInterface">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\DAQInterface.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\DAQInterface.dll</HintPath>
     </Reference>
     <Reference Include="License">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\License.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\License.dll</HintPath>
     </Reference>
     <Reference Include="CommonUtils">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\CommonUtils.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\CommonUtils.dll</HintPath>
     </Reference>
     <Reference Include="BSPResources">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\BSPResources.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\BSPResources.dll</HintPath>
     </Reference>
     <Reference Include="System.Core" />
     <Reference Include="System.Configuration" />
     <Reference Include="ChartFX.WinForms.Adornments">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\ChartFX.WinForms.Adornments.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\ChartFX.WinForms.Adornments.dll</HintPath>
     </Reference>
     <Reference Include="ChartFX.WinForms">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\ChartFX.WinForms.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\ChartFX.WinForms.dll</HintPath>
     </Reference>
     <Reference Include="ChartFX.WinForms.Base">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\ChartFX.WinForms.Base.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\ChartFX.WinForms.Base.dll</HintPath>
     </Reference>
     <Reference Include="ChartFX.WinForms.Annotation">
-      <HintPath>..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\ChartFX.WinForms.Annotation.dll</HintPath>
+      <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\ChartFX.WinForms.Annotation.dll</HintPath>
     </Reference>
     <Reference Include="System.Printing" />
   </ItemGroup>
