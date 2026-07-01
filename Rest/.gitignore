@@ -1,0 +1,15 @@
+# Build outputs
+bin/
+obj/
+
+# IDE
+.vs/
+*.user
+
+# Claude
+.claude/
+
+# Logs
+*.txt
+!*.csproj
+!*.sln

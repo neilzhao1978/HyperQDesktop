@@ -1,0 +1,182 @@
+using System.Collections.Generic;
+using System.Windows.Forms;
+using CommonUtils;
+using HyperQAnalysisRest.Settings;
+using License;
+using log4net;
+using Persistence.DataObj;
+
+namespace HyperQAnalysisRest
+{
+	public class TestManager
+	{
+		public enum TestStage
+		{
+			Rest,
+			Stress,
+			Recovery,
+			None
+		}
+
+		private static readonly ILog _log = LogManager.GetLogger(typeof(TestManager));
+
+		private static TestManager _testManager;
+
+		private PatientInfo _patientInfo;
+
+		private AnalysisTestInfo _testInfo;
+
+		private ClinicInfo _clinicInfo;
+
+		private int _startStress;
+
+		public ClinicInfo ClinicInfo => _clinicInfo;
+
+		public PatientInfo PatientInfo => _patientInfo;
+
+		public AnalysisTestInfo AnalysisTestInfo => _testInfo;
+
+		public int StartStress
+		{
+			get
+			{
+				return _testInfo.StartStress;
+			}
+			set
+			{
+				_startStress = value;
+			}
+		}
+
+		public int StartRecovery => _testInfo.StartRecovery;
+
+		public int TestDuration => DateUtils.TimeDiffInSec(_testInfo.StartTime, _testInfo.EndTime);
+
+		public string TestProtocol => _testInfo.Protocol;
+
+		public static TestManager GetInstance()
+		{
+			if (_testManager == null)
+			{
+				_testManager = new TestManager();
+			}
+			return _testManager;
+		}
+
+		public bool PrepareMetaData(string patientMetaFile)
+		{
+			_testInfo = new AnalysisTestInfo();
+			_patientInfo = new PatientInfo();
+			_clinicInfo = new ClinicInfo();
+			return new TestMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo).Parse(bSavedTest: false);
+		}
+
+		public bool Run(string patientMetaFile, string ecgFile, List<RestTestHistory> restTestHistorys, int numberOfTestsLeft, out string bspFile)
+		{
+			bspFile = string.Empty;
+			_testInfo = new AnalysisTestInfo();
+			_patientInfo = new PatientInfo();
+			_clinicInfo = new ClinicInfo();
+			TestMetaData testMetaData = new TestMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo);
+			bool flag = testMetaData.Parse(bSavedTest: false);
+			if (flag)
+			{
+				DataManager.GetInstance().Init();
+				flag = DataManager.GetInstance().RunECGAnalysis(patientMetaFile, ecgFile, testMetaData.StartTimeInFile, numberOfTestsLeft);
+				if (flag)
+				{
+					HQHandler hQHandler = DataManager.GetInstance().HQHandler;
+					hQHandler.Save();
+					hQHandler.SaveLongAveECGData();
+					DataManager.GetInstance().LeadResults.update_lead_results();
+					int[] relQRSPos = hQHandler.RelQRSPos;
+					_testInfo.QRSPos1 = relQRSPos[0];
+					_testInfo.QRSPos2 = relQRSPos[1];
+					if (restTestHistorys == null)
+					{
+						restTestHistorys = new List<RestTestHistory>();
+						restTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(0));
+					}
+					StoreTests.Save(_testInfo, _patientInfo, hQHandler.RestHQDataObj, hQHandler.LongAveECGDataObj, patientMetaFile, restTestHistorys, DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
+					Cursor current = Cursor.Current;
+					Cursor.Current = Cursors.WaitCursor;
+					if (BSPLicense.IsHaspConnected())
+					{
+						BSPLicense.TestPerformed();
+					}
+					Cursor.Current = current;
+				}
+			}
+			else
+			{
+				_log.Error("Failed to parse the meta data file");
+			}
+			return flag;
+		}
+
+		public void UpdatePatientData(string patientDatFile)
+		{
+			string filePath = patientDatFile.Replace("_bsp", ".xml");
+			AnalysisTestInfo testInfo = new AnalysisTestInfo();
+			PatientInfo patientInfo = new PatientInfo();
+			ClinicInfo clinicInfo = new ClinicInfo();
+			if (new TestMetaData(filePath, ref testInfo, ref patientInfo, ref clinicInfo).Parse(bSavedTest: false))
+			{
+				StoreTests.Load(patientDatFile, out _testInfo, out _patientInfo, out var restHQData, out var longAveECGData, out var restTestHistorys, out var leadResults);
+				_patientInfo.FirstName = patientInfo.FirstName;
+				_patientInfo.LastName = patientInfo.LastName;
+				_patientInfo.BirthDate = patientInfo.BirthDate;
+				_patientInfo.IsMale = patientInfo.IsMale;
+				_patientInfo.Weight = patientInfo.Weight;
+				_patientInfo.Height = patientInfo.Height;
+				StoreTests.Save(_testInfo, _patientInfo, restHQData, longAveECGData, patientDatFile, restTestHistorys, leadResults, out var _);
+				UpdatePatientFile();
+			}
+		}
+
+		public void UpdatePatientFile()
+		{
+			foreach (string value in new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: false).GetAllPatients().Values)
+			{
+				string[] array = value.Split(',');
+				if (array[0] == _patientInfo.Id && (array[1] != _patientInfo.FirstName || array[2] != _patientInfo.LastName))
+				{
+					new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: true);
+					break;
+				}
+			}
+		}
+
+		public void Load(string patientDatFile, RestTestHistory restTestHistory, bool bStartTime)
+		{
+			DataManager.GetInstance().Init();
+			StoreTests.Load(patientDatFile, out _testInfo, out _patientInfo, out var restHQData, out var longAveECGData, out var restTestHistorys, out var leadResults);
+			if (restTestHistory == null)
+			{
+				if (restTestHistorys.Count == 0)
+				{
+					restTestHistorys.Add(BSPAppSettings.GetEmptyHistorySetting(1, _testInfo.Created));
+				}
+				restTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(restTestHistorys[restTestHistorys.Count - 1].Index + 1));
+				StoreTests.Save(_testInfo, _patientInfo, restHQData, longAveECGData, patientDatFile, restTestHistorys, leadResults, out var _);
+			}
+			int[] qrs = new int[2] { _testInfo.QRSPos1, _testInfo.QRSPos2 };
+			DataManager.GetInstance().Load(ref restHQData, ref longAveECGData, qrs, restTestHistory, bStartTime, ref leadResults);
+		}
+
+		public int GetPatientAge()
+		{
+			return DateUtils.GetAge(_patientInfo.BirthDate, _testInfo.StartTime);
+		}
+
+		public int GetQRSDuration()
+		{
+			return 1 + (_testInfo.QRSPos2 - _testInfo.QRSPos1) * 1000 / DataManager.GetInstance().EcgDevice.SamplingRate;
+		}
+
+		public void SetEditQRSDuration(int[] qrsPos)
+		{
+			DataManager.GetInstance().HQHandler.EditRelQRSPos = qrsPos;
+		}
+	}
+}

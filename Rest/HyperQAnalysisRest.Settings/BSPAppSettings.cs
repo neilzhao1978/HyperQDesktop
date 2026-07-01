@@ -1,0 +1,657 @@
+using System;
+using System.IO;
+using System.Net.NetworkInformation;
+using System.Text;
+using System.Text.RegularExpressions;
+using AlgorithmInterface;
+using log4net;
+using Persistence.DataObj;
+
+namespace HyperQAnalysisRest.Settings
+{
+	public class BSPAppSettings
+	{
+		public class Defaults
+		{
+			public const int NUM_LEADS = 12;
+
+			public const float HQ_RAZThreshold = 49f;
+
+			public const int HQ_MinPosLeads = 4;
+
+			public const string DATE_FORMAT = "yyyy-MM-dd";
+
+			public const int FILTER_Powerline = 50;
+
+			public const int HQ_MaxQRSROI = 200;
+		}
+
+		private static readonly ILog _log;
+
+		public static string[] LEAD_NAMES;
+
+		public static int NUM_LEADS;
+
+		public static int LONG_AVE_LEN;
+
+		public static string DATE_FORMAT;
+
+		public static string DEFAULT_DATA_DIR;
+
+		private static string CURRENT_DATA_DIR;
+
+		private static string LICENSE_ID;
+
+		private static string PWD;
+
+		public static float HQ_NoiseAvg;
+
+		public static float HQ_RAZThreshold;
+
+		public static int HQ_MinPosLeads;
+
+		public static int HQ_MaxQRSROI;
+
+		public static int FILTER_Powerline;
+
+		public static int MinDiskSpaceMb;
+
+		public static int MinRAMMb;
+
+		public const int TYPE_DATA_DIR = 0;
+
+		public const int TYPE_RAZ_THRESHOLD = 1;
+
+		public const int TYPE_MIN_POS_LEADS = 2;
+
+		public const int TYPE_DATE_FORMAT = 3;
+
+		public const int TYPE_POWER_LINE_FILTER = 4;
+
+		public const int TYPE_MAX_QRS = 5;
+
+		public const int TYPE_LICENSE_ID = 6;
+
+		public const int TYPE_MIN_DISK_SPACE = 7;
+
+		public const int TYPE_MIN_RAM = 8;
+
+		public const int AGE_TH_ICMI = 220;
+
+		public const int ICMI_PT_LEAD_TH_AGE_CORR = 221;
+
+		public const int ICMI_PT_LEAD_TH_AGE_STEEP = 222;
+
+		private static string stressChars;
+
+		private static string restChars;
+
+		public static void UpdateSettings()
+		{
+			InitSettings();
+			SetPropertyToEngine();
+		}
+
+		public static string GetCurrentFilesDirectory()
+		{
+			return CURRENT_DATA_DIR;
+		}
+
+		public static string GetLicenseID()
+		{
+			return LICENSE_ID;
+		}
+
+		public static string GetPwd()
+		{
+			return PWD;
+		}
+
+		public static bool IsRestKey(string key)
+		{
+			if (!string.IsNullOrEmpty(key) && key.Length > 13)
+			{
+				return restChars.Contains(key.Replace("-", "")[13].ToString());
+			}
+			return false;
+		}
+
+		public static bool IsStressKey(string key)
+		{
+			if (!string.IsNullOrEmpty(key) && key.Length > 13)
+			{
+				return stressChars.Contains(key.Replace("-", "")[13].ToString());
+			}
+			return false;
+		}
+
+		public static string GetCleanKey(string key)
+		{
+			key = key.Replace("-", "");
+			StringBuilder stringBuilder = new StringBuilder();
+			for (int i = 0; i < key.Length; i++)
+			{
+				if (i != 1 && i != 3 && i != 9 && i != 13)
+				{
+					stringBuilder.Append(key[i]);
+				}
+			}
+			return stringBuilder.ToString();
+		}
+
+		public static bool UpdateSettingParam(string param, int type)
+		{
+			string text = null;
+			switch (type)
+			{
+			case 0:
+				CURRENT_DATA_DIR = param;
+				text = "FILES_DIRECTORY";
+				break;
+			case 1:
+				HQ_RAZThreshold = float.Parse(param);
+				text = "HQ_RAZ_THRESHOLD";
+				break;
+			case 2:
+				HQ_MinPosLeads = int.Parse(param);
+				text = "HQ_MIN_POS_LEADS";
+				break;
+			case 3:
+				DATE_FORMAT = param;
+				text = "DATE_FORMAT";
+				break;
+			case 4:
+				FILTER_Powerline = int.Parse(param);
+				text = "FILTER_POWERLINE";
+				break;
+			case 5:
+				HQ_MaxQRSROI = int.Parse(param);
+				text = "HQ_MAX_QRS";
+				break;
+			case 6:
+				LICENSE_ID = param;
+				text = "LICENSE";
+				break;
+			case 7:
+				MinDiskSpaceMb = int.Parse(param);
+				text = "MIN_DISK_SPACE_MB";
+				break;
+			case 8:
+				MinRAMMb = int.Parse(param);
+				text = "MIN_RAM_SPACE_MB";
+				break;
+			}
+			bool result = true;
+			try
+			{
+				FileStream fileStream = new FileStream(GetPropFile(), FileMode.Open, FileAccess.Read);
+				StreamReader streamReader = new StreamReader(fileStream);
+				StringBuilder stringBuilder = new StringBuilder();
+				string text2 = streamReader.ReadToEnd();
+				if (text2.Contains(text))
+				{
+					string[] array = Regex.Split(text2, "\r\n|\r|\n");
+					foreach (string text3 in array)
+					{
+						if (text3.Contains(text))
+						{
+							stringBuilder.AppendLine(text + " " + param);
+						}
+						else
+						{
+							stringBuilder.AppendLine(text3);
+						}
+					}
+				}
+				else
+				{
+					stringBuilder.AppendLine(text2.TrimEnd('\r', '\n'));
+					stringBuilder.Append(text + " " + param);
+				}
+				streamReader.Close();
+				fileStream.Close();
+				StreamWriter streamWriter = new StreamWriter(new FileStream(GetPropFile(), FileMode.Truncate, FileAccess.Write));
+				streamWriter.Write(stringBuilder.ToString().Trim('\r', '\n'));
+				streamWriter.Close();
+				fileStream.Close();
+			}
+			catch (Exception message)
+			{
+				_log.Error(message);
+				result = false;
+			}
+			return result;
+		}
+
+		public static string GetPropFile()
+		{
+			return Path.Combine(GetRunDir(), "../config/bsp.properties");
+		}
+
+		public static string GetMacAddress()
+		{
+			string text = "";
+			byte[] addressBytes = NetworkInterface.GetAllNetworkInterfaces()[0].GetPhysicalAddress().GetAddressBytes();
+			for (int i = 0; i < addressBytes.Length; i++)
+			{
+				text += addressBytes[i].ToString("X2");
+				if (i != addressBytes.Length - 1)
+				{
+					text += "-";
+				}
+			}
+			return text;
+		}
+
+		public static string GetHelpFile()
+		{
+			return Path.Combine(GetRunDir(), "../Help/HyperQ Analyzer Rest Help.chm");
+		}
+
+		public static bool IsMasterKey(string key)
+		{
+			return key == "YHHH-GBVA-L1ZE-BC7L";
+		}
+
+		public static string GetRunDir()
+		{
+			return AppDomain.CurrentDomain.BaseDirectory;
+		}
+
+		public static string GetRunDrive()
+		{
+			string runDir = GetRunDir();
+			return runDir.Substring(0, runDir.IndexOf(":"));
+		}
+
+		public static RestTestHistory GetCurrHistorySetting(int index)
+		{
+			return new RestTestHistory
+			{
+				Index = index,
+				RazThreshold = HQ_RAZThreshold,
+				MinPositiveLeads = HQ_MinPosLeads,
+				PowerLine = FILTER_Powerline,
+				MaxQRS = HQ_MaxQRSROI
+			};
+		}
+
+		public static RestTestHistory GetEmptyHistorySetting(int index, DateTime oldDT)
+		{
+			return new RestTestHistory
+			{
+				Index = index,
+				RazThreshold = -1f,
+				MinPositiveLeads = -1,
+				PowerLine = -1,
+				MaxQRS = -1,
+				Created = oldDT
+			};
+		}
+
+		private static void SetPropertyToEngine()
+		{
+			HyperQEngineAdaptor instance = HyperQEngineAdaptor.GetInstance();
+			SettingName2AlgorithmIdConverter settingName2AlgorithmIdConverter = new SettingName2AlgorithmIdConverter();
+			int idForName = settingName2AlgorithmIdConverter.GetIdForName("HQ_RAZThreshold");
+			if (idForName != -1)
+			{
+				instance.SetParam(idForName, HQ_RAZThreshold);
+			}
+			idForName = settingName2AlgorithmIdConverter.GetIdForName("HQ_MaxQRSROI");
+			if (idForName != -1)
+			{
+				instance.SetParam(idForName, HQ_MaxQRSROI);
+			}
+			idForName = settingName2AlgorithmIdConverter.GetIdForName("HQ_NoiseAvg");
+			if (idForName != -1)
+			{
+				instance.SetParam(idForName, HQ_NoiseAvg);
+			}
+			idForName = settingName2AlgorithmIdConverter.GetIdForName("ECG_Powerline5060");
+			if (idForName != -1)
+			{
+				instance.SetParam(idForName, FILTER_Powerline);
+			}
+			idForName = settingName2AlgorithmIdConverter.GetIdForName("HQ_AdjLowHRAlg");
+			if (idForName != -1)
+			{
+				instance.SetParam(idForName, 1f);
+			}
+		}
+
+		private static char GetRandomChar()
+		{
+			string text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+			int num = 0;
+			try
+			{
+				num = new Random().Next(0, 35);
+			}
+			catch
+			{
+				num = 7;
+			}
+			return text[num];
+		}
+
+		private static void CastCharAndAppend(StringBuilder sb, char ch)
+		{
+			switch (ch)
+			{
+			case '0':
+				sb.Append('H');
+				break;
+			case '1':
+				sb.Append('M');
+				break;
+			case '2':
+				sb.Append('V');
+				break;
+			case '3':
+				sb.Append('W');
+				break;
+			case '4':
+				sb.Append('O');
+				break;
+			case '5':
+				sb.Append('Y');
+				break;
+			case '6':
+				sb.Append('C');
+				break;
+			case '7':
+				sb.Append('Q');
+				break;
+			case '8':
+				sb.Append('F');
+				break;
+			case '9':
+				sb.Append('D');
+				break;
+			case 'A':
+				sb.Append('S');
+				break;
+			case 'B':
+				sb.Append('R');
+				break;
+			case 'C':
+				sb.Append('6');
+				break;
+			case 'D':
+				sb.Append('9');
+				break;
+			case 'E':
+				sb.Append('P');
+				break;
+			case 'F':
+				sb.Append('8');
+				break;
+			case 'G':
+				sb.Append('L');
+				break;
+			case 'H':
+				sb.Append('0');
+				break;
+			case 'I':
+				sb.Append('N');
+				break;
+			case 'J':
+				sb.Append('T');
+				break;
+			case 'K':
+				sb.Append('Z');
+				break;
+			case 'L':
+				sb.Append('G');
+				break;
+			case 'M':
+				sb.Append('1');
+				break;
+			case 'N':
+				sb.Append('I');
+				break;
+			case 'O':
+				sb.Append('4');
+				break;
+			case 'P':
+				sb.Append('E');
+				break;
+			case 'Q':
+				sb.Append('7');
+				break;
+			case 'R':
+				sb.Append('B');
+				break;
+			case 'S':
+				sb.Append('A');
+				break;
+			case 'T':
+				sb.Append('J');
+				break;
+			case 'U':
+				sb.Append('X');
+				break;
+			case 'V':
+				sb.Append('2');
+				break;
+			case 'W':
+				sb.Append('3');
+				break;
+			case 'X':
+				sb.Append('U');
+				break;
+			case 'Y':
+				sb.Append('5');
+				break;
+			case 'Z':
+				sb.Append('K');
+				break;
+			case ':':
+			case ';':
+			case '<':
+			case '=':
+			case '>':
+			case '?':
+			case '@':
+				break;
+			}
+		}
+
+		public static string MacAddressToLicenseID(string macAddr)
+		{
+			StringBuilder stringBuilder = new StringBuilder();
+			for (int i = 0; i < macAddr.Length; i++)
+			{
+				CastCharAndAppend(stringBuilder, macAddr[i]);
+			}
+			stringBuilder.Insert(1, GetRandomChar());
+			stringBuilder.Insert(5, GetRandomChar());
+			stringBuilder.Insert(8, GetRandomChar());
+			stringBuilder.Insert(12, GetRandomChar());
+			stringBuilder.Insert(4, '-');
+			stringBuilder.Insert(9, '-');
+			stringBuilder.Insert(14, '-');
+			return stringBuilder.ToString();
+		}
+
+		public static string CPUIDToLicenseID(string CPUID)
+		{
+			StringBuilder stringBuilder = new StringBuilder();
+			for (int i = 0; i < CPUID.Length; i++)
+			{
+				if (i == 1 || i == 3 || i == 9 || i == 13)
+				{
+					stringBuilder.Append(GetRandomChar());
+				}
+				else
+				{
+					CastCharAndAppend(stringBuilder, CPUID[i]);
+				}
+			}
+			stringBuilder.Insert(4, '-');
+			stringBuilder.Insert(9, '-');
+			stringBuilder.Insert(14, '-');
+			return stringBuilder.ToString();
+		}
+
+		public static string LicenseIDToMacAddress(string licID)
+		{
+			StringBuilder stringBuilder = new StringBuilder();
+			for (int i = 0; i < licID.Length; i++)
+			{
+				switch (i)
+				{
+				case 0:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 2:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 3:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 5:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 7:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 8:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 11:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 12:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 13:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 16:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 17:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				case 18:
+					CastCharAndAppend(stringBuilder, licID[i]);
+					break;
+				}
+			}
+			stringBuilder.Insert(2, '-');
+			stringBuilder.Insert(5, '-');
+			stringBuilder.Insert(8, '-');
+			stringBuilder.Insert(11, '-');
+			stringBuilder.Insert(14, '-');
+			return stringBuilder.ToString();
+		}
+
+		public static void InitSettings()
+		{
+			StreamReader streamReader = null;
+			try
+			{
+				streamReader = new StreamReader(GetPropFile());
+				string text;
+				while ((text = streamReader.ReadLine()) != null)
+				{
+					try
+					{
+						char[] separator = new char[2] { ' ', '\t' };
+						string[] array = text.Split(separator, StringSplitOptions.RemoveEmptyEntries);
+						if (array.Length >= 2)
+						{
+							string text2 = array[0];
+							int startIndex = text.IndexOf(array[1]);
+							string text3 = text.Substring(startIndex).Trim();
+							if (text2.ToUpper().Equals("HQ_RAZ_THRESHOLD"))
+							{
+								HQ_RAZThreshold = float.Parse(text3);
+							}
+							else if (text2.ToUpper().Equals("HQ_NoiseAvg"))
+							{
+								HQ_NoiseAvg = float.Parse(text3);
+							}
+							else if (text2.ToUpper().Equals("HQ_MIN_POS_LEADS"))
+							{
+								HQ_MinPosLeads = int.Parse(text3);
+							}
+							else if (text2.ToUpper().Equals("HQ_MAX_QRS"))
+							{
+								HQ_MaxQRSROI = int.Parse(text3);
+							}
+							else if (text2.ToUpper().Equals("FILTER_POWERLINE"))
+							{
+								FILTER_Powerline = int.Parse(text3);
+							}
+							else if (text2.ToUpper().Equals("DATE_FORMAT"))
+							{
+								DATE_FORMAT = text3;
+							}
+							else if (text2.ToUpper().Equals("FILES_DIRECTORY"))
+							{
+								CURRENT_DATA_DIR = text3;
+							}
+							else if (text2.ToUpper().Equals("LICENSE"))
+							{
+								LICENSE_ID = text3;
+							}
+							else if (text2.ToUpper().Equals("SETTING_PASSWORD"))
+							{
+								PWD = text3;
+							}
+							else if (text2.ToUpper().Equals("MIN_DISK_SPACE_MB"))
+							{
+								MinDiskSpaceMb = int.Parse(text3);
+							}
+							else if (text2.ToUpper().Equals("MIN_RAM_SPACE_MB"))
+							{
+								MinRAMMb = int.Parse(text3);
+							}
+						}
+					}
+					catch (Exception ex)
+					{
+						_log.Error(ex.Message + " - Failed to parse:" + text);
+					}
+				}
+			}
+			catch (Exception message)
+			{
+				_log.Error(message);
+			}
+			finally
+			{
+				streamReader?.Close();
+			}
+		}
+
+		static BSPAppSettings()
+		{
+			_log = LogManager.GetLogger(typeof(BSPAppSettings));
+			LEAD_NAMES = new string[12]
+			{
+				"I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4",
+				"V5", "V6"
+			};
+			NUM_LEADS = 12;
+			LONG_AVE_LEN = 375;
+			DATE_FORMAT = "yyyy-MM-dd";
+			DEFAULT_DATA_DIR = "C:\\Temp";
+			CURRENT_DATA_DIR = "C:\\Temp";
+			LICENSE_ID = "NULL";
+			PWD = "NULL";
+			HQ_NoiseAvg = float.Parse("0");
+			HQ_RAZThreshold = 49f;
+			HQ_MinPosLeads = 4;
+			HQ_MaxQRSROI = 200;
+			FILTER_Powerline = 50;
+			MinDiskSpaceMb = 2;
+			MinRAMMb = 2;
+			stressChars = "ACEGIKMOQSUWY02468";
+			restChars = "BDFHJLNPRTVXZ13579";
+		}
+	}
+}
