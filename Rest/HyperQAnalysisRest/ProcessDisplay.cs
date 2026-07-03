@@ -8,9 +8,7 @@ namespace HyperQAnalysisRest
 	public class ProcessDisplay
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(ProcessDisplay));
-
 		private static int SW_SHOWNORMAL = 1;
-
 		private static string BSP_WindowName = "HyperQAnalysisRest";
 
 		public static bool ProcessExists(string procName)

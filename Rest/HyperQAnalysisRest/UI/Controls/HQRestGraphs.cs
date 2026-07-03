@@ -10,55 +10,30 @@ namespace HyperQAnalysisRest.UI.Controls
 	public class HQRestGraphs : UserControl
 	{
 		private ECGChart[] _graphECGControls;
-
 		private IContainer components;
-
 		private TableLayoutPanel tableLayoutGraphs;
-
 		private ECGChart graphECGLeadI;
-
 		private ECGChart graphECGLeadIII;
-
 		private ECGChart graphECGLeadII;
-
 		private ECGChart graphECGLeadAVF;
-
 		private ECGChart graphECGLeadAVR;
-
 		private ECGChart graphECGLeadAVL;
-
 		private ECGChart graphECGLeadV1;
-
 		private ECGChart graphECGLeadV2;
-
 		private ECGChart graphECGLeadV3;
-
 		private ECGChart graphECGLeadV4;
-
 		private ECGChart graphECGLeadV5;
-
 		private ECGChart graphECGLeadV6;
-
 		private BSPLabel labelTotalTime1;
-
 		private Panel panelTimeElapsed;
-
 		private BSPLabel labelElapsed2;
-
 		private BSPVerticalLabel bspLabelscale;
-
 		private Panel panelFilters;
-
 		private BSPCheckBox checkBoxBaseline;
-
 		private BSPLabel labelecgFilters;
-
 		private BSPCheckBox checkBoxEMG;
-
 		private BSPCheckBox checkBox5060Hz;
-
 		public ECGChart[] GraphHQControls => _graphECGControls;
-
 		public BSPLabel TotalTime => labelTotalTime1;
 
 		public HQRestGraphs()

@@ -15,25 +15,15 @@ namespace HyperQAnalysisRest
 	public class QrsEditor : Form
 	{
 		private float[][] _longAveECGData = new float[BSPAppSettings.NUM_LEADS][];
-
 		private float[] _qrsPos;
-
 		private float[] _qrsPosOriginal;
-
 		private float _inc;
-
 		private int _prMousePosition;
-
 		private bool _inDrag;
-
 		private SingleAveECGChart _aveSingleChart;
-
 		private BSPLeadPanel _panelSelectMiddleLead;
-
 		private BSPLeadComboBox _comboBoxSelectMiddleLead;
-
 		private RestHQGraph restHQGraph1;
-
 		private Cursor _cursor;
 
 		public float[] QrsPos

@@ -10,31 +10,18 @@ namespace HyperQAnalysisRest.Printouts
 	public class HyperQSummaryForm : HeaderForm
 	{
 		protected static HyperQSummaryManager _HQSummaryManager;
-
 		private IContainer components;
-
 		private RestHQGraph graphHQLeadI;
-
 		private RestHQGraph graphHQLeadAVR;
-
 		private RestHQGraph graphHQLeadV4;
-
 		private RestHQGraph graphHQLeadV1;
-
 		private RestHQGraph graphHQLeadV5;
-
 		private RestHQGraph graphHQLeadV2;
-
 		private RestHQGraph graphHQLeadAVL;
-
 		private RestHQGraph graphHQLeadII;
-
 		private RestHQGraph graphHQLeadV6;
-
 		private RestHQGraph graphHQLeadV3;
-
 		private RestHQGraph graphHQLeadAVF;
-
 		private RestHQGraph graphHQLeadIII;
 
 		public HyperQSummaryForm()

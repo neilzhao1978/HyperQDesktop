@@ -33,69 +33,37 @@ namespace HyperQAnalysisRest
 		}
 
 		public const ProductType PRODUCT_TYPE = ProductType.Rest;
-
 		public const bool QrsEnabled = false;
-
 		private bool isAnalysisOpened;
-
 		private ScreenManager screenManager;
-
 		public static bool IsHyperBio = false;
-
 		private static readonly ILog _log = LogManager.GetLogger(typeof(HyperQWin));
-
 		private string _patientMetaFile = string.Empty;
-
 		private string _ecgFile = string.Empty;
-
 		private string _currBspFile = string.Empty;
-
 		private DATA_LOADED _dataLoaded;
-
 		private readonly HQGUIHandler _handlerGUIHQ;
-
 		private Hashtable _components = new Hashtable();
-
 		private QrsEditor _qrsEditor = new QrsEditor();
-
 		private IContainer components;
-
 		private Panel panelTop_Offline;
-
 		private BSPImageButton buttonClose_off;
-
 		private PictureBox pictureBox6;
-
 		private Panel panelButtom;
-
 		private Panel panelSeperator;
-
 		private Panel panelUpperButtons_Offline;
-
 		private BackgroundWorker backgroundWorkerProcess;
-
 		private TableLayoutPanel tableLayoutResult;
-
 		private Panel panelGraphs;
-
 		private TableLayoutPanel tableLayoutUpperButtons;
-
 		private HQRestResultGraphs hqRestResultGraphs1;
-
 		private SingleAveECGChart aveSingleChart;
-
 		private BSPLeadPanel panelSelectMiddleLead;
-
 		private BSPLeadComboBox comboBoxSelectMiddleLead;
-
 		private BSPImageButton buttonToggleScreen;
-
 		private ToolTip toolTip1;
-
 		private BSPImageButton btnRestoreMenu;
-
 		private InfoControl patientTestInfoControl;
-
 		private HyperQAnalysis.UI.Controls.MainMenu mainMenu1;
 
 		public static string LastHQSummaryText { get; set; }
@@ -107,9 +75,7 @@ namespace HyperQAnalysisRest
 		public bool HiddenMode { get; set; }
 
 		public Hashtable Components => _components;
-
 		private bool IsHyperQPositive => patientTestInfoControl.Result.HQResult == Texts.HyperQSummaryPos;
-
 		public static CommonUtils.Version Version => new CommonUtils.Version(Texts.ProductVersion);
 
 		public HyperQWin(string patientMetaFile, string ecgFile, bool autoPrintMode = false, bool hiddenMode = false)

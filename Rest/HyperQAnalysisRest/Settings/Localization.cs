@@ -6,9 +6,7 @@ namespace HyperQAnalysisRest.Settings
 	public class Localization
 	{
 		public static bool WEIGHT_UNIT_KG = true;
-
 		public static bool HEIGHT_UNIT_CM = true;
-
 		public const float KG_2_LBS = 2.2046225f;
 
 		public static string CultureHeightStr(float height)

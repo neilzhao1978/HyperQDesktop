@@ -9,19 +9,12 @@ namespace HyperQAnalysis.UI.Controls
 	public class HQResultControl : UserControl
 	{
 		private IContainer components;
-
 		private Label hqDescription;
-
 		private Label hqResult;
-
 		private Label hqPositiveLeads;
-
 		private Label hqPositiveLeadsLabel;
-
 		private Label hqResultLabel;
-
 		private Label label2;
-
 		private TableLayoutPanel tableLayoutPanel;
 
 		public string HQResult

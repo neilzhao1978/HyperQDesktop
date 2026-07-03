@@ -17,31 +17,18 @@ namespace HyperQAnalysisRest.UI.Dialogs
 	public class TestHistSelectWin : BSPBaseForm
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(TestHistSelectWin));
-
 		private List<RestTestHistory> _restTestHistorys;
-
 		private int _selTestIndex;
-
 		public DateTime _limitDate;
-
 		public DateTime _startDate;
-
 		private IContainer components;
-
 		protected BSPDataGridView patientDataGrid;
-
 		protected Panel panelBackButtons;
-
 		protected BSPImageButton OKbutton;
-
 		protected BSPImageButton buttonCancel;
-
 		private DataGridViewTextBoxColumn TestDate;
-
 		private DataGridViewTextBoxColumn RazThreshold;
-
 		private DataGridViewTextBoxColumn minPosLeads;
-
 		private DataGridViewTextBoxColumn QRSDuration;
 
 		public List<RestTestHistory> RestTestHistorys

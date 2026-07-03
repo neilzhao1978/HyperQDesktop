@@ -13,59 +13,32 @@ namespace HyperQAnalysisRest.UI.Dialogs
 	public class SettingsWin : BSPBaseForm
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(SettingsWin));
-
 		private string _razThreshold;
-
 		private string _dateFormat;
-
 		private string _maxQRS;
-
 		private int _numLeads;
-
 		private int _minPosLeads;
-
 		private int _powerLineFilter;
-
 		public DateTime _limitDate;
-
 		public DateTime _startDate;
-
 		private IContainer components;
-
 		protected Panel panelBackButtons;
-
 		protected BSPImageButton OKbutton;
-
 		protected BSPImageButton buttonCancel;
-
 		private Label label12;
-
 		private ToolTip toolTip1;
-
 		private BSPLabel bspLabel3;
-
 		private BSPLabel bspLabel2;
-
 		private TextBox razThreshold;
-
 		private BSPLabel bspLabel1;
-
 		private ComboBox cbMinPosLeads;
-
 		private ComboBox cbDateFormat;
-
 		private BSPLabel bspLabel4;
-
 		private BSPLabel bspLabel5;
-
 		private ComboBox cbPowerLine;
-
 		private TextBox textBox2;
-
 		private BSPLabel bspLabel6;
-
 		protected BSPImageButton DefaultsButton;
-
 		private Panel panel1;
 
 		public string RazThreshold

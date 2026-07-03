@@ -14,11 +14,8 @@ namespace HyperQAnalysisRest.Printouts.Controls
 		}
 
 		private static readonly ILog _log = LogManager.GetLogger(typeof(HQTableSummary));
-
 		private static Font NORMAL_FONT = new Font("Arial", 8.25f, FontStyle.Regular);
-
 		private static Font POSITIVE_FONT = new Font("Arial", 9.25f, FontStyle.Bold);
-
 		private LEAD_SET _leadSet;
 
 		public LEAD_SET LeadSet

@@ -12,91 +12,48 @@ namespace HyperQAnalysisRest
 	internal class TestMetaData
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(TestMetaData));
-
 		private static readonly string PATIENT_DATA = "PATDATA";
-
 		private static readonly string ID = "ID";
-
 		private static readonly string LAST_NAME = "LASTNAME";
-
 		private static readonly string FIRST_NAME = "FIRSTNAME";
-
 		private static readonly string BIRTH_DATE = "BIRTHDATE";
-
 		private static readonly string GENDER = "GENDER";
-
 		private static readonly string FEMALE = "FEMALE";
-
 		private static readonly string VALUE = "VALUE";
-
 		private static readonly string NAME = "NAME";
-
 		private static readonly string WEIGHT = "WEIGHT";
-
 		private static readonly string HEIGHT = "HEIGHT";
-
 		private static readonly string UNIT = "UNIT";
-
 		private static readonly string EXAM_DESCRIPTION = "EXAMDESCRIPT";
-
 		private static readonly string DATE = "DATE";
-
 		private static readonly string TIME = "TIME";
-
 		private static readonly string EVENT_DATA = "EVENTDATA";
-
 		private static readonly string EVENT = "EVENT";
-
 		private static readonly string OFFSET = "OFFSET";
-
 		private static readonly string ANNOTATION_GLOBAL = "ANNOTATION_GLOBAL";
-
 		private static readonly string STRESS = "STRESS";
-
 		private static readonly string RECOVERY = "RECOVERY";
-
 		private static readonly string REASON = "REASON";
-
 		private static readonly string STEP = "STEP";
-
 		private static readonly string AQUIRING_USER = "AQUIRING_USER";
-
 		private static readonly string AQUIRING_INSTITUTE = "AQUIRING_INSTITUTE";
-
 		private static readonly string ANALYZING_USER = "ANALYZING_USER";
-
 		private static readonly string REFERRING_USER = "REFERRING_USER";
-
 		private static readonly string EXECPROT = "EXECPROT";
-
 		private static readonly string LOCATION = "LOCATION";
-
 		private static readonly string STEPTYPE = "STEPTYPE";
-
 		private static readonly string STARTDATETIME = "STARTDATETIME";
-
 		private static readonly string IDU = "IDU";
-
 		private static readonly string WAVEDATA = "WAVEDATA";
-
 		private static readonly string EXTERNAL_REFERENCE = "EXTERNALREFERENCES";
-
 		private XmlTextReader _textReader;
-
 		private AnalysisTestInfo _testInfo;
-
 		private PatientInfo _patientInfo;
-
 		private ClinicInfo _clinicInfo;
-
 		private string _ecgDataFile;
-
 		private int _startTimeInFile;
-
 		private static readonly int REST_TIME = 150;
-
 		public string EcgDataFile => _ecgDataFile;
-
 		public int StartTimeInFile => _startTimeInFile;
 
 		public TestMetaData(string filePath, ref AnalysisTestInfo testInfo, ref PatientInfo patientInfo, ref ClinicInfo clinicInfo)

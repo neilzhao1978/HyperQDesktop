@@ -13,21 +13,13 @@ namespace HyperQAnalysisRest.UI.Dialogs
 	public class TestsSelectWin : TestsWin
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(TestsSelectWin));
-
 		private string _testFilename;
-
 		private string _ecgFilename;
-
 		private IContainer components;
-
 		private BSPImageButton buttonSearchForw;
-
 		protected BSPImageButton buttonOpen;
-
 		private BSPImageButton buttonSearchBack;
-
 		protected BSPImageButton buttonSearch;
-
 		private TextBox textBoxTest;
 
 		public string TestFilename

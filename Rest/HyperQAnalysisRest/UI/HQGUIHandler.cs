@@ -11,19 +11,12 @@ namespace HyperQAnalysisRest.UI
 	public class HQGUIHandler : BaseGUIHandler
 	{
 		protected delegate void StopCallback(object sender, EventArgs e);
-
 		private HQHandler _hqHandler;
-
 		private float[] _displayEnv = new float[HQHandler.HF_DATA_LEN];
-
 		private float[] _displayHF = new float[HQHandler.HF_DATA_LEN];
-
 		private int[] _maxReduction = new int[BSPAppSettings.NUM_LEADS];
-
 		private static readonly ILog _log = LogManager.GetLogger(typeof(HQGUIHandler));
-
 		private int MARGIN = 100;
-
 		private int ARTIFACT = 20;
 
 		public List<Lead> PositiveLeads { get; set; }

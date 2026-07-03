@@ -14,76 +14,42 @@ namespace HyperQAnalysisRest.Settings
 		public class Defaults
 		{
 			public const int NUM_LEADS = 12;
-
 			public const float HQ_RAZThreshold = 49f;
-
 			public const int HQ_MinPosLeads = 4;
-
 			public const string DATE_FORMAT = "yyyy-MM-dd";
-
 			public const int FILTER_Powerline = 50;
-
 			public const int HQ_MaxQRSROI = 200;
 		}
 
 		private static readonly ILog _log;
-
 		public static string[] LEAD_NAMES;
-
 		public static int NUM_LEADS;
-
 		public static int LONG_AVE_LEN;
-
 		public static string DATE_FORMAT;
-
 		public static string DEFAULT_DATA_DIR;
-
 		private static string CURRENT_DATA_DIR;
-
 		private static string LICENSE_ID;
-
 		private static string PWD;
-
 		public static float HQ_NoiseAvg;
-
 		public static float HQ_RAZThreshold;
-
 		public static int HQ_MinPosLeads;
-
 		public static int HQ_MaxQRSROI;
-
 		public static int FILTER_Powerline;
-
 		public static int MinDiskSpaceMb;
-
 		public static int MinRAMMb;
-
 		public const int TYPE_DATA_DIR = 0;
-
 		public const int TYPE_RAZ_THRESHOLD = 1;
-
 		public const int TYPE_MIN_POS_LEADS = 2;
-
 		public const int TYPE_DATE_FORMAT = 3;
-
 		public const int TYPE_POWER_LINE_FILTER = 4;
-
 		public const int TYPE_MAX_QRS = 5;
-
 		public const int TYPE_LICENSE_ID = 6;
-
 		public const int TYPE_MIN_DISK_SPACE = 7;
-
 		public const int TYPE_MIN_RAM = 8;
-
 		public const int AGE_TH_ICMI = 220;
-
 		public const int ICMI_PT_LEAD_TH_AGE_CORR = 221;
-
 		public const int ICMI_PT_LEAD_TH_AGE_STEEP = 222;
-
 		private static string stressChars;
-
 		private static string restChars;
 
 		public static void UpdateSettings()

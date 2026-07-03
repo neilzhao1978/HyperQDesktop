@@ -17,31 +17,18 @@ namespace HyperQAnalysisRest.Printouts
 	public class PrintForm
 	{
 		public static Font PAGE_FONT;
-
 		private static readonly ILog _log;
-
 		private BasePrintForm _frm;
-
 		private bool _landscape;
-
 		private int _pageNo;
-
 		private int _totalPages;
-
 		private int _shift;
-
 		private int _paperWidth = 1000;
-
 		private int _paperHeight = 800;
-
 		private static int LETTER_SHIFT;
-
 		private int _iCurrentPageIndex;
-
 		private int _maxWidth;
-
 		private PrintController _controller;
-
 		private List<Color> colors = new List<Color>();
 
 		public PrintForm(BasePrintForm frm, bool landscape, int pageNo, int totalPages, PrintController controller)

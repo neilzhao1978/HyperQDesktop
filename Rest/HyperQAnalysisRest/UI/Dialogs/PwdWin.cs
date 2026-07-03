@@ -12,25 +12,15 @@ namespace HyperQAnalysisRest.UI.Dialogs
 	public class PwdWin : BSPBaseForm
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(PwdWin));
-
 		private string _PwdID;
-
 		private BSPMessageBox.MessageBoxIcon _icon;
-
 		private IContainer components;
-
 		protected Panel panelBackButtons;
-
 		protected BSPImageButton OKbutton;
-
 		protected BSPImageButton buttonCancel;
-
 		private Label label12;
-
 		private ToolTip toolTip1;
-
 		private BSPLabel bspLabel4;
-
 		private TextBox textBox1;
 
 		public new BSPMessageBox.MessageBoxIcon Icon

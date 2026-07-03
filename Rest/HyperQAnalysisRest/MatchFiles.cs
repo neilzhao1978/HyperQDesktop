@@ -12,11 +12,8 @@ namespace HyperQAnalysisRest
 	public class MatchFiles
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(MatchFiles));
-
 		private static readonly string PATIENT_FILENAME = "Patients.csv";
-
 		private Hashtable _strNameToData = new Hashtable();
-
 		private Hashtable _unmatcedhRaw = new Hashtable();
 
 		public MatchFiles(string path, bool bRemOldFile)

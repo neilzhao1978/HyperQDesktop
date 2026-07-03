@@ -13,55 +13,30 @@ namespace HyperQAnalysisRest.Printouts
 	public class HeaderForm : PageHeaderForm
 	{
 		private IContainer components;
-
 		protected Label labelHeight;
-
 		protected Label labelWeight;
-
 		protected Label labelGender;
-
 		protected Label labelAge;
-
 		protected Label bspLabelage;
-
 		protected Label bspLabelH;
-
 		protected Label bspLabelgen;
-
 		protected Label bspLabelW;
-
 		protected Label labelHQSummary;
-
 		protected Label bspLabelHQSummary;
-
 		protected Label labelQRS;
-
 		protected Label labelRepQRSDur;
-
 		private RestHQGraph graphHQLeadI;
-
 		private RestHQGraph graphHQLeadAVR;
-
 		private RestHQGraph graphHQLeadV4;
-
 		private RestHQGraph graphHQLeadV1;
-
 		private RestHQGraph graphHQLeadV5;
-
 		private RestHQGraph graphHQLeadV2;
-
 		private RestHQGraph graphHQLeadAVL;
-
 		private RestHQGraph graphHQLeadII;
-
 		private RestHQGraph graphHQLeadV6;
-
 		private RestHQGraph graphHQLeadV3;
-
 		private RestHQGraph graphHQLeadAVF;
-
 		private RestHQGraph graphHQLeadIII;
-
 		private Label labelSummaryDesc;
 
 		public HeaderForm()

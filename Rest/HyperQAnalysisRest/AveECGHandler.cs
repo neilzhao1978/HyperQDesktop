@@ -12,23 +12,14 @@ namespace HyperQAnalysisRest
 	public class AveECGHandler : BaseDataHandler
 	{
 		public delegate void QRSPosEvent(int[] qrsPos, bool cancelDrag);
-
 		private static readonly ILog _log = LogManager.GetLogger(typeof(AveECGHandler));
-
 		public static int NUM_BLOCKS_BY_SINGLE_OBJECT = 30;
-
 		public static int MIN_NUM_OF_SEGMENTS = 4;
-
 		private readonly float[][] _aveData = new float[BSPAppSettings.NUM_LEADS][];
-
 		private readonly int[] _numComplex = new int[BSPAppSettings.NUM_LEADS];
-
 		private int _nSegment;
-
 		private AveECGHeader _aveECGHeader;
-
 		private int[] _relQRSPos = new int[2];
-
 		private ArrayList _singleAvgData = new ArrayList();
 
 		public bool IsValidNumberOfSegments

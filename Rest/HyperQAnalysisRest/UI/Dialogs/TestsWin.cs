@@ -17,35 +17,20 @@ namespace HyperQAnalysisRest.UI.Dialogs
 	public class TestsWin : BSPBaseForm
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(TestsWin));
-
 		private string _pathDir;
-
 		private IContainer components;
-
 		protected BSPDataGridView patientDataGrid;
-
 		protected Panel panelBackButtons;
-
 		protected BSPImageButton OKbutton;
-
 		protected BSPImageButton buttonCancel;
-
 		protected Label labelLocation;
-
 		protected Label labelPathDir;
-
 		protected Label labelDataDir;
-
 		private DataGridViewTextBoxColumn DataCol;
-
 		private DataGridViewTextBoxColumn IDCol;
-
 		private DataGridViewTextBoxColumn fNameCol;
-
 		private DataGridViewTextBoxColumn lNameCol;
-
 		private DataGridViewTextBoxColumn TestFile;
-
 		private DataGridViewTextBoxColumn ECGFile;
 
 		public TestsWin()

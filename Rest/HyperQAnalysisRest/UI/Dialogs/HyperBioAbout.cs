@@ -14,39 +14,22 @@ namespace HyperQAnalysisRest.UI.Dialogs
 	public class HyperBioAbout : Form, IResourceLoadable
 	{
 		public const int WM_NCLBUTTONDOWN = 161;
-
 		public const int HT_CAPTION = 2;
-
 		private IContainer components;
-
 		private PictureBox pictureBox1;
-
 		private Label labelText;
-
 		private Label labelVersion;
-
 		private Label licenseTitle;
-
 		private Label licensetype;
-
 		private Label label4;
-
 		private Label labelLink;
-
 		private BSPImageButton buttonOK;
-
 		private PictureBox pictureBox2;
-
 		private Label label1;
-
 		private PictureBox pictureBox4;
-
 		private Panel formBorder;
-
 		private Label label3;
-
 		private PictureBox pictureBox5;
-
 		private Label label5;
 
 		public HyperBioAbout()

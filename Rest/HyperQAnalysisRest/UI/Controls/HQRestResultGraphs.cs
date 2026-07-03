@@ -10,43 +10,24 @@ namespace HyperQAnalysisRest.UI.Controls
 	public class HQRestResultGraphs : UserControl
 	{
 		private static readonly string SZ_GreekMu = "(" + new string('μ', 1) + "V)";
-
 		private RestHQGraph[] _graphECGControls;
-
 		private IContainer components;
-
 		private TableLayoutPanel tableLayoutGraphs;
-
 		private BSPVerticalLabel bspLabelRMS;
-
 		private RestHQGraph graphHQLeadI;
-
 		private RestHQGraph graphHQLeadIII;
-
 		private RestHQGraph graphHQLeadII;
-
 		private RestHQGraph graphHQLeadAVF;
-
 		private RestHQGraph graphHQLeadAVR;
-
 		private RestHQGraph graphHQLeadAVL;
-
 		private RestHQGraph graphHQLeadV1;
-
 		private RestHQGraph graphHQLeadV2;
-
 		private RestHQGraph graphHQLeadV3;
-
 		private RestHQGraph graphHQLeadV4;
-
 		private RestHQGraph graphHQLeadV5;
-
 		private RestHQGraph graphHQLeadV6;
-
 		private Panel panelTimeElapsed;
-
 		public RestHQGraph[] GraphHQControls => _graphECGControls;
-
 		public BSPVerticalLabel RMSLabel => bspLabelRMS;
 
 		public HQRestResultGraphs()

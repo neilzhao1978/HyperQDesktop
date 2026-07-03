@@ -14,15 +14,10 @@ namespace HyperQAnalysisRest
 	internal class StoreTests
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(StoreTests));
-
 		public static string FILE_SUFFIX = "_bsp";
-
 		public static string ECG_FILE_EXT = ".FUL";
-
 		public static string META_FILE_EXT = ".xml";
-
 		public static string VIS_FILE_EXT = "_vis.xml";
-
 		private static string TEST_TAG = "HyperQTest";
 
 		public static bool Save(AnalysisTestInfo testInfo, PatientInfo patientInfo, RestHQData restHQData, LongAveECGData longAveECGData, string patientMetaFile, List<RestTestHistory> restTestHistorys, List<LeadResult> leadResults, out string bspFile)

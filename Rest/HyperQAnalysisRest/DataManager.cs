@@ -19,49 +19,29 @@ namespace HyperQAnalysisRest
 	public class DataManager
 	{
 		private static readonly ILog _log;
-
 		private DAQDevice _ecgDevice;
-
 		private DAQData _cardData;
-
 		private TransformData _transf;
-
 		private ECGData _ecgData;
-
 		private int _countAlgData;
-
 		private int _countProgress;
-
 		private bool _cancelAnalysis;
-
 		private readonly HyperQEngineAdaptor _hyperQEngine;
-
 		private readonly HQHandler _hqHandler;
-
 		private readonly AveECGHandler _aveECGHandler;
-
 		private static int REST_TESTTYPE;
-
 		private SegmentData _segmentData;
-
 		private static DataManager _dataManager;
-
 		private readonly LeadResultHandler _leadResultHandler;
-
 		public HRHandler _hRHandler;
 
 		public bool HiddenMode { get; set; }
 
 		public HQHandler HQHandler => _hqHandler;
-
 		public AveECGHandler AveECGHandler => _aveECGHandler;
-
 		public HyperQEngineAdaptor HyperQEngine => _hyperQEngine;
-
 		public DAQDevice EcgDevice => _ecgDevice;
-
 		public LeadResultHandler LeadResults => _leadResultHandler;
-
 		public SegmentData SegmentData => _segmentData;
 
 		public static DataManager GetInstance()

@@ -22,41 +22,23 @@ namespace HyperQAnalysisRest
 		}
 
 		private static readonly ILog _log = LogManager.GetLogger(typeof(HQHandler));
-
 		public static readonly int HF_DATA_LEN = 500;
-
 		public static readonly int QRS_MAX_LEN = 300;
-
 		public static readonly int QRS_OFFSET = 100;
-
 		private RestHQData _restHQData = new RestHQData();
-
 		private LongAveECGData _longAveECGData = new LongAveECGData();
-
 		private int _lastQRSResponse;
-
 		private int[] _relQRSPos = new int[2];
-
 		private int[] _editRelQRSPos = new int[2] { -1000, 0 };
-
 		private static readonly int _REST_ANALYSIS_COUNT = 6;
-
 		private int _countPerRestAnalysis;
-
 		private RestTestHistory _currSettings;
-
 		private bool _finalRep;
-
 		private int _diagCode;
-
 		private readonly float[][] _HFVals = new float[BSPAppSettings.NUM_LEADS][];
-
 		private readonly float[][] _EnvVals = new float[BSPAppSettings.NUM_LEADS][];
-
 		private ICMIData[] _icmiData = new ICMIData[BSPAppSettings.NUM_LEADS];
-
 		private float[] _tmpHFLeadData = new float[HF_DATA_LEN];
-
 		private float[] _tmpEnvLeadData = new float[HF_DATA_LEN];
 
 		public RestTestHistory CurrSettings

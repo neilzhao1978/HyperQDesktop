@@ -5,7 +5,6 @@ namespace HyperQAnalysisRest
 	public interface IDataHandler
 	{
 		bool Init();
-
 		void UpdateData(BaseEvent e);
 	}
 }

@@ -13,21 +13,13 @@ namespace HyperQAnalysisRest.UI.Dialogs
 	public class AboutWin : BSPBaseForm, IResourceLoadable
 	{
 		private IContainer components;
-
 		private Label labelText;
-
 		private Label labelVersion;
-
 		private Label labelLink;
-
 		private Label label4;
-
 		private BSPImageButton buttonOK;
-
 		private Label licensetype;
-
 		private Label licenseTitle;
-
 		private Label label2;
 
 		public AboutWin()
