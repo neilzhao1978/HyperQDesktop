@@ -100,7 +100,7 @@ namespace BspUniform1
             this.数据批量分析ToolStripMenuItem,
             this.hyperQ趋势图ToolStripMenuItem});
             this.contextMenuStrip1.Name = "contextMenuStrip1";
-            this.contextMenuStrip1.Size = new System.Drawing.Size(192, 158);
+            this.contextMenuStrip1.Size = new System.Drawing.Size(192, 136);
             this.contextMenuStrip1.Opening += new System.ComponentModel.CancelEventHandler(this.contextMenuStrip1_Opening);
             // 
             // toolStripMenuItem2
@@ -235,9 +235,9 @@ namespace BspUniform1
             // 
             this.label1.AutoSize = true;
             this.label1.ForeColor = System.Drawing.Color.DarkGray;
-            this.label1.Location = new System.Drawing.Point(472, 341);
+            this.label1.Location = new System.Drawing.Point(405, 342);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(231, 13);
+            this.label1.Size = new System.Drawing.Size(251, 13);
             this.label1.TabIndex = 0;
             this.label1.Text = "Copyright © 2020 毕胜普生物科技有限公司. ";
             // 
@@ -286,7 +286,7 @@ namespace BspUniform1
             this.MaximizeBox = false;
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "主窗口";
+            this.Text = "心电工作站";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
             this.Load += new System.EventHandler(this.MainForm_Load);
             this.contextMenuStrip1.ResumeLayout(false);
