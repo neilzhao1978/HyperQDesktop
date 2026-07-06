@@ -24,6 +24,28 @@ namespace BspUniform1
         private TextBox productInfoTextBox;
         public string strUPassWord = "";
 
+        private static readonly string ChangshaProductInfo = string.Join(Environment.NewLine, new[]
+        {
+            "规格型号：HyperQ-I /HyperQ -II    软件发布版本：V1",
+            "生产日期：见外包装",
+            "注册人/生产企业：毕胜普生物科技有限公司",
+            "注册人/生产企业联系方式：0731-85154666",
+            "注册人地址：长沙高新开发区文轩路27号麓谷钰园B8栋",
+            "            广电计量大厦16楼1601-2号",
+            "生产企业地址：浏阳经济技术开发区绿之韵路205号C栋"
+        });
+
+        private static readonly string XiangxiProductInfo = string.Join(Environment.NewLine, new[]
+        {
+            "产品名称：心电工作站 ",
+            "规格型号：HyperQ Rest-I   软件发布版本：V1",
+            "生产日期：见外包装",
+            "注册人/生产企业：毕胜普生物科技（湖南）有限公司",
+            "注册人/生产企业联系方式：0743-8566256",
+            "注册人地址：湖南省湘西高新区创新创业示范园A栋三单元2楼",
+            "生产企业地址：:湖南省湘西高新区创新创业示范园A栋(暨1栋)三单元2楼"
+        });
+
 
 
         private void InitializeComponent()
@@ -99,7 +121,9 @@ namespace BspUniform1
 
         private void About_Load(object sender, EventArgs e)
         {
-
+            this.productInfoTextBox.Text = Program.IsChangshaUi()
+                ? ChangshaProductInfo
+                : XiangxiProductInfo;
         }
 
         private void textBox1_TextChanged(object sender, EventArgs e)

@@ -27,6 +27,7 @@ namespace BspUniform1
         public Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
         private void RestReAnalyzer_Load(object sender, EventArgs e)
         {
+            ApplyUiType();
 
             // start a timer and fire once after 2 seconds
 
@@ -36,6 +37,15 @@ namespace BspUniform1
 
             Control.CheckForIllegalCrossThreadCalls = false;
 
+        }
+
+        private void ApplyUiType()
+        {
+            bool xiangxiUi = Program.IsXiangxiUi();
+            this.checkBoxRest.Checked = xiangxiUi;
+            this.checkBoxRest.Enabled = xiangxiUi;
+            this.checkBoxStress.Checked = !xiangxiUi;
+            this.checkBoxStress.Enabled = !xiangxiUi;
         }
 
         private IList<XmlFileInfo> olderFileInfo = new List<XmlFileInfo>();

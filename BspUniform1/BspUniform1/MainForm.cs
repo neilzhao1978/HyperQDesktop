@@ -178,7 +178,7 @@ namespace BspUniform1
 
         private bool TryGetDataFile(out string xmlFile)
         {
-            xmlFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
+            xmlFile = Util.Instance.getLatestEcgFile(Program.GetConfiguredEcgType());
             if (string.IsNullOrEmpty(xmlFile) || xmlFile.Length < 1)
             {
                 MessageBox.Show("未找到 ECG 数据文件。");
@@ -311,6 +311,8 @@ namespace BspUniform1
 
         private void MainForm_Load(object sender, EventArgs e)
         {
+            ApplyUiType();
+
             if (isAdmin(Program.currentUser))
             {
                 this.startSetting.Enabled = true;
@@ -352,6 +354,19 @@ namespace BspUniform1
                 }
             };
 
+        }
+
+        private void ApplyUiType()
+        {
+            bool xiangxiUi = Program.IsXiangxiUi();
+            this.label1.Text = Program.IsChangshaUi()
+                ? "Copyright © 2020 毕胜普生物科技有限公司. "
+                : "Copyright © 2020 毕胜普生物科技（湖南）有限公司.";
+            this.toolStripMenuItem2.Visible = xiangxiUi;
+            this.批量分析静息期高频ToolStripMenuItem.Visible = xiangxiUi;
+            this.toolStripMenuItem3.Visible = !xiangxiUi;
+            this.分析恢复期高频ToolStripMenuItem.Visible = !xiangxiUi;
+            this.数据批量分析ToolStripMenuItem.Visible = !xiangxiUi;
         }
 
         public void setLabelDataPath(string dataPath)

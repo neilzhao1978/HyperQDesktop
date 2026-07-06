@@ -178,8 +178,18 @@ namespace BspUniform1
         }
         private void MDIParent1_Load(object sender, EventArgs e)
         {
-
+            ApplyUiType();
         }
+
+        private void ApplyUiType()
+        {
+            bool xiangxiUi = Program.IsXiangxiUi();
+            this.运动数据批量分析AToolStripMenuItem.Visible = !xiangxiUi;
+            this.运动数据批量分割SToolStripMenuItem.Visible = !xiangxiUi;
+            this.运动数据批量导出EToolStripMenuItem.Visible = !xiangxiUi;
+            this.静息数据批量导出RToolStripMenuItem.Visible = xiangxiUi;
+        }
+
         private void optionsToolStripMenuItem_Click(object sender, EventArgs e)
         {
             Setting formSetting = new Setting();

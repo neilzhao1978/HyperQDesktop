@@ -17,6 +17,8 @@ namespace BspUniform1
         public static string hyperqRestExecFileName = "HyperQAnalysisRest";
         public static string edanSe1515 = "ECG Workstation";
         public static string bspUniform = "BspUniform1";
+        public const string UiTypeChangsha = "Changsha";
+        public const string UiTypeXiangxi = "Xiangxi";
         public static StringBuilder allMsg = new StringBuilder();
         public static MainForm mainForm = null;
         public static MDIParent1 mdiHyperQ = null;
@@ -25,6 +27,33 @@ namespace BspUniform1
         
 
         private static System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
+
+        public static string GetUiType()
+        {
+            string uiType = cfg.AppSettings.Settings["UiType"]?.Value;
+            if (string.IsNullOrWhiteSpace(uiType) || UiTypeChangsha.Equals(uiType, StringComparison.OrdinalIgnoreCase))
+            {
+                return UiTypeChangsha;
+            }
+
+            return UiTypeXiangxi;
+        }
+
+        public static bool IsChangshaUi()
+        {
+            return UiTypeChangsha.Equals(GetUiType(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsXiangxiUi()
+        {
+            return UiTypeXiangxi.Equals(GetUiType(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static ECG_TYPE GetConfiguredEcgType()
+        {
+            return IsXiangxiUi() ? ECG_TYPE.REST : ECG_TYPE.STRESS;
+        }
+
         /// <summary>
         ///  The main entry point for the application.
         /// </summary>
