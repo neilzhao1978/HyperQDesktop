@@ -235,9 +235,9 @@ namespace BspUniform1
             // 
             this.label1.AutoSize = true;
             this.label1.ForeColor = System.Drawing.Color.DarkGray;
-            this.label1.Location = new System.Drawing.Point(405, 342);
+            this.label1.Location = new System.Drawing.Point(455, 341);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(251, 13);
+            this.label1.Size = new System.Drawing.Size(231, 13);
             this.label1.TabIndex = 0;
             this.label1.Text = "Copyright © 2020 毕胜普生物科技有限公司. ";
             // 
