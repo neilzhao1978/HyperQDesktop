@@ -21,6 +21,7 @@ namespace BspUniform1
         public string strUName = "";
         private Button btn1;
         private Button buttonFeatrueList;
+        private TextBox productInfoTextBox;
         public string strUPassWord = "";
 
 
@@ -30,6 +31,7 @@ namespace BspUniform1
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(About));
             this.btn1 = new System.Windows.Forms.Button();
             this.buttonFeatrueList = new System.Windows.Forms.Button();
+            this.productInfoTextBox = new System.Windows.Forms.TextBox();
             this.SuspendLayout();
             // 
             // btn1
@@ -46,12 +48,28 @@ namespace BspUniform1
             // 
             // buttonFeatrueList
             // 
-            this.buttonFeatrueList.Location = new System.Drawing.Point(661, 286);
+            this.buttonFeatrueList.BackColor = System.Drawing.Color.MediumSeaGreen;
+            this.buttonFeatrueList.Location = new System.Drawing.Point(708, 294);
             this.buttonFeatrueList.Name = "buttonFeatrueList";
-            this.buttonFeatrueList.Size = new System.Drawing.Size(75, 23);
+            this.buttonFeatrueList.Size = new System.Drawing.Size(28, 15);
             this.buttonFeatrueList.TabIndex = 7;
-            this.buttonFeatrueList.UseVisualStyleBackColor = true;
+            this.buttonFeatrueList.UseVisualStyleBackColor = false;
             this.buttonFeatrueList.Click += new System.EventHandler(this.buttonFeatrueList_Click);
+            // 
+            // productInfoTextBox
+            // 
+            this.productInfoTextBox.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(135)))), ((int)(((byte)(210)))));
+            this.productInfoTextBox.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.productInfoTextBox.Font = new System.Drawing.Font("Microsoft YaHei UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.productInfoTextBox.ForeColor = System.Drawing.Color.White;
+            this.productInfoTextBox.Location = new System.Drawing.Point(33, 73);
+            this.productInfoTextBox.Multiline = true;
+            this.productInfoTextBox.Name = "productInfoTextBox";
+            this.productInfoTextBox.ReadOnly = true;
+            this.productInfoTextBox.Size = new System.Drawing.Size(340, 154);
+            this.productInfoTextBox.TabIndex = 8;
+            this.productInfoTextBox.TabStop = false;
+            this.productInfoTextBox.Text = resources.GetString("productInfoTextBox.Text");
             // 
             // About
             // 
@@ -59,6 +77,7 @@ namespace BspUniform1
             this.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("$this.BackgroundImage")));
             this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.None;
             this.ClientSize = new System.Drawing.Size(735, 308);
+            this.Controls.Add(this.productInfoTextBox);
             this.Controls.Add(this.buttonFeatrueList);
             this.Controls.Add(this.btn1);
             this.Enabled = false;
@@ -66,9 +85,10 @@ namespace BspUniform1
             this.Name = "About";
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "版本号：V1.0.0(20230919)";
+            this.Text = "版本号：V1.0.0";
             this.Load += new System.EventHandler(this.About_Load);
             this.ResumeLayout(false);
+            this.PerformLayout();
 
         }
 
