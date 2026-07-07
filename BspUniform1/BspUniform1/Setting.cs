@@ -5,12 +5,12 @@ using System.Data.SQLite;
 using System.IO;
 using BspUniform1.bspFileFormat;
 using System.Drawing;
-using System.Configuration;
 
 namespace BspUniform1
 {
     public partial class Setting : Form
     {
+        private const string UiTypeKey = "UiType";
 
         public Setting()
         {
@@ -84,6 +84,8 @@ namespace BspUniform1
             string AcdReportPath = cfg.AppSettings.Settings["AcdReportPath"].Value;
             this.textBoxCADReport.Text = AcdReportPath;
 
+            EnsureSetting(UiTypeKey, Program.UiTypeChangsha);
+            this.comboBoxUiType.SelectedItem = NormalizeUiType(cfg.AppSettings.Settings[UiTypeKey].Value);
         }
 
         private void EdanPath_Click(object sender, EventArgs e)
@@ -150,10 +152,28 @@ namespace BspUniform1
             cfg.AppSettings.Settings["RestExcelPath"].Value = this.textBoxRestExcelPath.Text;
             cfg.AppSettings.Settings["StressExcelPath"].Value = this.textBoxStresstExcelPath.Text;
             cfg.AppSettings.Settings["AcdReportPath"].Value = this.textBoxCADReport.Text;
+            EnsureSetting(UiTypeKey, Program.UiTypeChangsha);
+            cfg.AppSettings.Settings[UiTypeKey].Value = NormalizeUiType(this.comboBoxUiType.SelectedItem as string);
             // cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
+            ConfigurationManager.RefreshSection("appSettings");
             Program.mainForm.setLabelDataPath(cfg.AppSettings.Settings["FilePath"].Value);
             this.Close();
+        }
+
+        private void EnsureSetting(string key, string defaultValue)
+        {
+            if (cfg.AppSettings.Settings[key] == null)
+            {
+                cfg.AppSettings.Settings.Add(key, defaultValue);
+            }
+        }
+
+        private string NormalizeUiType(string uiType)
+        {
+            return Program.UiTypeXiangxi.Equals(uiType, StringComparison.OrdinalIgnoreCase)
+                ? Program.UiTypeXiangxi
+                : Program.UiTypeChangsha;
         }
 
         private void cancle_Click(object sender, EventArgs e)
@@ -202,6 +222,7 @@ namespace BspUniform1
             this.textBoxRestExcelPath.Text = @"C:\HyperBio\HyperQ Analyzer\Analyzer Rest\reports";
             this.textBoxStresstExcelPath.Text = @"C:\HyperBio\HyperQ Analyzer\Analyzer Stress\reports";
             this.textBoxCADReport.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\System\Reports";
+            this.comboBoxUiType.SelectedItem = Program.UiTypeChangsha;
         }
 
         private void restPathSetting(object sender, EventArgs e)

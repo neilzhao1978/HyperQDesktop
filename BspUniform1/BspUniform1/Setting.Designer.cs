@@ -62,7 +62,11 @@ namespace BspUniform1
             this.button9 = new System.Windows.Forms.Button();
             this.textBoxCADReport = new System.Windows.Forms.TextBox();
             this.label10 = new System.Windows.Forms.Label();
+            this.label11 = new System.Windows.Forms.Label();
+            this.comboBoxUiType = new System.Windows.Forms.ComboBox();
+            this.groupBox3 = new System.Windows.Forms.GroupBox();
             this.groupBox1.SuspendLayout();
+            this.groupBox3.SuspendLayout();
             this.SuspendLayout();
             // 
             // EdanPath
@@ -188,7 +192,7 @@ namespace BspUniform1
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(31, 326);
+            this.label5.Location = new System.Drawing.Point(18, 44);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(55, 13);
             this.label5.TabIndex = 14;
@@ -196,7 +200,7 @@ namespace BspUniform1
             // 
             // Edit
             // 
-            this.Edit.Location = new System.Drawing.Point(108, 322);
+            this.Edit.Location = new System.Drawing.Point(95, 40);
             this.Edit.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.Edit.Name = "Edit";
             this.Edit.Size = new System.Drawing.Size(48, 23);
@@ -394,11 +398,46 @@ namespace BspUniform1
             this.label10.TabIndex = 32;
             this.label10.Text = "最终输出路径：";
             // 
+            // label11
+            // 
+            this.label11.AutoSize = true;
+            this.label11.Location = new System.Drawing.Point(18, 20);
+            this.label11.Name = "label11";
+            this.label11.Size = new System.Drawing.Size(67, 13);
+            this.label11.TabIndex = 30;
+            this.label11.Text = "界面类型：";
+            // 
+            // comboBoxUiType
+            // 
+            this.comboBoxUiType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboBoxUiType.FormattingEnabled = true;
+            this.comboBoxUiType.Items.AddRange(new object[] {
+            "Changsha",
+            "Xiangxi"});
+            this.comboBoxUiType.Location = new System.Drawing.Point(95, 16);
+            this.comboBoxUiType.Name = "comboBoxUiType";
+            this.comboBoxUiType.Size = new System.Drawing.Size(196, 21);
+            this.comboBoxUiType.TabIndex = 31;
+            // 
+            // groupBox3
+            // 
+            this.groupBox3.Controls.Add(this.comboBoxUiType);
+            this.groupBox3.Controls.Add(this.label11);
+            this.groupBox3.Controls.Add(this.Edit);
+            this.groupBox3.Controls.Add(this.label5);
+            this.groupBox3.Location = new System.Drawing.Point(13, 286);
+            this.groupBox3.Name = "groupBox3";
+            this.groupBox3.Size = new System.Drawing.Size(432, 66);
+            this.groupBox3.TabIndex = 32;
+            this.groupBox3.TabStop = false;
+            this.groupBox3.Text = "其他";
+            // 
             // Setting
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(459, 413);
+            this.Controls.Add(this.groupBox3);
             this.Controls.Add(this.textBoxRestExcelPath);
             this.Controls.Add(this.label8);
             this.Controls.Add(this.button7);
@@ -409,8 +448,6 @@ namespace BspUniform1
             this.Controls.Add(this.label6);
             this.Controls.Add(this.button3);
             this.Controls.Add(this.button4);
-            this.Controls.Add(this.Edit);
-            this.Controls.Add(this.label5);
             this.Controls.Add(this.button2);
             this.Controls.Add(this.button1);
             this.Controls.Add(this.label4);
@@ -433,6 +470,8 @@ namespace BspUniform1
             this.Load += new System.EventHandler(this.Setting_Load);
             this.groupBox1.ResumeLayout(false);
             this.groupBox1.PerformLayout();
+            this.groupBox3.ResumeLayout(false);
+            this.groupBox3.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -473,6 +512,9 @@ namespace BspUniform1
         private System.Windows.Forms.Button button9;
         private System.Windows.Forms.TextBox textBoxCADReport;
         private System.Windows.Forms.Label label10;
+        private System.Windows.Forms.Label label11;
+        private System.Windows.Forms.ComboBox comboBoxUiType;
+        private System.Windows.Forms.GroupBox groupBox3;
     }
 }
 
