@@ -25,7 +25,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "LicenseServer", "LicenseSer
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HrOutput", "HrOutput\HrOutput.csproj", "{D80F5B51-ADC5-48C7-A203-05CB6744F1C3}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EcgDongshengWinForms", "EcgDongshengWinForms\EcgDongshengWinForms.csproj", "{AAC64175-D42E-448F-82D8-DB5FB50B0B59}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DongshengHisConnector", "EcgDongshengWinForms\DongshengHisConnector.csproj", "{AAC64175-D42E-448F-82D8-DB5FB50B0B59}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
