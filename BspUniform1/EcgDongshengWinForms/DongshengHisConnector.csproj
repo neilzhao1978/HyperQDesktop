@@ -17,4 +17,11 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <Target Name="CopyExeToBspUniformBin" AfterTargets="Build">
+    <PropertyGroup>
+      <BspUniformBinDir>$(MSBuildProjectDirectory)\..\BspUniform1\bin\$(Configuration)\$(TargetFramework)\</BspUniformBinDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(BspUniformBinDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BspUniformBinDir)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

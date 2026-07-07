@@ -43,7 +43,7 @@
       <HintPath>..\packages\Ionic.Zip.1.9.1.8\lib\Ionic.Zip.dll</HintPath>
     </Reference>
     <Reference Include="Newtonsoft.Json">
-      <HintPath>..\..\HyperQ\HyperQAnalysis\bin\Debug\Newtonsoft.Json.dll</HintPath>
+      <HintPath>..\BspUniform1\bin\Debug\net48\stresslib\Newtonsoft.Json.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Configuration" />
