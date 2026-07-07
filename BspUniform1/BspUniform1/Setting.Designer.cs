@@ -65,6 +65,12 @@ namespace BspUniform1
             this.label11 = new System.Windows.Forms.Label();
             this.comboBoxUiType = new System.Windows.Forms.ComboBox();
             this.groupBox3 = new System.Windows.Forms.GroupBox();
+            this.buttonHisConnectorPath = new System.Windows.Forms.Button();
+            this.textBoxHisConnectorPath = new System.Windows.Forms.TextBox();
+            this.label12 = new System.Windows.Forms.Label();
+            this.buttonPdfFilesPath = new System.Windows.Forms.Button();
+            this.textBoxPdfFilesPath = new System.Windows.Forms.TextBox();
+            this.label13 = new System.Windows.Forms.Label();
             this.groupBox1.SuspendLayout();
             this.groupBox3.SuspendLayout();
             this.SuspendLayout();
@@ -159,7 +165,7 @@ namespace BspUniform1
             // label4
             // 
             this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(267, 386);
+            this.label4.Location = new System.Drawing.Point(267, 454);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(175, 13);
             this.label4.TabIndex = 9;
@@ -169,7 +175,7 @@ namespace BspUniform1
             // 
             // button1
             // 
-            this.button1.Location = new System.Drawing.Point(69, 358);
+            this.button1.Location = new System.Drawing.Point(69, 424);
             this.button1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button1.Name = "button1";
             this.button1.Size = new System.Drawing.Size(101, 26);
@@ -180,7 +186,7 @@ namespace BspUniform1
             // 
             // button2
             // 
-            this.button2.Location = new System.Drawing.Point(176, 358);
+            this.button2.Location = new System.Drawing.Point(176, 424);
             this.button2.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button2.Name = "button2";
             this.button2.Size = new System.Drawing.Size(99, 26);
@@ -211,7 +217,7 @@ namespace BspUniform1
             // 
             // button4
             // 
-            this.button4.Location = new System.Drawing.Point(281, 358);
+            this.button4.Location = new System.Drawing.Point(281, 424);
             this.button4.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.button4.Name = "button4";
             this.button4.Size = new System.Drawing.Size(102, 26);
@@ -421,22 +427,86 @@ namespace BspUniform1
             // 
             // groupBox3
             // 
+            this.groupBox3.Controls.Add(this.buttonPdfFilesPath);
+            this.groupBox3.Controls.Add(this.textBoxPdfFilesPath);
+            this.groupBox3.Controls.Add(this.label13);
+            this.groupBox3.Controls.Add(this.buttonHisConnectorPath);
+            this.groupBox3.Controls.Add(this.textBoxHisConnectorPath);
+            this.groupBox3.Controls.Add(this.label12);
             this.groupBox3.Controls.Add(this.comboBoxUiType);
             this.groupBox3.Controls.Add(this.label11);
             this.groupBox3.Controls.Add(this.Edit);
             this.groupBox3.Controls.Add(this.label5);
             this.groupBox3.Location = new System.Drawing.Point(13, 286);
             this.groupBox3.Name = "groupBox3";
-            this.groupBox3.Size = new System.Drawing.Size(432, 66);
+            this.groupBox3.Size = new System.Drawing.Size(432, 128);
             this.groupBox3.TabIndex = 32;
             this.groupBox3.TabStop = false;
             this.groupBox3.Text = "其他";
+            // 
+            // buttonHisConnectorPath
+            // 
+            this.buttonHisConnectorPath.Location = new System.Drawing.Point(297, 66);
+            this.buttonHisConnectorPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.buttonHisConnectorPath.Name = "buttonHisConnectorPath";
+            this.buttonHisConnectorPath.Size = new System.Drawing.Size(128, 23);
+            this.buttonHisConnectorPath.TabIndex = 33;
+            this.buttonHisConnectorPath.Text = "设置";
+            this.buttonHisConnectorPath.UseVisualStyleBackColor = true;
+            this.buttonHisConnectorPath.Click += new System.EventHandler(this.buttonHisConnectorPath_Click);
+            // 
+            // textBoxHisConnectorPath
+            // 
+            this.textBoxHisConnectorPath.Enabled = false;
+            this.textBoxHisConnectorPath.Location = new System.Drawing.Point(121, 66);
+            this.textBoxHisConnectorPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.textBoxHisConnectorPath.Name = "textBoxHisConnectorPath";
+            this.textBoxHisConnectorPath.Size = new System.Drawing.Size(170, 20);
+            this.textBoxHisConnectorPath.TabIndex = 34;
+            // 
+            // label12
+            // 
+            this.label12.AutoSize = true;
+            this.label12.Location = new System.Drawing.Point(18, 70);
+            this.label12.Name = "label12";
+            this.label12.Size = new System.Drawing.Size(103, 13);
+            this.label12.TabIndex = 35;
+            this.label12.Text = "HIS连接程序路径：";
+            // 
+            // buttonPdfFilesPath
+            // 
+            this.buttonPdfFilesPath.Location = new System.Drawing.Point(297, 93);
+            this.buttonPdfFilesPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.buttonPdfFilesPath.Name = "buttonPdfFilesPath";
+            this.buttonPdfFilesPath.Size = new System.Drawing.Size(128, 23);
+            this.buttonPdfFilesPath.TabIndex = 36;
+            this.buttonPdfFilesPath.Text = "设置";
+            this.buttonPdfFilesPath.UseVisualStyleBackColor = true;
+            this.buttonPdfFilesPath.Click += new System.EventHandler(this.buttonPdfFilesPath_Click);
+            // 
+            // textBoxPdfFilesPath
+            // 
+            this.textBoxPdfFilesPath.Enabled = false;
+            this.textBoxPdfFilesPath.Location = new System.Drawing.Point(121, 93);
+            this.textBoxPdfFilesPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.textBoxPdfFilesPath.Name = "textBoxPdfFilesPath";
+            this.textBoxPdfFilesPath.Size = new System.Drawing.Size(170, 20);
+            this.textBoxPdfFilesPath.TabIndex = 37;
+            // 
+            // label13
+            // 
+            this.label13.AutoSize = true;
+            this.label13.Location = new System.Drawing.Point(18, 97);
+            this.label13.Name = "label13";
+            this.label13.Size = new System.Drawing.Size(85, 13);
+            this.label13.TabIndex = 38;
+            this.label13.Text = "PDF文件路径：";
             // 
             // Setting
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(459, 413);
+            this.ClientSize = new System.Drawing.Size(459, 486);
             this.Controls.Add(this.groupBox3);
             this.Controls.Add(this.textBoxRestExcelPath);
             this.Controls.Add(this.label8);
@@ -515,6 +585,11 @@ namespace BspUniform1
         private System.Windows.Forms.Label label11;
         private System.Windows.Forms.ComboBox comboBoxUiType;
         private System.Windows.Forms.GroupBox groupBox3;
+        private System.Windows.Forms.Button buttonHisConnectorPath;
+        private System.Windows.Forms.TextBox textBoxHisConnectorPath;
+        private System.Windows.Forms.Label label12;
+        private System.Windows.Forms.Button buttonPdfFilesPath;
+        private System.Windows.Forms.TextBox textBoxPdfFilesPath;
+        private System.Windows.Forms.Label label13;
     }
 }
-

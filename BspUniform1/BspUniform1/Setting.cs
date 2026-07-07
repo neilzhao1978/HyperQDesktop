@@ -11,6 +11,8 @@ namespace BspUniform1
     public partial class Setting : Form
     {
         private const string UiTypeKey = "UiType";
+        private const string HisConnectorPathKey = "HisConnectorPath";
+        private const string PdfFilesPathKey = "PdfFilesPath";
 
         public Setting()
         {
@@ -86,6 +88,12 @@ namespace BspUniform1
 
             EnsureSetting(UiTypeKey, Program.UiTypeChangsha);
             this.comboBoxUiType.SelectedItem = NormalizeUiType(cfg.AppSettings.Settings[UiTypeKey].Value);
+
+            EnsureSetting(HisConnectorPathKey, "");
+            this.textBoxHisConnectorPath.Text = cfg.AppSettings.Settings[HisConnectorPathKey].Value;
+
+            EnsureSetting(PdfFilesPathKey, "");
+            this.textBoxPdfFilesPath.Text = cfg.AppSettings.Settings[PdfFilesPathKey].Value;
         }
 
         private void EdanPath_Click(object sender, EventArgs e)
@@ -154,6 +162,10 @@ namespace BspUniform1
             cfg.AppSettings.Settings["AcdReportPath"].Value = this.textBoxCADReport.Text;
             EnsureSetting(UiTypeKey, Program.UiTypeChangsha);
             cfg.AppSettings.Settings[UiTypeKey].Value = NormalizeUiType(this.comboBoxUiType.SelectedItem as string);
+            EnsureSetting(HisConnectorPathKey, "");
+            cfg.AppSettings.Settings[HisConnectorPathKey].Value = this.textBoxHisConnectorPath.Text;
+            EnsureSetting(PdfFilesPathKey, "");
+            cfg.AppSettings.Settings[PdfFilesPathKey].Value = this.textBoxPdfFilesPath.Text;
             // cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
             ConfigurationManager.RefreshSection("appSettings");
@@ -223,6 +235,8 @@ namespace BspUniform1
             this.textBoxStresstExcelPath.Text = @"C:\HyperBio\HyperQ Analyzer\Analyzer Stress\reports";
             this.textBoxCADReport.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\System\Reports";
             this.comboBoxUiType.SelectedItem = Program.UiTypeChangsha;
+            this.textBoxHisConnectorPath.Text = @".\DongshengHisConnector.exe";
+            this.textBoxPdfFilesPath.Text = @"C:\SE-1515\Export";
         }
 
         private void restPathSetting(object sender, EventArgs e)
@@ -386,6 +400,28 @@ namespace BspUniform1
             // Optional: persist and refresh immediately
             cfg.Save(ConfigurationSaveMode.Modified);
             ConfigurationManager.RefreshSection("appSettings");
+        }
+
+        private void buttonHisConnectorPath_Click(object sender, EventArgs e)
+        {
+            string hisConnectorPath = SelectFile();
+            if (string.IsNullOrWhiteSpace(hisConnectorPath))
+                return;
+
+            this.textBoxHisConnectorPath.Text = hisConnectorPath;
+            EnsureSetting(HisConnectorPathKey, "");
+            cfg.AppSettings.Settings[HisConnectorPathKey].Value = hisConnectorPath;
+        }
+
+        private void buttonPdfFilesPath_Click(object sender, EventArgs e)
+        {
+            string pdfFilesPath = SelectPath();
+            if (string.IsNullOrWhiteSpace(pdfFilesPath))
+                return;
+
+            this.textBoxPdfFilesPath.Text = pdfFilesPath;
+            EnsureSetting(PdfFilesPathKey, "");
+            cfg.AppSettings.Settings[PdfFilesPathKey].Value = pdfFilesPath;
         }
     }
         

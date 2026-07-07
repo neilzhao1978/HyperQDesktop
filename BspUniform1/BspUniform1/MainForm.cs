@@ -28,6 +28,7 @@ namespace BspUniform1
 {
     public partial class MainForm : Form
     {
+        private const string HisConnectorPathKey = "HisConnectorPath";
 
         public AcdResultForm acdResultForm = null;
 
@@ -403,7 +404,42 @@ namespace BspUniform1
         }
         private void buttonPrint_Click(object sender, EventArgs e)
         {
+            if (TryStartHisConnector())
+            {
+                return;
+            }
+
             showAcdResultFormOfFile();
+        }
+
+        private bool TryStartHisConnector()
+        {
+            string hisConnectorPath = cfg.AppSettings.Settings[HisConnectorPathKey]?.Value;
+            if (string.IsNullOrWhiteSpace(hisConnectorPath))
+            {
+                return false;
+            }
+
+            try
+            {
+                Process pro = new Process();
+                pro.StartInfo.UseShellExecute = true;
+                pro.StartInfo.FileName = hisConnectorPath;
+
+                string workPath = Path.GetDirectoryName(hisConnectorPath);
+                if (!string.IsNullOrWhiteSpace(workPath) && Directory.Exists(workPath))
+                {
+                    pro.StartInfo.WorkingDirectory = workPath;
+                }
+
+                pro.Start();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("HIS连接程序启动失败：" + ex.Message);
+            }
+
+            return true;
         }
 
         private void startHyperQ_MouseHover(object sender, EventArgs e)
