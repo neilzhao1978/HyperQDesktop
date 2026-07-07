@@ -61,7 +61,7 @@ namespace BspUniform1
             this.btn1.FlatAppearance.BorderSize = 0;
             this.btn1.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btn1.Image = global::BspUniform1.Properties.Resources.btn_about;
-            this.btn1.Location = new System.Drawing.Point(73, 243);
+            this.btn1.Location = new System.Drawing.Point(292, 267);
             this.btn1.Name = "btn1";
             this.btn1.Size = new System.Drawing.Size(122, 42);
             this.btn1.TabIndex = 6;
@@ -88,7 +88,7 @@ namespace BspUniform1
             this.productInfoTextBox.Multiline = true;
             this.productInfoTextBox.Name = "productInfoTextBox";
             this.productInfoTextBox.ReadOnly = true;
-            this.productInfoTextBox.Size = new System.Drawing.Size(340, 154);
+            this.productInfoTextBox.Size = new System.Drawing.Size(402, 177);
             this.productInfoTextBox.TabIndex = 8;
             this.productInfoTextBox.TabStop = false;
             this.productInfoTextBox.Text = resources.GetString("productInfoTextBox.Text");

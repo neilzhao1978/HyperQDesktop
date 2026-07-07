@@ -358,8 +358,12 @@ namespace BspUniform1
 
         private void ApplyUiType()
         {
+            bool changshaUi = Program.IsChangshaUi();
             bool xiangxiUi = Program.IsXiangxiUi();
-            this.label1.Text = Program.IsChangshaUi()
+            this.Text = changshaUi
+                ? "运动负荷试验测试系统"
+                : "心电工作站";
+            this.label1.Text = changshaUi
                 ? "Copyright © 2020 毕胜普生物科技有限公司. "
                 : "Copyright © 2020 毕胜普生物科技（湖南）有限公司.";
             this.toolStripMenuItem2.Visible = xiangxiUi;
