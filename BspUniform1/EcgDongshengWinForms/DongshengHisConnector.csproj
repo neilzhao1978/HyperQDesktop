@@ -17,11 +17,17 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
-  <Target Name="CopyExeToBspUniformBin" AfterTargets="Build">
+  <Target Name="CopyOutputToBspUniformBin" AfterTargets="Build">
     <PropertyGroup>
-      <BspUniformBinDir>$(MSBuildProjectDirectory)\..\BspUniform1\bin\$(Configuration)\$(TargetFramework)\</BspUniformBinDir>
+      <BspUniformConnectorDir>$(MSBuildProjectDirectory)\..\BspUniform1\bin\$(Configuration)\$(TargetFramework)\DongShengHisConnector\</BspUniformConnectorDir>
     </PropertyGroup>
-    <MakeDir Directories="$(BspUniformBinDir)" />
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BspUniformBinDir)" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <DongShengHisConnectorOutput Include="$(TargetDir)**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(BspUniformConnectorDir)" />
+    <Copy
+      SourceFiles="@(DongShengHisConnectorOutput)"
+      DestinationFiles="@(DongShengHisConnectorOutput->'$(BspUniformConnectorDir)%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
   </Target>
 </Project>
