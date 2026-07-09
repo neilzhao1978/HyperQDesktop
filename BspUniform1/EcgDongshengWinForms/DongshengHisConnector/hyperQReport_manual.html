@@ -148,7 +148,7 @@
       </p>
       <ul>
         <li>按设备类型读取体检申请。</li>
-        <li>分页显示申请列表，每页 10 条。</li>
+        <li>分页显示申请列表，每页条数可在接口配置中设置，默认 20 条。</li>
         <li>支持过滤已发送结果。</li>
         <li>支持只查看最近 N 天的数据。</li>
         <li>支持登记、取消登记、填写并保存报告结果。</li>
@@ -157,72 +157,7 @@
     </section>
 
     <section>
-      <h2>2. 数据库表说明</h2>
-      <h3>2.1 申请表：view_pacsapply_temp</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>字段</th>
-            <th>说明</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td><code>djlsh</code></td><td>体检流水号，对应结果表 <code>p0</code>。</td></tr>
-          <tr><td><code>lsh</code></td><td>申请号/项目唯一号，对应结果表 <code>p1</code>。</td></tr>
-          <tr><td><code>xm</code></td><td>姓名，对应结果表 <code>p3</code>。</td></tr>
-          <tr><td><code>xb</code></td><td>性别编码，<code>1</code> 男，<code>2</code> 女。</td></tr>
-          <tr><td><code>nl</code></td><td>年龄。</td></tr>
-          <tr><td><code>csrq</code></td><td>出生日期。</td></tr>
-          <tr><td><code>dysb</code></td><td>设备类型，例如 <code>ECG</code>。</td></tr>
-          <tr><td><code>djzt</code></td><td>登记状态：<code>0</code> 默认，<code>1</code> 已登记，<code>2</code> 取消登记。</td></tr>
-          <tr><td><code>xgdate</code></td><td>更新时间，用于“只看最近”过滤。</td></tr>
-        </tbody>
-      </table>
-
-      <h3>2.2 结果表：view_pacsresult</h3>
-      <p>
-        报告保存时会向 <code>view_pacsresult</code> 写入结果数据。保存成功后，程序会在同一个事务中更新
-        <code>view_pacsapply_temp</code>：
-      </p>
-      <pre>update view_pacsapply_temp
-set djzt = '1',
-    dealbz = '0'
-where lsh = @ApplyNo</pre>
-
-      <table>
-        <thead>
-          <tr>
-            <th>字段</th>
-            <th>说明</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td><code>p0</code></td><td>体检流水号，来自 <code>djlsh</code>，只读。</td></tr>
-          <tr><td><code>p1</code></td><td>申请号，来自 <code>lsh</code>，只读。</td></tr>
-          <tr><td><code>p3</code></td><td>姓名，只读。</td></tr>
-          <tr><td><code>p4</code></td><td>性别编码，只读显示为 <code>1 - 男</code> 或 <code>2 - 女</code>，保存仍使用编码。</td></tr>
-          <tr><td><code>nl</code></td><td>年龄，只读。</td></tr>
-          <tr><td><code>p5</code></td><td>出生日期，只读。</td></tr>
-          <tr><td><code>p6</code></td><td>检查部位。</td></tr>
-          <tr><td><code>p7</code></td><td>检查项目。</td></tr>
-          <tr><td><code>p8</code></td><td>检查时间。</td></tr>
-          <tr><td><code>p9</code></td><td>报告医生。</td></tr>
-          <tr><td><code>p10</code></td><td>检查医生。</td></tr>
-          <tr><td><code>jcysbm</code></td><td>检查医生编码。</td></tr>
-          <tr><td><code>p11</code></td><td>审核医生。</td></tr>
-          <tr><td><code>shysbm</code></td><td>审核医生编码。</td></tr>
-          <tr><td><code>p12</code></td><td>审核时间。</td></tr>
-          <tr><td><code>p14</code></td><td>检查描述，必填。</td></tr>
-          <tr><td><code>p15</code></td><td>报告结论，必填。</td></tr>
-          <tr><td><code>p16</code></td><td>报告文件，必填。可点击“选择文件”从报告物理目录选择 PDF。</td></tr>
-          <tr><td><code>p17</code></td><td>阴阳值：<code>0</code> 阴性，<code>1</code> 阳性，<code>2</code> 重大阳性/危急值。</td></tr>
-          <tr><td><code>pacsid</code></td><td>报告 ID，必填。</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section>
-      <h2>3. 接口配置</h2>
+      <h2>2. 接口配置</h2>
       <p>点击主界面的 <strong>接口配置</strong> 按钮进入配置窗口。</p>
       <table>
         <thead>
@@ -253,6 +188,22 @@ where lsh = @ApplyNo</pre>
             <td>默认 <code>http://{本机IP}/hyperQReport</code>。程序打开配置窗口时会读取本机 IPv4 地址。</td>
           </tr>
           <tr>
+            <td>每页查询条数</td>
+            <td>控制主界面每次从数据库读取并显示的申请数量，默认 <code>20</code>。</td>
+          </tr>
+          <tr>
+            <td>检查医生姓名/编码</td>
+            <td>填写报告结果时，如果检查医生为空，会自动使用这里配置的默认值。</td>
+          </tr>
+          <tr>
+            <td>审核医生姓名/编码</td>
+            <td>填写报告结果时，如果审核医生为空，会自动使用这里配置的默认值。</td>
+          </tr>
+          <tr>
+            <td>报告医生姓名/编码</td>
+            <td>填写报告结果时，如果报告医生为空，会自动使用这里配置的默认值。</td>
+          </tr>
+          <tr>
             <td>轮询间隔秒</td>
             <td>自动轮询时的间隔秒数。</td>
           </tr>
@@ -273,7 +224,7 @@ where lsh = @ApplyNo</pre>
     </section>
 
     <section>
-      <h2>4. IIS 与报告目录</h2>
+      <h2>3. IIS 与报告目录</h2>
       <p>
         建议使用 IIS 托管报告文件。默认报告目录为：
       </p>
@@ -283,7 +234,7 @@ where lsh = @ApplyNo</pre>
       </p>
       <pre>http://{本机IP}/hyperQReport</pre>
 
-      <h3>4.1 安装/检查 IIS</h3>
+      <h3>3.1 安装/检查 IIS</h3>
       <p>
         在接口配置窗口点击 <strong>安装/检查 IIS</strong>。程序会通过 DISM 严格检查
         <code>IIS-WebServerRole</code> 是否为 <code>Enabled</code>。
@@ -293,30 +244,31 @@ where lsh = @ApplyNo</pre>
       </p>
       <pre>dism /Online /Enable-Feature /FeatureName:IIS-WebServerRole /FeatureName:IIS-WebServer /FeatureName:IIS-CommonHttpFeatures /FeatureName:IIS-StaticContent /All /NoRestart</pre>
 
-      <h3>4.2 报告文件选择</h3>
+      <h3>3.2 报告文件选择</h3>
       <p>
-        填写报告结果时，<strong>p16 报告文件</strong> 右侧有 <strong>选择文件</strong> 按钮。
-        该按钮只允许选择 PDF 文件，并且会从“报告物理目录”打开。如果目录不存在，会提示用户先配置目录。
+        填写报告结果时，<strong>p16 报告文件</strong> 区域提供 <strong>选择文件</strong>、
+        <strong>合并文件</strong>、<strong>预览</strong>、<strong>自动匹配</strong> 按钮。
+        选择文件只接受 PDF，并优先从“报告物理目录”打开。如果目录不存在，会提示用户先配置目录。
       </p>
     </section>
 
     <section>
-      <h2>5. 主界面使用</h2>
+      <h2>4. 主界面使用</h2>
       <ol>
         <li>启动程序后，主界面会自动读取待检申请。</li>
         <li>点击 <strong>刷新待检</strong> 可重新读取当前筛选条件下的数据。</li>
-        <li>使用 <strong>上一页</strong> 和 <strong>下一页</strong> 分页浏览，每页 10 条。</li>
+        <li>使用 <strong>上一页</strong> 和 <strong>下一页</strong> 分页浏览，每页条数由接口配置中的“每页查询条数”控制。</li>
         <li>勾选 <strong>过滤已发送</strong> 后，已存在于 <code>view_pacsresult</code> 的申请不会显示。</li>
         <li>勾选 <strong>只看最近</strong> 后，只显示最近 N 天的数据，N 可输入整数，也可选择 1 到 7。</li>
       </ol>
 
-      <h3>5.1 登记/取消登记</h3>
+      <h3>4.1 登记/取消登记</h3>
       <p>
         选择一条申请后，按钮会根据登记状态自动显示为 <strong>登记</strong> 或 <strong>取消登记</strong>。
         操作进行中按钮会被禁用，避免重复点击。
       </p>
 
-      <h3>5.2 填写报告结果</h3>
+      <h3>4.2 填写报告结果</h3>
       <p>
         有两种方式打开报告结果窗口：
       </p>
@@ -327,6 +279,48 @@ where lsh = @ApplyNo</pre>
       <p>
         保存成功后，程序在一个事务内写入 <code>view_pacsresult</code> 并更新
         <code>view_pacsapply_temp</code> 的登记状态为已登记。
+      </p>
+    </section>
+
+    <section>
+      <h2>5. 报告结果填写窗口（FrmReportInput）</h2>
+      <p>
+        报告结果填写窗口用于补充并保存 <code>view_pacsresult</code> 的报告数据。窗口会带入当前申请信息，
+        其中 <code>p0</code>、<code>p1</code>、<code>p3</code>、<code>p4</code>、<code>nl</code>、
+        <code>p5</code> 为只读字段。性别 <code>p4</code> 会显示为 <code>1 - 男</code> 或
+        <code>2 - 女</code>，保存时仍使用原始编码。
+      </p>
+
+      <h3>5.1 医生信息</h3>
+      <p>
+        检查医生、审核医生、报告医生及对应编码可以手工填写。保存前如果这些字段为空，程序会自动使用
+        <strong>接口配置</strong> 中配置的默认医生姓名和编码。
+      </p>
+
+      <h3>5.2 报告文件</h3>
+      <p>
+        <strong>p16 报告文件</strong> 为必填项。保存到数据库的真实值是 HTTP 地址，例如物理文件
+        <code>C:\inetpub\wwwroot\hyperQReport\QC-5F977AFDE33seal.pdf</code> 会转换为
+        <code>http://{本机IP}/hyperQReport/QC-5F977AFDE33seal.pdf</code>。
+      </p>
+      <ul>
+        <li><strong>选择文件</strong>：可选择一个或多个 PDF。文件不在“报告物理目录”中时，程序会询问是否自动复制到该目录；选择否会取消本次选择。</li>
+        <li><strong>合并文件</strong>：选择多个 PDF 后启用。合并前会提示 <code>保存结果前，建议合并。</code>，也可以不合并直接保存多个报告文件地址。合并后的文件名格式为 <code>姓名_体检流水号_时间戳.pdf</code>。</li>
+        <li><strong>预览</strong>：使用浏览器打开当前报告文件。HTTP 地址会直接打开，本地文件会先按报告 URL 前缀转换。</li>
+        <li><strong>自动匹配</strong>：在报告物理目录中查找 PDF。优先匹配 <code>姓名_体检流水号_xxx.pdf</code>；如果只匹配到姓名，并且文件创建时间与检查时间相差 3 天内，也会填入文件并显示 <code>仅按姓名和时间匹配</code> 提示。</li>
+      </ul>
+
+      <h3>5.3 保存结果</h3>
+      <p>
+        点击 <strong>保存结果</strong> 后，程序会校验必填项，并在同一个数据库事务中保存
+        <code>view_pacsresult</code> 与更新申请表状态：
+      </p>
+      <pre>update view_pacsapply_temp
+set djzt = '1',
+    dealbz = '0'
+where lsh = @ApplyNo</pre>
+      <p>
+        点击 <strong>关闭</strong> 可直接退出窗口，不保存本次修改。
       </p>
     </section>
 
@@ -356,6 +350,68 @@ where lsh = @ApplyNo</pre>
       <p class="muted">
         本手册为本地静态 HTML 文件，可放置于 IIS 目录下直接访问。建议文件名为 <code>index.html</code>。
       </p>
+    </section>
+
+    <section>
+      <h2>8. 数据库表说明</h2>
+      <h3>8.1 申请表：view_pacsapply_temp</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>字段</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>djlsh</code></td><td>体检流水号，对应结果表 <code>p0</code>。</td></tr>
+          <tr><td><code>lsh</code></td><td>申请号/项目唯一号，对应结果表 <code>p1</code>。</td></tr>
+          <tr><td><code>xm</code></td><td>姓名，对应结果表 <code>p3</code>。</td></tr>
+          <tr><td><code>xb</code></td><td>性别编码，<code>1</code> 男，<code>2</code> 女。</td></tr>
+          <tr><td><code>nl</code></td><td>年龄。</td></tr>
+          <tr><td><code>csrq</code></td><td>出生日期。</td></tr>
+          <tr><td><code>dysb</code></td><td>设备类型，例如 <code>ECG</code>。</td></tr>
+          <tr><td><code>djzt</code></td><td>登记状态：<code>0</code> 默认，<code>1</code> 已登记，<code>2</code> 取消登记。</td></tr>
+          <tr><td><code>xgdate</code></td><td>更新时间，用于“只看最近”过滤。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>8.2 结果表：view_pacsresult</h3>
+      <p>
+        报告保存时会向 <code>view_pacsresult</code> 写入结果数据。保存成功后，程序会在同一个事务中更新
+        <code>view_pacsapply_temp</code> 的登记状态。
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>字段</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>p0</code></td><td>体检流水号，来自 <code>djlsh</code>，只读。</td></tr>
+          <tr><td><code>p1</code></td><td>申请号，来自 <code>lsh</code>，只读。</td></tr>
+          <tr><td><code>p3</code></td><td>姓名，只读。</td></tr>
+          <tr><td><code>p4</code></td><td>性别编码，只读显示为 <code>1 - 男</code> 或 <code>2 - 女</code>，保存仍使用编码。</td></tr>
+          <tr><td><code>nl</code></td><td>年龄，只读。</td></tr>
+          <tr><td><code>p5</code></td><td>出生日期，只读，按中文日期格式显示。</td></tr>
+          <tr><td><code>p6</code></td><td>检查部位。</td></tr>
+          <tr><td><code>p7</code></td><td>检查项目。</td></tr>
+          <tr><td><code>p8</code></td><td>检查时间，按中文日期时间格式显示。</td></tr>
+          <tr><td><code>p9</code></td><td>报告医生。</td></tr>
+          <tr><td><code>bgybm</code></td><td>报告医生编码。</td></tr>
+          <tr><td><code>p10</code></td><td>检查医生。</td></tr>
+          <tr><td><code>jcysbm</code></td><td>检查医生编码。</td></tr>
+          <tr><td><code>p11</code></td><td>审核医生。</td></tr>
+          <tr><td><code>shysbm</code></td><td>审核医生编码。</td></tr>
+          <tr><td><code>p12</code></td><td>审核时间。</td></tr>
+          <tr><td><code>p14</code></td><td>检查描述，必填。</td></tr>
+          <tr><td><code>p15</code></td><td>报告结论，必填。</td></tr>
+          <tr><td><code>p16</code></td><td>报告文件，必填，保存为基于“报告 URL 前缀”的 HTTP 地址。</td></tr>
+          <tr><td><code>p17</code></td><td>阴阳值：<code>0</code> 阴性，<code>1</code> 阳性，<code>2</code> 重大阳性/危急值。</td></tr>
+          <tr><td><code>pacsid</code></td><td>报告 ID，必填。</td></tr>
+        </tbody>
+      </table>
     </section>
   </main>
 </body>

@@ -164,13 +164,7 @@ namespace EcgDongshengWinForms.Forms
                 return;
             }
 
-            if (HasMultipleReportFiles(txtReportUrl.Text))
-            {
-                MessageBox.Show("保存结果前，请合并。", "提示");
-                return;
-            }
-
-            if (!TryAcceptReportFile(txtReportUrl.Text.Trim(), out _, out var acceptedReportUrl))
+            if (!TryAcceptReportFiles(txtReportUrl.Text.Trim(), out var acceptedReportUrl))
             {
                 return;
             }
@@ -294,12 +288,11 @@ namespace EcgDongshengWinForms.Forms
         {
             var hasMultipleReportFiles = HasMultipleReportFiles(txtReportUrl.Text);
             btnMergeReportFiles.Enabled = hasMultipleReportFiles;
-            btnOk.Enabled = !hasMultipleReportFiles;
             if (hasMultipleReportFiles)
             {
-                lblAutoMatchWarning.Text = "保存结果前，请合并。";
+                lblAutoMatchWarning.Text = "保存结果前，建议合并。";
             }
-            else if (lblAutoMatchWarning.Text == "保存结果前，请合并。")
+            else if (lblAutoMatchWarning.Text == "保存结果前，建议合并。")
             {
                 lblAutoMatchWarning.Text = string.Empty;
             }
@@ -307,16 +300,10 @@ namespace EcgDongshengWinForms.Forms
 
         private void btnPreviewReportFile_Click(object? sender, EventArgs e)
         {
-            var reportFile = txtReportUrl.Text.Trim();
+            var reportFile = GetReportFileItems(txtReportUrl.Text).FirstOrDefault() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(reportFile))
             {
                 MessageBox.Show("请先选择报告文件。", "提示");
-                return;
-            }
-
-            if (HasMultipleReportFiles(reportFile))
-            {
-                MessageBox.Show("保存结果前，请合并。", "提示");
                 return;
             }
 
@@ -486,6 +473,25 @@ namespace EcgDongshengWinForms.Forms
                 MessageBox.Show("复制报告文件失败：" + ex.Message, "错误");
                 return false;
             }
+        }
+
+        private bool TryAcceptReportFiles(string reportFiles, out string acceptedReportUrls)
+        {
+            acceptedReportUrls = string.Empty;
+            var acceptedUrls = new List<string>();
+
+            foreach (var reportFile in GetReportFileItems(reportFiles))
+            {
+                if (!TryAcceptReportFile(reportFile, out _, out var acceptedReportUrl))
+                {
+                    return false;
+                }
+
+                acceptedUrls.Add(acceptedReportUrl);
+            }
+
+            acceptedReportUrls = string.Join(";", acceptedUrls);
+            return acceptedUrls.Count > 0;
         }
 
         private string GetReportPreviewUrl(string reportFile)
