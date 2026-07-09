@@ -14,6 +14,7 @@ public class PacsResult
     public string BodyPart { get; set; } = string.Empty;       // p6
     public string ExamItem { get; set; } = string.Empty;       // p7
     public DateTime? ExamTime { get; set; }                    // p8
+    public string ReportDoctorName { get; set; } = string.Empty;// p9
     public string ExamDoctorName { get; set; } = string.Empty; // p10
     public string ExamDoctorCode { get; set; } = string.Empty; // jcysbm
     public string AuditDoctorName { get; set; } = string.Empty;// p11

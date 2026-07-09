@@ -4,8 +4,11 @@ namespace EcgDongshengWinForms.Repositories;
 
 public interface IPacsRepository
 {
-    Task<List<PacsApply>> QueryPendingAppliesAsync(string deviceType);
+    Task<int> CountPendingAppliesAsync(string deviceType, bool filterSentApplies, int? recentDays);
+    Task<List<PacsApply>> QueryPendingAppliesAsync(string deviceType, int pageNumber, int pageSize, bool filterSentApplies, int? recentDays);
     Task<bool> UpdateRegisterStatusAsync(string physicalExamNo, string applyNo, string status);
+    Task<bool> MarkApplyRegisteredByApplyNoAsync(string applyNo);
+    Task<bool> SaveResultAndMarkApplyRegisteredAsync(PacsResult result);
     Task<bool> ExistsResultAsync(string physicalExamNo, string applyNo, string reportId);
     Task<bool> InsertPacsResultAsync(PacsResult result);
 }

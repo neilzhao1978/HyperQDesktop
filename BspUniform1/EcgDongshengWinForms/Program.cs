@@ -16,9 +16,7 @@ internal static class Program
 
         var config = InterfaceConfig.Load("appsettings.json");
 
-        IPacsRepository repository = config.UseMockRepository
-            ? new MockPacsRepository()
-            : new SqlServerPacsRepository(config.ConnectionString);
+        IPacsRepository repository = CreateRepository(config);
 
         var httpClient = new HttpClient();
         var registerService = new RegisterStatusService(config, repository, httpClient);
@@ -32,5 +30,15 @@ internal static class Program
             resultUploadService);
 
         Application.Run(new FrmPacsWorklist(syncService, config));
+    }
+
+    private static IPacsRepository CreateRepository(InterfaceConfig config)
+    {
+        return config.DatabaseProvider.Trim().ToUpperInvariant() switch
+        {
+            "SQLSERVER2008" => new SqlServerPacsRepository(config.GetResolvedSqlServerConnectionString()),
+            "SQLSERVER2012" => new SqlServerPacsRepository(config.GetResolvedSqlServerConnectionString()),
+            _ => new SqlServerPacsRepository(config.GetResolvedSqlServerConnectionString())
+        };
     }
 }

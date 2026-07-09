@@ -8,7 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="MySqlConnector" Version="2.4.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="PdfSharp" Version="1.50.5147" />
     <PackageReference Include="System.Net.Http.Json" Version="8.0.0" />
     <PackageReference Include="System.Text.Json" Version="8.0.5" />
   </ItemGroup>
@@ -16,6 +18,26 @@
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="Forms\FrmInterfaceConfig.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FrmInterfaceConfig.Designer.cs">
+      <DependentUpon>FrmInterfaceConfig.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Forms\FrmPacsWorklist.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FrmPacsWorklist.Designer.cs">
+      <DependentUpon>FrmPacsWorklist.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Forms\FrmReportInput.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FrmReportInput.Designer.cs">
+      <DependentUpon>FrmReportInput.cs</DependentUpon>
+    </Compile>
   </ItemGroup>
   <Target Name="CopyOutputToBspUniformBin" AfterTargets="Build">
     <PropertyGroup>

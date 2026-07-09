@@ -25,9 +25,14 @@ public class InterfaceSyncService
         _resultUploadService = resultUploadService;
     }
 
-    public Task<List<PacsApply>> GetPendingAppliesAsync()
+    public Task<int> CountPendingAppliesAsync(bool filterSentApplies, int? recentDays)
     {
-        return _repository.QueryPendingAppliesAsync(_config.DeviceType);
+        return _repository.CountPendingAppliesAsync(_config.DeviceType, filterSentApplies, recentDays);
+    }
+
+    public Task<List<PacsApply>> GetPendingAppliesAsync(int pageNumber, int pageSize, bool filterSentApplies, int? recentDays)
+    {
+        return _repository.QueryPendingAppliesAsync(_config.DeviceType, pageNumber, pageSize, filterSentApplies, recentDays);
     }
 
     public Task<bool> RegisterPatientAsync(PacsApply apply)
@@ -38,6 +43,11 @@ public class InterfaceSyncService
     public Task<bool> CancelRegisterAsync(PacsApply apply)
     {
         return _registerStatusService.CancelRegisterAsync(apply);
+    }
+
+    public Task<bool> UploadPacsResultAsync(PacsResult result)
+    {
+        return _resultUploadService.UploadResultAsync(result);
     }
 
     public async Task<bool> UploadEcgReportAsync(

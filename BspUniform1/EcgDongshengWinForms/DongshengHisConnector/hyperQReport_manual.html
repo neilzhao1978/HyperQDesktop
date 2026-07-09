@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>东昇体检系统-HyperQ接口 使用手册</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #d9e0ea;
+      --brand: #0f766e;
+      --brand-dark: #115e59;
+      --code: #eef6f5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    header {
+      background: var(--brand-dark);
+      color: #fff;
+      padding: 28px 36px;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    header p {
+      margin: 0;
+      color: #d7fffb;
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 21px;
+      color: var(--brand-dark);
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 8px;
+    }
+
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 17px;
+    }
+
+    ul, ol {
+      padding-left: 24px;
+    }
+
+    li {
+      margin: 4px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eef3f8;
+    }
+
+    code, pre {
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    code {
+      background: var(--code);
+      border-radius: 4px;
+      padding: 2px 5px;
+    }
+
+    pre {
+      background: #0f172a;
+      color: #e5e7eb;
+      border-radius: 8px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+
+    .note {
+      border-left: 4px solid var(--brand);
+      background: #eefaf8;
+      padding: 10px 12px;
+      margin: 12px 0;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>东昇体检系统-HyperQ接口 使用手册</h1>
+    <p>Dongsheng HIS Connector / PACS Worklist / ECG 报告回传</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>1. 项目简介</h2>
+      <p>
+        本工具用于连接东昇体检系统与 HyperQ/ECG 工作流。程序读取东昇接口表
+        <code>view_pacsapply_temp</code> 中的待检申请，支持登记/取消登记状态回传，
+        并将检查结果保存到 <code>view_pacsresult</code>。
+      </p>
+      <p>
+        主界面标题为 <strong>东昇体检系统-HyperQ接口</strong>，核心功能包括：
+      </p>
+      <ul>
+        <li>按设备类型读取体检申请。</li>
+        <li>分页显示申请列表，每页 10 条。</li>
+        <li>支持过滤已发送结果。</li>
+        <li>支持只查看最近 N 天的数据。</li>
+        <li>支持登记、取消登记、填写并保存报告结果。</li>
+        <li>支持配置 IIS 报告物理目录和报告 URL 前缀。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>2. 数据库表说明</h2>
+      <h3>2.1 申请表：view_pacsapply_temp</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>字段</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>djlsh</code></td><td>体检流水号，对应结果表 <code>p0</code>。</td></tr>
+          <tr><td><code>lsh</code></td><td>申请号/项目唯一号，对应结果表 <code>p1</code>。</td></tr>
+          <tr><td><code>xm</code></td><td>姓名，对应结果表 <code>p3</code>。</td></tr>
+          <tr><td><code>xb</code></td><td>性别编码，<code>1</code> 男，<code>2</code> 女。</td></tr>
+          <tr><td><code>nl</code></td><td>年龄。</td></tr>
+          <tr><td><code>csrq</code></td><td>出生日期。</td></tr>
+          <tr><td><code>dysb</code></td><td>设备类型，例如 <code>ECG</code>。</td></tr>
+          <tr><td><code>djzt</code></td><td>登记状态：<code>0</code> 默认，<code>1</code> 已登记，<code>2</code> 取消登记。</td></tr>
+          <tr><td><code>xgdate</code></td><td>更新时间，用于“只看最近”过滤。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>2.2 结果表：view_pacsresult</h3>
+      <p>
+        报告保存时会向 <code>view_pacsresult</code> 写入结果数据。保存成功后，程序会在同一个事务中更新
+        <code>view_pacsapply_temp</code>：
+      </p>
+      <pre>update view_pacsapply_temp
+set djzt = '1',
+    dealbz = '0'
+where lsh = @ApplyNo</pre>
+
+      <table>
+        <thead>
+          <tr>
+            <th>字段</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>p0</code></td><td>体检流水号，来自 <code>djlsh</code>，只读。</td></tr>
+          <tr><td><code>p1</code></td><td>申请号，来自 <code>lsh</code>，只读。</td></tr>
+          <tr><td><code>p3</code></td><td>姓名，只读。</td></tr>
+          <tr><td><code>p4</code></td><td>性别编码，只读显示为 <code>1 - 男</code> 或 <code>2 - 女</code>，保存仍使用编码。</td></tr>
+          <tr><td><code>nl</code></td><td>年龄，只读。</td></tr>
+          <tr><td><code>p5</code></td><td>出生日期，只读。</td></tr>
+          <tr><td><code>p6</code></td><td>检查部位。</td></tr>
+          <tr><td><code>p7</code></td><td>检查项目。</td></tr>
+          <tr><td><code>p8</code></td><td>检查时间。</td></tr>
+          <tr><td><code>p9</code></td><td>报告医生。</td></tr>
+          <tr><td><code>p10</code></td><td>检查医生。</td></tr>
+          <tr><td><code>jcysbm</code></td><td>检查医生编码。</td></tr>
+          <tr><td><code>p11</code></td><td>审核医生。</td></tr>
+          <tr><td><code>shysbm</code></td><td>审核医生编码。</td></tr>
+          <tr><td><code>p12</code></td><td>审核时间。</td></tr>
+          <tr><td><code>p14</code></td><td>检查描述，必填。</td></tr>
+          <tr><td><code>p15</code></td><td>报告结论，必填。</td></tr>
+          <tr><td><code>p16</code></td><td>报告文件，必填。可点击“选择文件”从报告物理目录选择 PDF。</td></tr>
+          <tr><td><code>p17</code></td><td>阴阳值：<code>0</code> 阴性，<code>1</code> 阳性，<code>2</code> 重大阳性/危急值。</td></tr>
+          <tr><td><code>pacsid</code></td><td>报告 ID，必填。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. 接口配置</h2>
+      <p>点击主界面的 <strong>接口配置</strong> 按钮进入配置窗口。</p>
+      <table>
+        <thead>
+          <tr>
+            <th>配置项</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>数据库连接串</td>
+            <td>SQL Server 连接字符串。当前程序默认使用 SQL Server。</td>
+          </tr>
+          <tr>
+            <td>设备类型 dysb</td>
+            <td>用于筛选 <code>view_pacsapply_temp.dysb</code>。例如 <code>ECG</code>。</td>
+          </tr>
+          <tr>
+            <td>登记接口地址</td>
+            <td>启用 HTTP 回传登记状态时使用。</td>
+          </tr>
+          <tr>
+            <td>报告物理目录</td>
+            <td>默认 <code>C:\inetpub\wwwroot\hyperQReport</code>。点击“选择目录”可选择目录。</td>
+          </tr>
+          <tr>
+            <td>报告 URL 前缀</td>
+            <td>默认 <code>http://{本机IP}/hyperQReport</code>。程序打开配置窗口时会读取本机 IPv4 地址。</td>
+          </tr>
+          <tr>
+            <td>轮询间隔秒</td>
+            <td>自动轮询时的间隔秒数。</td>
+          </tr>
+          <tr>
+            <td>使用 HTTP 接口回传登记状态</td>
+            <td>勾选后通过 HTTP 接口回传登记状态；否则直接更新数据库。</td>
+          </tr>
+          <tr>
+            <td>使用 Mock 数据演示</td>
+            <td>仅演示使用，不连接真实数据库。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="note">
+        保存配置后，程序会写入 <code>appsettings.json</code>。部分配置需要重启程序后完整生效。
+      </div>
+    </section>
+
+    <section>
+      <h2>4. IIS 与报告目录</h2>
+      <p>
+        建议使用 IIS 托管报告文件。默认报告目录为：
+      </p>
+      <pre>C:\inetpub\wwwroot\hyperQReport</pre>
+      <p>
+        默认访问地址为：
+      </p>
+      <pre>http://{本机IP}/hyperQReport</pre>
+
+      <h3>4.1 安装/检查 IIS</h3>
+      <p>
+        在接口配置窗口点击 <strong>安装/检查 IIS</strong>。程序会通过 DISM 严格检查
+        <code>IIS-WebServerRole</code> 是否为 <code>Enabled</code>。
+      </p>
+      <p>
+        如果未安装，程序会请求管理员权限并启动 DISM 安装 IIS Web Server 和 Static Content 支持。
+      </p>
+      <pre>dism /Online /Enable-Feature /FeatureName:IIS-WebServerRole /FeatureName:IIS-WebServer /FeatureName:IIS-CommonHttpFeatures /FeatureName:IIS-StaticContent /All /NoRestart</pre>
+
+      <h3>4.2 报告文件选择</h3>
+      <p>
+        填写报告结果时，<strong>p16 报告文件</strong> 右侧有 <strong>选择文件</strong> 按钮。
+        该按钮只允许选择 PDF 文件，并且会从“报告物理目录”打开。如果目录不存在，会提示用户先配置目录。
+      </p>
+    </section>
+
+    <section>
+      <h2>5. 主界面使用</h2>
+      <ol>
+        <li>启动程序后，主界面会自动读取待检申请。</li>
+        <li>点击 <strong>刷新待检</strong> 可重新读取当前筛选条件下的数据。</li>
+        <li>使用 <strong>上一页</strong> 和 <strong>下一页</strong> 分页浏览，每页 10 条。</li>
+        <li>勾选 <strong>过滤已发送</strong> 后，已存在于 <code>view_pacsresult</code> 的申请不会显示。</li>
+        <li>勾选 <strong>只看最近</strong> 后，只显示最近 N 天的数据，N 可输入整数，也可选择 1 到 7。</li>
+      </ol>
+
+      <h3>5.1 登记/取消登记</h3>
+      <p>
+        选择一条申请后，按钮会根据登记状态自动显示为 <strong>登记</strong> 或 <strong>取消登记</strong>。
+        操作进行中按钮会被禁用，避免重复点击。
+      </p>
+
+      <h3>5.2 填写报告结果</h3>
+      <p>
+        有两种方式打开报告结果窗口：
+      </p>
+      <ul>
+        <li>选择一行后点击 <strong>上传PDF报告</strong>。</li>
+        <li>双击表格中的申请行。</li>
+      </ul>
+      <p>
+        保存成功后，程序在一个事务内写入 <code>view_pacsresult</code> 并更新
+        <code>view_pacsapply_temp</code> 的登记状态为已登记。
+      </p>
+    </section>
+
+    <section>
+      <h2>6. 常见问题</h2>
+      <h3>6.1 点击“选择文件”提示报告物理目录不存在</h3>
+      <p>
+        请进入接口配置，确认 <strong>报告物理目录</strong> 已配置并且目录真实存在。
+        默认目录为 <code>C:\inetpub\wwwroot\hyperQReport</code>。
+      </p>
+
+      <h3>6.2 IIS 检查提示未安装</h3>
+      <p>
+        程序使用 DISM 检查 <code>IIS-WebServerRole</code> 是否启用。如果未启用，请点击
+        <strong>安装/检查 IIS</strong> 并允许管理员权限。
+      </p>
+
+      <h3>6.3 保存报告后列表状态变化</h3>
+      <p>
+        保存报告结果成功后，申请表会更新为 <code>djzt='1'</code>、<code>dealbz='0'</code>。
+        如果勾选了“过滤已发送”，该行可能不再显示。
+      </p>
+    </section>
+
+    <section>
+      <h2>7. 版本说明</h2>
+      <p class="muted">
+        本手册为本地静态 HTML 文件，可放置于 IIS 目录下直接访问。建议文件名为 <code>index.html</code>。
+      </p>
+    </section>
+  </main>
+</body>
+</html>

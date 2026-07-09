@@ -12,20 +12,97 @@ public class SqlServerPacsRepository : IPacsRepository
         _connectionString = connectionString;
     }
 
-    public async Task<List<PacsApply>> QueryPendingAppliesAsync(string deviceType)
+    public async Task<int> CountPendingAppliesAsync(string deviceType, bool filterSentApplies, int? recentDays)
     {
-        const string sql = @"
-select djlsh,lsh,xm,xb,nl,csrq,sfzh,lxdh,dysb,bw,lisbm,lismc,djzt,xgdate
-from view_pacsapply_temp
-where zfbz = '0'
-  and djzt in ('0','2')
-  and dysb = @DeviceType
-order by xgdate desc";
+        var sql = @"
+select count(1)
+from view_pacsapply_temp a
+where a.zfbz = '0'
+  and a.dysb = @DeviceType";
+        if (recentDays.HasValue)
+        {
+            sql += @"
+  and a.xgdate >= @RecentStartTime
+  and a.xgdate <= @RecentEndTime";
+        }
 
+        if (filterSentApplies)
+        {
+            sql += @"
+  and not exists (
+      select 1
+      from view_pacsresult r
+      where r.p0 = a.djlsh
+        and r.p1 = a.lsh
+  )";
+        }
+
+        using var conn = new SqlConnection(_connectionString);
+        using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@DeviceType", deviceType);
+        if (recentDays.HasValue)
+        {
+            AddRecentTimeParameters(cmd, recentDays.Value);
+        }
+
+        await conn.OpenAsync();
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync());
+    }
+
+    public async Task<List<PacsApply>> QueryPendingAppliesAsync(string deviceType, int pageNumber, int pageSize, bool filterSentApplies, int? recentDays)
+    {
+        var sql = @"
+select djlsh,lsh,xm,xb,nl,csrq,sfzh,lxdh,dysb,bw,lisbm,lismc,djzt,xgdate,reportfile
+from (
+    select a.djlsh,a.lsh,a.xm,a.xb,a.nl,a.csrq,a.sfzh,a.lxdh,a.dysb,a.bw,a.lisbm,a.lismc,a.djzt,a.xgdate,
+           (
+               select top 1 r.p16
+               from view_pacsresult r
+               where r.p0 = a.djlsh
+                 and r.p1 = a.lsh
+               order by r.p12 desc, r.pacsid desc
+           ) as reportfile,
+           row_number() over (order by a.xgdate desc, a.lsh desc) as RowNo
+    from view_pacsapply_temp a
+    where a.zfbz = '0'
+      and a.dysb = @DeviceType";
+        if (recentDays.HasValue)
+        {
+            sql += @"
+      and a.xgdate >= @RecentStartTime
+      and a.xgdate <= @RecentEndTime";
+        }
+
+        if (filterSentApplies)
+        {
+            sql += @"
+      and not exists (
+          select 1
+          from view_pacsresult r
+          where r.p0 = a.djlsh
+            and r.p1 = a.lsh
+      )";
+        }
+
+        sql += @"
+) Pending
+where RowNo between @StartRow and @EndRow
+order by RowNo";
+
+        var safePageNumber = Math.Max(pageNumber, 1);
+        var safePageSize = Math.Max(pageSize, 1);
+        var startRow = ((safePageNumber - 1) * safePageSize) + 1;
+        var endRow = startRow + safePageSize - 1;
         var list = new List<PacsApply>();
         using var conn = new SqlConnection(_connectionString);
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@DeviceType", deviceType);
+        cmd.Parameters.AddWithValue("@StartRow", startRow);
+        cmd.Parameters.AddWithValue("@EndRow", endRow);
+        if (recentDays.HasValue)
+        {
+            AddRecentTimeParameters(cmd, recentDays.Value);
+        }
 
         await conn.OpenAsync();
         using var reader = await cmd.ExecuteReaderAsync();
@@ -46,7 +123,8 @@ order by xgdate desc";
                 ProjectCode = GetString(reader, "lisbm"),
                 ProjectName = GetString(reader, "lismc"),
                 RegisterStatus = GetString(reader, "djzt"),
-                ApplyTime = GetNullableDateTime(reader, "xgdate")
+                ApplyTime = GetNullableDateTime(reader, "xgdate"),
+                ReportFile = GetString(reader, "reportfile")
             });
         }
         return list;
@@ -65,6 +143,21 @@ where djlsh = @PhysicalExamNo
         using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@Status", status);
         cmd.Parameters.AddWithValue("@PhysicalExamNo", physicalExamNo);
+        cmd.Parameters.AddWithValue("@ApplyNo", applyNo);
+        await conn.OpenAsync();
+        return await cmd.ExecuteNonQueryAsync() > 0;
+    }
+
+    public async Task<bool> MarkApplyRegisteredByApplyNoAsync(string applyNo)
+    {
+        const string sql = @"
+update view_pacsapply_temp
+set djzt = '1',
+    dealbz = '0'
+where lsh = @ApplyNo";
+
+        using var conn = new SqlConnection(_connectionString);
+        using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@ApplyNo", applyNo);
         await conn.OpenAsync();
         return await cmd.ExecuteNonQueryAsync() > 0;
@@ -91,12 +184,80 @@ where p0 = @PhysicalExamNo and p1 = @ApplyNo and pacsid = @ReportId";
     {
         const string sql = @"
 insert into view_pacsresult
-(p0,p1,p3,p4,nl,p5,p6,p7,p8,p10,jcysbm,p11,shysbm,p12,p14,p15,p16,p17,pacsid)
+(p0,p1,p3,p4,nl,p5,p6,p7,p8,p9,p10,jcysbm,p11,shysbm,p12,p14,p15,p16,p17,pacsid)
 values
-(@p0,@p1,@p3,@p4,@nl,@p5,@p6,@p7,@p8,@p10,@jcysbm,@p11,@shysbm,@p12,@p14,@p15,@p16,@p17,@pacsid)";
+(@p0,@p1,@p3,@p4,@nl,@p5,@p6,@p7,@p8,@p9,@p10,@jcysbm,@p11,@shysbm,@p12,@p14,@p15,@p16,@p17,@pacsid)";
 
         using var conn = new SqlConnection(_connectionString);
         using var cmd = new SqlCommand(sql, conn);
+        AddPacsResultParameters(cmd, result);
+
+        await conn.OpenAsync();
+        return await cmd.ExecuteNonQueryAsync() > 0;
+    }
+
+    public async Task<bool> SaveResultAndMarkApplyRegisteredAsync(PacsResult result)
+    {
+        const string existsSql = @"
+select count(1)
+from view_pacsresult
+where p0 = @PhysicalExamNo and p1 = @ApplyNo and pacsid = @ReportId";
+
+        const string insertSql = @"
+insert into view_pacsresult
+(p0,p1,p3,p4,nl,p5,p6,p7,p8,p9,p10,jcysbm,p11,shysbm,p12,p14,p15,p16,p17,pacsid)
+values
+(@p0,@p1,@p3,@p4,@nl,@p5,@p6,@p7,@p8,@p9,@p10,@jcysbm,@p11,@shysbm,@p12,@p14,@p15,@p16,@p17,@pacsid)";
+
+        const string updateApplySql = @"
+update view_pacsapply_temp
+set djzt = '1',
+    dealbz = '0'
+where lsh = @ApplyNo";
+
+        using var conn = new SqlConnection(_connectionString);
+        await conn.OpenAsync();
+        using var transaction = conn.BeginTransaction();
+
+        try
+        {
+            using var existsCmd = new SqlCommand(existsSql, conn, transaction);
+            existsCmd.Parameters.AddWithValue("@PhysicalExamNo", result.PhysicalExamNo);
+            existsCmd.Parameters.AddWithValue("@ApplyNo", result.ApplyNo);
+            existsCmd.Parameters.AddWithValue("@ReportId", result.ReportId);
+            var exists = Convert.ToInt32(await existsCmd.ExecuteScalarAsync()) > 0;
+
+            if (!exists)
+            {
+                using var insertCmd = new SqlCommand(insertSql, conn, transaction);
+                AddPacsResultParameters(insertCmd, result);
+                if (await insertCmd.ExecuteNonQueryAsync() <= 0)
+                {
+                    transaction.Rollback();
+                    return false;
+                }
+            }
+
+            using var updateApplyCmd = new SqlCommand(updateApplySql, conn, transaction);
+            updateApplyCmd.Parameters.AddWithValue("@ApplyNo", result.ApplyNo);
+            if (await updateApplyCmd.ExecuteNonQueryAsync() <= 0)
+            {
+                transaction.Rollback();
+                return false;
+            }
+
+            transaction.Commit();
+            return true;
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+    }
+
+    private static void AddPacsResultParameters(SqlCommand cmd, PacsResult result)
+    {
         cmd.Parameters.AddWithValue("@p0", result.PhysicalExamNo);
         cmd.Parameters.AddWithValue("@p1", result.ApplyNo);
         cmd.Parameters.AddWithValue("@p3", result.PatientName);
@@ -106,6 +267,7 @@ values
         cmd.Parameters.AddWithValue("@p6", result.BodyPart);
         cmd.Parameters.AddWithValue("@p7", result.ExamItem);
         cmd.Parameters.AddWithValue("@p8", result.ExamTime ?? (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("@p9", string.IsNullOrWhiteSpace(result.ReportDoctorName) ? (object)DBNull.Value : result.ReportDoctorName);
         cmd.Parameters.AddWithValue("@p10", result.ExamDoctorName);
         cmd.Parameters.AddWithValue("@jcysbm", result.ExamDoctorCode);
         cmd.Parameters.AddWithValue("@p11", result.AuditDoctorName);
@@ -116,9 +278,15 @@ values
         cmd.Parameters.AddWithValue("@p16", result.ReportUrl);
         cmd.Parameters.AddWithValue("@p17", result.PositiveFlag);
         cmd.Parameters.AddWithValue("@pacsid", result.ReportId);
+    }
 
-        await conn.OpenAsync();
-        return await cmd.ExecuteNonQueryAsync() > 0;
+    private static void AddRecentTimeParameters(SqlCommand cmd, int recentDays)
+    {
+        var safeDays = Math.Max(recentDays, 1);
+        var now = DateTime.Now;
+        var startTime = now.Date.AddDays(-(safeDays - 1));
+        cmd.Parameters.AddWithValue("@RecentStartTime", startTime);
+        cmd.Parameters.AddWithValue("@RecentEndTime", now);
     }
 
     private static string GetString(SqlDataReader reader, string name)

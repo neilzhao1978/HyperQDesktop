@@ -1,87 +1,708 @@
-namespace EcgDongshengWinForms.Forms;
+using System.Diagnostics;
+using EcgDongshengWinForms.Models;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
-public class FrmReportInput : Form
+namespace EcgDongshengWinForms.Forms
 {
-    private TextBox txtDescription = null!;
-    private TextBox txtConclusion = null!;
-    private ComboBox cboPositiveFlag = null!;
-    private TextBox txtExamDoctorName = null!;
-    private TextBox txtExamDoctorCode = null!;
-    private TextBox txtAuditDoctorName = null!;
-    private TextBox txtAuditDoctorCode = null!;
-
-    public string Description => txtDescription.Text.Trim();
-    public string Conclusion => txtConclusion.Text.Trim();
-    public string PositiveFlag => cboPositiveFlag.SelectedValue?.ToString() ?? "0";
-    public string ExamDoctorName => txtExamDoctorName.Text.Trim();
-    public string ExamDoctorCode => txtExamDoctorCode.Text.Trim();
-    public string AuditDoctorName => txtAuditDoctorName.Text.Trim();
-    public string AuditDoctorCode => txtAuditDoctorCode.Text.Trim();
-
-    public FrmReportInput()
+    public partial class FrmReportInput : Form
     {
-        InitializeComponent();
-    }
+        private readonly string _reportPhysicalPath = string.Empty;
+        private readonly InterfaceConfig _config = new();
 
-    private void InitializeComponent()
-    {
-        Text = "填写ECG报告回传信息";
-        Width = 620;
-        Height = 470;
-        StartPosition = FormStartPosition.CenterParent;
+        public PacsResult Result { get; private set; } = new();
 
-        var panel = new TableLayoutPanel
+        public FrmReportInput()
         {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            Padding = new Padding(12)
-        };
-        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
-        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            InitializeComponent();
+            InitializeDefaults(null);
+        }
 
-        txtDescription = AddTextBox(panel, 0, "检查描述：", "窦性心律，心率72次/分，ST-T未见明显异常。");
-        txtConclusion = AddTextBox(panel, 1, "报告结论：", "正常心电图");
-
-        panel.Controls.Add(new Label { Text = "阴阳值：", TextAlign = ContentAlignment.MiddleRight, Dock = DockStyle.Fill }, 0, 2);
-        cboPositiveFlag = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
-        cboPositiveFlag.DisplayMember = "Text";
-        cboPositiveFlag.ValueMember = "Value";
-        cboPositiveFlag.DataSource = new[]
+        public FrmReportInput(PacsApply apply, string reportPhysicalPath)
         {
-            new { Text = "0 - 阴性", Value = "0" },
-            new { Text = "1 - 阳性", Value = "1" },
-            new { Text = "2 - 重大阳性/危急值", Value = "2" }
-        };
-        panel.Controls.Add(cboPositiveFlag, 1, 2);
+            _reportPhysicalPath = reportPhysicalPath;
+            InitializeComponent();
+            InitializeDefaults(apply);
+        }
 
-        txtExamDoctorName = AddTextBox(panel, 3, "检查医生：", "李医生");
-        txtExamDoctorCode = AddTextBox(panel, 4, "检查医生编码：", "D1001");
-        txtAuditDoctorName = AddTextBox(panel, 5, "审核医生：", "王主任");
-        txtAuditDoctorCode = AddTextBox(panel, 6, "审核医生编码：", "D1002");
-
-        var btnOk = new Button { Text = "确定上传", Width = 100, Height = 32, Anchor = AnchorStyles.Right };
-        btnOk.Click += (_, _) =>
+        public FrmReportInput(PacsApply apply, InterfaceConfig config)
         {
-            if (string.IsNullOrWhiteSpace(Description) || string.IsNullOrWhiteSpace(Conclusion))
+            _config = config;
+            _reportPhysicalPath = config.ReportPhysicalPath;
+            InitializeComponent();
+            InitializeDefaults(apply);
+        }
+
+        private void InitializeDefaults(PacsApply? apply)
+        {
+            var now = DateTime.Now;
+            txtPhysicalExamNo.Text = apply?.PhysicalExamNo ?? string.Empty;
+            txtApplyNo.Text = apply?.ApplyNo ?? string.Empty;
+            txtPatientName.Text = apply?.PatientName ?? string.Empty;
+            SetGenderCode(apply?.GenderCode);
+            txtAge.Text = apply?.Age?.ToString() ?? string.Empty;
+            dtpBirthday.Value = apply?.Birthday ?? now.Date;
+            chkBirthdayNull.Checked = !apply?.Birthday.HasValue ?? true;
+            txtBodyPart.Text = string.IsNullOrWhiteSpace(apply?.BodyPart) ? "心电图" : apply!.BodyPart;
+            txtExamItem.Text = string.IsNullOrWhiteSpace(apply?.ProjectName) ? "常规心电图" : apply!.ProjectName;
+            dtpExamTime.Value = now;
+            chkExamTimeNull.Checked = false;
+            txtReportDoctorName.Text = _config.ReportDoctorName;
+            txtExamDoctorName.Text = string.IsNullOrWhiteSpace(_config.ExamDoctorName) ? "李医生" : _config.ExamDoctorName;
+            txtExamDoctorCode.Text = string.IsNullOrWhiteSpace(_config.ExamDoctorCode) ? "D1001" : _config.ExamDoctorCode;
+            txtAuditDoctorName.Text = string.IsNullOrWhiteSpace(_config.AuditDoctorName) ? "王主任" : _config.AuditDoctorName;
+            txtAuditDoctorCode.Text = string.IsNullOrWhiteSpace(_config.AuditDoctorCode) ? "D1002" : _config.AuditDoctorCode;
+            dtpAuditTime.Value = now;
+            txtDescription.Text = "窦性心律，心率72次/分，ST-T未见明显异常。";
+            txtConclusion.Text = "正常心电图";
+            txtReportUrl.Text = apply?.ReportFile ?? string.Empty;
+            cboPositiveFlag.SelectedIndex = 0;
+            txtReportId.Text = GenerateReportId(apply);
+
+            UpdateNullableDateControls();
+            UpdateMergeReportFilesButton();
+        }
+
+        private static string GenerateReportId(PacsApply? apply)
+        {
+            var source = apply?.ApplyNo ?? string.Empty;
+            var safeApplyNo = string.Concat(source.Where(char.IsLetterOrDigit));
+            return $"ECG{DateTime.Now:yyyyMMddHHmmssfff}_{safeApplyNo}";
+        }
+
+        private PacsResult BuildResult()
+        {
+            ApplyConfiguredDoctorDefaults();
+
+            return new PacsResult
             {
-                MessageBox.Show("检查描述和报告结论不能为空。", "提示");
+                PhysicalExamNo = txtPhysicalExamNo.Text.Trim(),
+                ApplyNo = txtApplyNo.Text.Trim(),
+                PatientName = txtPatientName.Text.Trim(),
+                GenderCode = GetGenderCode(),
+                Age = int.TryParse(txtAge.Text.Trim(), out var age) ? age : null,
+                Birthday = chkBirthdayNull.Checked ? null : dtpBirthday.Value.Date,
+                BodyPart = txtBodyPart.Text.Trim(),
+                ExamItem = txtExamItem.Text.Trim(),
+                ExamTime = chkExamTimeNull.Checked ? null : dtpExamTime.Value,
+                ReportDoctorName = txtReportDoctorName.Text.Trim(),
+                ExamDoctorName = txtExamDoctorName.Text.Trim(),
+                ExamDoctorCode = txtExamDoctorCode.Text.Trim(),
+                AuditDoctorName = txtAuditDoctorName.Text.Trim(),
+                AuditDoctorCode = txtAuditDoctorCode.Text.Trim(),
+                AuditTime = dtpAuditTime.Value,
+                Description = txtDescription.Text.Trim(),
+                Conclusion = txtConclusion.Text.Trim(),
+                ReportUrl = txtReportUrl.Text.Trim(),
+                PositiveFlag = GetPositiveFlag(),
+                ReportId = txtReportId.Text.Trim()
+            };
+        }
+
+        private void ApplyConfiguredDoctorDefaults()
+        {
+            FillTextBoxIfEmpty(txtReportDoctorName, _config.ReportDoctorName);
+            FillTextBoxIfEmpty(txtExamDoctorName, _config.ExamDoctorName);
+            FillTextBoxIfEmpty(txtExamDoctorCode, _config.ExamDoctorCode);
+            FillTextBoxIfEmpty(txtAuditDoctorName, _config.AuditDoctorName);
+            FillTextBoxIfEmpty(txtAuditDoctorCode, _config.AuditDoctorCode);
+        }
+
+        private static void FillTextBoxIfEmpty(TextBox textBox, string configuredValue)
+        {
+            if (string.IsNullOrWhiteSpace(textBox.Text) && !string.IsNullOrWhiteSpace(configuredValue))
+            {
+                textBox.Text = configuredValue.Trim();
+            }
+        }
+
+        private string GetPositiveFlag()
+        {
+            return cboPositiveFlag.SelectedIndex switch
+            {
+                1 => "1",
+                2 => "2",
+                _ => "0"
+            };
+        }
+
+        private void SetGenderCode(string? genderCode)
+        {
+            cboGenderCode.SelectedIndex = genderCode?.Trim() switch
+            {
+                "2" => 1,
+                _ => 0
+            };
+        }
+
+        private string GetGenderCode()
+        {
+            return cboGenderCode.SelectedIndex switch
+            {
+                1 => "2",
+                _ => "1"
+            };
+        }
+
+        private void UpdateNullableDateControls()
+        {
+            dtpBirthday.Enabled = false;
+            dtpExamTime.Enabled = !chkExamTimeNull.Checked;
+        }
+
+        private void btnOk_Click(object? sender, EventArgs e)
+        {
+            if (!int.TryParse(txtAge.Text.Trim(), out _) && !string.IsNullOrWhiteSpace(txtAge.Text))
+            {
+                MessageBox.Show("年龄必须是整数。", "提示");
                 return;
             }
+
+            if (string.IsNullOrWhiteSpace(txtReportUrl.Text))
+            {
+                MessageBox.Show("p16 报告文件不能为空。", "提示");
+                return;
+            }
+
+            if (HasMultipleReportFiles(txtReportUrl.Text))
+            {
+                MessageBox.Show("保存结果前，请合并。", "提示");
+                return;
+            }
+
+            if (!TryAcceptReportFile(txtReportUrl.Text.Trim(), out _, out var acceptedReportUrl))
+            {
+                return;
+            }
+
+            txtReportUrl.Text = acceptedReportUrl;
+            Result = BuildResult();
+
+            if (string.IsNullOrWhiteSpace(Result.PhysicalExamNo) ||
+                string.IsNullOrWhiteSpace(Result.ApplyNo) ||
+                string.IsNullOrWhiteSpace(Result.PatientName))
+            {
+                MessageBox.Show("体检号、项目唯一号和姓名不能为空。", "提示");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(Result.Description) ||
+                string.IsNullOrWhiteSpace(Result.Conclusion) ||
+                string.IsNullOrWhiteSpace(Result.ReportId))
+            {
+                MessageBox.Show("检查描述、报告结论和报告ID不能为空。", "提示");
+                return;
+            }
+
             DialogResult = DialogResult.OK;
             Close();
-        };
-        panel.Controls.Add(new Label(), 0, 7);
-        panel.Controls.Add(btnOk, 1, 7);
+        }
 
-        Controls.Add(panel);
-    }
+        private void btnClose_Click(object? sender, EventArgs e)
+        {
+            DialogResult = DialogResult.Cancel;
+            Close();
+        }
 
-    private static TextBox AddTextBox(TableLayoutPanel panel, int row, string label, string defaultValue)
-    {
-        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, row <= 1 ? 70 : 38));
-        panel.Controls.Add(new Label { Text = label, TextAlign = ContentAlignment.MiddleRight, Dock = DockStyle.Fill }, 0, row);
-        var textBox = new TextBox { Dock = DockStyle.Fill, Text = defaultValue, Multiline = row <= 1 };
-        panel.Controls.Add(textBox, 1, row);
-        return textBox;
+        private void chkBirthdayNull_CheckedChanged(object? sender, EventArgs e)
+        {
+            UpdateNullableDateControls();
+        }
+
+        private void chkExamTimeNull_CheckedChanged(object? sender, EventArgs e)
+        {
+            UpdateNullableDateControls();
+        }
+
+        private void btnSelectReportFile_Click(object? sender, EventArgs e)
+        {
+            var reportDirectory = Environment.ExpandEnvironmentVariables(_reportPhysicalPath.Trim());
+            if (string.IsNullOrWhiteSpace(reportDirectory) || !Directory.Exists(reportDirectory))
+            {
+                MessageBox.Show("报告物理目录不存在，请先在接口配置中正确配置。", "提示");
+                return;
+            }
+
+            using var dialog = new OpenFileDialog
+            {
+                InitialDirectory = reportDirectory,
+                Filter = "PDF文件|*.pdf",
+                CheckFileExists = true,
+                Multiselect = true,
+                Title = "选择报告文件"
+            };
+
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                var acceptedReportUrls = new List<string>();
+                foreach (var fileName in dialog.FileNames)
+                {
+                    if (!TryAcceptReportFile(fileName, out _, out var acceptedReportUrl))
+                    {
+                        return;
+                    }
+
+                    acceptedReportUrls.Add(acceptedReportUrl);
+                }
+
+                if (acceptedReportUrls.Count > 0)
+                {
+                    txtReportUrl.Text = string.Join(";", acceptedReportUrls);
+                    UpdateMergeReportFilesButton();
+                }
+            }
+        }
+
+        private void btnMergeReportFiles_Click(object? sender, EventArgs e)
+        {
+            var reportFiles = GetReportFileItems(txtReportUrl.Text).ToList();
+            if (reportFiles.Count <= 1)
+            {
+                UpdateMergeReportFilesButton();
+                return;
+            }
+
+            var reportDirectory = Environment.ExpandEnvironmentVariables(_reportPhysicalPath.Trim());
+            if (string.IsNullOrWhiteSpace(reportDirectory) || !Directory.Exists(reportDirectory))
+            {
+                MessageBox.Show("报告物理目录不存在，请先在接口配置中正确配置。", "提示");
+                return;
+            }
+
+            try
+            {
+                var fullReportDirectory = Path.GetFullPath(reportDirectory);
+                var localFiles = reportFiles.Select(file => ResolveReportFileToLocalPath(file, fullReportDirectory)).ToList();
+                var mergedFile = CreateMergedReportFile(localFiles, fullReportDirectory);
+                txtReportUrl.Text = ConvertReportFileToUrl(mergedFile, fullReportDirectory);
+                lblAutoMatchWarning.Text = string.Empty;
+                UpdateMergeReportFilesButton();
+                MessageBox.Show("报告文件合并完成。", "提示");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("合并报告文件失败：" + ex.Message, "错误");
+            }
+        }
+
+        private void txtReportUrl_TextChanged(object? sender, EventArgs e)
+        {
+            UpdateMergeReportFilesButton();
+        }
+
+        private void UpdateMergeReportFilesButton()
+        {
+            var hasMultipleReportFiles = HasMultipleReportFiles(txtReportUrl.Text);
+            btnMergeReportFiles.Enabled = hasMultipleReportFiles;
+            btnOk.Enabled = !hasMultipleReportFiles;
+            if (hasMultipleReportFiles)
+            {
+                lblAutoMatchWarning.Text = "保存结果前，请合并。";
+            }
+            else if (lblAutoMatchWarning.Text == "保存结果前，请合并。")
+            {
+                lblAutoMatchWarning.Text = string.Empty;
+            }
+        }
+
+        private void btnPreviewReportFile_Click(object? sender, EventArgs e)
+        {
+            var reportFile = txtReportUrl.Text.Trim();
+            if (string.IsNullOrWhiteSpace(reportFile))
+            {
+                MessageBox.Show("请先选择报告文件。", "提示");
+                return;
+            }
+
+            if (HasMultipleReportFiles(reportFile))
+            {
+                MessageBox.Show("保存结果前，请合并。", "提示");
+                return;
+            }
+
+            try
+            {
+                var previewUrl = GetReportPreviewUrl(reportFile);
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = previewUrl,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("预览报告文件失败：" + ex.Message, "错误");
+            }
+        }
+
+        private void btnAutoMatchReportFile_Click(object? sender, EventArgs e)
+        {
+            lblAutoMatchWarning.Text = string.Empty;
+
+            var reportDirectory = Environment.ExpandEnvironmentVariables(_reportPhysicalPath.Trim());
+            if (string.IsNullOrWhiteSpace(reportDirectory) || !Directory.Exists(reportDirectory))
+            {
+                MessageBox.Show("报告物理目录不存在，请先在接口配置中正确配置。", "提示");
+                return;
+            }
+
+            var patientName = txtPatientName.Text.Trim();
+            var physicalExamNo = txtPhysicalExamNo.Text.Trim();
+            if (string.IsNullOrWhiteSpace(patientName))
+            {
+                MessageBox.Show("姓名为空，无法自动匹配报告文件。", "提示");
+                return;
+            }
+
+            if (FindExactReportFile(reportDirectory, patientName, physicalExamNo) is { Length: > 0 } matchedFile)
+            {
+                SetMatchedReportFile(matchedFile, reportDirectory, string.Empty);
+                return;
+            }
+
+            if (FindNameAndTimeReportFile(reportDirectory, patientName, GetEffectiveExamTime()) is { Length: > 0 } fuzzyMatchedFile)
+            {
+                SetMatchedReportFile(fuzzyMatchedFile, reportDirectory, "仅按姓名和时间匹配");
+            }
+        }
+
+        private DateTime GetEffectiveExamTime()
+        {
+            return chkExamTimeNull.Checked ? DateTime.Now : dtpExamTime.Value;
+        }
+
+        private static string? FindExactReportFile(string reportDirectory, string patientName, string physicalExamNo)
+        {
+            if (string.IsNullOrWhiteSpace(physicalExamNo))
+            {
+                return null;
+            }
+
+            return Directory.EnumerateFiles(reportDirectory, "*.pdf", SearchOption.AllDirectories)
+                .Where(file => IsExactReportFileName(Path.GetFileNameWithoutExtension(file), patientName, physicalExamNo))
+                .OrderByDescending(File.GetCreationTime)
+                .FirstOrDefault();
+        }
+
+        private static bool IsExactReportFileName(string fileNameWithoutExtension, string patientName, string physicalExamNo)
+        {
+            var parts = fileNameWithoutExtension.Split('_');
+            return parts.Length >= 3 &&
+                   string.Equals(parts[0], patientName, StringComparison.OrdinalIgnoreCase) &&
+                   string.Equals(parts[1], physicalExamNo, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string? FindNameAndTimeReportFile(string reportDirectory, string patientName, DateTime examTime)
+        {
+            return Directory.EnumerateFiles(reportDirectory, "*.pdf", SearchOption.AllDirectories)
+                .Where(file => IsPatientNameMatched(Path.GetFileNameWithoutExtension(file), patientName))
+                .Where(file => Math.Abs((File.GetCreationTime(file) - examTime).TotalDays) <= 3)
+                .OrderBy(file => Math.Abs((File.GetCreationTime(file) - examTime).Ticks))
+                .FirstOrDefault();
+        }
+
+        private static bool IsPatientNameMatched(string fileNameWithoutExtension, string patientName)
+        {
+            var firstPart = fileNameWithoutExtension.Split('_').FirstOrDefault() ?? string.Empty;
+            return string.Equals(firstPart, patientName, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void SetMatchedReportFile(string reportFile, string reportDirectory, string warningText)
+        {
+            txtReportUrl.Text = ConvertReportFileToUrl(reportFile, Path.GetFullPath(reportDirectory));
+            lblAutoMatchWarning.Text = warningText;
+        }
+
+        private bool TryAcceptReportFile(string selectedFile, out string acceptedReportFile, out string acceptedReportUrl)
+        {
+            acceptedReportFile = string.Empty;
+            acceptedReportUrl = string.Empty;
+
+            if (Uri.TryCreate(selectedFile, UriKind.Absolute, out var selectedUri) &&
+                (selectedUri.Scheme == Uri.UriSchemeHttp || selectedUri.Scheme == Uri.UriSchemeHttps))
+            {
+                acceptedReportUrl = selectedFile.Trim();
+                return true;
+            }
+
+            var reportDirectory = Environment.ExpandEnvironmentVariables(_reportPhysicalPath.Trim());
+            if (string.IsNullOrWhiteSpace(reportDirectory) || !Directory.Exists(reportDirectory))
+            {
+                MessageBox.Show("报告物理目录不存在，请先在接口配置中正确配置。", "提示");
+                return false;
+            }
+
+            string fullSelectedFile;
+            string fullReportDirectory;
+            try
+            {
+                fullSelectedFile = Path.GetFullPath(Environment.ExpandEnvironmentVariables(selectedFile));
+                fullReportDirectory = Path.GetFullPath(reportDirectory);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("报告文件路径无效：" + ex.Message, "提示");
+                return false;
+            }
+
+            if (!string.Equals(Path.GetExtension(fullSelectedFile), ".pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("报告文件只接受 PDF 文件。", "提示");
+                return false;
+            }
+
+            if (!File.Exists(fullSelectedFile))
+            {
+                MessageBox.Show("报告文件不存在。", "提示");
+                return false;
+            }
+
+            if (IsFileInDirectory(fullSelectedFile, fullReportDirectory))
+            {
+                acceptedReportFile = fullSelectedFile;
+                acceptedReportUrl = ConvertReportFileToUrl(fullSelectedFile, fullReportDirectory);
+                return true;
+            }
+
+            var confirm = MessageBox.Show(
+                "选择的报告文件不在“报告物理地址”中，只能接受该目录中的文件。是否由程序自动复制到报告物理地址？",
+                "报告文件",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes)
+            {
+                return false;
+            }
+
+            try
+            {
+                acceptedReportFile = CopyReportFileToDirectory(fullSelectedFile, fullReportDirectory);
+                acceptedReportUrl = ConvertReportFileToUrl(acceptedReportFile, fullReportDirectory);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("复制报告文件失败：" + ex.Message, "错误");
+                return false;
+            }
+        }
+
+        private string GetReportPreviewUrl(string reportFile)
+        {
+            if (Uri.TryCreate(reportFile, UriKind.Absolute, out var uri) &&
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                return reportFile;
+            }
+
+            var reportDirectory = Environment.ExpandEnvironmentVariables(_reportPhysicalPath.Trim());
+            if (string.IsNullOrWhiteSpace(reportDirectory) || !Directory.Exists(reportDirectory))
+            {
+                throw new InvalidOperationException("报告物理目录不存在，请先在接口配置中正确配置。");
+            }
+
+            var fullReportFile = Path.GetFullPath(Environment.ExpandEnvironmentVariables(reportFile));
+            var fullReportDirectory = Path.GetFullPath(reportDirectory);
+            if (!File.Exists(fullReportFile))
+            {
+                throw new FileNotFoundException("报告文件不存在。", fullReportFile);
+            }
+
+            if (!IsFileInDirectory(fullReportFile, fullReportDirectory))
+            {
+                throw new InvalidOperationException("报告文件必须位于报告物理地址中才能预览。");
+            }
+
+            return ConvertReportFileToUrl(fullReportFile, fullReportDirectory);
+        }
+
+        private string ResolveReportFileToLocalPath(string reportFile, string reportDirectory)
+        {
+            if (Uri.TryCreate(reportFile, UriKind.Absolute, out var uri) &&
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                return ResolveReportUrlToLocalPath(uri, reportDirectory);
+            }
+
+            var fullReportFile = Path.GetFullPath(Environment.ExpandEnvironmentVariables(reportFile));
+            if (!File.Exists(fullReportFile))
+            {
+                throw new FileNotFoundException("报告文件不存在。", fullReportFile);
+            }
+
+            if (!IsFileInDirectory(fullReportFile, reportDirectory))
+            {
+                throw new InvalidOperationException("报告文件必须位于报告物理地址中。");
+            }
+
+            return fullReportFile;
+        }
+
+        private string ResolveReportUrlToLocalPath(Uri reportUrl, string reportDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(_config.ReportUrlPrefix) ||
+                !Uri.TryCreate(_config.ReportUrlPrefix.TrimEnd('/') + "/", UriKind.Absolute, out var prefixUri))
+            {
+                throw new InvalidOperationException("报告URL前缀不能为空，请先在接口配置中正确配置。");
+            }
+
+            var reportUrlString = reportUrl.AbsoluteUri;
+            var prefixUrlString = prefixUri.AbsoluteUri;
+            if (!reportUrlString.StartsWith(prefixUrlString, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("报告文件URL不属于当前报告URL前缀。");
+            }
+
+            var relativeUrl = reportUrlString.Substring(prefixUrlString.Length);
+            var relativePath = Uri.UnescapeDataString(relativeUrl).Replace('/', Path.DirectorySeparatorChar);
+            var fullReportFile = Path.GetFullPath(Path.Combine(reportDirectory, relativePath));
+            if (!File.Exists(fullReportFile))
+            {
+                throw new FileNotFoundException("报告文件不存在。", fullReportFile);
+            }
+
+            if (!IsFileInDirectory(fullReportFile, reportDirectory))
+            {
+                throw new InvalidOperationException("报告文件必须位于报告物理地址中。");
+            }
+
+            return fullReportFile;
+        }
+
+        private string CreateMergedReportFile(IReadOnlyList<string> sourceFiles, string reportDirectory)
+        {
+            if (sourceFiles.Count <= 1)
+            {
+                throw new InvalidOperationException("至少选择两个报告文件才能合并。");
+            }
+
+            var fileName = BuildMergedReportFileName();
+            var targetFile = GetUniqueFilePath(Path.Combine(reportDirectory, fileName));
+
+            using var outputDocument = new PdfDocument();
+            foreach (var sourceFile in sourceFiles)
+            {
+                using var inputDocument = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import);
+                for (var pageIndex = 0; pageIndex < inputDocument.PageCount; pageIndex++)
+                {
+                    outputDocument.AddPage(inputDocument.Pages[pageIndex]);
+                }
+            }
+
+            outputDocument.Save(targetFile);
+            return targetFile;
+        }
+
+        private string BuildMergedReportFileName()
+        {
+            var patientName = SanitizeFileNamePart(txtPatientName.Text.Trim());
+            var physicalExamNo = SanitizeFileNamePart(txtPhysicalExamNo.Text.Trim());
+            if (string.IsNullOrWhiteSpace(patientName))
+            {
+                patientName = "未知姓名";
+            }
+
+            if (string.IsNullOrWhiteSpace(physicalExamNo))
+            {
+                physicalExamNo = "未知体检流水号";
+            }
+
+            return $"{patientName}_{physicalExamNo}_{DateTime.Now:yyyyMMddHHmmssfff}.pdf";
+        }
+
+        private static string SanitizeFileNamePart(string value)
+        {
+            var invalidChars = Path.GetInvalidFileNameChars();
+            var sanitized = new string(value.Select(ch => invalidChars.Contains(ch) ? '_' : ch).ToArray()).Trim();
+            return sanitized.Trim('_');
+        }
+
+        private static string GetUniqueFilePath(string targetFile)
+        {
+            if (!File.Exists(targetFile))
+            {
+                return targetFile;
+            }
+
+            var directory = Path.GetDirectoryName(targetFile) ?? string.Empty;
+            var fileName = Path.GetFileNameWithoutExtension(targetFile);
+            var extension = Path.GetExtension(targetFile);
+            var index = 1;
+            string candidate;
+            do
+            {
+                candidate = Path.Combine(directory, $"{fileName}_{index}{extension}");
+                index++;
+            }
+            while (File.Exists(candidate));
+
+            return candidate;
+        }
+
+        private static bool IsFileInDirectory(string filePath, string directoryPath)
+        {
+            var normalizedDirectory = EnsureTrailingDirectorySeparator(Path.GetFullPath(directoryPath));
+            var normalizedFile = Path.GetFullPath(filePath);
+            return normalizedFile.StartsWith(normalizedDirectory, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string CopyReportFileToDirectory(string sourceFile, string targetDirectory)
+        {
+            Directory.CreateDirectory(targetDirectory);
+
+            var targetFile = Path.Combine(targetDirectory, Path.GetFileName(sourceFile));
+            if (File.Exists(targetFile))
+            {
+                var fileName = Path.GetFileNameWithoutExtension(sourceFile);
+                var extension = Path.GetExtension(sourceFile);
+                targetFile = Path.Combine(targetDirectory, $"{fileName}_{DateTime.Now:yyyyMMddHHmmssfff}{extension}");
+            }
+
+            File.Copy(sourceFile, targetFile, overwrite: false);
+            return targetFile;
+        }
+
+        private string ConvertReportFileToUrl(string reportFile, string reportDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(_config.ReportUrlPrefix))
+            {
+                throw new InvalidOperationException("报告URL前缀不能为空，请先在接口配置中正确配置。");
+            }
+
+            var normalizedDirectory = EnsureTrailingDirectorySeparator(Path.GetFullPath(reportDirectory));
+            var normalizedFile = Path.GetFullPath(reportFile);
+            if (!normalizedFile.StartsWith(normalizedDirectory, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("报告文件必须位于报告物理地址中。");
+            }
+
+            var relativePath = normalizedFile.Substring(normalizedDirectory.Length)
+                .Replace(Path.DirectorySeparatorChar, '/')
+                .Replace(Path.AltDirectorySeparatorChar, '/');
+
+            return _config.ReportUrlPrefix.TrimEnd('/') + "/" + Uri.EscapeUriString(relativePath);
+        }
+
+        private static bool HasMultipleReportFiles(string reportFiles)
+        {
+            return GetReportFileItems(reportFiles).Count() > 1;
+        }
+
+        private static IEnumerable<string> GetReportFileItems(string reportFiles)
+        {
+            return reportFiles
+                .Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(file => file.Trim())
+                .Where(file => !string.IsNullOrWhiteSpace(file));
+        }
+
+        private static string EnsureTrailingDirectorySeparator(string path)
+        {
+            return path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) ||
+                   path.EndsWith(Path.AltDirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+                ? path
+                : path + Path.DirectorySeparatorChar;
+        }
     }
 }

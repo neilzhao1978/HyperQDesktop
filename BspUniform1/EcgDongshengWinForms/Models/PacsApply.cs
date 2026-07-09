@@ -19,4 +19,5 @@ public class PacsApply
     public string ProjectName { get; set; } = string.Empty;    // lismc
     public string RegisterStatus { get; set; } = string.Empty; // djzt
     public DateTime? ApplyTime { get; set; }                   // xgdate
+    public string ReportFile { get; set; } = string.Empty;     // view_pacsresult.p16
 }

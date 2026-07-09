@@ -15,9 +15,7 @@ public class ResultUploadService
     public async Task<bool> UploadResultAsync(PacsResult result)
     {
         ValidateResult(result);
-        var exists = await _repository.ExistsResultAsync(result.PhysicalExamNo, result.ApplyNo, result.ReportId);
-        if (exists) return true;
-        return await _repository.InsertPacsResultAsync(result);
+        return await _repository.SaveResultAndMarkApplyRegisteredAsync(result);
     }
 
     private static void ValidateResult(PacsResult result)
