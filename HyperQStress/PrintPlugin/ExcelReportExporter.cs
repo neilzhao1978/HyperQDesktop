@@ -103,7 +103,7 @@ namespace PrintPlugin
             }
         }
 
-        public void Print(string printerName = null, bool showDialog = false)
+        public void Print(string filePath, string documentName = "Spreadsheet", string printerName = null, bool showDialog = false)
         {
             string reportPath = ExportToExcel();
             ExcelFile wb = ExcelFile.Load(reportPath);
@@ -126,11 +126,9 @@ namespace PrintPlugin
                     targetPrinter = dlg.PrinterSettings.PrinterName;
                 }
             }
-
-            if (string.IsNullOrEmpty(targetPrinter))
-                wb.Print();                          // default printer
-            else
-                wb.Print(targetPrinter);             // specific printer
+            PrintOptions printOptions = new PrintOptions();
+            printOptions.DocumentName = string.IsNullOrEmpty(documentName) ? "Spreadsheet" : documentName;
+            wb.Print(targetPrinter, printOptions);             // specific printer
         }
 
         private void WritePatientInfo(ExcelWorksheet ws)

@@ -18,6 +18,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml.Linq;
 using static PrintPlugin.StressExcelReportImporter;
@@ -348,7 +349,7 @@ namespace PrintPlugin
             btnSave = new Button { Text = "暂存", Location = new Point(350, 780), Size = new Size(100, 30) };
             btnSave.Click += BtnSave_Click;
             btnPrint = new Button { Text = "打印", Location = new Point(450, 780), Size = new Size(100, 30) };
-            btnPrint.Click += BtnPrint_Click;
+            btnPrint.Click += async (sender, e) => await BtnPrint_ClickAsync(sender, e);
             btnClose = new Button { Text = "关闭", Location = new Point(550, 780), Size = new Size(100, 30) };
             btnClose.Click += BtnClose_Click;
 
@@ -944,7 +945,7 @@ namespace PrintPlugin
                     this._hostPrintForm.Execute();
                 }
 
-                exporter.Print(); // Silent print to default printer
+                exporter.Print(outputPath); // Silent print to default printer
             }
             catch (Exception ex)
             {
@@ -1875,7 +1876,7 @@ namespace PrintPlugin
             }
         }
 
-        private void BtnPrint_Click(object sender, EventArgs e)
+        private async Task BtnPrint_ClickAsync(object sender, EventArgs e)
         {
             try
             {
@@ -1889,17 +1890,18 @@ namespace PrintPlugin
                 string reportsDir = Path.Combine(parentDir, "reports");
                 Directory.CreateDirectory(reportsDir);              // ok if it already exists
 
-                // (3) build an output file name:  <Name>_yyyyMMdd_HHmmss.xlsx
-                string timeStamp = testManager.AnalysisTestInfo.StartTime.ToString("yyyyMMdd_HHmmss");
-                // Fix for CS1503: Argument 1: cannot convert from 'char[]' to 'char'
-                // The issue is that Path.GetInvalidFileNameChars() returns a char array, but Replace expects a single char as the first argument.
-                // To fix this, we need to replace invalid characters one by one using a loop or use LINQ to filter and replace them.
+                // Generate the file name based on PatientInfo
 
-                string safeName = string.IsNullOrWhiteSpace(_data.Name)
-                    ? "报告"
-                    : new string(_data.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
-                string outputPath = Path.Combine(reportsDir,
-                                  $"{safeName}_{timeStamp}.xlsx");
+                TestManager tm = TestManager.GetInstance();
+                DataManager dm = DataManager.GetInstance(); // Ensure DataManager is initialized
+
+                string patientIdPart = tm.PatientInfo.Id.Split(new char[] { '.' })[1];
+                string baseFileName = $"{tm.PatientInfo.FirstName}_{patientIdPart}";
+
+                // Sanitize the file name just in case FirstName or ID contains invalid characters
+                string safeFileName = new string(baseFileName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
+
+                string outputPath = Path.Combine(reportsDir, $"{safeFileName}.xlsx");
 
                 // (4) create exporter and write the file
                 ExcelReportExporter exporter = new ExcelReportExporter(templatePath,
@@ -1924,19 +1926,14 @@ namespace PrintPlugin
                     }
                 }
 
-                // (5) offer to print
-                if (MessageBox.Show($"报告将导出到:\n{outputPath}\n\n是否打印?",
-                                    "打印报告",
-                                    MessageBoxButtons.YesNo,
-                                    MessageBoxIcon.Question) == DialogResult.Yes)
+                this._hostPrintForm.Execute();
+
+                await Task.Run(() =>
                 {
-                    this._hostPrintForm.Execute();
-                    exporter.Print();                   // silent print (default printer)
-                }
-                else
-                {
-                    exporter.ExportToExcel();                  // export to file only
-                }
+                    exporter.ExportToExcel();
+                    exporter.Print(outputPath, safeFileName);
+                });
+
             }
             catch (Exception ex)
             {
