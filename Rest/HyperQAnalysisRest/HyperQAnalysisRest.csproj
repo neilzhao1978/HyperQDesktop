@@ -74,4 +74,19 @@
     </Reference>
     <Reference Include="System.Printing" />
   </ItemGroup>
+  <!--
+    The app reads runtime data as siblings of the exe's parent: ../config
+    (bsp.properties), ../Help, ../reports (relative to the exe in net40\).
+    These are NOT build outputs, so a wiped shared bin leaves them missing.
+    Recreate the folders from the tracked ..\runtime\ template after each build,
+    copying only files that are absent so live bsp.properties edits and generated
+    report files are never overwritten or deleted.
+  -->
+  <Target Name="EnsureRuntimeFolders" AfterTargets="Build">
+    <ItemGroup>
+      <RuntimeSeed Include="$(MSBuildProjectDirectory)\..\runtime\**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(OutDir)..\Config;$(OutDir)..\Help;$(OutDir)..\reports" />
+    <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed-&gt;'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
 </Project>
