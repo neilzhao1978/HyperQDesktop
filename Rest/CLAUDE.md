@@ -6,23 +6,31 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **HyperQAnalysisRest** is a .NET Framework 4.0 Windows Forms application by B.S.P. Ltd. that performs resting ECG analysis for HyperQ (myocardial ischemia) detection. It reads patient metadata (XML) and raw ECG data (.ful files), runs analysis via a native C++ algorithm engine (`HyperQEngineAdaptor`), and displays results including averaged ECG waveforms, ICMI (Ischemic Myocardial Index) values per lead, and a positive/negative HyperQ diagnosis.
 
+## IMPORTANT: This is decompiled source
+
+This repository is **ILSpy-decompiled source** of a shipped binary (hence the repo name `RestILSpy` and commits like "Normalize whitespace: collapse ILSpy blank lines"). Consequences that matter when working here:
+
+- Local variable names are decompiler output (`text2`, `flag`, `array`, `num3`) and carry no semantic meaning — do not treat them as intentional. Method, field, and type names are original.
+- The code is primarily read and analyzed, not routinely edited. It is a faithful reconstruction, not hand-written source, so expect non-idiomatic control flow and redundant temporaries.
+- When editing, match the surrounding decompiled style rather than "cleaning it up," unless the user explicitly asks to refactor.
+
 ## Build & Run
 
 ```bash
-# Build (targets .NET Framework 4.0, x86/WinExe)
+# The .csproj lives in the HyperQAnalysisRest/ subfolder; the .sln is at repo root.
 msbuild HyperQAnalysisRest.sln /p:Configuration=Debug /p:Platform=x86
 
-# Or from Visual Studio Developer Command Prompt:
-msbuild HyperQAnalysisRest.csproj /t:Build /p:Configuration=Debug
+# Or build the project directly:
+msbuild HyperQAnalysisRest/HyperQAnalysisRest.csproj /t:Build /p:Configuration=Debug /p:Platform=x86
 ```
 
-The solution file is `HyperQAnalysisRest.sln` (VS 2022 format). The project uses the legacy `Microsoft.NET.Sdk.WindowsDesktop` SDK with `<UseWindowsForms>True</UseWindowsForms>`, targeting `net40` with C# 7.3 and `AllowUnsafeBlocks`.
+The project uses the legacy `Microsoft.NET.Sdk.WindowsDesktop` SDK with `<UseWindowsForms>True</UseWindowsForms>`, targeting `net40`, `OutputType=WinExe`, `PlatformTarget=x86`, C# 7.3, `AllowUnsafeBlocks`. Solution configs: `Debug`/`Release` × `Any CPU`/`x86`.
 
-There are no unit test projects in this repository.
+**Building requires the sibling `HyperBio` repo to be present** — every B.S.P. assembly reference resolves via HintPath to `..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\` (two directories above the `.csproj`). Without that sibling checkout the build cannot resolve references. There are no unit test projects.
 
 ## External Dependencies (Assemblies)
 
-All binary dependencies are referenced via HintPath pointing to `..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\`. These are sibling-repo assemblies, **not NuGet packages**:
+**Direct `<Reference>` HintPaths** point to `..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\` — sibling-repo assemblies, **not NuGet packages**:
 
 | Assembly | Purpose |
 |---|---|
@@ -31,14 +39,14 @@ All binary dependencies are referenced via HintPath pointing to `..\HyperBio\Hyp
 | `GUIUtils` | Custom WinForms controls: `RestHQGraph`, `SingleAveECGChart`, `BSPLeadPanel`, `BSPImageButton` |
 | `CommonUtils` | Utilities: `BSPMessageBox`, `FileCommands`, `DiskInfo`, `EventLog`, `Texts` (localized strings) |
 | `BSPResources` | `ButtonImages`, `ResourceManager`, `ScreenManager` |
-| `DAQInterface.Schiller` | Schiller ECG device file reader |
+| `DAQInterface` | ECG device file reader (Schiller format) |
 | `License` | HASP dongle + soft-license (`BSPLicense`, `RegistryHelper`, `MachineId`, `ProductKey`) |
-| `ChartFX.WinForms.*` | Third-party charting (4 DLLs) |
+| `ChartFX.WinForms` + `.Base` / `.Adornments` / `.Annotation` | Third-party charting |
 | `log4net` | Logging |
-| `BouncyCastle.Crypto` | Cryptographic operations |
-| `Npgsql` / `MySql.Data` | Database drivers |
-| `Enums.NET` | Enum utilities |
-| `ICSharpCode.SharpZipLib` | Compression |
+
+GAC references: `System.Xml`, `System.Core`, `System.Configuration`, `System.Printing`.
+
+Other DLLs in the output `bin/` (`Npgsql`, `MySql.Data`, `BouncyCastle.Crypto`, `Enums.NET`, `ICSharpCode.SharpZipLib`, `Newtonsoft.Json`, `PrintPlugin`, etc.) are **transitive/runtime dependencies of the referenced assemblies**, not direct project references. `PrintPlugin.dll` is loaded at runtime via reflection (see Printing).
 
 ## Architecture
 

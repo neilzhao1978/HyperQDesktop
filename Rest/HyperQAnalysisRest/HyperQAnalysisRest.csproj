@@ -15,11 +15,20 @@
   </PropertyGroup>
   <PropertyGroup>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <RootNamespace />
+    <RootNamespace>HyperQAnalysisRest</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <None Remove="HyperQAnalysisRest.exe.licenses" />
     <EmbeddedResource Include="HyperQAnalysisRest.exe.licenses" LogicalName="HyperQAnalysisRest.exe.licenses" />
+  </ItemGroup>
+  <!--
+    Manifest-name override for the one .resx whose type namespace does not mirror its folder.
+    MainMenu.cs is in namespace 'HyperQAnalysis.UI.Controls' (no 'Rest' — a decompilation quirk),
+    so its ComponentResourceManager(typeof(MainMenu)) looks up 'HyperQAnalysis.UI.Controls.MainMenu.resources'.
+    RootNamespace-based naming would produce 'HyperQAnalysisRest.UI.Controls.MainMenu.resources', so pin it here.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Update="UI\Controls\MainMenu.resx" LogicalName="HyperQAnalysis.UI.Controls.MainMenu.resources" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="log4net">
