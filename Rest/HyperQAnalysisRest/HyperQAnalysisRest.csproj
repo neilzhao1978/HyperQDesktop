@@ -7,6 +7,8 @@
     <TargetFramework>net40</TargetFramework>
     <PlatformTarget>x86</PlatformTarget>
     <Platforms>AnyCPU;x86</Platforms>
+    <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net40 -->
+    <BaseOutputPath>..\bin\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup>
     <LangVersion>7.3</LangVersion>

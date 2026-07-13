@@ -2,6 +2,9 @@
 bin/
 obj/
 
+# NuGet packages.config restore folder (PrintPlugin)
+packages/
+
 # IDE
 .vs/
 *.user
