@@ -19,14 +19,14 @@ namespace HyperQAnalysisRest.Settings
 			{
 				return NumberConverter.Display(height, 0, round: true) + " cm";
 			}
-			float num = height * 3.28084f / 100f;
-			float num2 = (float)Math.Floor(num);
-			float num3 = (num - num2) * 12f;
-			if (Math.Round(num3) == 0.0)
+			float feetTotal = height * 3.28084f / 100f;
+			float feet = (float)Math.Floor(feetTotal);
+			float inches = (feetTotal - feet) * 12f;
+			if (Math.Round(inches) == 0.0)
 			{
-				return NumberConverter.Display(num2, 0, round: true) + "' ft";
+				return NumberConverter.Display(feet, 0, round: true) + "' ft";
 			}
-			return NumberConverter.Display(num2, 0, round: true) + "' " + NumberConverter.Display(num3, 0, round: true) + "\" ft";
+			return NumberConverter.Display(feet, 0, round: true) + "' " + NumberConverter.Display(inches, 0, round: true) + "\" ft";
 		}
 
 		public static string CultureWeightStr(float weight)

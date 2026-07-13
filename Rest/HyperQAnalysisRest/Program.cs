@@ -22,14 +22,14 @@ namespace HyperQAnalysisRest
 		[STAThread]
 		private static void Main(string[] args)
 		{
-			string text = ConfigurationManager.AppSettings["language"];
+			string language = ConfigurationManager.AppSettings["language"];
 			if (args != null && args.Length == 1 && (args[0] == "en" || args[0] == "cn"))
 			{
-				text = args[0];
+				language = args[0];
 			}
-			if (!string.IsNullOrEmpty(text))
+			if (!string.IsNullOrEmpty(language))
 			{
-				ResourceManager.LoadResource("Resources\\", $"Resources.{text}.lang", ResourceManager.ProductType.Rest);
+				ResourceManager.LoadResource("Resources\\", $"Resources.{language}.lang", ResourceManager.ProductType.Rest);
 			}
 			else
 			{
@@ -44,32 +44,32 @@ namespace HyperQAnalysisRest
 			XmlConfigurator.Configure(new FileInfo(Path.Combine(runDir, "HyperQAnalysisRest.exe.config")));
 			ILog logger = LogManager.GetLogger(typeof(Program));
 			bool autoPrintMode = false;
-			bool flag = false;
+			bool hiddenMode = false;
 			if (args != null && args.Length > 2)
 			{
 				autoPrintMode = args.Any((string a) => a == "-p");
-				flag = args.Any((string a) => a == "-h");
+				hiddenMode = args.Any((string a) => a == "-h");
 			}
 			logger.Info("Starting HyperQAnalysisRest " + Texts.ProductVersion);
 			if (!CheckFreeSpace(drive))
 			{
 				return;
 			}
-			string text2 = string.Empty;
+			string patientFile = string.Empty;
 			string ecgFile = string.Empty;
 			if (args != null && args.Length > 1)
 			{
-				string[] array = new string[2];
-				fillArgs(args, array);
-				text2 = array[0];
-				ecgFile = array[1];
+				string[] parsedArgs = new string[2];
+				fillArgs(args, parsedArgs);
+				patientFile = parsedArgs[0];
+				ecgFile = parsedArgs[1];
 			}
 			Application.EnableVisualStyles();
 			Application.SetCompatibleTextRenderingDefault(defaultValue: false);
 			try
 			{
-				MainWinHandle = new HyperQWin(text2, ecgFile, autoPrintMode, flag);
-				if (flag)
+				MainWinHandle = new HyperQWin(patientFile, ecgFile, autoPrintMode, hiddenMode);
+				if (hiddenMode)
 				{
 					MainWinHandle.Top = -1 * MainWinHandle.Height;
 					MainWinHandle.Left = -1 * MainWinHandle.Width;
@@ -86,7 +86,7 @@ namespace HyperQAnalysisRest
 				logger.Error(ex);
 				Application.Exit();
 			}
-			if (File.Exists(text2.Replace(".xml", "_bsp")))
+			if (File.Exists(patientFile.Replace(".xml", "_bsp")))
 			{
 				Thread.Sleep(1000);
 			}
@@ -94,12 +94,12 @@ namespace HyperQAnalysisRest
 			logger.Info("HyperQRest ended");
 		}
 
-		private static string sha256(string text)
+		private static string sha256(string input)
 		{
 			SHA256Managed sHA256Managed = new SHA256Managed();
 			StringBuilder stringBuilder = new StringBuilder();
-			byte[] array = sHA256Managed.ComputeHash(Encoding.UTF8.GetBytes(text));
-			foreach (byte b in array)
+			byte[] hashBytes = sHA256Managed.ComputeHash(Encoding.UTF8.GetBytes(input));
+			foreach (byte b in hashBytes)
 			{
 				stringBuilder.Append(b.ToString("x2"));
 			}
@@ -130,15 +130,15 @@ namespace HyperQAnalysisRest
 
 		private static void fillArgs(string[] args, string[] nArgs)
 		{
-			foreach (string text in args)
+			foreach (string arg in args)
 			{
-				if (text.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+				if (arg.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
 				{
-					nArgs[0] = text;
+					nArgs[0] = arg;
 				}
-				else if (text.EndsWith(".ful", StringComparison.OrdinalIgnoreCase))
+				else if (arg.EndsWith(".ful", StringComparison.OrdinalIgnoreCase))
 				{
-					nArgs[1] = text;
+					nArgs[1] = arg;
 				}
 			}
 		}

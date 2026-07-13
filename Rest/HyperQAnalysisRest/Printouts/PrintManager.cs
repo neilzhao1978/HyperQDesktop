@@ -89,15 +89,15 @@ namespace HyperQAnalysisRest.Printouts
 				printForm.UpdateComponents(appWin);
 				PostPopulateData(printForm);
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 			try
 			{
-				Type type = Assembly.LoadFrom(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PrintPlugin.dll")).GetType("PrintPlugin.Plugin");
-				string text = ((Array.IndexOf(Environment.GetCommandLineArgs(), "-p") >= 0) ? "AutoPrint" : "ShowRest");
-				MethodInfo methodInfo = ((type != null) ? type.GetMethod(text, BindingFlags.Static | BindingFlags.Public, null, new Type[1] { typeof(PrintForm) }, null) : null);
+				Type pluginType = Assembly.LoadFrom(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PrintPlugin.dll")).GetType("PrintPlugin.Plugin");
+				string methodName = ((Array.IndexOf(Environment.GetCommandLineArgs(), "-p") >= 0) ? "AutoPrint" : "ShowRest");
+				MethodInfo methodInfo = ((pluginType != null) ? pluginType.GetMethod(methodName, BindingFlags.Static | BindingFlags.Public, null, new Type[1] { typeof(PrintForm) }, null) : null);
 				if (methodInfo != null)
 				{
 					methodInfo.Invoke(null, new object[1]
@@ -105,9 +105,9 @@ namespace HyperQAnalysisRest.Printouts
 						new PrintForm(printForm, landscape, pageCount, totalNumReport, controller)
 					});
 				}
-				else if (type != null)
+				else if (pluginType != null)
 				{
-					MessageBox.Show("Plugin load failed: Method '" + text + "' not found.");
+					MessageBox.Show("Plugin load failed: Method '" + methodName + "' not found.");
 				}
 			}
 			catch (Exception ex)

@@ -109,17 +109,17 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		private int FindIndex(string fieldText, int from)
 		{
-			foreach (DataGridViewRow item in (IEnumerable)patientDataGrid.Rows)
+			foreach (DataGridViewRow row in (IEnumerable)patientDataGrid.Rows)
 			{
-				if (item.Index <= from)
+				if (row.Index <= from)
 				{
 					continue;
 				}
-				foreach (DataGridViewCell cell in item.Cells)
+				foreach (DataGridViewCell cell in row.Cells)
 				{
 					if (cell.ColumnIndex != 0 && cell.Visible && ((string)cell.Value).ToUpper().IndexOf(fieldText.ToUpper()) >= 0)
 					{
-						return item.Index;
+						return row.Index;
 					}
 				}
 			}
@@ -128,22 +128,22 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		private int FindLastIndex(string fieldText, int to)
 		{
-			int result = to;
-			foreach (DataGridViewRow item in (IEnumerable)patientDataGrid.Rows)
+			int matchIndex = to;
+			foreach (DataGridViewRow row in (IEnumerable)patientDataGrid.Rows)
 			{
-				if (item.Index >= to)
+				if (row.Index >= to)
 				{
 					break;
 				}
-				foreach (DataGridViewCell cell in item.Cells)
+				foreach (DataGridViewCell cell in row.Cells)
 				{
 					if (cell.ColumnIndex != 0 && cell.Visible && ((string)cell.Value).ToUpper().IndexOf(fieldText.ToUpper()) >= 0)
 					{
-						result = item.Index;
+						matchIndex = row.Index;
 					}
 				}
 			}
-			return result;
+			return matchIndex;
 		}
 
 		private void SelectItem(int index)

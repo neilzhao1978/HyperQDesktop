@@ -126,19 +126,19 @@ namespace HyperQAnalysisRest
 			{
 				if (_nSegment % NUM_BLOCKS_BY_SINGLE_OBJECT == 1)
 				{
-					SingleAveECGData singleAveECGData = new SingleAveECGData();
-					singleAveECGData.Data = new float[EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS * NUM_BLOCKS_BY_SINGLE_OBJECT];
-					singleAveECGData.NumComplex = new int[BSPAppSettings.NUM_LEADS * NUM_BLOCKS_BY_SINGLE_OBJECT];
-					singleAveECGData.InitMngFields();
-					singleAveECGData.Row = (_nSegment - 1) / NUM_BLOCKS_BY_SINGLE_OBJECT + 1;
-					_singleAvgData.Add(singleAveECGData);
+					SingleAveECGData newSingleAveData = new SingleAveECGData();
+					newSingleAveData.Data = new float[EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS * NUM_BLOCKS_BY_SINGLE_OBJECT];
+					newSingleAveData.NumComplex = new int[BSPAppSettings.NUM_LEADS * NUM_BLOCKS_BY_SINGLE_OBJECT];
+					newSingleAveData.InitMngFields();
+					newSingleAveData.Row = (_nSegment - 1) / NUM_BLOCKS_BY_SINGLE_OBJECT + 1;
+					_singleAvgData.Add(newSingleAveData);
 				}
-				SingleAveECGData singleAveECGData2 = (SingleAveECGData)_singleAvgData[_singleAvgData.Count - 1];
-				singleAveECGData2.NumBlocks = (_nSegment - 1) % NUM_BLOCKS_BY_SINGLE_OBJECT + 1;
+				SingleAveECGData currentSingleAveData = (SingleAveECGData)_singleAvgData[_singleAvgData.Count - 1];
+				currentSingleAveData.NumBlocks = (_nSegment - 1) % NUM_BLOCKS_BY_SINGLE_OBJECT + 1;
 				for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 				{
-					singleAveECGData2.NumComplex[i + (singleAveECGData2.NumBlocks - 1) * BSPAppSettings.NUM_LEADS] = _numComplex[i];
-					Array.Copy(_aveData[i], 0, singleAveECGData2.Data, i * EngineSettings.ES_SIZE_AVE_ECG + (singleAveECGData2.NumBlocks - 1) * EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS, EngineSettings.ES_SIZE_AVE_ECG);
+					currentSingleAveData.NumComplex[i + (currentSingleAveData.NumBlocks - 1) * BSPAppSettings.NUM_LEADS] = _numComplex[i];
+					Array.Copy(_aveData[i], 0, currentSingleAveData.Data, i * EngineSettings.ES_SIZE_AVE_ECG + (currentSingleAveData.NumBlocks - 1) * EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS, EngineSettings.ES_SIZE_AVE_ECG);
 				}
 			}
 			catch (Exception message)

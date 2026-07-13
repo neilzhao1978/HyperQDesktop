@@ -29,22 +29,22 @@ namespace HyperQAnalysisRest.Printouts
 		{
 			base.PopulateControls(parent, appWin);
 			PatientInfo patientInfo = TestManager.GetInstance().PatientInfo;
-			string text = string.Empty;
-			string text2 = string.Empty;
+			string nameText = string.Empty;
+			string dateTimeText = string.Empty;
 			if (TestManager.GetInstance().AnalysisTestInfo != null)
 			{
 				if (patientInfo.FirstName != null)
 				{
-					text = text + "姓名：" + patientInfo.FirstName + " ";
+					nameText = nameText + "姓名：" + patientInfo.FirstName + " ";
 				}
-				DateTime dateTime = TestManager.GetInstance().AnalysisTestInfo.StartTime;
-				if (dateTime.Year == 1)
+				DateTime startTime = TestManager.GetInstance().AnalysisTestInfo.StartTime;
+				if (startTime.Year == 1)
 				{
-					dateTime = DateTime.Now;
+					startTime = DateTime.Now;
 				}
-				text2 = dateTime.ToString("yyyy/MM/dd HH:mm");
+				dateTimeText = startTime.ToString("yyyy/MM/dd HH:mm");
 			}
-			labelName.Text = text.Trim() + "      " + text2;
+			labelName.Text = nameText.Trim() + "      " + dateTimeText;
 		}
 
 		protected override void Dispose(bool disposing)

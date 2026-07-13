@@ -22,7 +22,7 @@ namespace HyperQAnalysisRest
 
 		public static bool Save(AnalysisTestInfo testInfo, PatientInfo patientInfo, RestHQData restHQData, LongAveECGData longAveECGData, string patientMetaFile, List<RestTestHistory> restTestHistorys, List<LeadResult> leadResults, out string bspFile)
 		{
-			bool result = true;
+			bool success = true;
 			bspFile = string.Empty;
 			try
 			{
@@ -85,9 +85,9 @@ namespace HyperQAnalysisRest
 			catch (Exception exception)
 			{
 				_log.Error("Error in exporting tests", exception);
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public static bool GetLastAnalysisTime(string filename, out DateTime lastAnalysisDate)
@@ -103,11 +103,11 @@ namespace HyperQAnalysisRest
 
 		public static bool LoadRestTestHistorys(string filename, out List<RestTestHistory> restTestHistorys)
 		{
-			bool result = true;
+			bool success = true;
 			restTestHistorys = new List<RestTestHistory>();
 			XmlReaderSettings xmlReaderSettings = new XmlReaderSettings();
 			xmlReaderSettings.ConformanceLevel = ConformanceLevel.Fragment;
-			XmlLayer instance = XmlLayer.GetInstance();
+			XmlLayer xmlLayer = XmlLayer.GetInstance();
 			try
 			{
 				using (XmlReader xmlReader = XmlReader.Create(filename, xmlReaderSettings))
@@ -121,7 +121,7 @@ namespace HyperQAnalysisRest
 						string name = xmlReader.Name;
 						while (xmlReader.Read() && xmlReader.NodeType != XmlNodeType.EndElement && !xmlReader.Name.Equals(name))
 						{
-							if (xmlReader.NodeType == XmlNodeType.Element && instance.ReadObject(xmlReader, out var dataObj) && dataObj is RestTestHistory)
+							if (xmlReader.NodeType == XmlNodeType.Element && xmlLayer.ReadObject(xmlReader, out var dataObj) && dataObj is RestTestHistory)
 							{
 								restTestHistorys.Add((RestTestHistory)dataObj);
 							}
@@ -133,18 +133,18 @@ namespace HyperQAnalysisRest
 			catch (Exception exception)
 			{
 				_log.Error("Error in importing file " + filename, exception);
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public static bool LoadTestHistorys(string filename, out List<RestTestHistory> restTestHistorys)
 		{
-			bool result = true;
+			bool success = true;
 			restTestHistorys = new List<RestTestHistory>();
 			XmlReaderSettings xmlReaderSettings = new XmlReaderSettings();
 			xmlReaderSettings.ConformanceLevel = ConformanceLevel.Fragment;
-			XmlLayer instance = XmlLayer.GetInstance();
+			XmlLayer xmlLayer = XmlLayer.GetInstance();
 			try
 			{
 				using (XmlReader xmlReader = XmlReader.Create(filename, xmlReaderSettings))
@@ -158,7 +158,7 @@ namespace HyperQAnalysisRest
 						string name = xmlReader.Name;
 						while (xmlReader.Read() && xmlReader.NodeType != XmlNodeType.EndElement && !xmlReader.Name.Equals(name))
 						{
-							if (xmlReader.NodeType == XmlNodeType.Element && instance.ReadObject(xmlReader, out var dataObj) && dataObj is RestTestHistory)
+							if (xmlReader.NodeType == XmlNodeType.Element && xmlLayer.ReadObject(xmlReader, out var dataObj) && dataObj is RestTestHistory)
 							{
 								restTestHistorys.Add((RestTestHistory)dataObj);
 							}
@@ -170,14 +170,14 @@ namespace HyperQAnalysisRest
 			catch (Exception exception)
 			{
 				_log.Error("Error in importing file " + filename, exception);
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public static bool Load(string filename, out AnalysisTestInfo testInfo, out PatientInfo patientInfo, out RestHQData restHQData, out LongAveECGData longAveECGData, out List<RestTestHistory> restTestHistorys, out List<LeadResult> leadResults)
 		{
-			bool result = true;
+			bool success = true;
 			testInfo = null;
 			restHQData = null;
 			longAveECGData = null;
@@ -185,7 +185,7 @@ namespace HyperQAnalysisRest
 			restTestHistorys = new List<RestTestHistory>();
 			XmlReaderSettings xmlReaderSettings = new XmlReaderSettings();
 			xmlReaderSettings.ConformanceLevel = ConformanceLevel.Fragment;
-			XmlLayer instance = XmlLayer.GetInstance();
+			XmlLayer xmlLayer = XmlLayer.GetInstance();
 			leadResults = new List<LeadResult>();
 			try
 			{
@@ -200,7 +200,7 @@ namespace HyperQAnalysisRest
 						string name = xmlReader.Name;
 						while (xmlReader.Read() && xmlReader.NodeType != XmlNodeType.EndElement && !xmlReader.Name.Equals(name))
 						{
-							if (xmlReader.NodeType == XmlNodeType.Element && instance.ReadObject(xmlReader, out var dataObj))
+							if (xmlReader.NodeType == XmlNodeType.Element && xmlLayer.ReadObject(xmlReader, out var dataObj))
 							{
 								if (dataObj is AnalysisTestInfo)
 								{
@@ -235,19 +235,19 @@ namespace HyperQAnalysisRest
 			catch (Exception exception)
 			{
 				_log.Error("Error in importing file " + filename, exception);
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public static string GetFulFile(string xmlFile)
 		{
-			string[] array = Regex.Split(File.ReadAllText(xmlFile), ".ful<");
-			if (array.Length != 0)
+			string[] fulSplit = Regex.Split(File.ReadAllText(xmlFile), ".ful<");
+			if (fulSplit.Length != 0)
 			{
-				string[] array2 = array[0].Split('>');
-				string[] array3 = xmlFile.Split('\\');
-				return xmlFile.Replace(array3[array3.Length - 1], array2[array2.Length - 1] + ".ful");
+				string[] nameParts = fulSplit[0].Split('>');
+				string[] pathParts = xmlFile.Split('\\');
+				return xmlFile.Replace(pathParts[pathParts.Length - 1], nameParts[nameParts.Length - 1] + ".ful");
 			}
 			return "";
 		}
@@ -265,10 +265,10 @@ namespace HyperQAnalysisRest
 		{
 			if (File.Exists(bspFile))
 			{
-				string[] array = Regex.Split(File.ReadAllText(bspFile), "<QRSPos1")[1].Split('>');
-				string[] array2 = array[0].Split('"');
-				string[] array3 = array[1].Split('"');
-				return 1 + Convert.ToInt32(array3[3]) - Convert.ToInt32(array2[3]);
+				string[] qrsSplit = Regex.Split(File.ReadAllText(bspFile), "<QRSPos1")[1].Split('>');
+				string[] startAttrParts = qrsSplit[0].Split('"');
+				string[] endAttrParts = qrsSplit[1].Split('"');
+				return 1 + Convert.ToInt32(endAttrParts[3]) - Convert.ToInt32(startAttrParts[3]);
 			}
 			return -1;
 		}

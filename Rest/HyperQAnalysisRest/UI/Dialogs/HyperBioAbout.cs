@@ -40,27 +40,27 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			{
 				label5.Text = "";
 			}
-			string text = "";
+			string licenseText = "";
 			long counter;
 			switch (Helper.GetLicenseType(ProductType.Rest, out counter, HyperQWin.Version))
 			{
 			case Helper.LicenseTypes.UnlimitedDongle:
-				text = Texts.LicenseTypeUnlimitedDongle;
+				licenseText = Texts.LicenseTypeUnlimitedDongle;
 				break;
 			case Helper.LicenseTypes.UnlimitedSoftware:
-				text = Texts.LicenseTypeUnlimitedSoftware;
+				licenseText = Texts.LicenseTypeUnlimitedSoftware;
 				break;
 			case Helper.LicenseTypes.LimitedDongle:
-				text = string.Format(Texts.LicenseTypeLimitedDongle, counter);
+				licenseText = string.Format(Texts.LicenseTypeLimitedDongle, counter);
 				break;
 			case Helper.LicenseTypes.LimitedSoftware:
-				text = string.Format(Texts.LicenseTypeLimitedSoftware, counter);
+				licenseText = string.Format(Texts.LicenseTypeLimitedSoftware, counter);
 				break;
 			default:
-				text = Texts.LicenseTypeNoLicense;
+				licenseText = Texts.LicenseTypeNoLicense;
 				break;
 			}
-			licensetype.Text = text;
+			licensetype.Text = licenseText;
 			labelVersion.Text = Texts.ProductVersion;
 		}
 

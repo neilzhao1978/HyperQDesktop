@@ -54,7 +54,7 @@ namespace HyperQAnalysisRest
 
 		public bool Init(Cursor cursor, SingleAveECGChart aveSingleChart, BSPLeadPanel panelSelectMiddleLead, BSPLeadComboBox comboBoxSelectMiddleLead)
 		{
-			bool result = true;
+			bool success = true;
 			try
 			{
 				_cursor = cursor;
@@ -70,9 +70,9 @@ namespace HyperQAnalysisRest
 			}
 			catch
 			{
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public void Clear()
@@ -85,7 +85,7 @@ namespace HyperQAnalysisRest
 
 		public bool Refresh(int[] qrs, LongAveECGData longAveECGData)
 		{
-			bool result = true;
+			bool success = true;
 			try
 			{
 				_comboBoxSelectMiddleLead.Visible = false;
@@ -95,17 +95,17 @@ namespace HyperQAnalysisRest
 				_qrsPos[0] = (float)qrs[0] / 4f;
 				_qrsPos[1] = (float)qrs[1] / 4f;
 				_qrsPosOriginal = _qrsPos;
-				float num = 1f;
-				float num2 = 4f;
-				_inc = num / num2;
-				int num3 = 0;
-				for (int num4 = 0; num4 < BSPAppSettings.NUM_LEADS; num4++)
+				float numerator = 1f;
+				float denominator = 4f;
+				_inc = numerator / denominator;
+				int dataIndex = 0;
+				for (int leadIndex = 0; leadIndex < BSPAppSettings.NUM_LEADS; leadIndex++)
 				{
-					_longAveECGData[num4] = new float[BSPAppSettings.LONG_AVE_LEN];
-					for (int num5 = 0; num5 < BSPAppSettings.LONG_AVE_LEN; num5++)
+					_longAveECGData[leadIndex] = new float[BSPAppSettings.LONG_AVE_LEN];
+					for (int sampleIndex = 0; sampleIndex < BSPAppSettings.LONG_AVE_LEN; sampleIndex++)
 					{
-						_longAveECGData[num4][num5] = longAveECGData.Data[num3];
-						num3++;
+						_longAveECGData[leadIndex][sampleIndex] = longAveECGData.Data[dataIndex];
+						dataIndex++;
 					}
 				}
 				_aveSingleChart.Markers.SetPosition(0, _qrsPos[0], 0f);
@@ -115,9 +115,9 @@ namespace HyperQAnalysisRest
 			}
 			catch
 			{
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		private void SetSelectedMiddleLead(int lead)
@@ -131,13 +131,13 @@ namespace HyperQAnalysisRest
 		{
 			try
 			{
-				int num = (int)(60000f / (heartRate * 4f));
-				int num2 = 125 - num / 3;
-				if (num2 < 0 || num2 >= restAveData.Length || lead != _aveSingleChart.Lead)
+				int pointCount = (int)(60000f / (heartRate * 4f));
+				int startIndex = 125 - pointCount / 3;
+				if (startIndex < 0 || startIndex >= restAveData.Length || lead != _aveSingleChart.Lead)
 				{
 					return;
 				}
-				fixed (float* values = &restAveData[num2])
+				fixed (float* values = &restAveData[startIndex])
 				{
 					if (float.IsNaN(restAveData[0]))
 					{
@@ -145,8 +145,8 @@ namespace HyperQAnalysisRest
 					}
 					else
 					{
-						_aveSingleChart.Signal.IndexDisplacement = num / 3;
-						_aveSingleChart.Signal.SetPointArray(values, num);
+						_aveSingleChart.Signal.IndexDisplacement = pointCount / 3;
+						_aveSingleChart.Signal.SetPointArray(values, pointCount);
 					}
 				}
 				_aveSingleChart.Invalidate();
@@ -160,8 +160,8 @@ namespace HyperQAnalysisRest
 		{
 			_inDrag = true;
 			MultiAveChart multiAveChart = (MultiAveChart)sender;
-			float num = Control.MousePosition.X - _prMousePosition;
-			float num2 = _prMousePosition - Control.MousePosition.X;
+			float rightDelta = Control.MousePosition.X - _prMousePosition;
+			float leftDelta = _prMousePosition - Control.MousePosition.X;
 			if (_prMousePosition != 0)
 			{
 				if (multiAveChart.DragMarker == 0)
@@ -170,21 +170,21 @@ namespace HyperQAnalysisRest
 					{
 						if (_qrsPos[0] < -0.5f)
 						{
-							_qrsPos[0] += num / 2f;
+							_qrsPos[0] += rightDelta / 2f;
 						}
 					}
 					else
 					{
-						_qrsPos[0] -= num2 / 2f;
+						_qrsPos[0] -= leftDelta / 2f;
 					}
 				}
 				else if (Control.MousePosition.X > _prMousePosition)
 				{
-					_qrsPos[1] += num / 2f;
+					_qrsPos[1] += rightDelta / 2f;
 				}
 				else if (_qrsPos[1] > 0.5f)
 				{
-					_qrsPos[1] -= num2 / 2f;
+					_qrsPos[1] -= leftDelta / 2f;
 				}
 			}
 			_prMousePosition = Control.MousePosition.X;
@@ -195,8 +195,8 @@ namespace HyperQAnalysisRest
 
 		private void viewDuration()
 		{
-			int num = (int)Math.Floor((double)(_aveSingleChart.Markers.GetPosition(1).X - _aveSingleChart.Markers.GetPosition(0).X) + 0.25) * 4 + TestManager.GetInstance().GetQRSDuration() % 4;
-			_aveSingleChart.Note(1).Text = Texts.QRSDuration + num + $" {Texts.Milliseconds}";
+			int qrsDuration = (int)Math.Floor((double)(_aveSingleChart.Markers.GetPosition(1).X - _aveSingleChart.Markers.GetPosition(0).X) + 0.25) * 4 + TestManager.GetInstance().GetQRSDuration() % 4;
+			_aveSingleChart.Note(1).Text = Texts.QRSDuration + qrsDuration + $" {Texts.Milliseconds}";
 		}
 
 		private void comboBoxSelectMiddleLead_OnClickControl(object sender)

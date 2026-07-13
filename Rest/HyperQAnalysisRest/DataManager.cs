@@ -77,7 +77,7 @@ namespace HyperQAnalysisRest
 
 		public bool RunECGAnalysis(string patientFile, string ecgFile, int startTime, int numberOfTestsLeft)
 		{
-			bool flag = true;
+			bool success = true;
 			try
 			{
 				_hyperQEngine.SetTestType(REST_TESTTYPE);
@@ -87,7 +87,7 @@ namespace HyperQAnalysisRest
 				_hyperQEngine.SetOnlineDisplay(value: false);
 				((SchillerECGInterface)_ecgDevice).FileName = ecgFile;
 				((SchillerECGInterface)_ecgDevice).StartTime = startTime;
-				flag = _ecgDevice.StartDevice();
+				success = _ecgDevice.StartDevice();
 				Thread thread = new Thread(AnalysisWork);
 				thread.Start();
 				while (!thread.IsAlive)
@@ -99,19 +99,19 @@ namespace HyperQAnalysisRest
 				_ecgDevice.StopDevice();
 				if (_cancelAnalysis)
 				{
-					flag = false;
+					success = false;
 				}
 				else
 				{
 					_hqHandler.RecalculateData(bStartTime: false);
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
-				flag = false;
+				_log.Error(ex);
+				success = false;
 			}
-			return flag;
+			return success;
 		}
 
 		public unsafe float* GetLongAveECGData(int lead)
@@ -177,11 +177,11 @@ namespace HyperQAnalysisRest
 
 		private void AnalysisWork()
 		{
-			int num = 0;
-			int num2 = _ecgDevice.Read(ref _cardData);
-			num++;
+			int readCount = 0;
+			int bytesRead = _ecgDevice.Read(ref _cardData);
+			readCount++;
 			new StringBuilder();
-			while (num2 > 0 && !_cancelAnalysis)
+			while (bytesRead > 0 && !_cancelAnalysis)
 			{
 				_transf.Convert(_cardData, ref _ecgData);
 				_hyperQEngine.SetData(_ecgData);
@@ -192,11 +192,11 @@ namespace HyperQAnalysisRest
 					_countAlgData = 0;
 					RunEngineAnalysis();
 				}
-				num2 = _ecgDevice.Read(ref _cardData);
-				num++;
-				if (num % 10 == 0)
+				bytesRead = _ecgDevice.Read(ref _cardData);
+				readCount++;
+				if (readCount % 10 == 0)
 				{
-					num = num;
+					readCount = readCount;
 				}
 				_countProgress += EngineSettings.ES_ANALYSIS_SEGMENT_DURATION;
 			}
@@ -228,9 +228,9 @@ namespace HyperQAnalysisRest
 				AnalyzedDataEvent e = new AnalyzedDataEvent(ref _segmentData);
 				EventsManager.GetInstance().Publish(e);
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 

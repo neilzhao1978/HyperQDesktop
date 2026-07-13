@@ -197,11 +197,11 @@ namespace HyperQAnalysisRest
 			patientTestInfoControl.IsShown = true;
 			AnalysisTestInfo analysisTestInfo = TestManager.GetInstance().AnalysisTestInfo;
 			PatientInfo patientInfo = TestManager.GetInstance().PatientInfo;
-			string text = analysisTestInfo.StartTime.ToString(BSPAppSettings.DATE_FORMAT + " HH:mm");
+			string startTimeText = analysisTestInfo.StartTime.ToString(BSPAppSettings.DATE_FORMAT + " HH:mm");
 			string patientName = GetPatientName(patientInfo);
 			int patientAge = TestManager.GetInstance().GetPatientAge();
 			patientTestInfoControl.Info.Age = ((patientAge <= 150) ? patientAge.ToString() : "");
-			patientTestInfoControl.PatientName = patientName + "      " + text + "  ";
+			patientTestInfoControl.PatientName = patientName + "      " + startTimeText + "  ";
 			if (patientInfo.IsMale)
 			{
 				patientTestInfoControl.Info.Gender = Texts.Male;
@@ -222,37 +222,37 @@ namespace HyperQAnalysisRest
 			patientTestInfoControl.Result.HQDescription = "";
 			if (hQHandler.Summary != HQHandler.RMS_SUMMARY.INDEX_NOT_AVAILABLE_INSUFFICIENT_ECG_DATA && hQHandler.Summary != HQHandler.RMS_SUMMARY.INDEX_NOT_FINAL_REP)
 			{
-				ArrayList arrayList = new ArrayList();
-				ArrayList arrayList2 = new ArrayList();
-				ArrayList arrayList3 = new ArrayList();
-				StringBuilder stringBuilder = new StringBuilder();
-				for (int num = 0; num < BSPAppSettings.NUM_LEADS; num++)
+				ArrayList noisyLeads = new ArrayList();
+				ArrayList postureChangeLeads = new ArrayList();
+				ArrayList positiveLeads = new ArrayList();
+				StringBuilder positiveLeadsText = new StringBuilder();
+				for (int leadIndex = 0; leadIndex < BSPAppSettings.NUM_LEADS; leadIndex++)
 				{
-					switch (hQHandler.GetLeadStatus(num))
+					switch (hQHandler.GetLeadStatus(leadIndex))
 					{
 					case BaseDataHandler.LEAD_STATUS.Noisy:
-						arrayList.Add(num);
+						noisyLeads.Add(leadIndex);
 						break;
 					case BaseDataHandler.LEAD_STATUS.PostureChange:
-						arrayList2.Add(num);
+						postureChangeLeads.Add(leadIndex);
 						break;
 					case BaseDataHandler.LEAD_STATUS.Positive:
-						arrayList3.Add(num);
-						stringBuilder.Append(BSPAppSettings.LEAD_NAMES[num] + ", ");
-						if (arrayList3.Count == 6)
+						positiveLeads.Add(leadIndex);
+						positiveLeadsText.Append(BSPAppSettings.LEAD_NAMES[leadIndex] + ", ");
+						if (positiveLeads.Count == 6)
 						{
-							stringBuilder.Remove(stringBuilder.Length - 2, 2);
-							stringBuilder.AppendLine();
+							positiveLeadsText.Remove(positiveLeadsText.Length - 2, 2);
+							positiveLeadsText.AppendLine();
 						}
 						break;
 					}
 				}
-				if (stringBuilder.ToString().EndsWith(", "))
+				if (positiveLeadsText.ToString().EndsWith(", "))
 				{
-					stringBuilder.Remove(stringBuilder.Length - 2, 2);
+					positiveLeadsText.Remove(positiveLeadsText.Length - 2, 2);
 				}
-				patientTestInfoControl.Result.HQDescription = ((arrayList3.Count == 0) ? "0" : arrayList3.Count.ToString()) + " " + Texts.LabelPositiveLeads + "   \n";
-				patientTestInfoControl.Result.HQDescription += stringBuilder.ToString();
+				patientTestInfoControl.Result.HQDescription = ((positiveLeads.Count == 0) ? "0" : positiveLeads.Count.ToString()) + " " + Texts.LabelPositiveLeads + "   \n";
+				patientTestInfoControl.Result.HQDescription += positiveLeadsText.ToString();
 			}
 			Color hQResultColor = Color.Black;
 			switch (hQHandler.Summary)
@@ -286,20 +286,20 @@ namespace HyperQAnalysisRest
 
 		private static string GetPatientName(PatientInfo patientInfo)
 		{
-			StringBuilder stringBuilder = new StringBuilder();
+			StringBuilder nameBuilder = new StringBuilder();
 			if (patientInfo != null)
 			{
-				stringBuilder.Append(patientInfo.Id + "   ");
+				nameBuilder.Append(patientInfo.Id + "   ");
 				if (patientInfo.FirstName != null)
 				{
-					stringBuilder.Append(patientInfo.FirstName);
+					nameBuilder.Append(patientInfo.FirstName);
 				}
 				if (patientInfo.LastName != null)
 				{
-					stringBuilder.Append(" " + patientInfo.LastName);
+					nameBuilder.Append(" " + patientInfo.LastName);
 				}
 			}
-			return stringBuilder.ToString();
+			return nameBuilder.ToString();
 		}
 
 		private void LoadTest(string filename, RestTestHistory restTestHistory, bool bStartTime)
@@ -346,8 +346,8 @@ namespace HyperQAnalysisRest
 			}
 			string directoryName = Path.GetDirectoryName(_patientMetaFile);
 			string fileName = StoreTests.GetFileName(_patientMetaFile);
-			string text = Path.Combine(directoryName, fileName);
-			if (!File.Exists(text))
+			string bspFilePath = Path.Combine(directoryName, fileName);
+			if (!File.Exists(bspFilePath))
 			{
 				CalcAnalysis(_patientMetaFile, _ecgFile, null);
 			}
@@ -355,7 +355,7 @@ namespace HyperQAnalysisRest
 			{
 				try
 				{
-					_currBspFile = text;
+					_currBspFile = bspFilePath;
 					if (base.InvokeRequired)
 					{
 						Invoke((MethodInvoker)delegate
@@ -376,9 +376,9 @@ namespace HyperQAnalysisRest
 						LoadTest(_currBspFile, null, bStartTime: true);
 					}
 				}
-				catch (Exception message)
+				catch (Exception ex)
 				{
-					_log.Error(message);
+					_log.Error(ex);
 					_dataLoaded = DATA_LOADED.None;
 				}
 			}
@@ -430,13 +430,13 @@ namespace HyperQAnalysisRest
 			{
 				Init();
 			}
-			bool flag = ChecksValidHasp(BSPMessageBox.MessageBoxIcon.Error);
-			if (!flag && !ChecksValidSoftHasp(BSPMessageBox.MessageBoxIcon.Error))
+			bool haspValid = ChecksValidHasp(BSPMessageBox.MessageBoxIcon.Error);
+			if (!haspValid && !ChecksValidSoftHasp(BSPMessageBox.MessageBoxIcon.Error))
 			{
 				return;
 			}
-			int numberOfTests = (flag ? 1000 : 0);
-			if (!flag)
+			int numberOfTests = (haspValid ? 1000 : 0);
+			if (!haspValid)
 			{
 				while (!RegistryHelper.UseTest(ProductType.Rest, Version, out numberOfTests))
 				{
@@ -503,19 +503,19 @@ namespace HyperQAnalysisRest
 
 		private void reCalcBspFile()
 		{
-			string text = _currBspFile.Replace("_bsp", ".xml");
-			string fulFile = StoreTests.GetFulFile(text);
+			string xmlFile = _currBspFile.Replace("_bsp", ".xml");
+			string fulFile = StoreTests.GetFulFile(xmlFile);
 			StoreTests.LoadTestHistorys(_currBspFile, out var restTestHistorys);
 			restTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(restTestHistorys[restTestHistorys.Count - 1].Index + 1));
 			File.Delete(_currBspFile);
-			CalcAnalysis(text, fulFile, restTestHistorys);
+			CalcAnalysis(xmlFile, fulFile, restTestHistorys);
 		}
 
 		private void buttonHelp_Offline_Click(object sender, EventArgs e)
 		{
-			Control control = (Control)sender;
+			Control senderControl = (Control)sender;
 			MenuHelp menuHelp = new MenuHelp(this);
-			menuHelp.Location = new Point(screenManager.CurrentScreenLocationOffset.X + control.Parent.Left + control.Left + (control.Width - menuHelp.Width) / 2, screenManager.CurrentScreenLocationOffset.Y + control.Top + control.Height - 6);
+			menuHelp.Location = new Point(screenManager.CurrentScreenLocationOffset.X + senderControl.Parent.Left + senderControl.Left + (senderControl.Width - menuHelp.Width) / 2, screenManager.CurrentScreenLocationOffset.Y + senderControl.Top + senderControl.Height - 6);
 			menuHelp.Show(this);
 		}
 
@@ -551,9 +551,9 @@ namespace HyperQAnalysisRest
 					}
 					return;
 				}
-				catch (Exception message)
+				catch (Exception ex)
 				{
-					_log.Error(message);
+					_log.Error(ex);
 					_dataLoaded = DATA_LOADED.None;
 					return;
 				}
@@ -612,8 +612,8 @@ namespace HyperQAnalysisRest
 			{
 				return;
 			}
-			int num = 0;
-			while (num == 0)
+			int iterationCount = 0;
+			while (iterationCount == 0)
 			{
 				string testFilename = testsSelectWin.TestFilename;
 				if (testFilename == null)
@@ -621,10 +621,10 @@ namespace HyperQAnalysisRest
 					continue;
 				}
 				string extension = Path.GetExtension(testFilename);
-				string text = (_currBspFile = testFilename.Replace(extension, StoreTests.FILE_SUFFIX));
-				if (File.Exists(text))
+				string bspFile = (_currBspFile = testFilename.Replace(extension, StoreTests.FILE_SUFFIX));
+				if (File.Exists(bspFile))
 				{
-					_log.Info("Load file " + text);
+					_log.Info("Load file " + bspFile);
 					try
 					{
 						mainMenu1.EnableHistory();
@@ -638,15 +638,15 @@ namespace HyperQAnalysisRest
 						}
 						_qrsEditor.Refresh(DataManager.GetInstance().HQHandler.RelQRSPos, DataManager.GetInstance().HQHandler.LongAveECGData);
 					}
-					catch (Exception message)
+					catch (Exception ex)
 					{
-						_log.Error(message);
+						_log.Error(ex);
 						_dataLoaded = DATA_LOADED.None;
 					}
 				}
 				else
 				{
-					_log.Info("Calculate file " + text);
+					_log.Info("Calculate file " + bspFile);
 					string eCGFilename = testsSelectWin.ECGFilename;
 					if (File.Exists(eCGFilename) && File.Exists(testFilename))
 					{
@@ -661,7 +661,7 @@ namespace HyperQAnalysisRest
 				{
 					CreateVisualizationFile(testsSelectWin.TestFilename);
 				}
-				num++;
+				iterationCount++;
 			}
 		}
 
@@ -728,29 +728,29 @@ namespace HyperQAnalysisRest
 				if (StoreTests.GetLastAnalysisTime(_currBspFile, out var lastAnalysisDate))
 				{
 					inputFilename = inputFilename.Trim();
-					StringBuilder stringBuilder = new StringBuilder();
-					stringBuilder.Append("<HyperQ.BSP.Visualization>");
-					stringBuilder.Append("<source>" + inputFilename + "</source>");
-					stringBuilder.Append("<analysistime>" + string.Format("<date>{0:yyyyMMdd}</date><time>{0:HHmmss}</time>", lastAnalysisDate) + "</analysistime>");
-					stringBuilder.Append("<hyperqresult>" + GetHyperQResult() + "</hyperqresult>");
-					stringBuilder.Append("<suspectedregions>");
+					StringBuilder xmlBuilder = new StringBuilder();
+					xmlBuilder.Append("<HyperQ.BSP.Visualization>");
+					xmlBuilder.Append("<source>" + inputFilename + "</source>");
+					xmlBuilder.Append("<analysistime>" + string.Format("<date>{0:yyyyMMdd}</date><time>{0:HHmmss}</time>", lastAnalysisDate) + "</analysistime>");
+					xmlBuilder.Append("<hyperqresult>" + GetHyperQResult() + "</hyperqresult>");
+					xmlBuilder.Append("<suspectedregions>");
 					if (IsHyperQPositive)
 					{
 						SuspectedRegions.Region[] suspectedRegions = SuspectedRegions.GetSuspectedRegions(_handlerGUIHQ.PositiveLeads.ToArray());
-						for (int num = 0; num < suspectedRegions.Length; num++)
+						for (int regionIndex = 0; regionIndex < suspectedRegions.Length; regionIndex++)
 						{
-							SuspectedRegions.Region region = suspectedRegions[num];
-							stringBuilder.Append("<suspectedregion>" + region.ToString() + "</suspectedregion>");
+							SuspectedRegions.Region region = suspectedRegions[regionIndex];
+							xmlBuilder.Append("<suspectedregion>" + region.ToString() + "</suspectedregion>");
 						}
 					}
 					else
 					{
-						stringBuilder.Append("<suspectedregion>" + SuspectedRegions.Region.None.ToString() + "</suspectedregion>");
+						xmlBuilder.Append("<suspectedregion>" + SuspectedRegions.Region.None.ToString() + "</suspectedregion>");
 					}
-					stringBuilder.Append("</suspectedregions>");
-					stringBuilder.Append("</HyperQ.BSP.Visualization>");
+					xmlBuilder.Append("</suspectedregions>");
+					xmlBuilder.Append("</HyperQ.BSP.Visualization>");
 					XmlDocument xmlDocument = new XmlDocument();
-					xmlDocument.LoadXml(stringBuilder.ToString());
+					xmlDocument.LoadXml(xmlBuilder.ToString());
 					xmlDocument.Save(visualizationFilename);
 				}
 				else
@@ -818,31 +818,31 @@ namespace HyperQAnalysisRest
 
 		private bool ChecksValidHasp(BSPMessageBox.MessageBoxIcon icon)
 		{
-			bool result = true;
+			bool isValid = true;
 			if (!BSPLicense.IsHaspConnected())
 			{
-				result = false;
+				isValid = false;
 			}
 			else if (!BSPLicense.CanDoTest())
 			{
-				result = false;
+				isValid = false;
 			}
 			else if (BSPLicense.LowTestRemained())
 			{
 				_ = BSPLicense.RemainedTestNumber;
 				_ = 20;
 			}
-			return result;
+			return isValid;
 		}
 
 		private bool ChecksValidSoftHasp(BSPMessageBox.MessageBoxIcon icon)
 		{
-			bool result = true;
+			bool isValid = true;
 			if (!RegistryHelper.HasAvailableTests(ProductType.Rest, Version) && BSPAppSettings.GetLicenseID() != "NULL" && !ProductKey.Validate(new ProductKey(BSPAppSettings.GetLicenseID()), MachineId.GetMachineId(ProductType.Rest, Version)))
 			{
 				return GetNewLicense();
 			}
-			return result;
+			return isValid;
 		}
 
 		private void pictureBox6_Click(object sender, EventArgs e)

@@ -62,10 +62,10 @@ namespace HyperQAnalysisRest.Printouts
 
 		public BSPGraph GetGraphControl(BSPGraph orgCtl)
 		{
-			BSPGraph bSPGraph = null;
-			if (_chartControls[orgCtl.Name] is BSPGraph bSPGraph2 && bSPGraph2.GetType().Name.Equals(orgCtl.GetType().Name))
+			BSPGraph graph = null;
+			if (_chartControls[orgCtl.Name] is BSPGraph cachedGraph && cachedGraph.GetType().Name.Equals(orgCtl.GetType().Name))
 			{
-				return bSPGraph2;
+				return cachedGraph;
 			}
 			return orgCtl;
 		}
@@ -78,30 +78,30 @@ namespace HyperQAnalysisRest.Printouts
 
 		protected virtual void PopulateControls(Control parent, HyperQWin appWin)
 		{
-			int num = 0;
-			foreach (Control control3 in parent.Controls)
+			int controlCount = 0;
+			foreach (Control control in parent.Controls)
 			{
-				if (control3 is BasePrintControl)
+				if (control is BasePrintControl)
 				{
-					((BasePrintControl)control3).PopulateData(appWin);
+					((BasePrintControl)control).PopulateData(appWin);
 				}
 				else
 				{
-					Control control2 = (Control)appWin.Components[control3.Name];
-					if (control2 != null)
+					Control appComponent = (Control)appWin.Components[control.Name];
+					if (appComponent != null)
 					{
-						if (control3 is BSPGraph)
+						if (control is BSPGraph)
 						{
-							_chartControls[control3.Name] = control2;
+							_chartControls[control.Name] = appComponent;
 							continue;
 						}
-						if (!(control3 is CheckBox))
+						if (!(control is CheckBox))
 						{
-							control3.Text = control2.Text;
+							control.Text = appComponent.Text;
 						}
 					}
 				}
-				num++;
+				controlCount++;
 			}
 		}
 

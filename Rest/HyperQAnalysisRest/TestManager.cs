@@ -68,12 +68,12 @@ namespace HyperQAnalysisRest
 			_patientInfo = new PatientInfo();
 			_clinicInfo = new ClinicInfo();
 			TestMetaData testMetaData = new TestMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo);
-			bool flag = testMetaData.Parse(bSavedTest: false);
-			if (flag)
+			bool succeeded = testMetaData.Parse(bSavedTest: false);
+			if (succeeded)
 			{
 				DataManager.GetInstance().Init();
-				flag = DataManager.GetInstance().RunECGAnalysis(patientMetaFile, ecgFile, testMetaData.StartTimeInFile, numberOfTestsLeft);
-				if (flag)
+				succeeded = DataManager.GetInstance().RunECGAnalysis(patientMetaFile, ecgFile, testMetaData.StartTimeInFile, numberOfTestsLeft);
+				if (succeeded)
 				{
 					HQHandler hQHandler = DataManager.GetInstance().HQHandler;
 					hQHandler.Save();
@@ -88,20 +88,20 @@ namespace HyperQAnalysisRest
 						restTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(0));
 					}
 					StoreTests.Save(_testInfo, _patientInfo, hQHandler.RestHQDataObj, hQHandler.LongAveECGDataObj, patientMetaFile, restTestHistorys, DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
-					Cursor current = Cursor.Current;
+					Cursor previousCursor = Cursor.Current;
 					Cursor.Current = Cursors.WaitCursor;
 					if (BSPLicense.IsHaspConnected())
 					{
 						BSPLicense.TestPerformed();
 					}
-					Cursor.Current = current;
+					Cursor.Current = previousCursor;
 				}
 			}
 			else
 			{
 				_log.Error("Failed to parse the meta data file");
 			}
-			return flag;
+			return succeeded;
 		}
 
 		public void UpdatePatientData(string patientDatFile)
@@ -126,10 +126,10 @@ namespace HyperQAnalysisRest
 
 		public void UpdatePatientFile()
 		{
-			foreach (string value in new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: false).GetAllPatients().Values)
+			foreach (string patientRecord in new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: false).GetAllPatients().Values)
 			{
-				string[] array = value.Split(',');
-				if (array[0] == _patientInfo.Id && (array[1] != _patientInfo.FirstName || array[2] != _patientInfo.LastName))
+				string[] fields = patientRecord.Split(',');
+				if (fields[0] == _patientInfo.Id && (fields[1] != _patientInfo.FirstName || fields[2] != _patientInfo.LastName))
 				{
 					new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: true);
 					break;

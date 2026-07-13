@@ -149,15 +149,15 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		protected virtual void OKbutton_Click(object sender, EventArgs e)
 		{
-			string text = textBox1.Text + textBox2.Text + textBox3.Text + textBox4.Text;
-			if (text.Length == ProductKey.ProductKeyLength)
+			string productKey = textBox1.Text + textBox2.Text + textBox3.Text + textBox4.Text;
+			if (productKey.Length == ProductKey.ProductKeyLength)
 			{
-				if (!ProductKey.Validate(new ProductKey(text), MachineId.GetMachineId(ProductType.Rest, HyperQWin.Version)))
+				if (!ProductKey.Validate(new ProductKey(productKey), MachineId.GetMachineId(ProductType.Rest, HyperQWin.Version)))
 				{
 					BSPMessageBox.Show(Texts.LicenseInvalid, Texts.LicenseTitle, BSPMessageBox.MessageBoxButtons.OK, BSPMessageBox.MessageBoxIcon.Error);
 					return;
 				}
-				_licenseID = text;
+				_licenseID = productKey;
 				base.DialogResult = DialogResult.OK;
 				Close();
 			}
@@ -215,11 +215,11 @@ namespace HyperQAnalysisRest.UI.Dialogs
 				string clipboardText = e.ClipboardText;
 				if (!string.IsNullOrEmpty(clipboardText) && clipboardText.Contains("-") && clipboardText.Split('-').Length == ProductKey.ProductKeyLength / 4)
 				{
-					string[] array = clipboardText.Split('-');
-					textBox1.Text = array[0];
-					textBox2.Text = array[1];
-					textBox3.Text = array[2];
-					textBox4.Text = array[3];
+					string[] keyParts = clipboardText.Split('-');
+					textBox1.Text = keyParts[0];
+					textBox2.Text = keyParts[1];
+					textBox3.Text = keyParts[2];
+					textBox4.Text = keyParts[3];
 					((ExtendedTextBox)sender).PasteHandled = true;
 				}
 				else if (!clipboardText.Contains("-") && clipboardText.Length == ProductKey.ProductKeyLength)

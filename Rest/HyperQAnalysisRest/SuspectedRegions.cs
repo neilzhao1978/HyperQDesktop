@@ -22,74 +22,74 @@ namespace HyperQAnalysisRest
 
 		public static Region[] GetSuspectedRegions(Lead[] positiveLeads)
 		{
-			Hashtable hashtable = new Hashtable();
-			Hashtable hashtable2 = new Hashtable();
-			Hashtable hashtable3 = new Hashtable();
-			List<Region> list = new List<Region>();
+			Hashtable regionCounts = new Hashtable();
+			Hashtable coverageScores = new Hashtable();
+			Hashtable amountSums = new Hashtable();
+			List<Region> bestRegions = new List<Region>();
 			foreach (Lead lead in positiveLeads)
 			{
-				foreach (Region value in Enum.GetValues(typeof(Region)))
+				foreach (Region region in Enum.GetValues(typeof(Region)))
 				{
-					if (GetLeads(value).Contains(lead.Name))
+					if (GetLeads(region).Contains(lead.Name))
 					{
-						if (hashtable2[value] == null)
+						if (coverageScores[region] == null)
 						{
-							hashtable2[value] = 0f;
+							coverageScores[region] = 0f;
 						}
-						if (hashtable3[value] == null)
+						if (amountSums[region] == null)
 						{
-							hashtable3[value] = 0f;
+							amountSums[region] = 0f;
 						}
-						if (hashtable[value] == null)
+						if (regionCounts[region] == null)
 						{
-							hashtable[value] = 0;
+							regionCounts[region] = 0;
 						}
-						hashtable[value] = (int)hashtable[value] + 1;
-						hashtable2[value] = (float)hashtable2[value] + 1f / (float)GetLeads(value).Length;
-						hashtable3[value] = (float)hashtable3[value] + lead.Amount;
+						regionCounts[region] = (int)regionCounts[region] + 1;
+						coverageScores[region] = (float)coverageScores[region] + 1f / (float)GetLeads(region).Length;
+						amountSums[region] = (float)amountSums[region] + lead.Amount;
 					}
 				}
 			}
-			foreach (Region key in hashtable.Keys)
+			foreach (Region region in regionCounts.Keys)
 			{
-				if (list.Count > 0 && !list.Contains(key))
+				if (bestRegions.Count > 0 && !bestRegions.Contains(region))
 				{
-					if ((int)hashtable[key] > (int)hashtable[list[0]])
+					if ((int)regionCounts[region] > (int)regionCounts[bestRegions[0]])
 					{
-						list.Clear();
-						list.Add(key);
+						bestRegions.Clear();
+						bestRegions.Add(region);
 					}
 					else
 					{
-						if ((int)hashtable[key] != (int)hashtable[list[0]])
+						if ((int)regionCounts[region] != (int)regionCounts[bestRegions[0]])
 						{
 							continue;
 						}
-						if ((float)hashtable2[key] > (float)hashtable2[list[0]])
+						if ((float)coverageScores[region] > (float)coverageScores[bestRegions[0]])
 						{
-							list.Clear();
-							list.Add(key);
+							bestRegions.Clear();
+							bestRegions.Add(region);
 						}
-						else if ((float)hashtable2[key] == (float)hashtable2[list[0]])
+						else if ((float)coverageScores[region] == (float)coverageScores[bestRegions[0]])
 						{
-							if ((float)hashtable3[key] > (float)hashtable3[list[0]])
+							if ((float)amountSums[region] > (float)amountSums[bestRegions[0]])
 							{
-								list.Clear();
-								list.Add(key);
+								bestRegions.Clear();
+								bestRegions.Add(region);
 							}
-							else if ((float)hashtable3[key] == (float)hashtable3[list[0]])
+							else if ((float)amountSums[region] == (float)amountSums[bestRegions[0]])
 							{
-								list.Add(key);
+								bestRegions.Add(region);
 							}
 						}
 					}
 				}
-				else if (list.Count == 0)
+				else if (bestRegions.Count == 0)
 				{
-					list.Add(key);
+					bestRegions.Add(region);
 				}
 			}
-			return list.ToArray();
+			return bestRegions.ToArray();
 		}
 
 		public static string[] GetLeads(Region region)

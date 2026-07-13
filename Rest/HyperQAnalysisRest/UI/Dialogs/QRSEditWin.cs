@@ -84,31 +84,31 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		public bool Init(int[] qrs, LongAveECGData longAveECGData)
 		{
-			bool result = true;
+			bool success = true;
 			try
 			{
 				_qrsPos = new float[2];
 				_qrsPos[0] = (float)qrs[0] / 4f;
 				_qrsPos[1] = (float)qrs[1] / 4f;
-				float num = 1f;
-				float num2 = 4f;
-				_inc = num / num2;
-				int num3 = 0;
+				float numerator = 1f;
+				float denominator = 4f;
+				_inc = numerator / denominator;
+				int sampleIndex = 0;
 				for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 				{
 					_longAveECGData[i] = new float[BSPAppSettings.LONG_AVE_LEN];
 					for (int j = 0; j < BSPAppSettings.LONG_AVE_LEN; j++)
 					{
-						_longAveECGData[i][j] = longAveECGData.Data[num3];
-						num3++;
+						_longAveECGData[i][j] = longAveECGData.Data[sampleIndex];
+						sampleIndex++;
 					}
 				}
 			}
 			catch
 			{
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		private void OnDragQRSMarker(object sender, EventArgs e)
@@ -141,17 +141,17 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		private void viewDuration()
 		{
 			temp++;
-			float num = aveSingleChart.Markers.GetPosition(0).X;
+			float startMarkerX = aveSingleChart.Markers.GetPosition(0).X;
 			_ = aveSingleChart.Markers.GetPosition(1).X;
-			int num2 = TestManager.GetInstance().GetQRSDuration() % 4;
+			int qrsRemainder = TestManager.GetInstance().GetQRSDuration() % 4;
 			if (temp > 7)
 			{
-				num = num;
+				startMarkerX = startMarkerX;
 			}
-			int num3 = (int)(aveSingleChart.Markers.GetPosition(1).X - aveSingleChart.Markers.GetPosition(0).X) * 4 + TestManager.GetInstance().GetQRSDuration() % 4;
+			int qrsDurationMs = (int)(aveSingleChart.Markers.GetPosition(1).X - aveSingleChart.Markers.GetPosition(0).X) * 4 + TestManager.GetInstance().GetQRSDuration() % 4;
 			_ = 110;
 			_ = (int)(aveSingleChart.Markers.GetPosition(1).X - aveSingleChart.Markers.GetPosition(0).X) * 4;
-			aveSingleChart.Note(1).Text = Texts.QRSDuration + num3 + $" {Texts.Milliseconds}";
+			aveSingleChart.Note(1).Text = Texts.QRSDuration + qrsDurationMs + $" {Texts.Milliseconds}";
 		}
 
 		protected virtual void buttonCancel_Click(object sender, EventArgs e)
@@ -206,13 +206,13 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		{
 			try
 			{
-				int num = (int)(60000f / (heartRate * 4f));
-				int num2 = 125 - num / 3;
-				if (num2 < 0 || num2 >= restAveData.Length || lead != aveSingleChart.Lead)
+				int beatPeriodSamples = (int)(60000f / (heartRate * 4f));
+				int startIndex = 125 - beatPeriodSamples / 3;
+				if (startIndex < 0 || startIndex >= restAveData.Length || lead != aveSingleChart.Lead)
 				{
 					return;
 				}
-				fixed (float* values = &restAveData[num2])
+				fixed (float* dataPtr = &restAveData[startIndex])
 				{
 					if (float.IsNaN(restAveData[0]))
 					{
@@ -220,15 +220,15 @@ namespace HyperQAnalysisRest.UI.Dialogs
 					}
 					else
 					{
-						aveSingleChart.Signal.IndexDisplacement = num / 3;
-						aveSingleChart.Signal.SetPointArray(values, num);
+						aveSingleChart.Signal.IndexDisplacement = beatPeriodSamples / 3;
+						aveSingleChart.Signal.SetPointArray(dataPtr, beatPeriodSamples);
 					}
 				}
 				aveSingleChart.Invalidate();
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 

@@ -50,7 +50,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			base.DialogResult = DialogResult.OK;
 		}
 
-		private void UpdateProgress(object obj, ProgressChangedEventArgs args)
+		private void UpdateProgress(object sender, ProgressChangedEventArgs args)
 		{
 			progressPanel.Stage = args.ProgressPercentage;
 			labelProgress.Text = (string)args.UserState;

@@ -6,8 +6,8 @@ namespace HyperQAnalysisRest.Printouts.Controls
 	{
 		public bool PopulateData(HyperQWin appWin)
 		{
-			string empty = string.Empty;
-			Text = empty.Trim();
+			string techName = string.Empty;
+			Text = techName.Trim();
 			return true;
 		}
 	}

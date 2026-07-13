@@ -50,10 +50,10 @@ namespace HyperQAnalysisRest.Printouts.Controls
 			{
 				for (int j = 1; j < 3; j++)
 				{
-					DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
-					dataGridViewCellStyle2.Font = NORMAL_FONT;
-					dataGridViewCellStyle2.ForeColor = Color.Gray;
-					rows[index].Cells[j].Style = dataGridViewCellStyle2;
+					DataGridViewCellStyle cellStyle = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
+					cellStyle.Font = NORMAL_FONT;
+					cellStyle.ForeColor = Color.Gray;
+					rows[index].Cells[j].Style = cellStyle;
 				}
 				break;
 			}
@@ -61,10 +61,10 @@ namespace HyperQAnalysisRest.Printouts.Controls
 			{
 				for (int k = 1; k < 3; k++)
 				{
-					DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
-					dataGridViewCellStyle3.Font = POSITIVE_FONT;
-					dataGridViewCellStyle3.ForeColor = SystemColors.ControlText;
-					rows[index].Cells[k].Style = dataGridViewCellStyle3;
+					DataGridViewCellStyle cellStyle = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
+					cellStyle.Font = POSITIVE_FONT;
+					cellStyle.ForeColor = SystemColors.ControlText;
+					rows[index].Cells[k].Style = cellStyle;
 				}
 				break;
 			}
@@ -72,10 +72,10 @@ namespace HyperQAnalysisRest.Printouts.Controls
 			{
 				for (int i = 1; i < 3; i++)
 				{
-					DataGridViewCellStyle dataGridViewCellStyle = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
-					dataGridViewCellStyle.Font = NORMAL_FONT;
-					dataGridViewCellStyle.ForeColor = SystemColors.ControlText;
-					rows[index].Cells[i].Style = dataGridViewCellStyle;
+					DataGridViewCellStyle cellStyle = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
+					cellStyle.Font = NORMAL_FONT;
+					cellStyle.ForeColor = SystemColors.ControlText;
+					rows[index].Cells[i].Style = cellStyle;
 				}
 				break;
 			}

@@ -56,39 +56,39 @@ namespace HyperQAnalysisRest
 
 		public float GetHRData(int index)
 		{
-			float result = float.NaN;
+			float hrValue = float.NaN;
 			if (_hrTrend.ValData != null && index >= 0 && index < _hrTrend.ValData.Length)
 			{
-				result = _hrTrend.ValData[index];
+				hrValue = _hrTrend.ValData[index];
 			}
-			return result;
+			return hrValue;
 		}
 
 		public float GetNoisyHRData(int index)
 		{
-			float result = float.NaN;
+			float noisyHrValue = float.NaN;
 			if (_hrTrend.NoisyData != null && index >= 0 && _hrTrend.NoisyData.Length > index)
 			{
-				result = _hrTrend.NoisyData[index];
+				noisyHrValue = _hrTrend.NoisyData[index];
 			}
-			return result;
+			return noisyHrValue;
 		}
 
 		public bool[] GetIsNoisy()
 		{
-			bool[] array = new bool[_numVals];
+			bool[] isNoisy = new bool[_numVals];
 			for (int i = 0; i < _numVals; i++)
 			{
 				if (float.IsNaN(_hrTrend.ValData[i]))
 				{
-					array[i] = true;
+					isNoisy[i] = true;
 				}
 				else
 				{
-					array[i] = false;
+					isNoisy[i] = false;
 				}
 			}
-			return array;
+			return isNoisy;
 		}
 
 		public float[] GetHRData()
@@ -114,27 +114,27 @@ namespace HyperQAnalysisRest
 
 		public int GetMaxHR()
 		{
-			float num = 0f;
+			float maxHR = 0f;
 			for (int i = 0; i < _numVals; i++)
 			{
-				float num2 = _hrTrend.NoisyData[i];
-				if (num2 > num)
+				float noisyHrValue = _hrTrend.NoisyData[i];
+				if (noisyHrValue > maxHR)
 				{
-					num = num2;
+					maxHR = noisyHrValue;
 				}
 			}
-			return (int)num;
+			return (int)maxHR;
 		}
 
 		private void AddData(SegmentData segData)
 		{
 			if (segData == null)
 			{
-				int num = _hrTrend.ValData.Length;
-				if (num < _numVals)
+				int capacity = _hrTrend.ValData.Length;
+				if (capacity < _numVals)
 				{
-					num = Math.Max(2 * num, _numVals);
-					ReallocateSpace(num);
+					capacity = Math.Max(2 * capacity, _numVals);
+					ReallocateSpace(capacity);
 				}
 				_hrTrend.ValData[_numVals - 1] = float.NaN;
 				_hrTrend.NoisyData[_numVals - 1] = float.NaN;
@@ -142,11 +142,11 @@ namespace HyperQAnalysisRest
 			else
 			{
 				int numSegment = segData.GetNumSegment();
-				int num2 = _hrTrend.ValData.Length;
-				if (num2 < Math.Max(_numVals, numSegment))
+				int capacity = _hrTrend.ValData.Length;
+				if (capacity < Math.Max(_numVals, numSegment))
 				{
-					num2 = Math.Max(2 * num2, Math.Max(_numVals, numSegment));
-					ReallocateSpace(num2);
+					capacity = Math.Max(2 * capacity, Math.Max(_numVals, numSegment));
+					ReallocateSpace(capacity);
 				}
 				while (numSegment > _numVals)
 				{
@@ -154,18 +154,18 @@ namespace HyperQAnalysisRest
 					_hrTrend.NoisyData[_numVals - 1] = float.NaN;
 					_numVals++;
 				}
-				float num3 = segData.GetHRVal();
-				float num4 = segData.GetNoisyHRVal();
-				if (num3 == (float)EngineSettings.ES_INVALID_HR)
+				float hrVal = segData.GetHRVal();
+				float noisyHrVal = segData.GetNoisyHRVal();
+				if (hrVal == (float)EngineSettings.ES_INVALID_HR)
 				{
-					num3 = float.NaN;
+					hrVal = float.NaN;
 				}
-				if (num4 == (float)EngineSettings.ES_INVALID_HR)
+				if (noisyHrVal == (float)EngineSettings.ES_INVALID_HR)
 				{
-					num4 = float.NaN;
+					noisyHrVal = float.NaN;
 				}
-				_hrTrend.ValData[_numVals - 1] = num3;
-				_hrTrend.NoisyData[_numVals - 1] = num4;
+				_hrTrend.ValData[_numVals - 1] = hrVal;
+				_hrTrend.NoisyData[_numVals - 1] = noisyHrVal;
 			}
 			_numVals++;
 			_hrTrend.NumOfSamples = _numVals;
@@ -179,16 +179,16 @@ namespace HyperQAnalysisRest
 				_hrTrend.ValData = new float[count];
 				_hrTrend.NoisyData = new float[count];
 			}
-			int num = _hrTrend.ValData.Length;
-			if (num < count)
+			int currentLength = _hrTrend.ValData.Length;
+			if (currentLength < count)
 			{
-				float[] array = _hrTrend.ValData;
-				float[] array2 = _hrTrend.NoisyData;
-				Array.Resize(ref array, count);
-				Array.Resize(ref array2, count);
-				_hrTrend.ValData = array;
-				_hrTrend.NoisyData = array2;
-				for (int i = num; i < count; i++)
+				float[] valData = _hrTrend.ValData;
+				float[] noisyData = _hrTrend.NoisyData;
+				Array.Resize(ref valData, count);
+				Array.Resize(ref noisyData, count);
+				_hrTrend.ValData = valData;
+				_hrTrend.NoisyData = noisyData;
+				for (int i = currentLength; i < count; i++)
 				{
 					_hrTrend.ValData[i] = float.NaN;
 					_hrTrend.NoisyData[i] = float.NaN;

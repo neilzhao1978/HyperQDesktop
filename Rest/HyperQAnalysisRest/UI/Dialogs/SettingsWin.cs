@@ -235,39 +235,39 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			if (validateParams())
 			{
 				base.DialogResult = DialogResult.OK;
-				bool flag = false;
+				bool settingsChanged = false;
 				if (_razThreshold != razThreshold.Text)
 				{
-					flag = true;
+					settingsChanged = true;
 					_razThreshold = razThreshold.Text;
 					BSPAppSettings.UpdateSettingParam(_razThreshold, 1);
 				}
 				if (_minPosLeads != cbMinPosLeads.SelectedIndex + 1)
 				{
-					flag = true;
+					settingsChanged = true;
 					_minPosLeads = cbMinPosLeads.SelectedIndex + 1;
 					BSPAppSettings.UpdateSettingParam(_minPosLeads.ToString(), 2);
 				}
 				if (_dateFormat != (string)cbDateFormat.SelectedItem)
 				{
-					flag = true;
+					settingsChanged = true;
 					_dateFormat = (string)cbDateFormat.SelectedItem;
 					BSPAppSettings.UpdateSettingParam(_dateFormat, 3);
 				}
 				if (_powerLineFilter != powerLineValue)
 				{
-					flag = true;
+					settingsChanged = true;
 					_powerLineFilter = cbPowerLine.SelectedIndex;
 					BSPAppSettings.UpdateSettingParam(PowerLineFilter.ToString(), 4);
 					Recalculate = true;
 				}
 				if (_maxQRS != textBox2.Text)
 				{
-					flag = true;
+					settingsChanged = true;
 					_maxQRS = textBox2.Text;
 					BSPAppSettings.UpdateSettingParam(_maxQRS, 5);
 				}
-				if (flag)
+				if (settingsChanged)
 				{
 					BSPAppSettings.UpdateSettings();
 				}

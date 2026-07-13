@@ -90,14 +90,14 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			DataGridViewRowCollection rows = patientDataGrid.Rows;
 			rows?.Clear();
 			FillTestsList(rows);
-			int num = 0;
-			foreach (DataGridViewRow item in (IEnumerable)rows)
+			int rowCount = 0;
+			foreach (DataGridViewRow row in (IEnumerable)rows)
 			{
-				if (item.Selected)
+				if (row.Selected)
 				{
-					item.Selected = false;
+					row.Selected = false;
 				}
-				num++;
+				rowCount++;
 			}
 			if (rows.Count > 0)
 			{
@@ -127,10 +127,10 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			base.DialogResult = DialogResult.OK;
 			try
 			{
-				DateTime dateTime = DateTime.ParseExact(patientDataGrid.SelectedRows[0].Cells[0].Value.ToString(), BSPAppSettings.DATE_FORMAT + " HH:mm:ss", CultureInfo.InvariantCulture);
+				DateTime selectedDate = DateTime.ParseExact(patientDataGrid.SelectedRows[0].Cells[0].Value.ToString(), BSPAppSettings.DATE_FORMAT + " HH:mm:ss", CultureInfo.InvariantCulture);
 				for (int i = 0; i < _restTestHistorys.Count; i++)
 				{
-					if (_restTestHistorys[i].Created == dateTime)
+					if (_restTestHistorys[i].Created == selectedDate)
 					{
 						if (_restTestHistorys[i].MaxQRS == -1)
 						{
@@ -150,23 +150,23 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		protected int FillTestsList(DataGridViewRowCollection rows)
 		{
-			int result = -1;
-			string[] array = new string[5];
+			int currentTestIndex = -1;
+			string[] cellValues = new string[5];
 			for (int i = 0; i < _restTestHistorys.Count; i++)
 			{
-				array[0] = _restTestHistorys[i].Created.ToString(BSPAppSettings.DATE_FORMAT + " HH:mm:ss");
-				array[1] = ((_restTestHistorys[i].RazThreshold != -1f) ? _restTestHistorys[i].RazThreshold.ToString() : "NA");
-				array[2] = ((_restTestHistorys[i].MinPositiveLeads != -1) ? _restTestHistorys[i].MinPositiveLeads.ToString() : "NA");
-				array[3] = ((_restTestHistorys[i].MaxQRS != -1) ? _restTestHistorys[i].MaxQRS.ToString() : "NA");
-				array[4] = ((_restTestHistorys[i].PowerLine != -1) ? _restTestHistorys[i].PowerLine.ToString() : "NA");
-				object[] values = array;
-				rows.Add(values);
+				cellValues[0] = _restTestHistorys[i].Created.ToString(BSPAppSettings.DATE_FORMAT + " HH:mm:ss");
+				cellValues[1] = ((_restTestHistorys[i].RazThreshold != -1f) ? _restTestHistorys[i].RazThreshold.ToString() : "NA");
+				cellValues[2] = ((_restTestHistorys[i].MinPositiveLeads != -1) ? _restTestHistorys[i].MinPositiveLeads.ToString() : "NA");
+				cellValues[3] = ((_restTestHistorys[i].MaxQRS != -1) ? _restTestHistorys[i].MaxQRS.ToString() : "NA");
+				cellValues[4] = ((_restTestHistorys[i].PowerLine != -1) ? _restTestHistorys[i].PowerLine.ToString() : "NA");
+				object[] rowValues = cellValues;
+				rows.Add(rowValues);
 				if (_restTestHistorys[i].Index == 0)
 				{
-					result = i;
+					currentTestIndex = i;
 				}
 			}
-			return result;
+			return currentTestIndex;
 		}
 
 		private void labelTitle_Click(object sender, EventArgs e)
@@ -190,9 +190,9 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		private void InitializeComponent()
 		{
 			System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(HyperQAnalysisRest.UI.Dialogs.TestHistSelectWin));
-			System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle = new System.Windows.Forms.DataGridViewCellStyle();
-			System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
-			System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
+			System.Windows.Forms.DataGridViewCellStyle headerCellStyle = new System.Windows.Forms.DataGridViewCellStyle();
+			System.Windows.Forms.DataGridViewCellStyle defaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle();
+			System.Windows.Forms.DataGridViewCellStyle rowHeaderCellStyle = new System.Windows.Forms.DataGridViewCellStyle();
 			this.patientDataGrid = new GUIUtils.BSPDataGridView();
 			this.panelBackButtons = new System.Windows.Forms.Panel();
 			this.OKbutton = new GUIUtils.BSPImageButton();
@@ -218,36 +218,36 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			this.patientDataGrid.BackgroundColor = System.Drawing.SystemColors.ControlLightLight;
 			this.patientDataGrid.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
 			this.patientDataGrid.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.Single;
-			dataGridViewCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-			dataGridViewCellStyle.BackColor = System.Drawing.Color.FromArgb(109, 134, 163);
-			dataGridViewCellStyle.Font = new System.Drawing.Font("Verdana", 8.25f, System.Drawing.FontStyle.Bold);
-			dataGridViewCellStyle.ForeColor = System.Drawing.Color.White;
-			dataGridViewCellStyle.SelectionBackColor = System.Drawing.SystemColors.Highlight;
-			dataGridViewCellStyle.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
-			dataGridViewCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-			this.patientDataGrid.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle;
+			headerCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+			headerCellStyle.BackColor = System.Drawing.Color.FromArgb(109, 134, 163);
+			headerCellStyle.Font = new System.Drawing.Font("Verdana", 8.25f, System.Drawing.FontStyle.Bold);
+			headerCellStyle.ForeColor = System.Drawing.Color.White;
+			headerCellStyle.SelectionBackColor = System.Drawing.SystemColors.Highlight;
+			headerCellStyle.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
+			headerCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
+			this.patientDataGrid.ColumnHeadersDefaultCellStyle = headerCellStyle;
 			this.patientDataGrid.Columns.AddRange(this.TestDate, this.RazThreshold, this.minPosLeads, this.QRSDuration);
-			dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-			dataGridViewCellStyle2.BackColor = System.Drawing.SystemColors.Window;
-			dataGridViewCellStyle2.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 177);
-			dataGridViewCellStyle2.ForeColor = System.Drawing.SystemColors.ControlText;
-			dataGridViewCellStyle2.SelectionBackColor = System.Drawing.SystemColors.Highlight;
-			dataGridViewCellStyle2.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
-			dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
-			this.patientDataGrid.DefaultCellStyle = dataGridViewCellStyle2;
+			defaultCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+			defaultCellStyle.BackColor = System.Drawing.SystemColors.Window;
+			defaultCellStyle.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 177);
+			defaultCellStyle.ForeColor = System.Drawing.SystemColors.ControlText;
+			defaultCellStyle.SelectionBackColor = System.Drawing.SystemColors.Highlight;
+			defaultCellStyle.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
+			defaultCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
+			this.patientDataGrid.DefaultCellStyle = defaultCellStyle;
 			this.patientDataGrid.EnableHeadersVisualStyles = false;
 			this.patientDataGrid.GridColor = System.Drawing.Color.FromArgb(200, 200, 200);
 			resources.ApplyResources(this.patientDataGrid, "patientDataGrid");
 			this.patientDataGrid.MultiSelect = false;
 			this.patientDataGrid.Name = "patientDataGrid";
-			dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-			dataGridViewCellStyle3.BackColor = System.Drawing.Color.Blue;
-			dataGridViewCellStyle3.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 177);
-			dataGridViewCellStyle3.ForeColor = System.Drawing.SystemColors.WindowText;
-			dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(189, 225, 255);
-			dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(189, 225, 255);
-			dataGridViewCellStyle3.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-			this.patientDataGrid.RowHeadersDefaultCellStyle = dataGridViewCellStyle3;
+			rowHeaderCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+			rowHeaderCellStyle.BackColor = System.Drawing.Color.Blue;
+			rowHeaderCellStyle.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 177);
+			rowHeaderCellStyle.ForeColor = System.Drawing.SystemColors.WindowText;
+			rowHeaderCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(189, 225, 255);
+			rowHeaderCellStyle.SelectionForeColor = System.Drawing.Color.FromArgb(189, 225, 255);
+			rowHeaderCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
+			this.patientDataGrid.RowHeadersDefaultCellStyle = rowHeaderCellStyle;
 			this.patientDataGrid.RowHeadersVisible = false;
 			this.patientDataGrid.RowTemplate.DefaultCellStyle.ForeColor = System.Drawing.SystemColors.ControlText;
 			this.patientDataGrid.RowTemplate.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(189, 225, 255);
@@ -349,13 +349,13 @@ namespace HyperQAnalysisRest.UI.Dialogs
 				try
 				{
 					CultureInfo provider = new CultureInfo("en-GB", useUserOverride: false);
-					DateTime dateTime = DateTime.ParseExact(e.CellValue1.ToString(), BSPAppSettings.DATE_FORMAT, provider);
-					DateTime value = DateTime.ParseExact(e.CellValue2.ToString(), BSPAppSettings.DATE_FORMAT, provider);
-					e.SortResult = dateTime.CompareTo(value);
+					DateTime date1 = DateTime.ParseExact(e.CellValue1.ToString(), BSPAppSettings.DATE_FORMAT, provider);
+					DateTime date2 = DateTime.ParseExact(e.CellValue2.ToString(), BSPAppSettings.DATE_FORMAT, provider);
+					e.SortResult = date1.CompareTo(date2);
 				}
-				catch (Exception message)
+				catch (Exception ex)
 				{
-					_log.Error(message);
+					_log.Error(ex);
 					e.SortResult = 0;
 				}
 				e.Handled = true;

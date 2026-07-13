@@ -52,10 +52,10 @@ namespace HyperQAnalysisRest.Printouts
 		protected override void PopulateControls(Control parent, HyperQWin appWin)
 		{
 			base.PopulateControls(parent, appWin);
-			TestManager instance = TestManager.GetInstance();
-			PatientInfo patientInfo = instance.PatientInfo;
-			_ = instance.AnalysisTestInfo.StartTime;
-			int patientAge = instance.GetPatientAge();
+			TestManager testManager = TestManager.GetInstance();
+			PatientInfo patientInfo = testManager.PatientInfo;
+			_ = testManager.AnalysisTestInfo.StartTime;
+			int patientAge = testManager.GetPatientAge();
 			labelAge.Text = ((patientAge <= 150) ? patientAge.ToString() : "");
 			if (patientInfo.IsMale)
 			{
@@ -65,22 +65,22 @@ namespace HyperQAnalysisRest.Printouts
 			{
 				labelGender.Text = Texts.Female;
 			}
-			string text = string.Empty;
+			string weightText = string.Empty;
 			float weight = patientInfo.Weight;
 			if (weight > 0f)
 			{
-				text = Localization.CultureWeightStr(weight);
+				weightText = Localization.CultureWeightStr(weight);
 			}
-			labelWeight.Text = text;
-			string text2 = string.Empty;
-			float num = patientInfo.Height;
-			if (num > 0f)
+			labelWeight.Text = weightText;
+			string heightText = string.Empty;
+			float height = patientInfo.Height;
+			if (height > 0f)
 			{
-				text2 = Localization.CultureHeightStr(num);
+				heightText = Localization.CultureHeightStr(height);
 			}
-			labelHeight.Text = text2;
-			_ = instance.StartRecovery;
-			_ = instance.StartStress;
+			labelHeight.Text = heightText;
+			_ = testManager.StartRecovery;
+			_ = testManager.StartStress;
 			labelSummaryDesc.Text = HyperQWin.LastHQSummaryDescriptionText;
 			labelQRS.Text = TestManager.GetInstance().GetQRSDuration() + $" {Texts.Milliseconds}";
 		}

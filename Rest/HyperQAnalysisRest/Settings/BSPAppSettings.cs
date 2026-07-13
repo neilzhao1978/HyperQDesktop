@@ -111,72 +111,72 @@ namespace HyperQAnalysisRest.Settings
 
 		public static bool UpdateSettingParam(string param, int type)
 		{
-			string text = null;
+			string propertyKey = null;
 			switch (type)
 			{
 			case 0:
 				CURRENT_DATA_DIR = param;
-				text = "FILES_DIRECTORY";
+				propertyKey = "FILES_DIRECTORY";
 				break;
 			case 1:
 				HQ_RAZThreshold = float.Parse(param);
-				text = "HQ_RAZ_THRESHOLD";
+				propertyKey = "HQ_RAZ_THRESHOLD";
 				break;
 			case 2:
 				HQ_MinPosLeads = int.Parse(param);
-				text = "HQ_MIN_POS_LEADS";
+				propertyKey = "HQ_MIN_POS_LEADS";
 				break;
 			case 3:
 				DATE_FORMAT = param;
-				text = "DATE_FORMAT";
+				propertyKey = "DATE_FORMAT";
 				break;
 			case 4:
 				FILTER_Powerline = int.Parse(param);
-				text = "FILTER_POWERLINE";
+				propertyKey = "FILTER_POWERLINE";
 				break;
 			case 5:
 				HQ_MaxQRSROI = int.Parse(param);
-				text = "HQ_MAX_QRS";
+				propertyKey = "HQ_MAX_QRS";
 				break;
 			case 6:
 				LICENSE_ID = param;
-				text = "LICENSE";
+				propertyKey = "LICENSE";
 				break;
 			case 7:
 				MinDiskSpaceMb = int.Parse(param);
-				text = "MIN_DISK_SPACE_MB";
+				propertyKey = "MIN_DISK_SPACE_MB";
 				break;
 			case 8:
 				MinRAMMb = int.Parse(param);
-				text = "MIN_RAM_SPACE_MB";
+				propertyKey = "MIN_RAM_SPACE_MB";
 				break;
 			}
-			bool result = true;
+			bool success = true;
 			try
 			{
 				FileStream fileStream = new FileStream(GetPropFile(), FileMode.Open, FileAccess.Read);
 				StreamReader streamReader = new StreamReader(fileStream);
 				StringBuilder stringBuilder = new StringBuilder();
-				string text2 = streamReader.ReadToEnd();
-				if (text2.Contains(text))
+				string fileContent = streamReader.ReadToEnd();
+				if (fileContent.Contains(propertyKey))
 				{
-					string[] array = Regex.Split(text2, "\r\n|\r|\n");
-					foreach (string text3 in array)
+					string[] lines = Regex.Split(fileContent, "\r\n|\r|\n");
+					foreach (string line in lines)
 					{
-						if (text3.Contains(text))
+						if (line.Contains(propertyKey))
 						{
-							stringBuilder.AppendLine(text + " " + param);
+							stringBuilder.AppendLine(propertyKey + " " + param);
 						}
 						else
 						{
-							stringBuilder.AppendLine(text3);
+							stringBuilder.AppendLine(line);
 						}
 					}
 				}
 				else
 				{
-					stringBuilder.AppendLine(text2.TrimEnd('\r', '\n'));
-					stringBuilder.Append(text + " " + param);
+					stringBuilder.AppendLine(fileContent.TrimEnd('\r', '\n'));
+					stringBuilder.Append(propertyKey + " " + param);
 				}
 				streamReader.Close();
 				fileStream.Close();
@@ -185,12 +185,12 @@ namespace HyperQAnalysisRest.Settings
 				streamWriter.Close();
 				fileStream.Close();
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
-				result = false;
+				_log.Error(ex);
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public static string GetPropFile()
@@ -200,17 +200,17 @@ namespace HyperQAnalysisRest.Settings
 
 		public static string GetMacAddress()
 		{
-			string text = "";
+			string macAddress = "";
 			byte[] addressBytes = NetworkInterface.GetAllNetworkInterfaces()[0].GetPhysicalAddress().GetAddressBytes();
 			for (int i = 0; i < addressBytes.Length; i++)
 			{
-				text += addressBytes[i].ToString("X2");
+				macAddress += addressBytes[i].ToString("X2");
 				if (i != addressBytes.Length - 1)
 				{
-					text += "-";
+					macAddress += "-";
 				}
 			}
-			return text;
+			return macAddress;
 		}
 
 		public static string GetHelpFile()
@@ -261,48 +261,48 @@ namespace HyperQAnalysisRest.Settings
 
 		private static void SetPropertyToEngine()
 		{
-			HyperQEngineAdaptor instance = HyperQEngineAdaptor.GetInstance();
+			HyperQEngineAdaptor engine = HyperQEngineAdaptor.GetInstance();
 			SettingName2AlgorithmIdConverter settingName2AlgorithmIdConverter = new SettingName2AlgorithmIdConverter();
 			int idForName = settingName2AlgorithmIdConverter.GetIdForName("HQ_RAZThreshold");
 			if (idForName != -1)
 			{
-				instance.SetParam(idForName, HQ_RAZThreshold);
+				engine.SetParam(idForName, HQ_RAZThreshold);
 			}
 			idForName = settingName2AlgorithmIdConverter.GetIdForName("HQ_MaxQRSROI");
 			if (idForName != -1)
 			{
-				instance.SetParam(idForName, HQ_MaxQRSROI);
+				engine.SetParam(idForName, HQ_MaxQRSROI);
 			}
 			idForName = settingName2AlgorithmIdConverter.GetIdForName("HQ_NoiseAvg");
 			if (idForName != -1)
 			{
-				instance.SetParam(idForName, HQ_NoiseAvg);
+				engine.SetParam(idForName, HQ_NoiseAvg);
 			}
 			idForName = settingName2AlgorithmIdConverter.GetIdForName("ECG_Powerline5060");
 			if (idForName != -1)
 			{
-				instance.SetParam(idForName, FILTER_Powerline);
+				engine.SetParam(idForName, FILTER_Powerline);
 			}
 			idForName = settingName2AlgorithmIdConverter.GetIdForName("HQ_AdjLowHRAlg");
 			if (idForName != -1)
 			{
-				instance.SetParam(idForName, 1f);
+				engine.SetParam(idForName, 1f);
 			}
 		}
 
 		private static char GetRandomChar()
 		{
-			string text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-			int num = 0;
+			string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+			int index = 0;
 			try
 			{
-				num = new Random().Next(0, 35);
+				index = new Random().Next(0, 35);
 			}
 			catch
 			{
-				num = 7;
+				index = 7;
 			}
-			return text[num];
+			return chars[index];
 		}
 
 		private static void CastCharAndAppend(StringBuilder sb, char ch)
@@ -524,81 +524,81 @@ namespace HyperQAnalysisRest.Settings
 			try
 			{
 				streamReader = new StreamReader(GetPropFile());
-				string text;
-				while ((text = streamReader.ReadLine()) != null)
+				string line;
+				while ((line = streamReader.ReadLine()) != null)
 				{
 					try
 					{
 						char[] separator = new char[2] { ' ', '\t' };
-						string[] array = text.Split(separator, StringSplitOptions.RemoveEmptyEntries);
-						if (array.Length >= 2)
+						string[] parts = line.Split(separator, StringSplitOptions.RemoveEmptyEntries);
+						if (parts.Length >= 2)
 						{
-							string text2 = array[0];
-							int startIndex = text.IndexOf(array[1]);
-							string text3 = text.Substring(startIndex).Trim();
-							if (text2.ToUpper().Equals("HQ_RAZ_THRESHOLD"))
+							string settingName = parts[0];
+							int startIndex = line.IndexOf(parts[1]);
+							string settingValue = line.Substring(startIndex).Trim();
+							if (settingName.ToUpper().Equals("HQ_RAZ_THRESHOLD"))
 							{
-								HQ_RAZThreshold = float.Parse(text3);
+								HQ_RAZThreshold = float.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("HQ_BORDERLINE"))
+							else if (settingName.ToUpper().Equals("HQ_BORDERLINE"))
 							{
-								HQ_Borderline = float.Parse(text3);
+								HQ_Borderline = float.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("USE_CUSTOM_ICMI"))
+							else if (settingName.ToUpper().Equals("USE_CUSTOM_ICMI"))
 							{
-								UseCustomICMI = text3.Trim() == "1" || text3.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
+								UseCustomICMI = settingValue.Trim() == "1" || settingValue.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
 							}
-							else if (text2.ToUpper().Equals("HQ_NoiseAvg"))
+							else if (settingName.ToUpper().Equals("HQ_NoiseAvg"))
 							{
-								HQ_NoiseAvg = float.Parse(text3);
+								HQ_NoiseAvg = float.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("HQ_MIN_POS_LEADS"))
+							else if (settingName.ToUpper().Equals("HQ_MIN_POS_LEADS"))
 							{
-								HQ_MinPosLeads = int.Parse(text3);
+								HQ_MinPosLeads = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("HQ_MAX_QRS"))
+							else if (settingName.ToUpper().Equals("HQ_MAX_QRS"))
 							{
-								HQ_MaxQRSROI = int.Parse(text3);
+								HQ_MaxQRSROI = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("FILTER_POWERLINE"))
+							else if (settingName.ToUpper().Equals("FILTER_POWERLINE"))
 							{
-								FILTER_Powerline = int.Parse(text3);
+								FILTER_Powerline = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("DATE_FORMAT"))
+							else if (settingName.ToUpper().Equals("DATE_FORMAT"))
 							{
-								DATE_FORMAT = text3;
+								DATE_FORMAT = settingValue;
 							}
-							else if (text2.ToUpper().Equals("FILES_DIRECTORY"))
+							else if (settingName.ToUpper().Equals("FILES_DIRECTORY"))
 							{
-								CURRENT_DATA_DIR = text3;
+								CURRENT_DATA_DIR = settingValue;
 							}
-							else if (text2.ToUpper().Equals("LICENSE"))
+							else if (settingName.ToUpper().Equals("LICENSE"))
 							{
-								LICENSE_ID = text3;
+								LICENSE_ID = settingValue;
 							}
-							else if (text2.ToUpper().Equals("SETTING_PASSWORD"))
+							else if (settingName.ToUpper().Equals("SETTING_PASSWORD"))
 							{
-								PWD = text3;
+								PWD = settingValue;
 							}
-							else if (text2.ToUpper().Equals("MIN_DISK_SPACE_MB"))
+							else if (settingName.ToUpper().Equals("MIN_DISK_SPACE_MB"))
 							{
-								MinDiskSpaceMb = int.Parse(text3);
+								MinDiskSpaceMb = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("MIN_RAM_SPACE_MB"))
+							else if (settingName.ToUpper().Equals("MIN_RAM_SPACE_MB"))
 							{
-								MinRAMMb = int.Parse(text3);
+								MinRAMMb = int.Parse(settingValue);
 							}
 						}
 					}
 					catch (Exception ex)
 					{
-						_log.Error(ex.Message + " - Failed to parse:" + text);
+						_log.Error(ex.Message + " - Failed to parse:" + line);
 					}
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 			finally
 			{

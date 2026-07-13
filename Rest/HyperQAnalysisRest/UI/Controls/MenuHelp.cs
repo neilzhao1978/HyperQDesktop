@@ -81,9 +81,9 @@ namespace HyperQAnalysisRest.UI.Controls
 
 		private void buttonSwitchLanguage_Click(object sender, EventArgs e)
 		{
-			string text = ConfigurationManager.AppSettings["language"];
-			text = ((!(text == "cn")) ? "cn" : "en");
-			UpdateSetting("language", text);
+			string language = ConfigurationManager.AppSettings["language"];
+			language = ((!(language == "cn")) ? "cn" : "en");
+			UpdateSetting("language", language);
 		}
 
 		private static void UpdateSetting(string key, string value)

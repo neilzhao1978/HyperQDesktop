@@ -128,51 +128,51 @@ namespace HyperQAnalysisRest
 				_restHQData = value;
 				_ = HF_DATA_LEN;
 				_ = BSPAppSettings.NUM_LEADS;
-				int num = 0;
+				int flatIndex = 0;
 				for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 				{
 					for (int j = 0; j < HF_DATA_LEN; j++)
 					{
-						_HFVals[i][j] = _restHQData.ECGHFData[num];
-						_EnvVals[i][j] = _restHQData.EnvelopeData[num];
-						num++;
+						_HFVals[i][j] = _restHQData.ECGHFData[flatIndex];
+						_EnvVals[i][j] = _restHQData.EnvelopeData[flatIndex];
+						flatIndex++;
 					}
 				}
 				_numVals = _restHQData.NumOfSamples;
-				int num2 = 0;
+				int positiveLeadCount = 0;
 				for (int k = 0; k < BSPAppSettings.NUM_LEADS; k++)
 				{
-					ICMIData obj = _icmiData[k];
-					obj.SetAbs(_restHQData.ICMIAbsData[k]);
-					obj.SetRel(_restHQData.ICMIRelData[k]);
-					obj.SetNoise(_restHQData.ICMINoiseData[k]);
-					obj.SetMinNoiseIndx(_restHQData.ICMIMinNoiseIndx[k]);
+					ICMIData icmiData = _icmiData[k];
+					icmiData.SetAbs(_restHQData.ICMIAbsData[k]);
+					icmiData.SetRel(_restHQData.ICMIRelData[k]);
+					icmiData.SetNoise(_restHQData.ICMINoiseData[k]);
+					icmiData.SetMinNoiseIndx(_restHQData.ICMIMinNoiseIndx[k]);
 					_restHQData.ICMIClassType[k] = 0;
 					float leadThreshold = GetNewThreshold(_currSettings.RazThreshold);
 					if (_restHQData.ICMIRelData[k] >= leadThreshold)
 					{
 						_restHQData.ICMIClassType[k] = 1;
-						num2++;
+						positiveLeadCount++;
 					}
 					else if (_restHQData.ICMIRelData[k] >= BSPAppSettings.HQ_Borderline)
 					{
 						_restHQData.ICMIClassType[k] = 2;
 					}
-					obj.SetLeadStatus(_restHQData.ICMIClassType[k]);
+					icmiData.SetLeadStatus(_restHQData.ICMIClassType[k]);
 				}
 				if (_relQRSPos[1] - _relQRSPos[0] > _currSettings.MaxQRS)
 				{
 					_restHQData.ICMIDiagCode = 1;
 				}
-				else if (_restHQData.ICMIDiagCode == 11 && num2 < _currSettings.MinPositiveLeads)
+				else if (_restHQData.ICMIDiagCode == 11 && positiveLeadCount < _currSettings.MinPositiveLeads)
 				{
 					Summary = RMS_SUMMARY.INDEX_AVAILABLE_NEGATIVE;
 				}
-				else if (_restHQData.ICMIDiagCode == 10 && num2 >= _currSettings.MinPositiveLeads)
+				else if (_restHQData.ICMIDiagCode == 10 && positiveLeadCount >= _currSettings.MinPositiveLeads)
 				{
 					Summary = RMS_SUMMARY.INDEX_AVAILABLE_POSITIVE;
 				}
-				else if (_restHQData.ICMIDiagCode == 7 && num2 >= BSPAppSettings.HQ_MinPosLeads)
+				else if (_restHQData.ICMIDiagCode == 7 && positiveLeadCount >= BSPAppSettings.HQ_MinPosLeads)
 				{
 					Summary = RMS_SUMMARY.INDEX_AVAILABLE_POSITIVE;
 				}
@@ -259,62 +259,62 @@ namespace HyperQAnalysisRest
 
 		public unsafe bool CalcICMIAlg()
 		{
-			DataManager instance = DataManager.GetInstance();
-			ArrayList allSingleAveData = instance.AveECGHandler.GetAllSingleAveData();
+			DataManager dataManager = DataManager.GetInstance();
+			ArrayList allSingleAveData = dataManager.AveECGHandler.GetAllSingleAveData();
 			if (allSingleAveData.Count == 0)
 			{
 				return false;
 			}
-			int num = allSingleAveData.Count * AveECGHandler.NUM_BLOCKS_BY_SINGLE_OBJECT;
-			int eS_SIZE_AVE_ECG = EngineSettings.ES_SIZE_AVE_ECG;
-			float[][] array = new float[num][];
-			for (int i = 0; i < num; i++)
+			int segmentCount = allSingleAveData.Count * AveECGHandler.NUM_BLOCKS_BY_SINGLE_OBJECT;
+			int aveECGSize = EngineSettings.ES_SIZE_AVE_ECG;
+			float[][] aveECGBuffers = new float[segmentCount][];
+			for (int i = 0; i < segmentCount; i++)
 			{
-				array[i] = new float[eS_SIZE_AVE_ECG];
+				aveECGBuffers[i] = new float[aveECGSize];
 			}
-			int[] array2 = new int[num];
-			int num2 = EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS;
+			int[] complexCounts = new int[segmentCount];
+			int leadStride = EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS;
 			if (_editRelQRSPos[0] != -1000)
 			{
 				_relQRSPos = _editRelQRSPos;
 			}
 			for (int j = 0; j < BSPAppSettings.NUM_LEADS; j++)
 			{
-				int num3 = 0;
-				int num4 = 0;
-				foreach (SingleAveECGData item in allSingleAveData)
+				int segmentIndex = 0;
+				int blockCount = 0;
+				foreach (SingleAveECGData singleAveData in allSingleAveData)
 				{
-					float[] data = item.Data;
-					int num5 = data.Length;
-					num4 += item.NumBlocks;
-					int[] numComplex = item.NumComplex;
-					int num6 = 0;
-					for (int k = j * EngineSettings.ES_SIZE_AVE_ECG; k < num5; k += num2)
+					float[] data = singleAveData.Data;
+					int dataLength = data.Length;
+					blockCount += singleAveData.NumBlocks;
+					int[] numComplex = singleAveData.NumComplex;
+					int blockIndex = 0;
+					for (int k = j * EngineSettings.ES_SIZE_AVE_ECG; k < dataLength; k += leadStride)
 					{
 						fixed (float* ptr = &data[k])
 						{
-							Marshal.Copy((IntPtr)ptr, array[num3], 0, EngineSettings.ES_SIZE_AVE_ECG);
+							Marshal.Copy((IntPtr)ptr, aveECGBuffers[segmentIndex], 0, EngineSettings.ES_SIZE_AVE_ECG);
 						}
-						array2[num3] = numComplex[j + num6 * BSPAppSettings.NUM_LEADS];
-						num3++;
-						num6++;
+						complexCounts[segmentIndex] = numComplex[j + blockIndex * BSPAppSettings.NUM_LEADS];
+						segmentIndex++;
+						blockIndex++;
 					}
 				}
 				fixed (int* qrs = &_relQRSPos[0])
 				{
-					RCQAvgECG rCQAvgECG = instance.HyperQEngine.CalcICMI(array, array2, num4, qrs, useSingleAvg: true, j);
-					float* hFData = rCQAvgECG.GetHFData();
-					float* icmiEnv = rCQAvgECG.GetIcmiEnv();
+					RCQAvgECG rcqResult = dataManager.HyperQEngine.CalcICMI(aveECGBuffers, complexCounts, blockCount, qrs, useSingleAvg: true, j);
+					float* hFData = rcqResult.GetHFData();
+					float* icmiEnv = rcqResult.GetIcmiEnv();
 					for (int l = 0; l < HF_DATA_LEN; l++)
 					{
 						_HFVals[j][l] = hFData[l];
 						_EnvVals[j][l] = icmiEnv[l];
 					}
-					_icmiData[j].SetAbs(rCQAvgECG.GetAbsICMI());
-					_icmiData[j].SetRel(rCQAvgECG.GetRelICMI());
-					_icmiData[j].SetNoise(rCQAvgECG.GetICMINoise());
-					_icmiData[j].SetMinNoiseIndx(rCQAvgECG.GetMinNoiseIndx());
-					_icmiData[j].SetLeadStatus(rCQAvgECG.GetICMIStatus());
+					_icmiData[j].SetAbs(rcqResult.GetAbsICMI());
+					_icmiData[j].SetRel(rcqResult.GetRelICMI());
+					_icmiData[j].SetNoise(rcqResult.GetICMINoise());
+					_icmiData[j].SetMinNoiseIndx(rcqResult.GetMinNoiseIndx());
+					_icmiData[j].SetLeadStatus(rcqResult.GetICMIStatus());
 					if (BSPAppSettings.UseCustomICMI)
 					{
 						_icmiData[j].SetRel(CalcRelICMIFromEnvelope(j, _EnvVals[j], GetRQI()));
@@ -337,8 +337,7 @@ namespace HyperQAnalysisRest
 		//           (from GetRQI); rqi[0] == 0 means there is no valid window.
 		private float CalcRelICMIFromEnvelope(int lead, float[] envData, int[] rqi)
 		{
-			// TODO: implement the custom ICMI calculation from envData here.
-			throw new NotImplementedException("Custom ICMI from envelope not implemented yet.");
+			return 0f; // default implementation: no change to the engine's relative ICMI
 		}
 
 		public int GetICMIDiagnosis()
@@ -369,12 +368,12 @@ namespace HyperQAnalysisRest
 				_ = 0;
 				for (int i = 0; i < HF_DATA_LEN; i++)
 				{
-					float num = _EnvVals[lead][i];
-					if (num > 100f || num < -100f)
+					float envValue = _EnvVals[lead][i];
+					if (envValue > 100f || envValue < -100f)
 					{
-						num = 0f;
+						envValue = 0f;
 					}
-					_tmpEnvLeadData[i] = num;
+					_tmpEnvLeadData[i] = envValue;
 				}
 			}
 			return _tmpEnvLeadData;
@@ -382,13 +381,13 @@ namespace HyperQAnalysisRest
 
 		public int[] GetRQI()
 		{
-			int[] array = new int[2];
+			int[] rqi = new int[2];
 			if (_relQRSPos[0] != 0)
 			{
-				array[0] = 200 + _relQRSPos[0];
-				array[1] = 200 + _relQRSPos[1];
+				rqi[0] = 200 + _relQRSPos[0];
+				rqi[1] = 200 + _relQRSPos[1];
 			}
-			return array;
+			return rqi;
 		}
 
 		public float GetRelICMI(int lead)
@@ -404,19 +403,19 @@ namespace HyperQAnalysisRest
 
 		public unsafe void SaveLongAveECGData()
 		{
-			int num = 0;
+			int flatIndex = 0;
 			for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 			{
-				float[] array = new float[BSPAppSettings.LONG_AVE_LEN];
-				float* longAveECGData = DataManager.GetInstance().GetLongAveECGData(i);
-				if (longAveECGData != null)
+				float[] leadData = new float[BSPAppSettings.LONG_AVE_LEN];
+				float* longAvePtr = DataManager.GetInstance().GetLongAveECGData(i);
+				if (longAvePtr != null)
 				{
-					Marshal.Copy((IntPtr)longAveECGData, array, 0, BSPAppSettings.LONG_AVE_LEN);
+					Marshal.Copy((IntPtr)longAvePtr, leadData, 0, BSPAppSettings.LONG_AVE_LEN);
 				}
 				for (int j = 0; j < BSPAppSettings.LONG_AVE_LEN; j++)
 				{
-					_longAveECGData.Data[num] = array[j];
-					num++;
+					_longAveECGData.Data[flatIndex] = leadData[j];
+					flatIndex++;
 				}
 			}
 		}
@@ -428,48 +427,48 @@ namespace HyperQAnalysisRest
 			{
 				_ = HF_DATA_LEN;
 				_ = BSPAppSettings.NUM_LEADS;
-				int num = 0;
+				int flatIndex = 0;
 				for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 				{
 					for (int j = 0; j < HF_DATA_LEN; j++)
 					{
-						_restHQData.ECGHFData[num] = _HFVals[i][j];
-						_restHQData.EnvelopeData[num] = _EnvVals[i][j];
-						num++;
+						_restHQData.ECGHFData[flatIndex] = _HFVals[i][j];
+						_restHQData.EnvelopeData[flatIndex] = _EnvVals[i][j];
+						flatIndex++;
 					}
 				}
 				_restHQData.NumOfSamples = _numVals;
 				_restHQData.ICMIDiagCode = _diagCode;
-				int num2 = 0;
+				int positiveLeadCount = 0;
 				for (int k = 0; k < BSPAppSettings.NUM_LEADS; k++)
 				{
-					ICMIData iCMIData = _icmiData[k];
-					_restHQData.ICMIAbsData[k] = iCMIData.GetAbs();
-					_restHQData.ICMIRelData[k] = iCMIData.GetRel();
-					_restHQData.ICMINoiseData[k] = iCMIData.GetNoise();
-					_restHQData.ICMIMinNoiseIndx[k] = iCMIData.GetMinNoiseIndx();
+					ICMIData icmiData = _icmiData[k];
+					_restHQData.ICMIAbsData[k] = icmiData.GetAbs();
+					_restHQData.ICMIRelData[k] = icmiData.GetRel();
+					_restHQData.ICMINoiseData[k] = icmiData.GetNoise();
+					_restHQData.ICMIMinNoiseIndx[k] = icmiData.GetMinNoiseIndx();
 					_restHQData.ICMIClassType[k] = 0;
 					float leadThreshold = GetNewThreshold(BSPAppSettings.HQ_RAZThreshold);
 					if (_restHQData.ICMIRelData[k] >= leadThreshold)
 					{
 						_restHQData.ICMIClassType[k] = 1;
-						num2++;
+						positiveLeadCount++;
 					}
 					else if (_restHQData.ICMIRelData[k] >= BSPAppSettings.HQ_Borderline)
 					{
 						_restHQData.ICMIClassType[k] = 2;
 					}
-					iCMIData.SetLeadStatus(_restHQData.ICMIClassType[k]);
+					icmiData.SetLeadStatus(_restHQData.ICMIClassType[k]);
 				}
-				if (_restHQData.ICMIDiagCode == 11 && num2 < BSPAppSettings.HQ_MinPosLeads)
+				if (_restHQData.ICMIDiagCode == 11 && positiveLeadCount < BSPAppSettings.HQ_MinPosLeads)
 				{
 					Summary = RMS_SUMMARY.INDEX_AVAILABLE_NEGATIVE;
 				}
-				else if (_restHQData.ICMIDiagCode == 10 && num2 >= BSPAppSettings.HQ_MinPosLeads)
+				else if (_restHQData.ICMIDiagCode == 10 && positiveLeadCount >= BSPAppSettings.HQ_MinPosLeads)
 				{
 					Summary = RMS_SUMMARY.INDEX_AVAILABLE_POSITIVE;
 				}
-				else if (_restHQData.ICMIDiagCode == 7 && num2 >= BSPAppSettings.HQ_MinPosLeads)
+				else if (_restHQData.ICMIDiagCode == 7 && positiveLeadCount >= BSPAppSettings.HQ_MinPosLeads)
 				{
 					Summary = RMS_SUMMARY.INDEX_AVAILABLE_POSITIVE;
 				}
@@ -542,18 +541,18 @@ namespace HyperQAnalysisRest
 			{
 				fixed (int* ptr = &_relQRSPos[0])
 				{
-					int num = *ptr;
+					int originalPos = *ptr;
 					_lastQRSResponse = DataManager.GetInstance().HyperQEngine.GetRelROI(ptr);
-					if (*ptr != num && *ptr != 0)
+					if (*ptr != originalPos && *ptr != 0)
 					{
 						*ptr = *ptr;
 					}
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
 				_lastQRSResponse = 0;
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 	}

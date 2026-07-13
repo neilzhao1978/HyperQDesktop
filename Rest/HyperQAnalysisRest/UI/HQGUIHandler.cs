@@ -47,18 +47,18 @@ namespace HyperQAnalysisRest.UI
 			PositiveLeads = new List<Lead>();
 			_hqHandler = DataManager.GetInstance().HQHandler;
 			InitHQGraphs();
-			for (int num = 0; num < _maxReduction.Length; num++)
+			for (int leadIndex = 0; leadIndex < _maxReduction.Length; leadIndex++)
 			{
-				_maxReduction[num] = 0;
+				_maxReduction[leadIndex] = 0;
 			}
-			for (int num2 = 0; num2 < _displayEnv.Length; num2++)
+			for (int sampleIndex = 0; sampleIndex < _displayEnv.Length; sampleIndex++)
 			{
-				_displayEnv[num2] = float.NaN;
-				_displayHF[num2] = float.NaN;
+				_displayEnv[sampleIndex] = float.NaN;
+				_displayHF[sampleIndex] = float.NaN;
 			}
-			for (int num3 = 0; num3 < BSPAppSettings.NUM_LEADS; num3++)
+			for (int leadIndex = 0; leadIndex < BSPAppSettings.NUM_LEADS; leadIndex++)
 			{
-				((RestHQGraph)_displayedGraphs[num3]).LoadHFData(_displayHF, HQHandler.HF_DATA_LEN);
+				((RestHQGraph)_displayedGraphs[leadIndex]).LoadHFData(_displayHF, HQHandler.HF_DATA_LEN);
 			}
 			return true;
 		}
@@ -78,84 +78,84 @@ namespace HyperQAnalysisRest.UI
 			Init();
 			InitHQGraphs();
 			HQHandler hQHandler = DataManager.GetInstance().HQHandler;
-			int num = HQHandler.HF_DATA_LEN - MARGIN * 2;
-			float num2 = 0f;
-			for (int num3 = 0; num3 < BSPAppSettings.NUM_LEADS; num3++)
+			int usableLength = HQHandler.HF_DATA_LEN - MARGIN * 2;
+			float peak = 0f;
+			for (int leadIndex = 0; leadIndex < BSPAppSettings.NUM_LEADS; leadIndex++)
 			{
-				float[] hFData = hQHandler.GetHFData(num3);
-				for (int num4 = ARTIFACT; num4 < num; num4++)
+				float[] hFData = hQHandler.GetHFData(leadIndex);
+				for (int sampleIndex = ARTIFACT; sampleIndex < usableLength; sampleIndex++)
 				{
-					if (Math.Abs(hFData[num4]) > num2)
+					if (Math.Abs(hFData[sampleIndex]) > peak)
 					{
-						num2 = Math.Abs(hFData[num4]);
+						peak = Math.Abs(hFData[sampleIndex]);
 					}
 				}
 			}
-			for (int num5 = 0; num5 < BSPAppSettings.NUM_LEADS; num5++)
+			for (int leadIndex = 0; leadIndex < BSPAppSettings.NUM_LEADS; leadIndex++)
 			{
-				RestHQGraph restHQGraph = (RestHQGraph)_displayedGraphs[num5];
-				float[] hFData2 = hQHandler.GetHFData(num5);
-				int num6 = MARGIN;
-				for (int num7 = ARTIFACT; num7 < num; num7++)
+				RestHQGraph restHQGraph = (RestHQGraph)_displayedGraphs[leadIndex];
+				float[] hFData2 = hQHandler.GetHFData(leadIndex);
+				int destIndex = MARGIN;
+				for (int sampleIndex = ARTIFACT; sampleIndex < usableLength; sampleIndex++)
 				{
-					_displayHF[num6] = hFData2[num7];
-					num6++;
+					_displayHF[destIndex] = hFData2[sampleIndex];
+					destIndex++;
 				}
-				float[] envData = hQHandler.GetEnvData(num5);
+				float[] envData = hQHandler.GetEnvData(leadIndex);
 				int[] rQI = hQHandler.GetRQI();
-				num6 = MARGIN + rQI[0];
-				int num8 = rQI[1] - rQI[0];
-				for (int num9 = 0; num9 < num8; num9++)
+				destIndex = MARGIN + rQI[0];
+				int envLength = rQI[1] - rQI[0];
+				for (int envIndex = 0; envIndex < envLength; envIndex++)
 				{
-					_displayEnv[num6 - ARTIFACT] = envData[num9];
-					num6++;
+					_displayEnv[destIndex - ARTIFACT] = envData[envIndex];
+					destIndex++;
 				}
-				int statusICMI = hQHandler.GetStatusICMI(num5);
+				int statusICMI = hQHandler.GetStatusICMI(leadIndex);
 				restHQGraph.SetStatus(statusICMI);
 				if (statusICMI == 2)
 				{
-					restHQGraph.EnvData.Color = System.Drawing.Color.FromArgb(255, 165, 0); 
+					restHQGraph.EnvData.Color = System.Drawing.Color.FromArgb(255, 165, 0);
 				}
 				restHQGraph.LoadEnvData(_displayEnv, HQHandler.HF_DATA_LEN);
-				restHQGraph.LoadHFData(_displayHF, HQHandler.HF_DATA_LEN, getAxisYValue(num2));
-				int num10 = 0;
-				int num11 = 0;
-				if (num8 + 1 <= HQHandler.QRS_MAX_LEN - HQHandler.QRS_OFFSET)
+				restHQGraph.LoadHFData(_displayHF, HQHandler.HF_DATA_LEN, getAxisYValue(peak));
+				int zoomStart = 0;
+				int zoomEnd = 0;
+				if (envLength + 1 <= HQHandler.QRS_MAX_LEN - HQHandler.QRS_OFFSET)
 				{
-					num10 = firstIndex(_displayEnv) - HQHandler.QRS_OFFSET;
-					if (num10 < 0)
+					zoomStart = firstIndex(_displayEnv) - HQHandler.QRS_OFFSET;
+					if (zoomStart < 0)
 					{
-						num10 = 0;
+						zoomStart = 0;
 					}
-					num11 = num10 + HQHandler.QRS_MAX_LEN;
+					zoomEnd = zoomStart + HQHandler.QRS_MAX_LEN;
 				}
-				else if (num8 <= HQHandler.QRS_MAX_LEN)
+				else if (envLength <= HQHandler.QRS_MAX_LEN)
 				{
-					num10 = firstIndex(_displayEnv) - (HQHandler.QRS_MAX_LEN - firstIndex(_displayEnv));
-					num11 = num10 + HQHandler.QRS_MAX_LEN;
+					zoomStart = firstIndex(_displayEnv) - (HQHandler.QRS_MAX_LEN - firstIndex(_displayEnv));
+					zoomEnd = zoomStart + HQHandler.QRS_MAX_LEN;
 				}
-				else if (num8 > HQHandler.QRS_MAX_LEN)
+				else if (envLength > HQHandler.QRS_MAX_LEN)
 				{
-					num10 = firstIndex(_displayEnv);
-					num11 = num10 + HQHandler.QRS_MAX_LEN;
+					zoomStart = firstIndex(_displayEnv);
+					zoomEnd = zoomStart + HQHandler.QRS_MAX_LEN;
 				}
-				if (num11 >= HQHandler.HF_DATA_LEN)
+				if (zoomEnd >= HQHandler.HF_DATA_LEN)
 				{
-					num11 = HQHandler.HF_DATA_LEN - 1;
-					num10 = HQHandler.QRS_MAX_LEN - HQHandler.QRS_OFFSET - 1;
+					zoomEnd = HQHandler.HF_DATA_LEN - 1;
+					zoomStart = HQHandler.QRS_MAX_LEN - HQHandler.QRS_OFFSET - 1;
 				}
-				if (num10 < 0)
+				if (zoomStart < 0)
 				{
-					num10 = 0;
+					zoomStart = 0;
 				}
-				if (num11 > _displayEnv.Length)
+				if (zoomEnd > _displayEnv.Length)
 				{
-					num11 = _displayEnv.Length;
+					zoomEnd = _displayEnv.Length;
 				}
-				ZoomMinimum = num10;
-				ZoomMaximum = num11;
-				restHQGraph.SetAxisXZoom(num10, num11);
-				float relICMI = hQHandler.GetRelICMI(num5);
+				ZoomMinimum = zoomStart;
+				ZoomMaximum = zoomEnd;
+				restHQGraph.SetAxisXZoom(zoomStart, zoomEnd);
+				float relICMI = hQHandler.GetRelICMI(leadIndex);
 				restHQGraph.UpdatHQLabel(relICMI);
 				if (statusICMI == 1)
 				{
@@ -167,11 +167,11 @@ namespace HyperQAnalysisRest.UI
 
 		private int firstIndex(float[] data)
 		{
-			for (int num = 0; num < data.Length; num++)
+			for (int i = 0; i < data.Length; i++)
 			{
-				if (!float.IsNaN(data[num]))
+				if (!float.IsNaN(data[i]))
 				{
-					return num;
+					return i;
 				}
 			}
 			return 0;
@@ -179,11 +179,11 @@ namespace HyperQAnalysisRest.UI
 
 		private int lastIndex(float[] data)
 		{
-			for (int num = data.Length - 1; num >= 0; num--)
+			for (int i = data.Length - 1; i >= 0; i--)
 			{
-				if (!float.IsNaN(data[num]))
+				if (!float.IsNaN(data[i]))
 				{
-					return num;
+					return i;
 				}
 			}
 			return data.Length - 1;
@@ -193,12 +193,12 @@ namespace HyperQAnalysisRest.UI
 		{
 			if (_displayedGraphs != null)
 			{
-				for (int num = 0; num < _displayedGraphs.Length; num++)
+				for (int i = 0; i < _displayedGraphs.Length; i++)
 				{
-					RestHQGraph obj = (RestHQGraph)_displayedGraphs[num];
-					obj.InitChart();
-					string lead = " " + BSPAppSettings.LEAD_NAMES[num];
-					obj.AddLeadLabel(lead);
+					RestHQGraph graph = (RestHQGraph)_displayedGraphs[i];
+					graph.InitChart();
+					string lead = " " + BSPAppSettings.LEAD_NAMES[i];
+					graph.AddLeadLabel(lead);
 				}
 			}
 		}
