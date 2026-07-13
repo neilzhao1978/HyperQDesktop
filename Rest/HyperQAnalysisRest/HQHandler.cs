@@ -315,10 +315,30 @@ namespace HyperQAnalysisRest
 					_icmiData[j].SetNoise(rCQAvgECG.GetICMINoise());
 					_icmiData[j].SetMinNoiseIndx(rCQAvgECG.GetMinNoiseIndx());
 					_icmiData[j].SetLeadStatus(rCQAvgECG.GetICMIStatus());
+					if (BSPAppSettings.UseCustomICMI)
+					{
+						_icmiData[j].SetRel(CalcRelICMIFromEnvelope(j, _EnvVals[j], GetRQI()));
+					}
 				}
 			}
 			GetICMIDiagnosis();
 			return false;
+		}
+
+		// Hook for a custom relative-ICMI calculation based on the lead's envelope.
+		// Invoked once per lead from CalcICMIAlg (only when USE_CUSTOM_ICMI is true),
+		// AFTER the native engine has populated the default ICMI. The value returned
+		// here replaces the engine's relative ICMI - i.e. the number the
+		// threshold/borderline coloring and the P/N diagnosis are based on.
+		//
+		// envData : the lead's envelope, HF_DATA_LEN (500) samples. Positions outside
+		//           the valid QRS window hold float.NaN.
+		// rqi     : { start, end } sample indices of the valid window inside envData
+		//           (from GetRQI); rqi[0] == 0 means there is no valid window.
+		private float CalcRelICMIFromEnvelope(int lead, float[] envData, int[] rqi)
+		{
+			// TODO: implement the custom ICMI calculation from envData here.
+			throw new NotImplementedException("Custom ICMI from envelope not implemented yet.");
 		}
 
 		public int GetICMIDiagnosis()
