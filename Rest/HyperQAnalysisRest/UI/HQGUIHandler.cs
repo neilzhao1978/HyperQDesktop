@@ -112,6 +112,10 @@ namespace HyperQAnalysisRest.UI
 				}
 				int statusICMI = hQHandler.GetStatusICMI(num5);
 				restHQGraph.SetStatus(statusICMI);
+				if (statusICMI == 2)
+				{
+					restHQGraph.EnvData.Color = System.Drawing.Color.FromArgb(255, 165, 0); 
+				}
 				restHQGraph.LoadEnvData(_displayEnv, HQHandler.HF_DATA_LEN);
 				restHQGraph.LoadHFData(_displayHF, HQHandler.HF_DATA_LEN, getAxisYValue(num2));
 				int num10 = 0;

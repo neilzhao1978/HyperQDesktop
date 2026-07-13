@@ -148,10 +148,15 @@ namespace HyperQAnalysisRest
 					obj.SetNoise(_restHQData.ICMINoiseData[k]);
 					obj.SetMinNoiseIndx(_restHQData.ICMIMinNoiseIndx[k]);
 					_restHQData.ICMIClassType[k] = 0;
-					if (_restHQData.ICMIRelData[k] >= GetNewThreshold(_currSettings.RazThreshold))
+					float leadThreshold = GetNewThreshold(_currSettings.RazThreshold);
+					if (_restHQData.ICMIRelData[k] >= leadThreshold)
 					{
 						_restHQData.ICMIClassType[k] = 1;
 						num2++;
+					}
+					else if (_restHQData.ICMIRelData[k] >= BSPAppSettings.HQ_Borderline)
+					{
+						_restHQData.ICMIClassType[k] = 2;
 					}
 					obj.SetLeadStatus(_restHQData.ICMIClassType[k]);
 				}
@@ -424,10 +429,15 @@ namespace HyperQAnalysisRest
 					_restHQData.ICMINoiseData[k] = iCMIData.GetNoise();
 					_restHQData.ICMIMinNoiseIndx[k] = iCMIData.GetMinNoiseIndx();
 					_restHQData.ICMIClassType[k] = 0;
-					if (_restHQData.ICMIRelData[k] >= GetNewThreshold(BSPAppSettings.HQ_RAZThreshold))
+					float leadThreshold = GetNewThreshold(BSPAppSettings.HQ_RAZThreshold);
+					if (_restHQData.ICMIRelData[k] >= leadThreshold)
 					{
 						_restHQData.ICMIClassType[k] = 1;
 						num2++;
+					}
+					else if (_restHQData.ICMIRelData[k] >= BSPAppSettings.HQ_Borderline)
+					{
+						_restHQData.ICMIClassType[k] = 2;
 					}
 					iCMIData.SetLeadStatus(_restHQData.ICMIClassType[k]);
 				}
@@ -464,11 +474,11 @@ namespace HyperQAnalysisRest
 
 		private float GetNewThreshold(float razThreshold)
 		{
-			float num = TryGetParam(222, 10);
-			float num2 = TryGetParam(221, 12);
-			float num3 = TryGetParam(220, 45);
+			float steepness = TryGetParam(222, 10);
+			float highThreshlod = TryGetParam(221, 12);
+			float transitonAga = TryGetParam(220, 45);
 			int patientAge = TestManager.GetInstance().GetPatientAge();
-			return Math.Max(num2 - (num2 - razThreshold) / (1f + (float)Math.Exp(num * (num3 - (float)patientAge))), razThreshold);
+			return Math.Max(highThreshlod - (highThreshlod - razThreshold) / (1f + (float)Math.Exp(steepness * (transitonAga - (float)patientAge))), razThreshold);
 		}
 
 		public LEAD_STATUS GetLeadStatus(int lead)
