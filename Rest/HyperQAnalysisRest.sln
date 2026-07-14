@@ -10,6 +10,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HyperQAnalysisRest", "Hyper
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PrintPlugin", "PrintPlugin\PrintPlugin.csproj", "{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GUIUtils", "GUIUtils\GUIUtils.csproj", "{372FE522-A52E-406D-83D0-E583A9310262}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -34,6 +36,14 @@ Global
 		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Release|Any CPU.Build.0 = Release|Any CPU
 		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Release|x86.ActiveCfg = Release|Any CPU
 		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Release|x86.Build.0 = Release|Any CPU
+		{372FE522-A52E-406D-83D0-E583A9310262}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{372FE522-A52E-406D-83D0-E583A9310262}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{372FE522-A52E-406D-83D0-E583A9310262}.Debug|x86.ActiveCfg = Debug|x86
+		{372FE522-A52E-406D-83D0-E583A9310262}.Debug|x86.Build.0 = Debug|x86
+		{372FE522-A52E-406D-83D0-E583A9310262}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{372FE522-A52E-406D-83D0-E583A9310262}.Release|Any CPU.Build.0 = Release|Any CPU
+		{372FE522-A52E-406D-83D0-E583A9310262}.Release|x86.ActiveCfg = Release|x86
+		{372FE522-A52E-406D-83D0-E583A9310262}.Release|x86.Build.0 = Release|x86
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
