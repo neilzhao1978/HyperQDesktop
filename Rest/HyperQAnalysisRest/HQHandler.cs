@@ -325,7 +325,7 @@ namespace HyperQAnalysisRest
 			return false;
 		}
 
-		// Hook for a custom relative-ICMI calculation based on the lead's envelope.
+		// Custom relative-ICMI: the PrintPlugin self-developed index ("自研指数")
 		// Invoked once per lead from CalcICMIAlg (only when USE_CUSTOM_ICMI is true),
 		// AFTER the native engine has populated the default ICMI. The value returned
 		// here replaces the engine's relative ICMI - i.e. the number the
@@ -337,7 +337,7 @@ namespace HyperQAnalysisRest
 		//           (from GetRQI); rqi[0] == 0 means there is no valid window.
 		private float CalcRelICMIFromEnvelope(int lead, float[] envData, int[] rqi)
 		{
-			return 0f; // default implementation: no change to the engine's relative ICMI
+			return SelfDevIndex.Compute(GetEnvData(lead));
 		}
 
 		public int GetICMIDiagnosis()
