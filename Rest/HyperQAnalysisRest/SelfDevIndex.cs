@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HyperQAnalysisRest.Settings;
 
 namespace HyperQAnalysisRest
 {
@@ -32,7 +33,7 @@ namespace HyperQAnalysisRest
 			{
 				curve[i] = trimmed[i];
 			}
-			double totalArea = new Dent().CalculateTotalArea(curve, 2.0);
+			double totalArea = new Dent().CalculateTotalArea(curve, 2.0, maxPeakRatio: BSPAppSettings.MaxPeakRatio);
 			return (float)(totalArea / (double)sum * 100.0);
 		}
 
@@ -80,8 +81,8 @@ namespace HyperQAnalysisRest
 
 		public double CalculateTotalArea(double[] rawData, double sigma = 2.0, double minAbsoluteAmplitude = 0.1, double minRelativeDepth = 0.1, int minWidthSamples = 5, double maxPeakRatio = 4.0)
 		{
-			double[] smoothedData = ApplyGaussianSmoothing(rawData, sigma);
-			dents = IdentifyDents(smoothedData, minAbsoluteAmplitude, minRelativeDepth, minWidthSamples, maxPeakRatio);
+			// double[] smoothedData = ApplyGaussianSmoothing(rawData, sigma);
+			dents = IdentifyDents(rawData, minAbsoluteAmplitude, minRelativeDepth, minWidthSamples, maxPeakRatio);
 			double totalArea = 0.0;
 			foreach (DentInfo dent in dents)
 			{

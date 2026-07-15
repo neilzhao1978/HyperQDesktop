@@ -17,6 +17,7 @@ namespace HyperQAnalysisRest.Settings
 			public const float HQ_RAZThreshold = 49f;
 			public const float HQ_Borderline = 5f;
 			public const bool UseCustomICMI = false;
+			public const float MaxPeakRatio = 4f;
 			public const int HQ_MinPosLeads = 4;
 			public const string DATE_FORMAT = "yyyy-MM-dd";
 			public const int FILTER_Powerline = 50;
@@ -36,6 +37,7 @@ namespace HyperQAnalysisRest.Settings
 		public static float HQ_RAZThreshold;
 		public static float HQ_Borderline;
 		public static bool UseCustomICMI;
+		public static float MaxPeakRatio;
 		public static int HQ_MinPosLeads;
 		public static int HQ_MaxQRSROI;
 		public static int FILTER_Powerline;
@@ -548,6 +550,10 @@ namespace HyperQAnalysisRest.Settings
 							{
 								UseCustomICMI = settingValue.Trim() == "1" || settingValue.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
 							}
+							else if (settingName.ToUpper().Equals("HQ_MAX_PEAK_RATIO"))
+							{
+								MaxPeakRatio = float.Parse(settingValue);
+							}
 							else if (settingName.ToUpper().Equals("HQ_NoiseAvg"))
 							{
 								HQ_NoiseAvg = float.Parse(settingValue);
@@ -625,6 +631,7 @@ namespace HyperQAnalysisRest.Settings
 			HQ_RAZThreshold = 49f;
 			HQ_Borderline = 5f;
 			UseCustomICMI = false;
+			MaxPeakRatio = 4f;
 			HQ_MinPosLeads = 4;
 			HQ_MaxQRSROI = 200;
 			FILTER_Powerline = 50;
