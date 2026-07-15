@@ -44,7 +44,9 @@ namespace HyperQAnalysisRest.Printouts
 		{
 			if (_frm != null && _frm.Initialized)
 			{
-				PrintDocument printDocument = new PrintDocument();
+                TestManager instance = TestManager.GetInstance();
+                string documentName = instance.PatientInfo.FirstName + "_" + instance.PatientInfo.Id.Split(new char[]{'.'})[1];
+                PrintDocument printDocument = new PrintDocument();
 				if (!printDocument.PrinterSettings.DefaultPageSettings.PaperSize.PaperName.Contains("A4"))
 				{
 					_shift = LETTER_SHIFT;
@@ -55,7 +57,8 @@ namespace HyperQAnalysisRest.Printouts
 				}
 				_paperWidth = printDocument.DefaultPageSettings.Bounds.Width;
 				_paperHeight = printDocument.DefaultPageSettings.Bounds.Height;
-				printDocument.BeginPrint += PrintDocument_BeginPrint;
+                printDocument.DocumentName = documentName;
+                printDocument.BeginPrint += PrintDocument_BeginPrint;
 				printDocument.PrintPage += PrintDocument_PrintPage;
 				ThreadPoolPrintCallback(printDocument);
 			}
