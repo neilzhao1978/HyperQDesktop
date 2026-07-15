@@ -44,6 +44,10 @@
     </Reference>
     <Reference Include="GUIUtils">
       <HintPath>..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\GUIUtils.dll</HintPath>
+      <!-- Compile against the binary, but do NOT copy it: the in-solution GUIUtils
+           project builds the (edited) GUIUtils.dll into the shared bin via its
+           post-build copy. Private=False keeps this reference from overwriting it. -->
+      <Private>False</Private>
     </Reference>
     <Reference Include="System.Xml" />
     <Reference Include="DAQInterface">

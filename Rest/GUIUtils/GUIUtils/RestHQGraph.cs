@@ -250,7 +250,7 @@ public class RestHQGraph : BSPGraph
 		string label = string.Empty;
 		if (!float.IsNaN(hqVal))
 		{
-			label = NumberConverter.Display(hqVal, 1, round: true) + "%";
+			label = NumberConverter.Display(hqVal, 2, round: true) + "%";
 		}
 		AddHQLabel(label);
 	}
