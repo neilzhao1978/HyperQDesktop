@@ -59,9 +59,9 @@ namespace EcgDongshengWinForms.Forms
             this.grpReportUrl = new System.Windows.Forms.GroupBox();
             this.panelReportUrl = new System.Windows.Forms.TableLayoutPanel();
             this.txtReportUrl = new System.Windows.Forms.TextBox();
-            this.btnMergeReportFiles = new System.Windows.Forms.Button();
-            this.btnSelectReportFile = new System.Windows.Forms.Button();
             this.lblAutoMatchWarning = new System.Windows.Forms.Label();
+            this.btnSelectReportFile = new System.Windows.Forms.Button();
+            this.btnMergeReportFiles = new System.Windows.Forms.Button();
             this.btnPreviewReportFile = new System.Windows.Forms.Button();
             this.btnAutoMatchReportFile = new System.Windows.Forms.Button();
             this.lblPositiveFlag = new System.Windows.Forms.Label();
@@ -70,8 +70,8 @@ namespace EcgDongshengWinForms.Forms
             this.txtReportId = new System.Windows.Forms.TextBox();
             this.spacerOk = new System.Windows.Forms.Label();
             this.panelActions = new System.Windows.Forms.FlowLayoutPanel();
-            this.btnClose = new System.Windows.Forms.Button();
             this.btnOk = new System.Windows.Forms.Button();
+            this.btnClose = new System.Windows.Forms.Button();
             this.panelMain.SuspendLayout();
             this.panelBirthday.SuspendLayout();
             this.panelExamTime.SuspendLayout();
@@ -157,56 +157,125 @@ namespace EcgDongshengWinForms.Forms
             this.panelMain.Size = new System.Drawing.Size(760, 880);
             this.panelMain.TabIndex = 0;
             // 
-            // labels and fields
+            // lblPhysicalExamNo
             // 
-            ConfigureLabel(this.lblPhysicalExamNo, "p0 体检流水号：");
-            ConfigureTextBox(this.txtPhysicalExamNo, 0);
+            this.lblPhysicalExamNo.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblPhysicalExamNo.Location = new System.Drawing.Point(13, 10);
+            this.lblPhysicalExamNo.Name = "lblPhysicalExamNo";
+            this.lblPhysicalExamNo.Size = new System.Drawing.Size(144, 32);
+            this.lblPhysicalExamNo.TabIndex = 0;
+            this.lblPhysicalExamNo.Text = "p0 体检流水号：";
+            this.lblPhysicalExamNo.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtPhysicalExamNo
+            // 
+            this.txtPhysicalExamNo.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtPhysicalExamNo.Enabled = false;
-            ConfigureLabel(this.lblApplyNo, "p1 项目唯一号：");
-            ConfigureTextBox(this.txtApplyNo, 1);
+            this.txtPhysicalExamNo.Location = new System.Drawing.Point(163, 13);
+            this.txtPhysicalExamNo.Name = "txtPhysicalExamNo";
+            this.txtPhysicalExamNo.Size = new System.Drawing.Size(584, 20);
+            this.txtPhysicalExamNo.TabIndex = 0;
+            // 
+            // lblApplyNo
+            // 
+            this.lblApplyNo.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblApplyNo.Location = new System.Drawing.Point(13, 42);
+            this.lblApplyNo.Name = "lblApplyNo";
+            this.lblApplyNo.Size = new System.Drawing.Size(144, 32);
+            this.lblApplyNo.TabIndex = 1;
+            this.lblApplyNo.Text = "p1 项目唯一号：";
+            this.lblApplyNo.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtApplyNo
+            // 
+            this.txtApplyNo.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtApplyNo.Enabled = false;
-            ConfigureLabel(this.lblPatientName, "p3 姓名：");
-            ConfigureTextBox(this.txtPatientName, 2);
+            this.txtApplyNo.Location = new System.Drawing.Point(163, 45);
+            this.txtApplyNo.Name = "txtApplyNo";
+            this.txtApplyNo.Size = new System.Drawing.Size(584, 20);
+            this.txtApplyNo.TabIndex = 1;
+            // 
+            // lblPatientName
+            // 
+            this.lblPatientName.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblPatientName.Location = new System.Drawing.Point(13, 74);
+            this.lblPatientName.Name = "lblPatientName";
+            this.lblPatientName.Size = new System.Drawing.Size(144, 32);
+            this.lblPatientName.TabIndex = 2;
+            this.lblPatientName.Text = "p3 姓名：";
+            this.lblPatientName.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtPatientName
+            // 
+            this.txtPatientName.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtPatientName.Enabled = false;
-            ConfigureLabel(this.lblGenderCode, "p4 性别：");
-            ConfigureLabel(this.lblAge, "nl 年龄：");
-            ConfigureTextBox(this.txtAge, 4);
+            this.txtPatientName.Location = new System.Drawing.Point(163, 77);
+            this.txtPatientName.Name = "txtPatientName";
+            this.txtPatientName.Size = new System.Drawing.Size(584, 20);
+            this.txtPatientName.TabIndex = 2;
+            // 
+            // lblGenderCode
+            // 
+            this.lblGenderCode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblGenderCode.Location = new System.Drawing.Point(13, 106);
+            this.lblGenderCode.Name = "lblGenderCode";
+            this.lblGenderCode.Size = new System.Drawing.Size(144, 32);
+            this.lblGenderCode.TabIndex = 3;
+            this.lblGenderCode.Text = "p4 性别：";
+            this.lblGenderCode.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // cboGenderCode
+            // 
+            this.cboGenderCode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cboGenderCode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboGenderCode.Enabled = false;
+            this.cboGenderCode.FormattingEnabled = true;
+            this.cboGenderCode.Items.AddRange(new object[] {
+            "1 - 男",
+            "2 - 女"});
+            this.cboGenderCode.Location = new System.Drawing.Point(163, 109);
+            this.cboGenderCode.Name = "cboGenderCode";
+            this.cboGenderCode.Size = new System.Drawing.Size(584, 21);
+            this.cboGenderCode.TabIndex = 3;
+            // 
+            // lblAge
+            // 
+            this.lblAge.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblAge.Location = new System.Drawing.Point(13, 138);
+            this.lblAge.Name = "lblAge";
+            this.lblAge.Size = new System.Drawing.Size(144, 32);
+            this.lblAge.TabIndex = 4;
+            this.lblAge.Text = "nl 年龄：";
+            this.lblAge.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtAge
+            // 
+            this.txtAge.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtAge.Enabled = false;
-            ConfigureLabel(this.lblBirthday, "p5 出生日期：");
-            ConfigureLabel(this.lblBodyPart, "p6 检查部位：");
-            ConfigureTextBox(this.txtBodyPart, 6);
-            ConfigureLabel(this.lblExamItem, "p7 检查项目：");
-            ConfigureTextBox(this.txtExamItem, 7);
-            ConfigureLabel(this.lblExamTime, "p8 检查时间：");
-            ConfigureLabel(this.lblReportDoctorName, "p9 报告医生：");
-            ConfigureTextBox(this.txtReportDoctorName, 9);
-            ConfigureLabel(this.lblExamDoctorName, "p10 检查医生：");
-            ConfigureTextBox(this.txtExamDoctorName, 10);
-            ConfigureLabel(this.lblExamDoctorCode, "jcysbm 检查医生编码：");
-            ConfigureTextBox(this.txtExamDoctorCode, 11);
-            ConfigureLabel(this.lblAuditDoctorName, "p11 审核医生：");
-            ConfigureTextBox(this.txtAuditDoctorName, 12);
-            ConfigureLabel(this.lblAuditDoctorCode, "shysbm 审核医生编码：");
-            ConfigureTextBox(this.txtAuditDoctorCode, 13);
-            ConfigureLabel(this.lblAuditTime, "p12 审核时间：");
-            ConfigureLabel(this.lblDescription, "p14 检查描述：");
-            ConfigureTextBox(this.txtDescription, 15, true);
-            ConfigureLabel(this.lblConclusion, "p15 报告结论：");
-            ConfigureTextBox(this.txtConclusion, 16, true);
-            ConfigureLabel(this.lblReportUrl, "p16 报告文件：");
-            ConfigureLabel(this.lblPositiveFlag, "p17 阴阳值：");
-            ConfigureLabel(this.lblReportId, "pacsid 报告ID：");
-            ConfigureTextBox(this.txtReportId, 19);
+            this.txtAge.Location = new System.Drawing.Point(163, 141);
+            this.txtAge.Name = "txtAge";
+            this.txtAge.Size = new System.Drawing.Size(584, 20);
+            this.txtAge.TabIndex = 4;
+            // 
+            // lblBirthday
+            // 
+            this.lblBirthday.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblBirthday.Location = new System.Drawing.Point(13, 170);
+            this.lblBirthday.Name = "lblBirthday";
+            this.lblBirthday.Size = new System.Drawing.Size(144, 32);
+            this.lblBirthday.TabIndex = 5;
+            this.lblBirthday.Text = "p5 出生日期：";
+            this.lblBirthday.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // panelBirthday
             // 
+            this.panelBirthday.Controls.Add(this.dtpBirthday);
+            this.panelBirthday.Controls.Add(this.chkBirthdayNull);
             this.panelBirthday.Dock = System.Windows.Forms.DockStyle.Fill;
             this.panelBirthday.Location = new System.Drawing.Point(163, 173);
             this.panelBirthday.Name = "panelBirthday";
-            this.panelBirthday.Size = new System.Drawing.Size(474, 26);
+            this.panelBirthday.Size = new System.Drawing.Size(584, 26);
             this.panelBirthday.TabIndex = 5;
-            this.panelBirthday.Controls.Add(this.dtpBirthday);
-            this.panelBirthday.Controls.Add(this.chkBirthdayNull);
             // 
             // dtpBirthday
             // 
@@ -220,38 +289,70 @@ namespace EcgDongshengWinForms.Forms
             // 
             // chkBirthdayNull
             // 
-            this.chkBirthdayNull.Location = new System.Drawing.Point(162, 3);
+            this.chkBirthdayNull.Enabled = false;
+            this.chkBirthdayNull.Location = new System.Drawing.Point(165, 3);
             this.chkBirthdayNull.Name = "chkBirthdayNull";
             this.chkBirthdayNull.Size = new System.Drawing.Size(74, 20);
             this.chkBirthdayNull.TabIndex = 6;
             this.chkBirthdayNull.Text = "空值";
             this.chkBirthdayNull.UseVisualStyleBackColor = true;
             this.chkBirthdayNull.CheckedChanged += new System.EventHandler(this.chkBirthdayNull_CheckedChanged);
-            this.chkBirthdayNull.Enabled = false;
             // 
-            // cboGenderCode
+            // lblBodyPart
             // 
-            this.cboGenderCode.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.cboGenderCode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboGenderCode.Enabled = false;
-            this.cboGenderCode.FormattingEnabled = true;
-            this.cboGenderCode.Items.AddRange(new object[] {
-            "1 - 男",
-            "2 - 女"});
-            this.cboGenderCode.Location = new System.Drawing.Point(163, 109);
-            this.cboGenderCode.Name = "cboGenderCode";
-            this.cboGenderCode.Size = new System.Drawing.Size(474, 21);
-            this.cboGenderCode.TabIndex = 3;
+            this.lblBodyPart.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblBodyPart.Location = new System.Drawing.Point(13, 202);
+            this.lblBodyPart.Name = "lblBodyPart";
+            this.lblBodyPart.Size = new System.Drawing.Size(144, 32);
+            this.lblBodyPart.TabIndex = 6;
+            this.lblBodyPart.Text = "p6 检查部位：";
+            this.lblBodyPart.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtBodyPart
+            // 
+            this.txtBodyPart.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtBodyPart.Location = new System.Drawing.Point(163, 205);
+            this.txtBodyPart.Name = "txtBodyPart";
+            this.txtBodyPart.Size = new System.Drawing.Size(584, 20);
+            this.txtBodyPart.TabIndex = 6;
+            // 
+            // lblExamItem
+            // 
+            this.lblExamItem.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblExamItem.Location = new System.Drawing.Point(13, 234);
+            this.lblExamItem.Name = "lblExamItem";
+            this.lblExamItem.Size = new System.Drawing.Size(144, 32);
+            this.lblExamItem.TabIndex = 7;
+            this.lblExamItem.Text = "p7 检查项目：";
+            this.lblExamItem.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtExamItem
+            // 
+            this.txtExamItem.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtExamItem.Location = new System.Drawing.Point(163, 237);
+            this.txtExamItem.Name = "txtExamItem";
+            this.txtExamItem.Size = new System.Drawing.Size(584, 20);
+            this.txtExamItem.TabIndex = 7;
+            // 
+            // lblExamTime
+            // 
+            this.lblExamTime.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblExamTime.Location = new System.Drawing.Point(13, 266);
+            this.lblExamTime.Name = "lblExamTime";
+            this.lblExamTime.Size = new System.Drawing.Size(144, 32);
+            this.lblExamTime.TabIndex = 8;
+            this.lblExamTime.Text = "p8 检查时间：";
+            this.lblExamTime.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // panelExamTime
             // 
+            this.panelExamTime.Controls.Add(this.dtpExamTime);
+            this.panelExamTime.Controls.Add(this.chkExamTimeNull);
             this.panelExamTime.Dock = System.Windows.Forms.DockStyle.Fill;
             this.panelExamTime.Location = new System.Drawing.Point(163, 269);
             this.panelExamTime.Name = "panelExamTime";
-            this.panelExamTime.Size = new System.Drawing.Size(474, 26);
+            this.panelExamTime.Size = new System.Drawing.Size(584, 26);
             this.panelExamTime.TabIndex = 8;
-            this.panelExamTime.Controls.Add(this.dtpExamTime);
-            this.panelExamTime.Controls.Add(this.chkExamTimeNull);
             // 
             // dtpExamTime
             // 
@@ -265,13 +366,113 @@ namespace EcgDongshengWinForms.Forms
             // 
             // chkExamTimeNull
             // 
-            this.chkExamTimeNull.Location = new System.Drawing.Point(172, 3);
+            this.chkExamTimeNull.Location = new System.Drawing.Point(175, 3);
             this.chkExamTimeNull.Name = "chkExamTimeNull";
             this.chkExamTimeNull.Size = new System.Drawing.Size(74, 20);
             this.chkExamTimeNull.TabIndex = 9;
             this.chkExamTimeNull.Text = "空值";
             this.chkExamTimeNull.UseVisualStyleBackColor = true;
             this.chkExamTimeNull.CheckedChanged += new System.EventHandler(this.chkExamTimeNull_CheckedChanged);
+            // 
+            // lblReportDoctorName
+            // 
+            this.lblReportDoctorName.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblReportDoctorName.Location = new System.Drawing.Point(13, 298);
+            this.lblReportDoctorName.Name = "lblReportDoctorName";
+            this.lblReportDoctorName.Size = new System.Drawing.Size(144, 32);
+            this.lblReportDoctorName.TabIndex = 9;
+            this.lblReportDoctorName.Text = "p9 报告医生：";
+            this.lblReportDoctorName.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtReportDoctorName
+            // 
+            this.txtReportDoctorName.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtReportDoctorName.Location = new System.Drawing.Point(163, 301);
+            this.txtReportDoctorName.Name = "txtReportDoctorName";
+            this.txtReportDoctorName.Size = new System.Drawing.Size(584, 20);
+            this.txtReportDoctorName.TabIndex = 9;
+            // 
+            // lblExamDoctorName
+            // 
+            this.lblExamDoctorName.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblExamDoctorName.Location = new System.Drawing.Point(13, 330);
+            this.lblExamDoctorName.Name = "lblExamDoctorName";
+            this.lblExamDoctorName.Size = new System.Drawing.Size(144, 32);
+            this.lblExamDoctorName.TabIndex = 10;
+            this.lblExamDoctorName.Text = "p10 检查医生：";
+            this.lblExamDoctorName.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtExamDoctorName
+            // 
+            this.txtExamDoctorName.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtExamDoctorName.Location = new System.Drawing.Point(163, 333);
+            this.txtExamDoctorName.Name = "txtExamDoctorName";
+            this.txtExamDoctorName.Size = new System.Drawing.Size(584, 20);
+            this.txtExamDoctorName.TabIndex = 10;
+            // 
+            // lblExamDoctorCode
+            // 
+            this.lblExamDoctorCode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblExamDoctorCode.Location = new System.Drawing.Point(13, 362);
+            this.lblExamDoctorCode.Name = "lblExamDoctorCode";
+            this.lblExamDoctorCode.Size = new System.Drawing.Size(144, 32);
+            this.lblExamDoctorCode.TabIndex = 11;
+            this.lblExamDoctorCode.Text = "jcysbm 检查医生编码：";
+            this.lblExamDoctorCode.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtExamDoctorCode
+            // 
+            this.txtExamDoctorCode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtExamDoctorCode.Location = new System.Drawing.Point(163, 365);
+            this.txtExamDoctorCode.Name = "txtExamDoctorCode";
+            this.txtExamDoctorCode.Size = new System.Drawing.Size(584, 20);
+            this.txtExamDoctorCode.TabIndex = 11;
+            // 
+            // lblAuditDoctorName
+            // 
+            this.lblAuditDoctorName.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblAuditDoctorName.Location = new System.Drawing.Point(13, 394);
+            this.lblAuditDoctorName.Name = "lblAuditDoctorName";
+            this.lblAuditDoctorName.Size = new System.Drawing.Size(144, 32);
+            this.lblAuditDoctorName.TabIndex = 12;
+            this.lblAuditDoctorName.Text = "p11 审核医生：";
+            this.lblAuditDoctorName.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtAuditDoctorName
+            // 
+            this.txtAuditDoctorName.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtAuditDoctorName.Location = new System.Drawing.Point(163, 397);
+            this.txtAuditDoctorName.Name = "txtAuditDoctorName";
+            this.txtAuditDoctorName.Size = new System.Drawing.Size(584, 20);
+            this.txtAuditDoctorName.TabIndex = 12;
+            // 
+            // lblAuditDoctorCode
+            // 
+            this.lblAuditDoctorCode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblAuditDoctorCode.Location = new System.Drawing.Point(13, 426);
+            this.lblAuditDoctorCode.Name = "lblAuditDoctorCode";
+            this.lblAuditDoctorCode.Size = new System.Drawing.Size(144, 32);
+            this.lblAuditDoctorCode.TabIndex = 13;
+            this.lblAuditDoctorCode.Text = "shysbm 审核医生编码：";
+            this.lblAuditDoctorCode.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtAuditDoctorCode
+            // 
+            this.txtAuditDoctorCode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtAuditDoctorCode.Location = new System.Drawing.Point(163, 429);
+            this.txtAuditDoctorCode.Name = "txtAuditDoctorCode";
+            this.txtAuditDoctorCode.Size = new System.Drawing.Size(584, 20);
+            this.txtAuditDoctorCode.TabIndex = 13;
+            // 
+            // lblAuditTime
+            // 
+            this.lblAuditTime.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblAuditTime.Location = new System.Drawing.Point(13, 458);
+            this.lblAuditTime.Name = "lblAuditTime";
+            this.lblAuditTime.Size = new System.Drawing.Size(144, 32);
+            this.lblAuditTime.TabIndex = 14;
+            this.lblAuditTime.Text = "p12 审核时间：";
+            this.lblAuditTime.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // dtpAuditTime
             // 
@@ -280,8 +481,67 @@ namespace EcgDongshengWinForms.Forms
             this.dtpAuditTime.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
             this.dtpAuditTime.Location = new System.Drawing.Point(163, 461);
             this.dtpAuditTime.Name = "dtpAuditTime";
-            this.dtpAuditTime.Size = new System.Drawing.Size(474, 20);
+            this.dtpAuditTime.Size = new System.Drawing.Size(584, 20);
             this.dtpAuditTime.TabIndex = 14;
+            // 
+            // lblDescription
+            // 
+            this.lblDescription.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblDescription.Location = new System.Drawing.Point(13, 490);
+            this.lblDescription.Name = "lblDescription";
+            this.lblDescription.Size = new System.Drawing.Size(144, 72);
+            this.lblDescription.TabIndex = 15;
+            this.lblDescription.Text = "p14 检查描述：";
+            this.lblDescription.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtDescription
+            // 
+            this.txtDescription.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtDescription.Location = new System.Drawing.Point(163, 493);
+            this.txtDescription.Multiline = true;
+            this.txtDescription.Name = "txtDescription";
+            this.txtDescription.Size = new System.Drawing.Size(584, 66);
+            this.txtDescription.TabIndex = 15;
+            // 
+            // lblConclusion
+            // 
+            this.lblConclusion.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblConclusion.Location = new System.Drawing.Point(13, 562);
+            this.lblConclusion.Name = "lblConclusion";
+            this.lblConclusion.Size = new System.Drawing.Size(144, 72);
+            this.lblConclusion.TabIndex = 16;
+            this.lblConclusion.Text = "p15 报告结论：";
+            this.lblConclusion.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtConclusion
+            // 
+            this.txtConclusion.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtConclusion.Location = new System.Drawing.Point(163, 565);
+            this.txtConclusion.Multiline = true;
+            this.txtConclusion.Name = "txtConclusion";
+            this.txtConclusion.Size = new System.Drawing.Size(584, 66);
+            this.txtConclusion.TabIndex = 16;
+            // 
+            // lblReportUrl
+            // 
+            this.lblReportUrl.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblReportUrl.Location = new System.Drawing.Point(13, 634);
+            this.lblReportUrl.Name = "lblReportUrl";
+            this.lblReportUrl.Size = new System.Drawing.Size(144, 88);
+            this.lblReportUrl.TabIndex = 17;
+            this.lblReportUrl.Text = "p16 报告文件：";
+            this.lblReportUrl.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // grpReportUrl
+            // 
+            this.grpReportUrl.Controls.Add(this.panelReportUrl);
+            this.grpReportUrl.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.grpReportUrl.Location = new System.Drawing.Point(163, 637);
+            this.grpReportUrl.Name = "grpReportUrl";
+            this.grpReportUrl.Padding = new System.Windows.Forms.Padding(6);
+            this.grpReportUrl.Size = new System.Drawing.Size(584, 82);
+            this.grpReportUrl.TabIndex = 17;
+            this.grpReportUrl.TabStop = false;
             // 
             // panelReportUrl
             // 
@@ -304,74 +564,63 @@ namespace EcgDongshengWinForms.Forms
             this.panelReportUrl.RowCount = 2;
             this.panelReportUrl.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 29F));
             this.panelReportUrl.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 26F));
-            this.panelReportUrl.SetColumnSpan(this.txtReportUrl, 6);
-            this.panelReportUrl.Size = new System.Drawing.Size(462, 63);
+            this.panelReportUrl.Size = new System.Drawing.Size(572, 57);
             this.panelReportUrl.TabIndex = 17;
-            // 
-            // grpReportUrl
-            // 
-            this.grpReportUrl.Controls.Add(this.panelReportUrl);
-            this.grpReportUrl.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grpReportUrl.Location = new System.Drawing.Point(163, 605);
-            this.grpReportUrl.Name = "grpReportUrl";
-            this.grpReportUrl.Padding = new System.Windows.Forms.Padding(6, 6, 6, 6);
-            this.grpReportUrl.Size = new System.Drawing.Size(474, 82);
-            this.grpReportUrl.TabIndex = 17;
-            this.grpReportUrl.TabStop = false;
             // 
             // txtReportUrl
             // 
+            this.panelReportUrl.SetColumnSpan(this.txtReportUrl, 6);
             this.txtReportUrl.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtReportUrl.Location = new System.Drawing.Point(0, 3);
             this.txtReportUrl.Margin = new System.Windows.Forms.Padding(0, 3, 0, 3);
             this.txtReportUrl.Name = "txtReportUrl";
-            this.txtReportUrl.Size = new System.Drawing.Size(462, 20);
+            this.txtReportUrl.Size = new System.Drawing.Size(572, 20);
             this.txtReportUrl.TabIndex = 17;
             this.txtReportUrl.TextChanged += new System.EventHandler(this.txtReportUrl_TextChanged);
-            // 
-            // btnMergeReportFiles
-            // 
-            this.btnMergeReportFiles.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnMergeReportFiles.Enabled = false;
-            this.btnMergeReportFiles.Location = new System.Drawing.Point(339, 29);
-            this.btnMergeReportFiles.Margin = new System.Windows.Forms.Padding(3, 0, 0, 0);
-            this.btnMergeReportFiles.Name = "btnMergeReportFiles";
-            this.btnMergeReportFiles.Size = new System.Drawing.Size(67, 26);
-            this.btnMergeReportFiles.TabIndex = 18;
-            this.btnMergeReportFiles.Text = "合并文件";
-            this.btnMergeReportFiles.UseVisualStyleBackColor = true;
-            this.btnMergeReportFiles.Click += new System.EventHandler(this.btnMergeReportFiles_Click);
-            // 
-            // btnSelectReportFile
-            // 
-            this.btnSelectReportFile.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnSelectReportFile.Location = new System.Drawing.Point(261, 29);
-            this.btnSelectReportFile.Margin = new System.Windows.Forms.Padding(3, 0, 0, 0);
-            this.btnSelectReportFile.Name = "btnSelectReportFile";
-            this.btnSelectReportFile.Size = new System.Drawing.Size(75, 26);
-            this.btnSelectReportFile.TabIndex = 19;
-            this.btnSelectReportFile.Text = "选择文件";
-            this.btnSelectReportFile.UseVisualStyleBackColor = true;
-            this.btnSelectReportFile.Click += new System.EventHandler(this.btnSelectReportFile_Click);
             // 
             // lblAutoMatchWarning
             // 
             this.lblAutoMatchWarning.AutoEllipsis = true;
             this.lblAutoMatchWarning.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblAutoMatchWarning.ForeColor = System.Drawing.Color.DarkOrange;
-            this.lblAutoMatchWarning.Location = new System.Drawing.Point(145, 29);
+            this.lblAutoMatchWarning.Location = new System.Drawing.Point(185, 29);
             this.lblAutoMatchWarning.Name = "lblAutoMatchWarning";
-            this.lblAutoMatchWarning.Size = new System.Drawing.Size(110, 26);
+            this.lblAutoMatchWarning.Size = new System.Drawing.Size(110, 28);
             this.lblAutoMatchWarning.TabIndex = 22;
             this.lblAutoMatchWarning.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // btnSelectReportFile
+            // 
+            this.btnSelectReportFile.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnSelectReportFile.Location = new System.Drawing.Point(301, 29);
+            this.btnSelectReportFile.Margin = new System.Windows.Forms.Padding(3, 0, 0, 0);
+            this.btnSelectReportFile.Name = "btnSelectReportFile";
+            this.btnSelectReportFile.Size = new System.Drawing.Size(75, 28);
+            this.btnSelectReportFile.TabIndex = 19;
+            this.btnSelectReportFile.Text = "选择文件";
+            this.btnSelectReportFile.UseVisualStyleBackColor = true;
+            this.btnSelectReportFile.Click += new System.EventHandler(this.btnSelectReportFile_Click);
+            // 
+            // btnMergeReportFiles
+            // 
+            this.btnMergeReportFiles.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnMergeReportFiles.Enabled = false;
+            this.btnMergeReportFiles.Location = new System.Drawing.Point(379, 29);
+            this.btnMergeReportFiles.Margin = new System.Windows.Forms.Padding(3, 0, 0, 0);
+            this.btnMergeReportFiles.Name = "btnMergeReportFiles";
+            this.btnMergeReportFiles.Size = new System.Drawing.Size(67, 28);
+            this.btnMergeReportFiles.TabIndex = 18;
+            this.btnMergeReportFiles.Text = "合并文件";
+            this.btnMergeReportFiles.UseVisualStyleBackColor = true;
+            this.btnMergeReportFiles.Click += new System.EventHandler(this.btnMergeReportFiles_Click);
             // 
             // btnPreviewReportFile
             // 
             this.btnPreviewReportFile.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnPreviewReportFile.Location = new System.Drawing.Point(409, 29);
+            this.btnPreviewReportFile.Location = new System.Drawing.Point(449, 29);
             this.btnPreviewReportFile.Margin = new System.Windows.Forms.Padding(3, 0, 0, 0);
             this.btnPreviewReportFile.Name = "btnPreviewReportFile";
-            this.btnPreviewReportFile.Size = new System.Drawing.Size(53, 26);
+            this.btnPreviewReportFile.Size = new System.Drawing.Size(53, 28);
             this.btnPreviewReportFile.TabIndex = 20;
             this.btnPreviewReportFile.Text = "预览";
             this.btnPreviewReportFile.UseVisualStyleBackColor = true;
@@ -380,14 +629,24 @@ namespace EcgDongshengWinForms.Forms
             // btnAutoMatchReportFile
             // 
             this.btnAutoMatchReportFile.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnAutoMatchReportFile.Location = new System.Drawing.Point(465, 29);
+            this.btnAutoMatchReportFile.Location = new System.Drawing.Point(505, 29);
             this.btnAutoMatchReportFile.Margin = new System.Windows.Forms.Padding(3, 0, 0, 0);
             this.btnAutoMatchReportFile.Name = "btnAutoMatchReportFile";
-            this.btnAutoMatchReportFile.Size = new System.Drawing.Size(67, 26);
+            this.btnAutoMatchReportFile.Size = new System.Drawing.Size(67, 28);
             this.btnAutoMatchReportFile.TabIndex = 21;
             this.btnAutoMatchReportFile.Text = "自动匹配";
             this.btnAutoMatchReportFile.UseVisualStyleBackColor = true;
             this.btnAutoMatchReportFile.Click += new System.EventHandler(this.btnAutoMatchReportFile_Click);
+            // 
+            // lblPositiveFlag
+            // 
+            this.lblPositiveFlag.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblPositiveFlag.Location = new System.Drawing.Point(13, 722);
+            this.lblPositiveFlag.Name = "lblPositiveFlag";
+            this.lblPositiveFlag.Size = new System.Drawing.Size(144, 32);
+            this.lblPositiveFlag.TabIndex = 18;
+            this.lblPositiveFlag.Text = "p17 阴阳值：";
+            this.lblPositiveFlag.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // cboPositiveFlag
             // 
@@ -398,14 +657,32 @@ namespace EcgDongshengWinForms.Forms
             "0 - 阴性",
             "1 - 阳性",
             "2 - 重大阳性/危急值"});
-            this.cboPositiveFlag.Location = new System.Drawing.Point(163, 693);
+            this.cboPositiveFlag.Location = new System.Drawing.Point(163, 725);
             this.cboPositiveFlag.Name = "cboPositiveFlag";
-            this.cboPositiveFlag.Size = new System.Drawing.Size(474, 21);
+            this.cboPositiveFlag.Size = new System.Drawing.Size(584, 21);
             this.cboPositiveFlag.TabIndex = 18;
+            // 
+            // lblReportId
+            // 
+            this.lblReportId.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblReportId.Location = new System.Drawing.Point(13, 754);
+            this.lblReportId.Name = "lblReportId";
+            this.lblReportId.Size = new System.Drawing.Size(144, 32);
+            this.lblReportId.TabIndex = 19;
+            this.lblReportId.Text = "pacsid 报告ID：";
+            this.lblReportId.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // txtReportId
+            // 
+            this.txtReportId.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtReportId.Location = new System.Drawing.Point(163, 757);
+            this.txtReportId.Name = "txtReportId";
+            this.txtReportId.Size = new System.Drawing.Size(584, 20);
+            this.txtReportId.TabIndex = 19;
             // 
             // spacerOk
             // 
-            this.spacerOk.Location = new System.Drawing.Point(13, 746);
+            this.spacerOk.Location = new System.Drawing.Point(13, 786);
             this.spacerOk.Name = "spacerOk";
             this.spacerOk.Size = new System.Drawing.Size(144, 20);
             this.spacerOk.TabIndex = 20;
@@ -416,30 +693,30 @@ namespace EcgDongshengWinForms.Forms
             this.panelActions.Controls.Add(this.btnClose);
             this.panelActions.Dock = System.Windows.Forms.DockStyle.Fill;
             this.panelActions.FlowDirection = System.Windows.Forms.FlowDirection.RightToLeft;
-            this.panelActions.Location = new System.Drawing.Point(163, 749);
+            this.panelActions.Location = new System.Drawing.Point(163, 789);
             this.panelActions.Name = "panelActions";
-            this.panelActions.Size = new System.Drawing.Size(474, 36);
+            this.panelActions.Size = new System.Drawing.Size(584, 78);
             this.panelActions.TabIndex = 20;
-            // 
-            // btnClose
-            // 
-            this.btnClose.Location = new System.Drawing.Point(276, 3);
-            this.btnClose.Name = "btnClose";
-            this.btnClose.Size = new System.Drawing.Size(78, 28);
-            this.btnClose.TabIndex = 21;
-            this.btnClose.Text = "关闭";
-            this.btnClose.UseVisualStyleBackColor = true;
-            this.btnClose.Click += new System.EventHandler(this.btnClose_Click);
             // 
             // btnOk
             // 
-            this.btnOk.Location = new System.Drawing.Point(360, 3);
+            this.btnOk.Location = new System.Drawing.Point(470, 3);
             this.btnOk.Name = "btnOk";
             this.btnOk.Size = new System.Drawing.Size(111, 28);
             this.btnOk.TabIndex = 20;
             this.btnOk.Text = "保存结果";
             this.btnOk.UseVisualStyleBackColor = true;
             this.btnOk.Click += new System.EventHandler(this.btnOk_Click);
+            // 
+            // btnClose
+            // 
+            this.btnClose.Location = new System.Drawing.Point(386, 3);
+            this.btnClose.Name = "btnClose";
+            this.btnClose.Size = new System.Drawing.Size(78, 28);
+            this.btnClose.TabIndex = 21;
+            this.btnClose.Text = "关闭";
+            this.btnClose.UseVisualStyleBackColor = true;
+            this.btnClose.Click += new System.EventHandler(this.btnClose_Click);
             // 
             // FrmReportInput
             // 
@@ -459,20 +736,7 @@ namespace EcgDongshengWinForms.Forms
             this.panelReportUrl.PerformLayout();
             this.panelActions.ResumeLayout(false);
             this.ResumeLayout(false);
-        }
 
-        private static void ConfigureLabel(System.Windows.Forms.Label label, string text)
-        {
-            label.Dock = System.Windows.Forms.DockStyle.Fill;
-            label.Text = text;
-            label.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-        }
-
-        private static void ConfigureTextBox(System.Windows.Forms.TextBox textBox, int tabIndex, bool multiline = false)
-        {
-            textBox.Dock = System.Windows.Forms.DockStyle.Fill;
-            textBox.Multiline = multiline;
-            textBox.TabIndex = tabIndex;
         }
 
         private System.Windows.Forms.TableLayoutPanel panelMain;
