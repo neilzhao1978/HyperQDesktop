@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A Chinese-language medical WinForms application ("BspUniform1" / HyperQ) for ECG data acquisition, high-frequency QRS (HyperQ) analysis, and report generation, targeting .NET Framework 4.8 / x86. UI strings, comments, and the user-facing changelog are in Simplified Chinese.
+
+## Build and test
+
+```
+dotnet restore BspUniform1.sln
+dotnet build BspUniform1.sln -c Debug -p:Platform=x86
+dotnet build BspUniform1.sln -c Release -p:Platform=x86
+dotnet test BspUniform1Tests/BspUniform1Tests.csproj
+dotnet test BspUniform1Tests/BspUniform1Tests.csproj --filter "FullyQualifiedName~TestMethodName"   # single test
+```
+
+Tests are MSTest (`[TestClass]`/`[TestMethod]`) in `BspUniform1Tests/`.
+
+**Out-of-repo dependencies:** building the full solution requires sibling directories next to the repo root — `..\HyperQ\HyperQAnalysis\HyperQAnalysis.csproj` is a direct project reference from both the solution and `BspUniform1.csproj`. The main project also references a prebuilt `Persistence.dll` via hint path `BspUniform1\bin\Debug\net48\stresslib\Persistence.dll`. If these are missing, individual projects (e.g. the test project's dependencies) may still build, but the solution will not.
+
+## Solution layout
+
+- `BspUniform1/` — the main WinForms app. **Root-level `.cs`/`.resx` files (MainForm.cs, Setting.cs, etc. in the repo root) are legacy copies; always edit the versions under `BspUniform1/` when both exist.**
+- `BspUniform1Tests/` — MSTest project referencing the main app.
+- `ECGViewer/`, `ECGConversion/`, `RamerDouglasPeuckerNetV2/` — libraries referenced by the main app (ECG display, format conversion, waveform simplification).
+- `EcgDongshengWinForms/` (project name **DongshengHisConnector**) — standalone WinForms exe implementing the Dongsheng physical-exam HIS/PACS interface: reads worklist/result views over SQL Server or MySQL (`Repositories/`), syncs status and uploads PDF reports (`Services/`), configured via `appsettings.json`. Interface spec and SQL view scripts are in `EcgDongshengWinForms/DongshengHisConnector/`. This project uses modern C# (`Nullable`, `ImplicitUsings`); the rest of the codebase does not.
+- `LicenseServer/`, `HrOutput/`, `dataMasker/` — auxiliary tools (license management, HR text output, data masking/upload).
+- `HyperQStressEngine/`, `HyperQAnalysisRestEngine/` — resources/sources related to the analysis engines; the engines themselves build from the sibling `..\HyperQ` repo.
+
+## Architecture
+
+- **Process orchestration:** the main app is a launcher/hub. It starts and monitors external executables via `Process.Start`: `HyperQAnalysis` (stress analysis engine), `HyperQAnalysisRest` (rest analysis), the Edan `ECG Workstation` acquisition software, and `DongshengHisConnector.exe` (path configured in `Setting.cs`). `Program.getProccessNum` guards against duplicate instances and blocks exit while child processes run.
+- **Startup flow:** `Program.Main` → `LoginForm` (users stored in SQLite `user.db`) → either `MainForm` (classic UI) or `MDIParent1` MDI shell, chosen by the `NewUI` app setting.
+- **UI variants:** the `UiType` app setting (`Changsha` or `Xiangxi`) switches product branding, About-box info, and the default ECG mode — Changsha = stress ECG, Xiangxi = rest ECG (`Program.GetConfiguredEcgType`).
+- **Data stores:** PostgreSQL via Npgsql (`BspUniform1/DbTools/NpgSqlDataContext.cs`) for test data; SQLite for local users; the app tolerates a missing database (`Program.hasDb`).
+- **File format:** `BspUniform1/bspFileFormat/` defines the proprietary HyperQ test file classes (stress and rest variants) with encryption via `StringCipher`.
+- **Reports:** Excel templates and HTML-to-PDF templates are embedded resources under `BspUniform1/Resources/` (`printTemplate*.xlsx`, `pageTemplateToPdf*.html`), rendered with ClosedXML/NPOI/GemBox and iText7-pdfhtml/SelectPdf. `_rest` suffixed templates are the rest-ECG variants.
+- **Signal processing:** `BspUniform1/WaveTools/` (trend detection, dent-area calculation) plus MathNet.Numerics and alglib.
+
+## Conventions
+
+- Follow existing C# style: four-space indent, braces on their own lines, PascalCase types/members, camelCase locals. Keep designer-generated code in `.Designer.cs` files and user-facing strings in `.resx`/resources. Avoid broad refactors when fixing isolated behavior.
+- `BspUniform1/Resources/AddedFeatures.txt` (embedded resource) is the user-facing feature changelog, dated and in Chinese — append an entry when adding user-visible features.
+- Commit messages are short and imperative (e.g. "Add HIS connector and PDF settings").
+- Do not commit real credentials, license keys, patient data, or machine-specific paths. Treat `user.db` and app config files as sensitive unless intentionally updating a sample.
+- The Java backend MySQL database is `hyperq_back` at `wh.hyperq.xyz:3306` (user `root`); never store its password in the repo.
+
+See [AGENTS.md](AGENTS.md) for additional repository guidelines (this file summarizes and extends it).
