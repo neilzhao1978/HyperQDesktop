@@ -682,7 +682,6 @@ namespace PrintPlugin
             dataSource.Add(GetMaxes());
             dataSource.Add(GetWaveType());
             dataSource.Add(GetNoisyLeadNames());
-            dataSource.Add(getNewHFMI());
         }
 
         private DataItem GetMaxes()

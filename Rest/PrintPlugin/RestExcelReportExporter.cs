@@ -77,7 +77,7 @@ public class RestExcelReportExporter
         ws.Cells["O7"].Value = patientData.VoltageRatioLimbChest;   // 电压比值（肢导/胸导）
 
         // ------- Write 12-lead array fields from DataItem -------
-        string[] dataItemNames = { "HFMI", "一级关注", "二级关注", "峰值电压(μV)", "高频QRS波形", "噪声导联", "自研指数" };
+        string[] dataItemNames = { "HFMI", "一级关注", "二级关注", "峰值电压(μV)", "高频QRS波形", "噪声导联" };
         int itemStartCol = 2; // B column (1-indexed for GemBox; 0-based in code)
         int itemStartRow = 10; // Assuming starts at row 25 in Excel (0-based in code)
 
@@ -98,8 +98,8 @@ public class RestExcelReportExporter
             }
         }
 
-        ws.Cells["A20"].Value = patientData.ECGAnalysisResult;
-        ws.Cells["A23"].Value = patientData.FinalAnalysisConclusion;
+        ws.Cells["A19"].Value = patientData.ECGAnalysisResult;
+        ws.Cells["A22"].Value = patientData.FinalAnalysisConclusion;
 
         // Save
         workbook.Save(outputPath);
