@@ -1216,7 +1216,7 @@ namespace BspUniform1
         static private List<string> HeadWithPositiveOrNagetive = new List<string>() { "阳性导联", "临界导联", "噪声导联" };
         static private List<string> HeadWithWaveType = new List<string>() { "波形" };
         static private List<string> AllWaveType = new List<string>() { "U", "L", "V", "其他", "" };
-        static private List<string> AllWaveTypeRest = new List<string>() { "单峰", "双峰", "三峰", "波浪","前低后高", "前高后低","" };
+        static private List<string> AllWaveTypeRest = new List<string>() { "单峰", "双峰", "三峰", "波浪","前低后高", "前高后低","平直波","拖尾","" };
 
         private string getContentOfHeader(DataGridViewCellEventArgs e)
         {
