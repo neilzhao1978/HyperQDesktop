@@ -83,8 +83,19 @@ namespace BspUniform1
             {
                 resultList.AddRange(newList.Where(x => (x.类型 == ECG_TYPE.STRESS)).ToList());
             }
-            
-            return resultList;
+
+            if (this.radioButtonTimeDesc.Checked)
+            {
+                return resultList
+                    .OrderByDescending(x => x.CreationTime)
+                    .ThenBy(x => x.文件名)
+                    .ToList();
+            }
+
+            return resultList
+                .OrderBy(x => x.CreationTime)
+                .ThenBy(x => x.文件名)
+                .ToList();
         }
 
 
@@ -120,8 +131,8 @@ namespace BspUniform1
                 string fileWithoutExtension = System.IO.Path.GetFileNameWithoutExtension(fileInfos[i].FullName);
                 bool isAnalyzed = getIsAnalyzed(fileWithoutExtension);
                 ECG_TYPE type = Util.Instance.GetFileType(fileInfos[i].FullName);
-                XmlFileInfo restFileInfo = new XmlFileInfo(fileInfos[i].Name, 
-                    fileInfos[i].CreationTime.ToString("yy-MM-dd"), isAnalyzed, type);
+                XmlFileInfo restFileInfo = new XmlFileInfo(fileInfos[i].Name,
+                    fileInfos[i].CreationTime, isAnalyzed, type);
                 list.Add(restFileInfo);
             }
 
@@ -283,9 +294,24 @@ namespace BspUniform1
             this.产生时间 = time;
             this.已分析 = analyzed;
             this.类型 = type;
+
+            DateTime parsedTime;
+            this.creationTime = DateTime.TryParse(time, out parsedTime)
+                ? parsedTime
+                : DateTime.MinValue;
+        }
+
+        public XmlFileInfo(string name, DateTime time, bool analyzed, ECG_TYPE type)
+        {
+            this.文件名 = name;
+            this.产生时间 = time.ToString("yyyy-MM-dd HH:mm:ss");
+            this.已分析 = analyzed;
+            this.类型 = type;
+            this.creationTime = time;
         }
         private string name;
         private string time;
+        private DateTime creationTime;
         private bool analyzed;
         private ECG_TYPE type;
 
@@ -293,6 +319,7 @@ namespace BspUniform1
         public string 产生时间 { get => time; set => time = value; }
         public bool 已分析 { get => analyzed; set => analyzed = value; }
         public ECG_TYPE 类型 { get => type; set => type = value; }
+        internal DateTime CreationTime { get => creationTime; }
 
     }
 }
