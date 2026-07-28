@@ -1310,7 +1310,9 @@ namespace PrintPlugin
             CurveShape.单峰.ToLocalizedString(),
             CurveShape.双峰.ToLocalizedString(),
             CurveShape.三峰.ToLocalizedString(),
-            CurveShape.多峰.ToLocalizedString()
+            CurveShape.多峰.ToLocalizedString(),
+            CurveShape.平直.ToLocalizedString(),
+            CurveShape.拖尾.ToLocalizedString()
         };
 
         private void DgvIndicators_CellClick(object sender, DataGridViewCellEventArgs e)

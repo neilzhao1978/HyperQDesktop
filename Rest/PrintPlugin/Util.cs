@@ -7,7 +7,7 @@ using static PrintPlugin.Util;
 
 namespace PrintPlugin
 {
-    public enum CurveShape { 单峰, 双峰, 三峰, 多峰 }
+    public enum CurveShape { 单峰, 双峰, 三峰, 多峰, 平直, 拖尾 }
     public static class CurveShapeExtensions
     {
         public static string ToLocalizedString(this CurveShape shape) => shape.ToString();
