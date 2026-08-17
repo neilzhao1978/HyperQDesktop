@@ -1,0 +1,178 @@
+using System;
+using System.Collections;
+using System.Runtime.InteropServices;
+using AlgorithmInterface;
+using HyperQAnalysis.Events;
+using HyperQAnalysis.Settings;
+using Persistence.DataObj;
+using log4net;
+
+namespace HyperQAnalysis
+{
+	public class AveECGHandler : BaseDataHandler
+	{
+		private static readonly ILog _log = LogManager.GetLogger(typeof(AveECGHandler));
+
+		public static int NUM_BLOCKS_BY_SINGLE_OBJECT = 30;
+
+		private readonly float[][] _aveData = new float[BSPAppSettings.NUM_LEADS][];
+
+		private readonly int[] _numComplex = new int[BSPAppSettings.NUM_LEADS];
+
+		private int _nSegment;
+
+		private AveECGHeader _aveECGHeader;
+
+		private int[] _relQRSPos = new int[2];
+
+		private ArrayList _singleAvgData = new ArrayList();
+
+		public AveECGHandler()
+		{
+			for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
+			{
+				_aveData[i] = new float[EngineSettings.ES_SIZE_AVE_ECG];
+			}
+		}
+
+		public override bool Init()
+		{
+			try
+			{
+				base.Init();
+				InitAVEPersistence();
+				_nSegment = 0;
+				return true;
+			}
+			catch (Exception message)
+			{
+				_log.Error(message);
+				return false;
+			}
+		}
+
+		public override void Save()
+		{
+		}
+
+		public override void UpdateData(BaseEvent e)
+		{
+			if (e is AnalyzedDataEvent)
+			{
+				AnalyzedDataEvent analyzedDataEvent = (AnalyzedDataEvent)e;
+				if (analyzedDataEvent.SegmentData != null)
+				{
+					AddData(analyzedDataEvent.SegmentData);
+				}
+			}
+		}
+
+		private void AddData(SegmentData segmentData)
+		{
+			_nSegment = segmentData.GetNumSegment();
+			SaveHeader();
+			GetAveData(segmentData);
+			SaveAveData();
+		}
+
+		private unsafe void GetAveData(SegmentData segmentData)
+		{
+			for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
+			{
+				Marshal.Copy((IntPtr)segmentData.GetAveECGData(i), _aveData[i], 0, EngineSettings.ES_SIZE_AVE_ECG);
+				_numComplex[i] = segmentData.GetNumComplex(i);
+			}
+		}
+
+		private void SaveHeader()
+		{
+			if (_aveECGHeader.IsNew)
+			{
+				_aveECGHeader.InitMngFields();
+				_aveECGHeader.SinglePeakLocation = DataManager.GetInstance().HyperQEngine.GetPeakSingleECG();
+				_aveECGHeader.SingleSamplesPerBlock = EngineSettings.ES_SIZE_AVE_ECG;
+				_aveECGHeader.LongPeakLocation = DataManager.GetInstance().HyperQEngine.GetPeakLongECG();
+				_aveECGHeader.LongSamplesPerBlock = EngineSettings.ES_SIZE_LONG_AVE_ECG;
+				_aveECGHeader.ROIPos1 = EngineSettings.ES_INVALID_ROI;
+				_aveECGHeader.ROIPos2 = EngineSettings.ES_INVALID_ROI;
+				for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
+				{
+					_aveECGHeader.RestIndex[i] = 0;
+				}
+				for (int j = 0; j < EngineSettings.ES_SIZE_LONG_AVE_ECG * BSPAppSettings.NUM_LEADS; j++)
+				{
+					_aveECGHeader.RestData[j] = float.NaN;
+				}
+				_aveECGHeader.IsNew = false;
+			}
+		}
+
+		private void SaveAveData()
+		{
+			try
+			{
+				if (_nSegment % NUM_BLOCKS_BY_SINGLE_OBJECT == 1)
+				{
+					SingleAveECGData singleAveECGData = new SingleAveECGData();
+					singleAveECGData.Data = new float[EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS * NUM_BLOCKS_BY_SINGLE_OBJECT];
+					singleAveECGData.NumComplex = new int[BSPAppSettings.NUM_LEADS * NUM_BLOCKS_BY_SINGLE_OBJECT];
+					singleAveECGData.InitMngFields();
+					singleAveECGData.Row = (_nSegment - 1) / NUM_BLOCKS_BY_SINGLE_OBJECT + 1;
+					_singleAvgData.Add(singleAveECGData);
+				}
+				SingleAveECGData singleAveECGData2 = (SingleAveECGData)_singleAvgData[_singleAvgData.Count - 1];
+				singleAveECGData2.NumBlocks = (_nSegment - 1) % NUM_BLOCKS_BY_SINGLE_OBJECT + 1;
+				for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
+				{
+					singleAveECGData2.NumComplex[i + (singleAveECGData2.NumBlocks - 1) * BSPAppSettings.NUM_LEADS] = _numComplex[i];
+					Array.Copy(_aveData[i], 0, singleAveECGData2.Data, i * EngineSettings.ES_SIZE_AVE_ECG + (singleAveECGData2.NumBlocks - 1) * EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS, EngineSettings.ES_SIZE_AVE_ECG);
+				}
+			}
+			catch (Exception message)
+			{
+				_log.Error(message);
+			}
+		}
+
+		public void Foo()
+		{
+			_ = _aveData[0][0];
+		}
+
+		public override bool Load(string testID)
+		{
+			return true;
+		}
+
+		public ArrayList GetAllSingleAveData()
+		{
+			return _singleAvgData;
+		}
+
+		private void InitAVEPersistence()
+		{
+			if (_aveECGHeader == null)
+			{
+				_aveECGHeader = new AveECGHeader();
+				_aveECGHeader.RestData = new float[EngineSettings.ES_SIZE_LONG_AVE_ECG * BSPAppSettings.NUM_LEADS];
+				_aveECGHeader.RestIndex = new int[BSPAppSettings.NUM_LEADS];
+			}
+			else
+			{
+				for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
+				{
+					for (int j = 0; j < EngineSettings.ES_SIZE_LONG_AVE_ECG; j++)
+					{
+						_aveECGHeader.RestData[EngineSettings.ES_SIZE_LONG_AVE_ECG * i + j] = float.NaN;
+					}
+				}
+			}
+			for (int k = 0; k < BSPAppSettings.NUM_LEADS; k++)
+			{
+				_aveECGHeader.RestIndex[k] = 0;
+			}
+			_aveECGHeader.InitMngFields();
+			_singleAvgData.Clear();
+		}
+	}
+}
