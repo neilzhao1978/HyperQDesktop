@@ -26,11 +26,11 @@ msbuild HyperQAnalysisRest/HyperQAnalysisRest.csproj /t:Build /p:Configuration=D
 
 The project uses the legacy `Microsoft.NET.Sdk.WindowsDesktop` SDK with `<UseWindowsForms>True</UseWindowsForms>`, targeting `net40`, `OutputType=WinExe`, `PlatformTarget=x86`, C# 7.3, `AllowUnsafeBlocks`. Solution configs: `Debug`/`Release` × `Any CPU`/`x86`.
 
-**Building requires the sibling `HyperBio` repo to be present** — every B.S.P. assembly reference resolves via HintPath to `..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\` (two directories above the `.csproj`). Without that sibling checkout the build cannot resolve references. There are no unit test projects.
+**Reference assemblies are vendored in the repo-root `libs\` folder** — every B.S.P./third-party `<Reference>` resolves via a relative HintPath to `..\libs\` (originally sourced from the HyperBio deployment at `E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\`). The build is self-contained; no external checkout is required. There are no unit test projects.
 
 ## External Dependencies (Assemblies)
 
-**Direct `<Reference>` HintPaths** point to `..\..\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\` — sibling-repo assemblies, **not NuGet packages**:
+**Direct `<Reference>` HintPaths** point to the repo-root `libs\` folder — vendored binaries, **not NuGet packages**:
 
 | Assembly | Purpose |
 |---|---|
