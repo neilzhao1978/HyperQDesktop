@@ -5,13 +5,9 @@ namespace License
 	public class BSPLicense
 	{
 		public static long UNLIMETED_TEST_COUNT = 1000000L;
-
 		public static int NUM_TEST_WARNING = 100;
-
 		private static bool _haspConnected = false;
-
 		public static long RemainedTestNumber => HaspLicenseWrapper.TestCounter;
-
 		public static short LicenseMode => HaspLicenseWrapper.LicenseMode;
 
 		public static bool IsSoftHaspConnected()

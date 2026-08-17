@@ -15,35 +15,20 @@ namespace HyperQAnalysis.UI.Dialogs
 	public class QRSEditWin : BSPBaseForm
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(QRSEditWin));
-
 		private BSPMessageBox.MessageBoxIcon _icon;
-
 		private float[][] _longAveECGData = new float[BSPAppSettings.NUM_LEADS][];
-
 		private float[] _qrsPos;
-
 		private float _inc;
-
 		private int _prMousePosition;
-
 		private int temp;
-
 		private IContainer components;
-
 		protected Panel panelBackButtons;
-
 		protected BSPImageButton OKbutton;
-
 		protected BSPImageButton buttonCancel;
-
 		private Label label12;
-
 		private ToolTip toolTip1;
-
 		private SingleAveECGChart aveSingleChart;
-
 		private BSPLeadComboBox comboBoxSelectMiddleLead;
-
 		private BSPLeadPanel panelSelectMiddleLead;
 
 		public float[] QrsPos

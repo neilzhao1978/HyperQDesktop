@@ -7,7 +7,6 @@ namespace GUIUtils.BSPChart
 	public class LongECGChart : ECGChart
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(LongECGChart));
-
 		private readonly BorderedBackground _frame = new BorderedBackground();
 
 		public bool ShowFrame

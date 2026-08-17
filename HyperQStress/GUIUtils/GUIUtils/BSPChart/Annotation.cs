@@ -9,53 +9,29 @@ namespace GUIUtils.BSPChart
 	public class Annotation
 	{
 		public static Color DEFAULT_TEXT_COLOR = Color.Black;
-
 		public static Color NEGATIVE_COLOR = Color.FromArgb(40, 100, 160);
-
 		public static Color POSITIVE_COLOR = Color.FromArgb(193, 43, 8);
-
 		public static Color DEFAULT_BACK_COLOR = Color.Transparent;
-
 		public static Font DEFAULT_FONT = new Font("Verdana", 9f, FontStyle.Bold);
-
 		public static Point DEFAULT_POSITION = new Point(6, 6);
-
 		public static Image ARROW_UP_BLUE = Resource._305_Up_Arrow;
-
 		public static Image ARROW_DOWN_BLUE = Resource._305_Down_Arrow;
-
 		public static Image ARROW_UP_RED = Resource._305_Up_Arrow_Red;
-
 		public static Image ARROW_DOWN_RED = Resource._305_Down_Arrow_Red;
-
 		private Image _image;
-
 		private Rectangle _imageRect = new Rectangle(0, 0, 0, 0);
-
 		private bool _antiAlias;
-
 		private string _text = "";
-
 		private Font _font = DEFAULT_FONT;
-
 		private SolidBrush _brush = new SolidBrush(DEFAULT_TEXT_COLOR);
-
 		private SolidBrush _backBrush = new SolidBrush(DEFAULT_BACK_COLOR);
-
 		private Point _pos = DEFAULT_POSITION;
-
 		private Point _scaledPos;
-
 		private XAxis _xAxis;
-
 		private YAxis _yAxis;
-
 		private Control _parent;
-
 		private Rectangle _controlRectangle;
-
 		private bool _textCenter;
-
 		private bool _visible = true;
 
 		public string Text

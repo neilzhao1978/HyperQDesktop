@@ -7,27 +7,16 @@ namespace Persistence
 	public abstract class BaseDataObject
 	{
 		public static string FIELD_UNIQUEID = "UniqueId";
-
 		public static string FIELD_DEL = "Deleted";
-
 		public static string FIELD_CREATE = "Created";
-
 		public static string FIELD_MODIFY = "Modified";
-
 		protected ArrayList _keys;
-
 		protected Hashtable _values;
-
 		private Guid _uniqueID;
-
 		private string _ID;
-
 		private DateTime _created;
-
 		private DateTime _modified;
-
 		private bool _deleted;
-
 		private bool _isNew;
 
 		public Guid UniqueID

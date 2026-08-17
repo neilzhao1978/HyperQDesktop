@@ -9,7 +9,6 @@ namespace BSPResources
 	internal static class StringCipher
 	{
 		private const int Keysize = 256;
-
 		private const int DerivationIterations = 1000;
 
 		public static string Encrypt(string plainText, string passPhrase)

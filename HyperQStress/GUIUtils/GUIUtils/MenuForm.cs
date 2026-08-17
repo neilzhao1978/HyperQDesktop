@@ -8,11 +8,8 @@ namespace GUIUtils
 	public class MenuForm : Form
 	{
 		private bool _closeParent = true;
-
 		public MenuForm ParentMenu;
-
 		private IContainer components;
-
 		protected Panel panelBackground;
 
 		public MenuForm()

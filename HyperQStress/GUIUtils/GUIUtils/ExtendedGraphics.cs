@@ -8,7 +8,6 @@ namespace GUIUtils
 	public class ExtendedGraphics
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(ExtendedGraphics));
-
 		private Graphics _graphics;
 
 		public Graphics Graphics

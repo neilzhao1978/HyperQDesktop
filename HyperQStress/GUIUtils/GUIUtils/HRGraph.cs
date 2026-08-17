@@ -10,35 +10,20 @@ namespace GUIUtils
 	public class HRGraph : MarkersGraph
 	{
 		public static readonly int HR_DATA_STEP = 10;
-
 		protected SeriesAttributes _hrData;
-
 		protected SeriesAttributes _mets;
-
 		protected SeriesAttributes _severeEvents;
-
 		protected SeriesAttributes _events;
-
 		protected SeriesAttributes _arrhyEvents;
-
 		protected SeriesAttributes _bp;
-
 		protected SeriesAttributes _targetHR;
-
 		protected SeriesAttributes _axisY80;
-
 		protected SeriesAttributes _axisY120;
-
 		protected SeriesAttributes _axisY160;
-
 		protected SeriesAttributes _axisY200;
-
 		public static Color METS_COLOR = Color.FromArgb(247, 160, 8);
-
 		public static Color HR_COLOR = Color.FromArgb(38, 135, 255);
-
 		private Color _currentStageColor = MarkersGraph.BACKGROUND_COLOR;
-
 		private int _graphStepMarker = 3;
 
 		public int GraphStepMarker
@@ -54,11 +39,8 @@ namespace GUIUtils
 		}
 
 		public int EventSeries => _events.OriginalPosition;
-
 		public int SevereEventSeries => _severeEvents.OriginalPosition;
-
 		public int ArrhyDetectionEventSeries => _arrhyEvents.OriginalPosition;
-
 		public int BPSeries => _bp.OriginalPosition;
 
 		public override void InitChart()

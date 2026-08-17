@@ -7,7 +7,6 @@ namespace License
 	internal class RandomGenerator
 	{
 		private static RNGCryptoServiceProvider rngCsp = new RNGCryptoServiceProvider();
-
 		private static Random random = new Random();
 
 		public static char GetRandomChar(string range)

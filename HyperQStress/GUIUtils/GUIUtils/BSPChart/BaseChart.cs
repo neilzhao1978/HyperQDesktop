@@ -9,17 +9,11 @@ namespace GUIUtils.BSPChart
 	public abstract class BaseChart : Control
 	{
 		private List<Annotation> _captions = new List<Annotation>(1);
-
 		private readonly List<Annotation> _notes = new List<Annotation>(0);
-
 		private Background _background;
-
 		public List<XAxis> xAxis = new List<XAxis>(1);
-
 		public List<YAxis> yAxis = new List<YAxis>(1);
-
 		public List<BaseSerie> Series = new List<BaseSerie>(1);
-
 		public int CountOfSeries => Series.Count;
 
 		protected Background Background
@@ -233,7 +227,6 @@ namespace GUIUtils.BSPChart
 		}
 
 		protected abstract void CalculateAxisXLimits();
-
 		protected abstract void CalculateAxisYLimits();
 
 		protected void CaptionsCount(int count)

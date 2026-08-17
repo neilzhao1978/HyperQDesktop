@@ -8,17 +8,11 @@ namespace GUIUtils.BSPChart
 	public class Signal : BaseSerie
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(Signal));
-
 		private bool _valiData = true;
-
 		protected float[] _data;
-
 		protected PointF[] _scaledData;
-
 		private int _indexDisplace;
-
 		protected bool _centered;
-
 		private int _dataLen;
 
 		public override int Length

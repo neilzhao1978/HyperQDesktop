@@ -9,49 +9,27 @@ namespace HyperQAnalysis.UI.Controls
 	public class HQLeadsControl : UserControl
 	{
 		private readonly Control[] _graphHQControls;
-
 		private IContainer components;
-
 		private TableLayoutPanel tableLayoutPanel;
-
 		private HQGraphControl hqchartI;
-
 		private HQGraphControl hqchartII;
-
 		private HQGraphControl hqchartIII;
-
 		private HQGraphControl hqchartaVR;
-
 		private HQGraphControl hqchartaVL;
-
 		private HQGraphControl hqchartaVF;
-
 		private HQGraphControl hqchartV1;
-
 		private HQGraphControl hqchartV2;
-
 		private HQGraphControl hqchartV3;
-
 		private HQGraphControl hqchartV4;
-
 		private HQGraphControl hqchartV5;
-
 		private HQGraphControl hqchartV6;
-
 		private BSPVerticalLabel bspHQLabel3;
-
 		private BSPVerticalLabel bspVerticalLabel1;
-
 		private BSPVerticalLabel bspVerticalLabel2;
-
 		private Label labelhqtime2;
-
 		private Label label1;
-
 		private Label label2;
-
 		private Label label3;
-
 		public Control[] GraphHQControls => _graphHQControls;
 
 		public HQLeadsControl()

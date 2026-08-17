@@ -12,21 +12,13 @@ namespace HyperQAnalysis.UI.Dialogs
 	public class ProgressWin : BSPBaseForm
 	{
 		private const int NUMBER_OF_TESTS_ALERT = 5;
-
 		private BackgroundWorker _worker;
-
 		private IContainer components;
-
 		private ProgressPanel progressPanel;
-
 		protected BSPImageButton buttonCancel;
-
 		private Label labelProgress;
-
 		private PictureBox pictureBoxMiddle;
-
 		private Label lowTestNumberAlertLine1;
-
 		private Label lowTestNumberAlertLine2;
 
 		public ProgressWin(string title, string startupProgressLabel, BackgroundWorker worker, int numberOfTestsLeft)

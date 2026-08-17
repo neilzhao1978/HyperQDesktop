@@ -28,29 +28,19 @@ namespace HyperQAnalysis
 		}
 
 		private static readonly ILog _log = LogManager.GetLogger(typeof(TestManager));
-
 		private static TestManager _testManager;
-
 		private PatientInfo _patientInfo;
-
 		private AnalysisTestInfo _testInfo;
-
 		private ClinicInfo _clinicInfo;
-
 		private TestMetaData metadata;
-
 		private bool parseStatus;
-
 		private bool printRMSToFile;
-
 		private int _startStress;
-
 		public ClinicInfo ClinicInfo => _clinicInfo;
 
 		public DeviceType DeviceType { get; set; }
 
 		public PatientInfo PatientInfo => _patientInfo;
-
 		public AnalysisTestInfo AnalysisTestInfo => _testInfo;
 
 		public int StartStress
@@ -66,9 +56,7 @@ namespace HyperQAnalysis
 		}
 
 		public int StartRecovery => _testInfo.StartRecovery;
-
 		public int TestDuration => DateUtils.TimeDiffInSec(_testInfo.StartTime, _testInfo.EndTime);
-
 		public string TestProtocol => _testInfo.Protocol;
 
 		public static TestManager GetInstance()

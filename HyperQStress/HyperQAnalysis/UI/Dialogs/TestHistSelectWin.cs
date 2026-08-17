@@ -18,41 +18,23 @@ namespace HyperQAnalysis.UI.Dialogs
 	public class TestHistSelectWin : BSPBaseForm
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(TestHistSelectWin));
-
 		private List<StressTestHistory> _stressTestHistorys;
-
 		private int _selTestIndex;
-
 		public DateTime _limitDate;
-
 		public DateTime _startDate;
-
 		private IContainer components;
-
 		protected BSPDataGridView patientDataGrid;
-
 		protected Panel panelBackButtons;
-
 		protected BSPImageButton OKbutton;
-
 		protected BSPImageButton buttonCancel;
-
 		private DataGridViewTextBoxColumn AnalysisDate;
-
 		private DataGridViewTextBoxColumn AbsReduction;
-
 		private DataGridViewTextBoxColumn RelReduction;
-
 		private DataGridViewTextBoxColumn MaxQRS;
-
 		private DataGridViewTextBoxColumn MinPosLeads;
-
 		private DataGridViewTextBoxColumn MinValidLeads;
-
 		private DataGridViewTextBoxColumn OnSet;
-
 		private DataGridViewTextBoxColumn OffSet;
-
 		private DataGridViewTextBoxColumn Filter;
 
 		public List<StressTestHistory> StressTestHistorys

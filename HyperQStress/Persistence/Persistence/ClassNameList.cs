@@ -5,7 +5,6 @@ namespace Persistence
 	public class ClassNameList
 	{
 		private List<string> _classList;
-
 		public List<string> ClassList => _classList;
 
 		public ClassNameList()

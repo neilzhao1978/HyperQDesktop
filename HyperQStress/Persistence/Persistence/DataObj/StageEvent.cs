@@ -5,43 +5,24 @@ namespace Persistence.DataObj
 	public class StageEvent : TestBased
 	{
 		public static string FIELD_STARTTIME = "StartTime";
-
 		public static string FIELD_ENDTIME = "EndTime";
-
 		public static string FIELD_TOTALSTAGETIME = "TotalStageTime";
-
 		public static string FIELD_STAGETYPE = "StageType";
-
 		public static string FIELD_SPEED = "Speed";
-
 		public static string FIELD_GRADE = "Grade";
-
 		public static string FIELD_DEFINEDTIME = "DefinedTime";
-
 		public static string FIELD_ISMANUAL = "IsManual";
-
 		public static string FIELD_STAGENUM = "StageNum";
-
 		public static string FIELD_ORDERNUM = "OrderNum";
-
 		private int _startTime;
-
 		private int _endTime;
-
 		private int _totalStageTime;
-
 		private int _stageType;
-
 		private float _speed;
-
 		private float _grade;
-
 		private int _definedTime;
-
 		private bool _isManual;
-
 		private int _stageNum;
-
 		private int _orderNum;
 
 		public int StartTime

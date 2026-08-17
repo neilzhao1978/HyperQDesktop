@@ -25,27 +25,16 @@ namespace GUIUtils
 		}
 
 		private static BSPMessageBox _newMessageBox;
-
 		private static FormStartPosition _msgBoxPosition;
-
 		private DialogResult _dialogRes;
-
 		private MessageBoxButtons _selectedButtons;
-
 		private Point _draggingStartPoint = new Point(0, 0);
-
 		private IContainer components;
-
 		private PictureBox pictureMsgType;
-
 		private Panel panelButtons;
-
 		private Label lblMessage;
-
 		private BSPImageButton buttonYes;
-
 		private BSPImageButton buttonCancel;
-
 		private BSPImageButton buttonNo;
 
 		public BSPMessageBox()

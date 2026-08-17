@@ -5,23 +5,14 @@ namespace Persistence.DataObj
 	public class RestTestHistory : BaseDataObject
 	{
 		public static string FIELD_INDEX = "Index";
-
 		public static string FIELD_RAZTHRESHLOD = "RazThreshlod";
-
 		public static string FIELD_MINPOSITIVELEADS = "minPositiveLeads";
-
 		public static string FIELD_MAXQRS = "maxQRS";
-
 		public static string FIELD_POWERLINE = "PowerLine";
-
 		private int _index;
-
 		private float _razThreshlod;
-
 		private int _minPositiveLeads;
-
 		private int _maxQRS;
-
 		private int _powerLine;
 
 		public int Index

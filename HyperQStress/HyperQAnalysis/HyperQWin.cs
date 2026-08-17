@@ -34,65 +34,35 @@ namespace HyperQAnalysis
 		}
 
 		public const ProductType PRODUCT_TYPE = ProductType.Stress;
-
 		private static readonly ILog _log = LogManager.GetLogger(typeof(HyperQWin));
-
 		private string _patientMetaFile = string.Empty;
-
 		private string _ecgFile = string.Empty;
-
 		private string _currBspFile = string.Empty;
-
 		private DATA_LOADED _dataLoaded;
-
 		private readonly HQGUIHandler _handlerGUIHQ;
-
 		private Hashtable _components = new Hashtable();
-
 		private bool isAnalysisOpened;
-
 		private ScreenManager screenManager;
-
 		public static bool SkipLicenseValidation = false;
-
 		private MouseWheelFilter wheelFilter = new MouseWheelFilter();
-
 		private IContainer components;
-
 		private BackgroundWorker backgroundWorkerProcess;
-
 		private Panel panelTop_Offline;
-
 		private TableLayoutPanel tableLayoutResult;
-
 		private Panel panelButtom;
-
 		private TableLayoutPanel tableLayoutHQGraphs;
-
 		private Panel panel1;
-
 		private BSPImageButton btnHQTrend;
-
 		private BSPImageButton btnHQMap;
-
 		private HQLeadsControl hqLeadsControl1;
-
 		private Panel panelSeperator;
-
 		private BSPImageButton btnRestoreMenu;
-
 		private BSPImageButton btnToggleScreen;
-
 		private PictureBox pictureBox6;
-
 		private TableLayoutPanel tableLayoutUpperButtons;
-
 		private BSPImageButton btnClose;
-
 		private InfoControl patientTestInfoControl;
-
 		private HyperQAnalysis.UI.Controls.MainMenu mainMenu1;
-
 		private Label hyperBioSubtitle;
 
 		public bool AutoPrintMode { get; set; }

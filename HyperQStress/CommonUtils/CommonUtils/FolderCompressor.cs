@@ -8,9 +8,7 @@ namespace CommonUtils
 	public class FolderCompressor
 	{
 		private bool _actionCanceled;
-
 		private int _totalFiles;
-
 		private int _filesCompleted;
 
 		public int PercentCompleted
@@ -27,7 +25,6 @@ namespace CommonUtils
 		}
 
 		public int TotalFiles => _totalFiles;
-
 		public int FilesCompleted => _filesCompleted;
 
 		public FolderCompressor()

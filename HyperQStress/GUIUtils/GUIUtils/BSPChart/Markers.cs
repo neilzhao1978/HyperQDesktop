@@ -7,13 +7,9 @@ namespace GUIUtils.BSPChart
 	public class Markers : BaseSerie
 	{
 		public static Color MARKER_COLOR = Color.Blue;
-
 		private PointF[] _positions;
-
 		private PointF[] _scaledPositionsIni;
-
 		private PointF[] _scaledPositionsEnd;
-
 		private int _heigth = 60;
 
 		public override int Length

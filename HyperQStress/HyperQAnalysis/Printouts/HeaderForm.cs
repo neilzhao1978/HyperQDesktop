@@ -11,43 +11,24 @@ namespace HyperQAnalysis.Printouts
 	public class HeaderForm : PageHeaderForm
 	{
 		private IContainer components;
-
 		protected Label labelHeight;
-
 		protected Label labelWeight;
-
 		protected Label labelGender;
-
 		protected Label labelAge;
-
 		protected Label bspLabelage;
-
 		protected Label bspLabelH;
-
 		protected Label bspLabelgen;
-
 		protected Label bspLabelW;
-
 		protected Label topLabelProtocol_off;
-
 		protected Label labelDuration;
-
 		protected Label bspLabelPrt;
-
 		protected Label bspLabeldur;
-
 		protected Label labelMaxHRHeader;
-
 		protected Label bspLabelmHR;
-
 		protected Label labelQRS;
-
 		protected Label labelRepQRSDur;
-
 		private Label labelSummary;
-
 		private Label labelSummaryDesc;
-
 		protected Label bspLabelSummary;
 
 		public HeaderForm()

@@ -12,13 +12,9 @@ namespace HyperQAnalysis
 	public class ExerciseEcgHandler : BaseDataHandler
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(ExerciseEcgHandler));
-
 		private const int SEGMENT_DURATION_IN_SEC = 10;
-
 		private const int TEMPLATE_LENGTH = 500;
-
 		private ExerciseEcg _exerciseEcg;
-
 		private int _nSegment;
 
 		public ExerciseEcg ExerciseEcgObj

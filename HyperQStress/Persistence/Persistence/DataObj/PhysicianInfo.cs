@@ -5,11 +5,8 @@ namespace Persistence.DataObj
 	public class PhysicianInfo : BaseDataObject
 	{
 		public static string FIELD_ID = "Id";
-
 		public static string FIELD_NAME = "Name";
-
 		private string _id;
-
 		private string _name;
 
 		public string Id

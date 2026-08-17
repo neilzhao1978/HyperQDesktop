@@ -6,21 +6,13 @@ namespace GUIUtils.BSPChart
 	internal class BorderedBackground : Background
 	{
 		public static Color BORDER_COLOR = Color.FromArgb(88, 132, 172);
-
 		private Color _borderColor = BORDER_COLOR;
-
 		private int _borderWidth = 2;
-
 		private bool _borderRounded = true;
-
 		private Size _size = new Size(200, 200);
-
 		private bool _visible = true;
-
 		private Point _location = new Point(0, 0);
-
 		private bool _redrawImage = true;
-
 		private Image _backImage;
 
 		public Size Size

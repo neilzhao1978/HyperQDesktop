@@ -7,13 +7,9 @@ namespace Helper
 	public class XmlHelper
 	{
 		private string _FilePath = string.Empty;
-
 		private XmlDocument _xml;
-
 		private XmlElement _element;
-
 		private XmlDocument xmldocument;
-
 		private static readonly XmlHelper Instance = new XmlHelper();
 
 		public XmlDocument XmlDoc

@@ -18,55 +18,30 @@ namespace HyperQAnalysis.TestMetaDataParsers
 		}
 
 		private static readonly ILog _log = LogManager.GetLogger(typeof(GEMetaDataParser));
-
 		private static readonly string TEST_TYPE = "ObservationType";
-
 		private static readonly string TEST_TYPE_STRESS = "StressTest";
-
 		private static readonly string TEST_START_TIME = "ObservationDateTime";
-
 		private static readonly string TEST_END_TIME = "ObservationEndDateTime";
-
 		private static readonly string HOUR = "Hour";
-
 		private static readonly string MINUTE = "Minute";
-
 		private static readonly string SECOND = "Second";
-
 		private static readonly string DAY = "Day";
-
 		private static readonly string MONTH = "Month";
-
 		private static readonly string YEAR = "Year";
-
 		private static readonly string PATIENT_INFO = "PatientInfo";
-
 		private static readonly string ID = "PID";
-
 		private static readonly string NAME = "Name";
-
 		private static readonly string FAMILY_NAME = "FamilyName";
-
 		private static readonly string GENDER = "Gender";
-
 		private static readonly string MALE = "Male";
-
 		private static readonly string WEIGHT = "Weight";
-
 		private static readonly string HEIGHT = "Height";
-
 		private static readonly string UNITS = "units";
-
 		private static readonly string BIRTH_DATE = "BirthDateTime";
-
 		private static readonly string PROTOCOL = "Protocol";
-
 		private static readonly string PROTOCOL_NAME = "ProtocolName";
-
 		private static readonly string PHASE = "Phase";
-
 		private static readonly string PHASE_NAME = "PhaseName";
-
 		private static readonly string PHASE_DURATION = "PhaseName";
 
 		public static Stage TranslateStage(string name)

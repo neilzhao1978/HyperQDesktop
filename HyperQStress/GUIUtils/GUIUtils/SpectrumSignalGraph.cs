@@ -8,7 +8,6 @@ namespace GUIUtils
 	public class SpectrumSignalGraph : BSPGraph
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(RestHQGraph));
-
 		private SeriesAttributes _spectrumData;
 
 		public override void InitChart()

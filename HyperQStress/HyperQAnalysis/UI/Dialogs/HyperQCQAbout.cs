@@ -13,59 +13,32 @@ namespace HyperQAnalysis.UI.Dialogs
 	public class HyperQCQAbout : Form, IResourceLoadable
 	{
 		public const int WM_NCLBUTTONDOWN = 161;
-
 		public const int HT_CAPTION = 2;
-
 		private IContainer components;
-
 		private PictureBox pictureBox1;
-
 		private Label labelText;
-
 		private Label labelVersion;
-
 		private Label licenseTitle;
-
 		private Label licensetype;
-
 		private BSPImageButton buttonOK;
-
 		private Panel formBorder;
-
 		private Label label3;
-
 		private Label label2;
-
 		private Label label11;
-
 		private Label label10;
-
 		private Label label9;
-
 		private Label shortVersion;
-
 		private Label label8;
-
 		private Label productName;
-
 		private Label label7;
-
 		private Label label6;
-
 		private Label label5;
-
 		private Label label4;
-
 		private Label label1;
-
 		private Label label16;
-
 		private Label label14;
-
 		private Label label13;
-
 		private Label label15;
-
 		private Label label12;
 
 		public HyperQCQAbout()

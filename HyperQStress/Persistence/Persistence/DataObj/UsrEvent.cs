@@ -5,19 +5,12 @@ namespace Persistence.DataObj
 	public class UsrEvent : TestBased
 	{
 		public static string FIELD_TIMESTAMP = "Timestamp";
-
 		public static string FIELD_TYPE = "Type";
-
 		public static string FIELD_SEVERITY = "Severity";
-
 		public static string FIELD_TEXT = "Text";
-
 		private int _timestamp;
-
 		private string _type;
-
 		private int _severity;
-
 		private string _text;
 
 		public int Timestamp

@@ -8,9 +8,7 @@ namespace GUIUtils
 	public class PageControl : UserControl
 	{
 		private PagePanel selectedPage;
-
 		private PageCollection pages;
-
 		private IContainer components;
 
 		[Category("Layout")]

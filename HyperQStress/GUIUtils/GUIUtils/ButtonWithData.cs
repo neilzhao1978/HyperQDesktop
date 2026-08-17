@@ -5,7 +5,6 @@ namespace GUIUtils
 	public class ButtonWithData : BSPImageButton
 	{
 		private object _data;
-
 		private IContainer components;
 
 		public object Data

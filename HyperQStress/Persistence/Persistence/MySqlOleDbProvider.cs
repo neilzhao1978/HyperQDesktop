@@ -6,7 +6,6 @@ namespace Persistence
 	internal class MySqlOleDbProvider : DatabaseProvider
 	{
 		private static readonly string _oleDbConnectionString = "Provider=MySQLProv;Data Source=hqstress;Location=127.0.0.1;User ID=root;Password=s1sma";
-
 		private readonly DbProviderFactory _providerFactory;
 
 		public MySqlOleDbProvider()

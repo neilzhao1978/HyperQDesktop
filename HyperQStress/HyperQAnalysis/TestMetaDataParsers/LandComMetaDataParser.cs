@@ -13,13 +13,9 @@ namespace HyperQAnalysis.TestMetaDataParsers
 		private class XmlEcgResults
 		{
 			public const string STAGES = "Stages";
-
 			public const string EVENT = "Event";
-
 			public const string TOTALSEC = "TotalSec";
-
 			public const string PROTOCOL = "SchemesName";
-
 			public const string DEVICE = "EcgBoxType";
 		}
 
@@ -30,39 +26,22 @@ namespace HyperQAnalysis.TestMetaDataParsers
 		}
 
 		private static readonly ILog _log = LogManager.GetLogger(typeof(LandComMetaDataParser));
-
 		private const string LANDCOM_ECF_FILENAME_EXTENSION = "ecg";
-
 		public const string ID = "ID";
-
 		public const string NAME = "Name";
-
 		public const string WEIGHT = "Weight";
-
 		public const string HEIGHT = "Height";
-
 		public const string AGE = "Age";
-
 		public const string RPT = "RPT";
-
 		public const string PHASE = "phase";
-
 		public const string LEADDATANUM = "leadDataNum";
-
 		public const string RUNTIME = "runtime";
-
 		public const string SEX = "Sex";
-
 		public const string PATIENTSEX = "PatientSex";
-
 		public const string PATIENTID = "PatientId";
-
 		public const string PATIENTNAME = "PatientName";
-
 		public const string PATIENTHEIGHT = "PatientHeight";
-
 		public const string PATIENTWEIGHT = "PatientWeight";
-
 		public const string BIRTHDATE = "PatientBirthDate";
 
 		private LandComXmlVersion XmlVersion { get; set; }

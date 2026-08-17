@@ -5,11 +5,8 @@ namespace Persistence.DataObj
 	public class TestBackup : BaseDataObject
 	{
 		public static string FIELD_TESTID = "TestId";
-
 		public static string FIELD_BACKUPTIME = "BackupTime";
-
 		private string _testId;
-
 		private DateTime _backupTime;
 
 		public string TestId

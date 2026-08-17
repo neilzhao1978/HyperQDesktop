@@ -5,39 +5,22 @@ namespace Persistence.DataObj
 	public class AnalysisTestInfo : BaseDataObject
 	{
 		public static string FIELD_PROTOCOL = "Protocol";
-
 		public static string FIELD_STARTTIME = "StartTime";
-
 		public static string FIELD_ENDTIME = "EndTime";
-
 		public static string FIELD_STARTSTRESS = "StartStress";
-
 		public static string FIELD_STARTRECOVERY = "StartRecovery";
-
 		public static string FIELD_QRSPOS1 = "QRSPos1";
-
 		public static string FIELD_QRSPOS2 = "QRSPos2";
-
 		public static string FIELD_TESTTYPE = "TestType";
-
 		public static string FIELD_TESTDEVICE = "TestDevice";
-
 		private string _protocol;
-
 		private DateTime _startTime;
-
 		private DateTime _endTime;
-
 		private int _startStress;
-
 		private int _startRecovery;
-
 		private int _qRSPos1;
-
 		private int _qRSPos2;
-
 		private string _testType;
-
 		private string _testDevice;
 
 		public string Protocol

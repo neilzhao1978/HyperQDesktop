@@ -10,89 +10,47 @@ namespace HyperQAnalysis.UI.Dialogs
 	public class SettingsWin : Form
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(SettingsWin));
-
 		private string _absReduction;
-
 		private string _relReduction;
-
 		private string _maxQRS;
-
 		private int _minPosLeads;
-
 		private int _minValidLeads;
-
 		private string _onSet;
-
 		private string _offSet;
-
 		private int _powerLineFilter;
-
 		private string _dateFormat;
-
 		private int _numLeads;
-
 		private IContainer components;
-
 		private Panel panelBackButtons;
-
 		private TextBox relReduction;
-
 		private ComboBox cbMinPosLeads;
-
 		private ComboBox cbDateFormat;
-
 		private ComboBox cbPowerLine;
-
 		private TextBox absReduction;
-
 		private TextBox newCustomTextBox;
-
 		private Label newCustomLabel;
-
 		private Button OKbutton;
-
 		private Button buttonCancel;
-
 		private Button DefaultsButton;
-
 		private Label lblAbsReduction;
-
 		private Label lblRelReduction;
-
 		private Label lblMaxQRS;
-
 		private Label lblMinPosLeads;
-
 		private Label lblMinValidLeads;
-
 		private Label lblOnset;
-
 		private Label lblOffset;
-
 		private Label lblDateFormat;
-
 		private Label lblPowerLine;
-
 		private Label lblUnitAbs;
-
 		private Label lblUnitRel;
-
 		private Label lblUnitQRS;
-
 		private Label lblUnitOnset;
-
 		private Label lblUnitOffset;
-
 		private Label lblUnitHz;
-
 		private TextBox txtMaxQRS;
-
 		private ComboBox cbMinValidLeads;
-
 		private TextBox txtOnset;
-
 		private TextBox txtOffset;
-
 		private string _protocol;
 
 		public string RelReduction

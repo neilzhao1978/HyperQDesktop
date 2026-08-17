@@ -5,15 +5,10 @@ namespace Persistence.DataObj
 	public class ExerciseEcg : TestBased
 	{
 		public static string PRE_EXERCISE_ECG = "preExerciseEcg";
-
 		public static string INTRA_EXERCISE_ECG = "intraExerciseEcg";
-
 		public static string POST_EXERCISE_ECG = "postExerciseEcg";
-
 		private float[] _preExerciseEcg;
-
 		private float[] _intraExerciseEcg;
-
 		private float[] _postExerciseEcg;
 
 		public float[] preExerciseEcg

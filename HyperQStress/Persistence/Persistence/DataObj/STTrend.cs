@@ -5,27 +5,16 @@ namespace Persistence.DataObj
 	public class STTrend : TestBased
 	{
 		public static string FIELD_VALDATA = "ValData";
-
 		public static string FIELD_SLOPEDATA = "SlopeData";
-
 		public static string FIELD_STDDATA = "StdData";
-
 		public static string FIELD_TWAVE = "TWave";
-
 		public static string FIELD_NUMOFSAMPLES = "NumOfSamples";
-
 		public static string FIELD_JMEASURE = "JMeasure";
-
 		private float[] _valData;
-
 		private float[] _slopeData;
-
 		private float[] _stdData;
-
 		private short[] _tWave;
-
 		private int _numOfSamples;
-
 		private int _jMeasure;
 
 		public float[] ValData

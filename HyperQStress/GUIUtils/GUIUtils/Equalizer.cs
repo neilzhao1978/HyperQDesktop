@@ -9,25 +9,15 @@ namespace GUIUtils
 	public class Equalizer : UserControl
 	{
 		private readonly Image _backgroundImage = Resource._701_EQ_graph_bg;
-
 		private readonly Image _positiveStepImage = Resource._703_EQ_size_RED;
-
 		private readonly Image _negativeStepImage = Resource._704_EQ_size_BLUE;
-
 		private SolidBrush _textBrushNeg = new SolidBrush(Color.White);
-
 		private SolidBrush _textBrushPos = new SolidBrush(Color.FromArgb(252, 138, 138));
-
 		private const int STEP = 9;
-
 		private readonly int _maxValue = 100;
-
 		private int _value;
-
 		private int _negativeLimit;
-
 		private bool _isPositive;
-
 		public int Maximum => _maxValue;
 
 		public bool IsPositive

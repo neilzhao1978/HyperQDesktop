@@ -10,19 +10,12 @@ namespace GUIUtils
 	public class BSPRadioButton : RadioButton
 	{
 		private const int SPACE_TEXT_IMAGE = 5;
-
 		private Image[] _imageNormal = new Image[2];
-
 		private Image[] _imagePressed = new Image[2];
-
 		private Image[] _imageMouseOver = new Image[2];
-
 		private Image[] _imageInactive = new Image[2];
-
 		private bool _modified;
-
 		private CompState state = CompState.Normal;
-
 		private bool _antiAliasText = true;
 
 		[Browsable(false)]

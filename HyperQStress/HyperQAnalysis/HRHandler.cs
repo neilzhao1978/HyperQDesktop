@@ -9,7 +9,6 @@ namespace HyperQAnalysis
 	public class HRHandler : BaseDataHandler
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(HRHandler));
-
 		private HRTrend _hrTrend;
 
 		public HRTrend HRTrend

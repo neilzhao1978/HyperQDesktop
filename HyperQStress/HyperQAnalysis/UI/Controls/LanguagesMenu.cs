@@ -10,9 +10,7 @@ namespace HyperQAnalysis.UI.Controls
 	public class LanguagesMenu : MenuForm, IResourceLoadable
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(LanguagesMenu));
-
 		private readonly HyperQWin _hyperQWin;
-
 		private IContainer components;
 
 		public LanguagesMenu(HyperQWin hyperQWin)

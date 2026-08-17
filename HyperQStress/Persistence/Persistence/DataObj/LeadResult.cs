@@ -5,19 +5,12 @@ namespace Persistence.DataObj
 	public class LeadResult : BaseDataObject
 	{
 		public static string FIELD_NAME = "Name";
-
 		public static string FIELD_SIGNAL_QUALITY = "SignalQuality";
-
 		public static string FIELD_AB_DECREASE = "AbsoluteDecrease";
-
 		public static string FIELD_REL_DECREASE = "RelDecrease";
-
 		private string _Name;
-
 		private float _signalQuality;
-
 		private float _absDecrease;
-
 		private float _relDecrease;
 
 		public string Name

@@ -13,35 +13,20 @@ namespace HyperQAnalysis.Printouts
 	public class PrintForm
 	{
 		public static Font PAGE_FONT;
-
 		private static readonly ILog _log;
-
 		private BasePrintForm _frm;
-
 		private bool _landscape;
-
 		private int _pageNo;
-
 		private int _totalPages;
-
 		private int _shift;
-
 		private int _paperWidth = 1000;
-
 		private int _paperHeight = 800;
-
 		private static int LETTER_SHIFT;
-
 		private int _iCurrentPageIndex;
-
 		private int _maxWidth;
-
 		private PrintController _controller;
-
 		private const int SEGMENT_DURATION_IN_SEC = 10;
-
 		private const int NUMBER_OF_LEADS = 12;
-
 		private const int TEMPLATE_LENGTH = 500;
 
 		public static string SendToPdfFilename { get; set; }

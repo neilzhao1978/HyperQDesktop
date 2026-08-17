@@ -3,11 +3,8 @@ namespace GUIUtils
 	public class ValueLegend
 	{
 		private int _minVal;
-
 		private int _maxVal;
-
 		private double _step;
-
 		private byte[] _rgb = new byte[3];
 
 		private static byte[] COLORS_R = new byte[64]

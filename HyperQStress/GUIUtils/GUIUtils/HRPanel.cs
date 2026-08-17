@@ -8,31 +8,18 @@ namespace GUIUtils
 	public class HRPanel : UserControl
 	{
 		private static Color COLOR_NORMAL = Color.FromArgb(233, 144, 5);
-
 		private static Color COLOR_ALARM = Color.FromArgb(250, 0, 0);
-
 		private int _maxHR;
-
 		private int _trgHR;
-
 		private int _lastHR;
-
 		private IContainer components;
-
 		private Label labelMaxHRVal;
-
 		private Label labelTargetHRVal;
-
 		private Label labelMaxHR;
-
 		private Label labelTarget;
-
 		private OnlineProgressBar hrProgressBar;
-
 		private PictureBox pictureBoxHR;
-
 		private Label labelHRVal;
-
 		private Label labelHRPercentage;
 
 		public HRPanel()

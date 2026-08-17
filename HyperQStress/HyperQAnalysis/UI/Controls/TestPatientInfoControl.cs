@@ -8,43 +8,24 @@ namespace HyperQAnalysis.UI.Controls
 	public class TestPatientInfoControl : UserControl
 	{
 		private IContainer components;
-
 		private Label label1;
-
 		private Label label4;
-
 		private Label label3;
-
 		private Label label2;
-
 		private Label label8;
-
 		private Label label7;
-
 		private Label label6;
-
 		private Label label5;
-
 		private Label label9;
-
 		private Label patientAge;
-
 		private Label patientWeight;
-
 		private Label patientHeight;
-
 		private Label patientGender;
-
 		private Label testDevice;
-
 		private Label testQRSDuration;
-
 		private Label testMaxHR;
-
 		private Label testDuration;
-
 		private Label testProtocol;
-
 		private TableLayoutPanel tableLayoutPanel;
 
 		public string Age

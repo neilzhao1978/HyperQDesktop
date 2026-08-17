@@ -5,7 +5,6 @@ namespace HyperQAnalysis.Events
 	public class EventsManager
 	{
 		private static EventsManager _eventManager;
-
 		private ArrayList _registered = new ArrayList();
 
 		private EventsManager()

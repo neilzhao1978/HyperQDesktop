@@ -7,9 +7,7 @@ namespace GUIUtils
 	public class STGraphControl : BaseTrendControl
 	{
 		private IContainer components;
-
 		protected new STGraph trendChart;
-
 		protected new GraphAxisX graphAxisX;
 
 		public BSPGraph.GRAPH_LOCATION GraphLocation
@@ -25,7 +23,6 @@ namespace GUIUtils
 		}
 
 		public override BackgroundMarkerGraph TrendChart => trendChart;
-
 		public override GraphAxisX GraphAxis => graphAxisX;
 
 		public STGraphControl()

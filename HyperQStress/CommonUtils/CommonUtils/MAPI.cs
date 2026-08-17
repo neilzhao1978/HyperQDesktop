@@ -24,17 +24,11 @@ namespace CommonUtils
 			"Too many recipients were specified [10]", "A specified attachment was not found [11]", "Attachment open failure [12]", "Attachment write failure [13]", "Unknown recipient [14]", "Bad recipient type [15]", "No messages [16]", "Invalid message [17]", "Text too large [18]", "Invalid session [19]",
 			"Type not supported [20]", "A recipient was specified ambiguously [21]", "Message in use [22]", "Network failure [23]", "Invalid edit fields [24]", "Invalid recipients [25]", "Not supported [26]"
 		};
-
 		private List<MapiRecipDesc> m_recipients = new List<MapiRecipDesc>();
-
 		private List<string> m_attachments = new List<string>();
-
 		private int m_lastError;
-
 		private const int MAPI_LOGON_UI = 1;
-
 		private const int MAPI_DIALOG = 8;
-
 		private const int maxAttachments = 20;
 
 		public bool AddRecipientTo(string email)

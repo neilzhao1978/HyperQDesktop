@@ -8,21 +8,13 @@ namespace GUIUtils
 	public class BSPUpDownTension : UserControl
 	{
 		public delegate void ChangeValue(object sender, TensionsScale value);
-
 		public delegate void UpClick(object sender, EventArgs e);
-
 		public delegate void DownClick(object sender, EventArgs e);
-
 		private TensionsScale _tensionScale = TensionsScale.scale_10_mm_mV;
-
 		private string[] TensionsScaleString = new string[4] { "5 mm/mV", "10 mm/mV", "20 mm/mV", "40 mm/mV" };
-
 		private IContainer components;
-
 		private BSPImageButton buttonAdd;
-
 		private BSPImageButton buttonMinus;
-
 		private BSPVerticalLabel label;
 
 		[Browsable(false)]
@@ -175,9 +167,7 @@ namespace GUIUtils
 		}
 
 		public event ChangeValue OnChangeValue;
-
 		public event UpClick ButtonUpClick;
-
 		public event DownClick ButtonDownClick;
 
 		public BSPUpDownTension()

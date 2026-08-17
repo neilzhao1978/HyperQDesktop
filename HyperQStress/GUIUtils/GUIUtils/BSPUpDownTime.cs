@@ -8,21 +8,13 @@ namespace GUIUtils
 	public class BSPUpDownTime : UserControl
 	{
 		public delegate void ChangeValue(object sender, TimesScale value);
-
 		public delegate void UpClick(object sender, EventArgs e);
-
 		public delegate void DownClick(object sender, EventArgs e);
-
 		private TimesScale _timeScale = TimesScale.scale_25_mm_sec;
-
 		private string[] TimesScaleString = new string[4] { "12.5 mm/sec", "25 mm/sec", "50 mm/sec", "100 mm/sec" };
-
 		private IContainer components;
-
 		private BSPImageButton buttonDown;
-
 		private Label label;
-
 		private BSPImageButton buttonAdd;
 
 		[Browsable(false)]
@@ -175,9 +167,7 @@ namespace GUIUtils
 		}
 
 		public event ChangeValue OnChangeValue;
-
 		public event UpClick ButtonUpClick;
-
 		public event DownClick ButtonDownClick;
 
 		public BSPUpDownTime()

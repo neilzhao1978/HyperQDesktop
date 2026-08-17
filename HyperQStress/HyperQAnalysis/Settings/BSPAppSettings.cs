@@ -14,92 +14,50 @@ namespace HyperQAnalysis.Settings
 		public class Defaults
 		{
 			public const int NUM_LEADS = 12;
-
 			public const int HQ_MaxQRSROI = 119;
-
 			public const float HQ_MinAbsReduction = 1f;
-
 			public const int HQ_MinRelReduction = 50;
-
 			public const int HQ_MinOfSHRLeadsForSHRPatient = 3;
-
 			public const int HQ_MinValidLeadForNonSignificant = 9;
-
 			public const int HQ_TimeFrameStartShift = -100;
-
 			public const int HQ_TimeFrameEndShift = 20;
-
 			public const int FILTER_Powerline = 50;
-
 			public const string SHORT_DATE_FORMAT = "dd/MM/yyyy";
 		}
 
 		private static readonly ILog _log;
-
 		public static string[] LEAD_NAMES;
-
 		public static int NUM_LEADS;
-
 		public static int LONG_AVE_LEN;
-
 		public static float HQ_MinAbsReduction;
-
 		public static int HQ_MinRelReduction;
-
 		public static int HQ_MaxQRSROI;
-
 		public static int HQ_MinOfSHRLeadsForSHRPatient;
-
 		public static int HQ_MinValidLeadForNonSignificant;
-
 		public static int HQ_TimeFrameStartShift;
-
 		public static int HQ_TimeFrameEndShift;
-
 		public static int FILTER_Powerline;
-
 		public static string SHORT_DATE_FORMAT;
-
 		public static string DEFAULT_DATA_DIR;
-
 		private static string CURRENT_DATA_DIR;
-
 		private static string LICENSE_ID;
-
 		private static string PASSWORD;
-
 		private static string USERNAME;
-
 		private static string PWD;
-
 		public const int TYPE_DATA_DIR = 0;
-
 		public const int TYPE_ABS_REDUCTION = 1;
-
 		public const int TYPE_REL_REDUCTION = 2;
-
 		public const int TYPE_MIN_POS_LEADS = 3;
-
 		public const int TYPE_VALID_POS_LEADS = 4;
-
 		public const int TYPE_ONSET = 5;
-
 		public const int TYPE_OFFSET = 6;
-
 		public const int TYPE_POWER_LINE_FILTER = 7;
-
 		public const int TYPE_MAX_QRS = 8;
-
 		public const int TYPE_DATE_FORMAT = 9;
-
 		public const int TYPE_LICENSE_ID = 10;
-
 		public const int TYPE_PASSWORD = 11;
-
 		public const int TYPE_USERNAME = 12;
-
 		public static string PROTOCOL_NAME;
-
 		public const int TYPE_PROTOCOL = 13;
 
 		public static void UpdateSettings()

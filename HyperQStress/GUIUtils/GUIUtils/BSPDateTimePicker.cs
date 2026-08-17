@@ -7,11 +7,8 @@ namespace GUIUtils
 	public class BSPDateTimePicker : DateTimePicker
 	{
 		private readonly Image _imageNormal = Resource.comboBox_btn;
-
 		private readonly Image _imagePressed = Resource.comboBox_btn_p;
-
 		private readonly Image _imageMouseOver = Resource.comboBox_btn_mo;
-
 		private readonly PictureBox _buttonBox;
 
 		public BSPDateTimePicker()

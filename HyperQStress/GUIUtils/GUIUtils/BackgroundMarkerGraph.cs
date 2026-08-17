@@ -8,13 +8,9 @@ namespace GUIUtils
 	public abstract class BackgroundMarkerGraph : MarkersGraph
 	{
 		private int _onset;
-
 		private int _offset;
-
 		private int _stress;
-
 		private int _recovery;
-
 		private int _duration;
 
 		public override void SetOnsetOffset(int onset, int offset)

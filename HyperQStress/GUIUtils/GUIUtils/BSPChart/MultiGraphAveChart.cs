@@ -7,37 +7,21 @@ namespace GUIUtils.BSPChart
 	public class MultiGraphAveChart : BaseECGChart
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(MultiGraphAveChart));
-
 		public static Color SIGNAL_COLOR = Color.White;
-
 		public static Color REST_COLOR = Color.FromArgb(1, 96, 255);
-
 		public static Color MARKER_COLOR = Color.FromArgb(128, 255, 255);
-
 		public static Color BORDER_COLOR = Color.FromArgb(166, 190, 209);
-
 		public static Color MAJOR_AXIS_COLOR = Color.FromArgb(174, 195, 214);
-
 		public static Color MINOR_AXIS_COLOR = Color.FromArgb(143, 174, 199);
-
 		public static Color CAPTION_BACK_COLOR = Color.FromArgb(178, 205, 222);
-
 		public static Color CAPTION_TEXT_COLOR = Color.FromArgb(16, 48, 93);
-
 		public static Size CAPTION_SIZE = new Size(66, 16);
-
 		public static Size SMALL_CAPTION_SIZE = new Size(28, 14);
-
 		public static Point CAPTION_POSITION = new Point(20, 10);
-
 		public static Font CAPTION_FONT = new Font("Tahoma", 8.5f, FontStyle.Bold);
-
 		public static Point NOTE_POSITION = new Point(20, 26);
-
 		public static Point NOTE2_POSITION = new Point(20, 42);
-
 		public static Font NOTE_FONT = new Font("Tahoma", 8f);
-
 		private Point _graphsDistribution;
 
 		public Point GraphsDistribution

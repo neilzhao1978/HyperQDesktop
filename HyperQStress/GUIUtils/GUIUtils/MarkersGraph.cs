@@ -7,25 +7,15 @@ namespace GUIUtils
 	public abstract class MarkersGraph : BSPGraph
 	{
 		private delegate void RefreshCallback();
-
 		public static Color BACKGROUND_COLOR = Color.FromArgb(255, 255, 236);
-
 		public static Color BACKGROUND_COLOR_WARMUP = Color.FromArgb(236, 236, 255);
-
 		public static Color BACKGROUND_COLOR_RECOVERY = Color.FromArgb(197, 255, 204);
-
 		protected Annotations _onoffset;
-
 		protected AnnotationPicture _onsetLine;
-
 		protected AnnotationPicture _offsetLine;
-
 		protected Annotations _marker;
-
 		protected AnnotationPicture _markerPict;
-
 		protected int _markerPictWidth;
-
 		protected bool _showMarkerOnPrint;
 
 		public override void InitChart()

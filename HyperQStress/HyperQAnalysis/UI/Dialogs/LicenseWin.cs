@@ -16,41 +16,23 @@ namespace HyperQAnalysis.UI.Dialogs
 	public class LicenseWin : BSPBaseForm
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(LicenseWin));
-
 		private string _licenseID;
-
 		private string _CPUID;
-
 		private BSPMessageBox.MessageBoxIcon _icon;
-
 		private IContainer components;
-
 		protected BSPImageButton OKbutton;
-
 		protected BSPImageButton buttonCancel;
-
 		private ToolTip toolTip1;
-
 		private BSPLabel labelLicenseStatus;
-
 		private BSPLabel bspLabel2;
-
 		private BSPLabel bspLabel4;
-
 		private BSPLabel bspLabel5;
-
 		private ExtendedTextBox textBox1;
-
 		private ExtendedTextBox textBox3;
-
 		private ExtendedTextBox textBox2;
-
 		private ExtendedTextBox textBox4;
-
 		protected BSPImageButton bspImageButton1;
-
 		protected BSPImageButton buttonFreeTests;
-
 		private NumericUpDown freeTestsNum;
 
 		public string Title

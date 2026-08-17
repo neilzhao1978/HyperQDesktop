@@ -14,23 +14,14 @@ namespace GUIUtils
 	public class RMSGraph : BackgroundMarkerGraph
 	{
 		public static readonly int RMS_DATA_STEP = 10;
-
 		private SeriesAttributes _rmsData;
-
 		private Annotations _annotsLabel;
-
 		protected static readonly string SZ_GreekMu = new string('μ', 1) + "V)";
-
 		protected static double _maxVal = 4.0;
-
 		protected static double _axisYVal = 4.0;
-
 		protected DATA_STATUS _status;
-
 		private double INVALID_RMS_VAL = 100.0;
-
 		private Color _saveLabelColor = BSPGraph.DATA_LABEL_COLOR;
-
 		private bool _isBlackWhite;
 
 		private SeriesAttributes MinMaxSeries => new SeriesAttributes

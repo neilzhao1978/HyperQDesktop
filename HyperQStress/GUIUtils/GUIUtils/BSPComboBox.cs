@@ -7,15 +7,10 @@ namespace GUIUtils
 	public class BSPComboBox : ComboBox
 	{
 		private readonly Image _imageNormal = Resource.comboBox_btn;
-
 		private readonly Image _imagePressed = Resource.comboBox_btn_p;
-
 		private readonly Image _imageMouseOver = Resource.comboBox_btn_mo;
-
 		private readonly PictureBox _buttonBox;
-
 		private int _initIndex = -1;
-
 		private bool _modified;
 
 		public bool Modified

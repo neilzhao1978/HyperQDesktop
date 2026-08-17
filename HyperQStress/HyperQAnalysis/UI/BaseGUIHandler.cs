@@ -11,21 +11,13 @@ namespace HyperQAnalysis.UI
 	public abstract class BaseGUIHandler : IDataHandler
 	{
 		public delegate void UpdateAnalysisGraphsCallback(int numVals);
-
 		public delegate void UpdateAxisXGraphsCallback();
-
 		public delegate void ReloadCallback(string testID);
-
 		protected delegate void UpdateLabelCallback(ref Label label, string text, Font font);
-
 		private static readonly ILog _log = LogManager.GetLogger(typeof(BaseGUIHandler));
-
 		protected Control[] _displayedGraphs;
-
 		protected int[] _displayedLeadsIndex;
-
 		protected bool _registered;
-
 		protected HyperQWin _hyperQWin;
 
 		public BaseGUIHandler(HyperQWin handleWin)
@@ -87,11 +79,8 @@ namespace HyperQAnalysis.UI
 		}
 
 		public abstract bool Load(string testID);
-
 		public abstract void UpdateData(BaseEvent e);
-
 		public abstract string GetSummaryHeader();
-
 		public abstract string GetSummary();
 
 		public virtual void GotFocus()

@@ -9,37 +9,21 @@ namespace GUIUtils.BSPChart
 	public class MultiAveChart : AveECGChart
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(MultiAveChart));
-
 		public static short MARKERS = 2;
-
 		public static short MULTICYCLE = 3;
-
 		public static short ST_Val = 0;
-
 		public static short ST_Slope = 1;
-
 		public static Point NOTE_POSITION = new Point(40, 6);
-
 		public static Point NOTE2_POSITION = new Point(150, 6);
-
 		public static Font NOTE_FONT = new Font("Tahoma", 9f);
-
 		public static Color MARKER_COLOR = Color.Blue;
-
 		private bool _dragMarkerEnabled = true;
-
 		private bool _draging;
-
 		private bool _markerDragged;
-
 		private int _dragMarker;
-
 		private float _markerLimit0;
-
 		private float _markerLimit1;
-
 		private float _markerLimit2;
-
 		private bool _showMultiCycle = true;
 
 		public bool DragMarkerEnabled
@@ -106,9 +90,7 @@ namespace GUIUtils.BSPChart
 		}
 
 		public bool DraggingMarkers => _draging;
-
 		public Markers Markers => (Markers)Series[MARKERS];
-
 		public Signal MultiCycle => (Signal)Series[MULTICYCLE];
 
 		public float MarkersLowLimit

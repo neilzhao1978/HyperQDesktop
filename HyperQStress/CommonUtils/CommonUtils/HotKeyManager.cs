@@ -9,13 +9,9 @@ namespace CommonUtils
 		private struct HotKeyRegister
 		{
 			public readonly Form Form;
-
 			public readonly int VirtualKey;
-
 			public readonly int KeyMod;
-
 			public readonly EventHandler EventHandler;
-
 			public readonly int ID;
 
 			public HotKeyRegister(int id, Form form, EventHandler eventHandler, int virtualKey, int keyMod)
@@ -29,7 +25,6 @@ namespace CommonUtils
 		}
 
 		private readonly Hashtable _registerHotKeys = new Hashtable();
-
 		private static HotKeyManager _hotKeyManager;
 
 		public static HotKeyManager GetInstance()

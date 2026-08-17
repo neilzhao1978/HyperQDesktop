@@ -11,15 +11,10 @@ namespace GUIUtils
 	public class HQAddOnGraph : BaseTrendControl
 	{
 		private static readonly string SZ_GreekMu = new string('μ', 1) + "V)";
-
 		private IContainer components;
-
 		private new RMSAddOnGraph trendChart;
-
 		private new GraphAxisX graphAxisX;
-
 		protected BSPLabel bspLabelHQRed;
-
 		protected BSPLabel bspLabelLead;
 
 		public Bitmap BackgroundImg
@@ -47,11 +42,8 @@ namespace GUIUtils
 		}
 
 		public int GraphWidth => trendChart.Width;
-
 		public int GraphHeight => trendChart.Height;
-
 		public override BackgroundMarkerGraph TrendChart => trendChart;
-
 		public override GraphAxisX GraphAxis => graphAxisX;
 
 		public HQAddOnGraph()

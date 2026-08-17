@@ -6,17 +6,11 @@ namespace GUIUtils.BSPChart
 	public abstract class BaseSerie
 	{
 		public static Color DATA_COLOR = Color.Black;
-
 		private Pen _pen = new Pen(DATA_COLOR, 1.5f);
-
 		protected XAxis _xAxis;
-
 		protected YAxis _yAxis;
-
 		private Cursor _selectCursor = Cursors.Hand;
-
 		protected bool _rescaleEnabled = true;
-
 		protected bool _visible = true;
 
 		public Color Color
@@ -111,9 +105,7 @@ namespace GUIUtils.BSPChart
 		}
 
 		public abstract void Clear();
-
 		public abstract void Draw(Graphics g, Rectangle ViewRect);
-
 		protected abstract void Rescale();
 
 		public virtual int IsOver(int x, int y)

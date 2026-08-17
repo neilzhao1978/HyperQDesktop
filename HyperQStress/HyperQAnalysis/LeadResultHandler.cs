@@ -16,9 +16,7 @@ namespace HyperQAnalysis
 			"I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4",
 			"V5", "V6"
 		};
-
 		public static int NUM_LEADS = 12;
-
 		private List<LeadResult> _leadResult = new List<LeadResult>();
 
 		public List<LeadResult> LeadResultsObj

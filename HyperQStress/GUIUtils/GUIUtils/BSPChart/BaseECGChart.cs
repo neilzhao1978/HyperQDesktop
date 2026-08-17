@@ -6,17 +6,11 @@ namespace GUIUtils.BSPChart
 	public abstract class BaseECGChart : BaseChart
 	{
 		private bool _showZoomCursor;
-
 		protected int _pointsBySec = 250;
-
 		protected Size _monitorSize;
-
 		protected Size _monitorResolution;
-
 		protected bool _initNumPoints;
-
 		private float xScale = 2f;
-
 		private float yScale = 2f;
 
 		public virtual int NumberOfPointsByTime
@@ -42,7 +36,6 @@ namespace GUIUtils.BSPChart
 		}
 
 		public int MaxNumberOfPointsAtMinimunScale => (int)((float)base.Width * XScaleFactor * xScale);
-
 		public bool InitNumPoints => _initNumPoints;
 
 		public virtual float XScale

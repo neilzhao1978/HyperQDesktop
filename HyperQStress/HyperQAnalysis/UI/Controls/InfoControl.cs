@@ -8,15 +8,10 @@ namespace HyperQAnalysis.UI.Controls
 	public class InfoControl : UserControl
 	{
 		private IContainer components;
-
 		private TableLayoutPanel tableLayoutPanel;
-
 		private Label patientName;
-
 		private PictureBox pictureBoxPatient_off;
-
 		private TestPatientInfoControl testPatientInfoControl;
-
 		private HQResultControl hqResultControl;
 
 		public string PatientName
@@ -32,7 +27,6 @@ namespace HyperQAnalysis.UI.Controls
 		}
 
 		public TestPatientInfoControl Info => testPatientInfoControl;
-
 		public HQResultControl Result => hqResultControl;
 
 		public bool IsShown

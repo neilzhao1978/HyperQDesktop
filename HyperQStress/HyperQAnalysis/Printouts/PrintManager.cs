@@ -13,7 +13,6 @@ namespace HyperQAnalysis.Printouts
 		private class PrintControllerHolder
 		{
 			private PrintController _currController;
-
 			private PrintController _defaultController;
 
 			public PrintController CurrentController
@@ -41,9 +40,7 @@ namespace HyperQAnalysis.Printouts
 		}
 
 		private static readonly ILog _log;
-
 		private static PrintControllerHolder _printControllerHolder;
-
 		protected BasePrintForm _printForm;
 
 		public static bool DefaultPrinterOffline

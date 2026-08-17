@@ -7,19 +7,12 @@ namespace License
 	public class HaspLicenseWrapper
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(HaspLicenseWrapper));
-
 		private static string KEY_MAX_COUNTER = "counter_fix";
-
 		private static string KEY_CURR_COUNTER = "counter_var";
-
 		private static string KEY_HASPID = "haspid";
-
 		private static string KEY_EXP_DATE = "exp_date";
-
 		private static long _testCounter = 0L;
-
 		private static string _haspID = "";
-
 		private static short _licenseMode = -1;
 
 		public static long TestCounter

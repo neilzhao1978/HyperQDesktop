@@ -8,17 +8,11 @@ namespace GUIUtils
 	public class OnlineProgressBar : UserControl
 	{
 		private float _step = 1f;
-
 		private int _maxVal;
-
 		private IContainer components;
-
 		private Panel panelBK;
-
 		private Panel panelFill;
-
 		private Label labelPercentageBK;
-
 		private Label labelPercentageFill;
 
 		public OnlineProgressBar()

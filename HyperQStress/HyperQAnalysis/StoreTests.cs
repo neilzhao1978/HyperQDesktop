@@ -15,15 +15,10 @@ namespace HyperQAnalysis
 	public class StoreTests
 	{
 		private static readonly ILog _log;
-
 		public static string FILE_SUFFIX;
-
 		public static string ECG_FILE_EXT;
-
 		public static string META_FILE_EXT;
-
 		public static string VIS_FILE_EXT;
-
 		private static string TEST_TAG;
 
 		public static bool Save(ref AnalysisTestInfo testInfo, ref PatientInfo patientInfo, ref ClinicInfo clinicInfo, ref HQTrend hqTrend, ref HRTrend hrTrend, string patientMetaFile, List<StressTestHistory> stressTestHistorys, LongAveECGData longAveECGData, ExerciseEcg exerciseECG, List<LeadResult> leadResults, out string bspFile)

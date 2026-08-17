@@ -7,31 +7,18 @@ namespace GUIUtils
 	public class PanelLeadPlacement : UserControl
 	{
 		public const int NUMBER_LEADS = 10;
-
 		private readonly BSPLabel[] _labelLeads;
-
 		private readonly bool[] _leadsConnected;
-
 		private IContainer components;
-
 		private BSPLabel labelRA;
-
 		private BSPLabel labelV1;
-
 		private BSPLabel labelV2;
-
 		private BSPLabel labelLA;
-
 		private BSPLabel labelV3;
-
 		private BSPLabel labelV4;
-
 		private BSPLabel labelV5;
-
 		private BSPLabel labelV6;
-
 		private BSPLabel labelLL;
-
 		private BSPLabel labelRL;
 
 		public PanelLeadPlacement()

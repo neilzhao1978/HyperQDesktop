@@ -27,11 +27,8 @@ namespace Persistence
 		private struct Criteria
 		{
 			public Joins PreviousJoin;
-
 			public string Field;
-
 			public Operators Operator;
-
 			public object Value;
 		}
 

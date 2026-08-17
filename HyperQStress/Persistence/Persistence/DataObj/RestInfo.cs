@@ -5,55 +5,30 @@ namespace Persistence.DataObj
 	public class RestInfo : BaseDataObject
 	{
 		public static string FIELD_TECHID = "TechID";
-
 		public static string FIELD_PHYSICIANID = "PhysicianID";
-
 		public static string FIELD_PATIENTID = "PatientID";
-
 		public static string FIELD_REASON = "Reason";
-
 		public static string FIELD_MEDICATIONS = "Medications";
-
 		public static string FIELD_REASONFORENDING = "ReasonForEnding";
-
 		public static string FIELD_INTERPRETATION = "Interpretation";
-
 		public static string FIELD_STARTTIME = "StartTime";
-
 		public static string FIELD_ENDTIME = "EndTime";
-
 		public static string FIELD_SOFTWAREVERSION = "SoftwareVersion";
-
 		public static string FIELD_DAQDEVICETYPE = "DAQDeviceType";
-
 		public static string FIELD_ENGINECONFIGID = "EngineConfigID";
-
 		public static string FIELD_SITEID = "SiteID";
-
 		private string _techID;
-
 		private string _physicianID;
-
 		private string _patientID;
-
 		private string _reason;
-
 		private string _medications;
-
 		private string _reasonForEnding;
-
 		private string _interpretation;
-
 		private DateTime _startTime;
-
 		private DateTime _endTime;
-
 		private string _softwareVersion;
-
 		private int _dAQDeviceType;
-
 		private int _engineConfigID;
-
 		private string _siteID;
 
 		public string TechID

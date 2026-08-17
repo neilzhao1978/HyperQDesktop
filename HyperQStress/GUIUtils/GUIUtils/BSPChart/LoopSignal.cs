@@ -8,11 +8,8 @@ namespace GUIUtils.BSPChart
 	public class LoopSignal : BaseSerie
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(LoopSignal));
-
 		protected CircularList<float> _data;
-
 		protected CircularList<PointF> _scaledData;
-
 		private object _lock = new object();
 
 		public override int Length

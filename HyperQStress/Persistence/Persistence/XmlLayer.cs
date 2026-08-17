@@ -8,11 +8,8 @@ namespace Persistence
 	public class XmlLayer
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(XmlLayer));
-
 		private static XmlLayer _xml = null;
-
 		private Hashtable _xmlObjectAdaptors;
-
 		private Hashtable _dataObjectAdaptors;
 
 		public static XmlLayer GetInstance()

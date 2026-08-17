@@ -13,7 +13,6 @@ namespace BSPResources
 		}
 
 		private static Hashtable values;
-
 		private static Hashtable imageButtons;
 
 		public static string LanguageName { get; private set; }

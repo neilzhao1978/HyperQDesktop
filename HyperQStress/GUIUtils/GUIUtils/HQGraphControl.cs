@@ -10,19 +10,12 @@ namespace GUIUtils
 	public class HQGraphControl : BaseTrendControl
 	{
 		private Color backgroundColor = Color.FromArgb(205, 210, 215);
-
 		private Color borderColor = Color.FromArgb(62, 101, 129);
-
 		private Color innerBackgroundColor = Color.FromArgb(236, 236, 255);
-
 		private int cornerRadius = 20;
-
 		private float[] _xpositions;
-
 		private IContainer components;
-
 		private new RMSGraph trendChart;
-
 		private new GraphAxisX graphAxisX;
 
 		public BSPGraph.GRAPH_LOCATION GraphLocation
@@ -38,11 +31,8 @@ namespace GUIUtils
 		}
 
 		public int GraphWidth => trendChart.Width;
-
 		public int GraphHeight => trendChart.Height;
-
 		public override BackgroundMarkerGraph TrendChart => trendChart;
-
 		public override GraphAxisX GraphAxis => graphAxisX;
 
 		public HQGraphControl()

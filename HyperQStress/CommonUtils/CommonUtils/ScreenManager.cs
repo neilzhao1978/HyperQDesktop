@@ -6,11 +6,8 @@ namespace CommonUtils
 	public class ScreenManager
 	{
 		private Screen currentScreen;
-
 		private Form owner;
-
 		public Point CurrentScreenLocationOffset => new Point(currentScreen.WorkingArea.X, currentScreen.WorkingArea.Y);
-
 		public static bool IsMultiDisplay => Screen.AllScreens.Length > 1;
 
 		public ScreenManager(Form owner)

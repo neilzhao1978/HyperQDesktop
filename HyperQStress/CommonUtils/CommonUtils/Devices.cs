@@ -6,23 +6,14 @@ namespace CommonUtils
 	public class Devices
 	{
 		private const string SCHILLER_XML_ROOT_ELEMENT = "com.xiriuz.sema.xml.schillerEDI.SchillerEDI";
-
 		private const string GE_NORAV_XML_ROOT_ELEMENT = "CardiologyXML";
-
 		private const string BIOMEDICAL_XML_ROOT_ELEMENT = "AnnotatedECG";
-
 		private const string EDAN_XML_ROOT_ELEMENT = "AnnotatedECG";
-
 		private const string EDAN_MANUFACTOR = "EDAN";
-
 		private const string EDAN_MANUFACTOR_PATH = "/*[name()='AnnotatedECG']/*[name()='component']/*[name()='series']/*[name()='author']/*[name()='seriesAuthor']/*[name()='manufacturerOrganization']/*[name()='name']";
-
 		private const string EDAN_MANUFACTOR_PATH2 = "/*[name()='AnnotatedECG']/*[name()='author']/*[name()='seriesAuthor']/*[name()='manufacturerOrganization']/*[name()='name']";
-
 		private static readonly string[] LANDCOM_XML_ROOT_ELEMENT = new string[2] { "Acquisition", "EcgResults" };
-
 		private const string GE_DEVICE_NAME = "CardioSoft";
-
 		private const string DEVICE_XPATH = "/CardiologyXML/ClinicalInfo/DeviceInfo/Desc";
 
 		public static DeviceType GetDeviceTypeFromXml(string xmlFilename)

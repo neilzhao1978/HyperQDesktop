@@ -5,43 +5,24 @@ namespace Persistence.DataObj
 	public class ProtocolStage : BaseDataObject
 	{
 		public static string FIELD_PROTOCOLID = "ProtocolID";
-
 		public static string FIELD_STAGETYPE = "StageType";
-
 		public static string FIELD_NUMBER = "Number";
-
 		public static string FIELD_SPEED = "Speed";
-
 		public static string FIELD_GRADE = "Grade";
-
 		public static string FIELD_DURATION = "Duration";
-
 		public static string FIELD_BPMEASURE = "BPMeasure";
-
 		public static string FIELD_BPREPEAT = "BPRepeat";
-
 		public static string FIELD_PRINTFIRST = "PrintFirst";
-
 		public static string FIELD_PRINTREPEAT = "PrintRepeat";
-
 		private string _protocolID;
-
 		private int _stageType;
-
 		private int _number;
-
 		private float _speed;
-
 		private float _grade;
-
 		private string _duration;
-
 		private string _bPMeasure;
-
 		private string _bPRepeat;
-
 		private string _printFirst;
-
 		private string _printRepeat;
 
 		public string ProtocolID

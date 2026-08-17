@@ -5,13 +5,9 @@ namespace CommonUtils
 	public class CircularList<T>
 	{
 		protected T[] _items;
-
 		protected int _currPos;
-
 		protected int _lastPos;
-
 		protected bool _loaded;
-
 		private object _lockAdd = new object();
 
 		public int Count

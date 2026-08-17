@@ -10,17 +10,11 @@ namespace GUIUtils
 	public class BSPLabel : Label
 	{
 		private bool _antiAlias = true;
-
 		private PointF _textPostition = new PointF(0f, 0f);
-
 		private SolidBrush _textBrush = new SolidBrush(Color.Black);
-
 		private PointF _imagePos = new PointF(0f, 0f);
-
 		private static Control c = new Control();
-
 		private static Graphics _graphics = c.CreateGraphics();
-
 		private Container components;
 
 		public bool AntiAlias

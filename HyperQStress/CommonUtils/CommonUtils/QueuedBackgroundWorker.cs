@@ -12,13 +12,9 @@ namespace CommonUtils
 		private class OperationRequest
 		{
 			internal readonly object UserState;
-
 			internal readonly AsyncOperation AsyncOperation;
-
 			internal readonly OperationHandlerDelegate OperationHandler;
-
 			private bool _cancelPending;
-
 			internal bool CancelPending => _cancelPending;
 
 			internal OperationRequest(object userState, OperationHandlerDelegate operationHandler)
@@ -37,9 +33,7 @@ namespace CommonUtils
 		private class OperationInfo
 		{
 			private OperationRequest _request;
-
 			private RunWorkerCompletedWithUserStateEventArgs _result;
-
 			internal OperationRequest OperationRequest => _request;
 
 			internal RunWorkerCompletedWithUserStateEventArgs OperationResult
@@ -69,29 +63,17 @@ namespace CommonUtils
 		}
 
 		private Queue<OperationInfo> _operationQueue = new Queue<OperationInfo>();
-
 		private Hashtable _userStateToOperationMap = new Hashtable();
-
 		private object _collectionsLock = new object();
-
 		private bool _supportsProgress;
-
 		private bool _supportsCancellation;
-
 		private bool _cancelAllPending;
-
 		private bool _isRunning;
-
 		private ProgressChangedEventHandler _operationProgressChanged;
-
 		private object _operationProgressChangedLock = new object();
-
 		private DoWorkEventHandler _doWork;
-
 		private object _doWorkLock = new object();
-
 		private RunWorkerCompletedEventHandler _operationCompleted;
-
 		private object _operationCompletedLock = new object();
 
 		[Browsable(false)]
@@ -99,9 +81,7 @@ namespace CommonUtils
 
 		[Browsable(false)]
 		public int Count => _operationQueue.Count;
-
 		public bool SupportsCancellation => _supportsCancellation;
-
 		public bool SupportsProgressReports => _supportsProgress;
 
 		public event ProgressChangedEventHandler ProgressChanged

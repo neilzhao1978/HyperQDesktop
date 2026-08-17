@@ -9,15 +9,10 @@ namespace GUIUtils
 	public class ProgressPanel : Panel
 	{
 		public static Color BACKGROUND_COLOR = Color.FromArgb(255, 239, 208);
-
 		private int _stage;
-
 		private Color _gradientStartColor = BACKGROUND_COLOR;
-
 		private Color _gradientEndColor = BACKGROUND_COLOR;
-
 		private LinearGradientMode _gradientFillMode;
-
 		private IContainer components;
 
 		public Color GradientStartColor

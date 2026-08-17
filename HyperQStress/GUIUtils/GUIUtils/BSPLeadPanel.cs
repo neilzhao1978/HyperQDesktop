@@ -8,45 +8,25 @@ namespace GUIUtils
 	public class BSPLeadPanel : UserControl
 	{
 		public delegate void ChangeLead(object sender, int lead);
-
 		private static readonly Color DEFAULT_LEAD_SELECT_COLOR = Color.FromArgb(245, 230, 235);
-
 		private int _leadSelected;
-
 		private Color _leadSelectedColor = DEFAULT_LEAD_SELECT_COLOR;
-
 		private Font _font;
-
 		private Color _foreColor;
-
 		private IContainer components;
-
 		private Label label1;
-
 		private Label label2;
-
 		private Label label3;
-
 		private Label label4;
-
 		private Label labe7;
-
 		private Label label10;
-
 		private Label label7;
-
 		private Label label6;
-
 		private Label label8;
-
 		private Label label5;
-
 		private Label label9;
-
 		private Label label11;
-
 		private Label label12;
-
 		private Timer timer1;
 
 		[Browsable(true)]

@@ -5,15 +5,10 @@ namespace Persistence.DataObj
 	public class BPTrend : TestBased
 	{
 		public static string FIELD_SYSTOLIC = "Systolic";
-
 		public static string FIELD_DIASTOLIC = "Diastolic";
-
 		public static string FIELD_TIMESTAMP = "Timestamp";
-
 		private int _systolic;
-
 		private int _diastolic;
-
 		private int _timestamp;
 
 		public int Systolic

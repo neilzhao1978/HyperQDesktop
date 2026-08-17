@@ -5,19 +5,12 @@ namespace Persistence.DataObj
 	public class ClinicInfo : BaseDataObject
 	{
 		public static string FIELD_NAME = "Name";
-
 		public static string FIELD_ADDRESS = "Address";
-
 		public static string FIELD_PHYSICIANFIRSTNAME = "PhysicianFirstName";
-
 		public static string FIELD_PHYSICIANLASTNAME = "PhysicianLastName";
-
 		private string _name;
-
 		private string _address;
-
 		private string _physicianFirstName;
-
 		private string _physicianLastName;
 
 		public string Name

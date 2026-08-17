@@ -17,19 +17,12 @@ namespace HyperQAnalysis.UI.Controls
 	public class MenuHelp : MenuForm, IResourceLoadable
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(MenuHelp));
-
 		private readonly HyperQWin _hyperQWin;
-
 		private IContainer components;
-
 		private BSPImageButton buttonAbout;
-
 		private BSPImageButton buttonUserGuide;
-
 		private BSPImageButton buttonUpdateLicense;
-
 		private BSPImageButton buttonSwitchLanguage;
-
 		private BSPImageButton buttonChangePassword;
 
 		public MenuHelp(HyperQWin hyperQWin)

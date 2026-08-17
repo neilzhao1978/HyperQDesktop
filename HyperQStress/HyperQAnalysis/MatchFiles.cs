@@ -13,9 +13,7 @@ namespace HyperQAnalysis
 	public class MatchFiles
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(MatchFiles));
-
 		private OrderedDictionary filesList = new OrderedDictionary();
-
 		private Hashtable _unmatcedhRaw = new Hashtable();
 
 		public MatchFiles(string path, bool bRemOldFile)

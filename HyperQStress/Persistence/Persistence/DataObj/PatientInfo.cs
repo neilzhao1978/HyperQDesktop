@@ -5,35 +5,20 @@ namespace Persistence.DataObj
 	public class PatientInfo : BaseDataObject
 	{
 		public static string FIELD_ID = "Id";
-
 		public static string FIELD_FIRSTNAME = "FirstName";
-
 		public static string FIELD_LASTNAME = "LastName";
-
 		public static string FIELD_BIRTHDATE = "BirthDate";
-
 		public static string FIELD_ISMALE = "IsMale";
-
 		public static string FIELD_WEIGHT = "Weight";
-
 		public static string FIELD_HEIGHT = "Height";
-
 		public static string FIELD_MEDICALHISTORY = "MedicalHistory";
-
 		private string _id;
-
 		private string _firstName;
-
 		private string _lastName;
-
 		private DateTime _birthDate;
-
 		private bool _isMale;
-
 		private float _weight;
-
 		private float _height;
-
 		private string _medicalHistory;
 
 		public string Id

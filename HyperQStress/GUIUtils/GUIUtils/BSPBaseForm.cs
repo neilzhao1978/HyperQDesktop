@@ -10,29 +10,17 @@ namespace GUIUtils
 	public class BSPBaseForm : Form
 	{
 		private bool _transparent;
-
 		private bool _showCloseButton = true;
-
 		protected bool _isDragging;
-
 		private Point _draggingStartPoint = new Point(0, 0);
-
 		private IContainer components;
-
 		private const int WM_SETICON = 128;
-
 		private const int GW_OWNER = 4;
-
 		private const int ICON_SMALL = 0;
-
 		private const int ICON_BIG = 1;
-
 		private IntPtr _owner;
-
 		protected Label labelTitle;
-
 		protected PictureBox pictureBackground;
-
 		protected BSPImageButton buttonClose;
 
 		[Browsable(true)]

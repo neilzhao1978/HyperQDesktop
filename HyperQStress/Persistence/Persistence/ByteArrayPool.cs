@@ -6,13 +6,9 @@ namespace Persistence
 	internal class ByteArrayPool
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(ByteArrayPool));
-
 		private List<byte[]> _byteArrayList;
-
 		private List<bool> _usedArrayList;
-
 		private const int DEFAULT_INITIAL_ITEM_SIZE = 2000;
-
 		private const int DEFAULT_POOL_SIZE = 5;
 
 		public ByteArrayPool(int numArrays, int arrInitialSize)

@@ -5,43 +5,24 @@ namespace Persistence.DataObj
 	public class RestHQData : TestBased
 	{
 		public static string FIELD_ECGHFDATA = "ECGHFData";
-
 		public static string FIELD_ENVELOPEDATA = "EnvelopeData";
-
 		public static string FIELD_RAZDATA = "RAZData";
-
 		public static string FIELD_NUMOFSAMPLES = "NumOfSamples";
-
 		public static string FIELD_ICMIRELDATA = "ICMIRelData";
-
 		public static string FIELD_ICMIABSDATA = "ICMIAbsData";
-
 		public static string FIELD_ICMINOISEDATA = "ICMINoiseData";
-
 		public static string FIELD_ICMIMINNOISEINDX = "ICMIMinNoiseIndx";
-
 		public static string FIELD_ICMICLASSTYPE = "ICMIClassType";
-
 		public static string FIELD_ICMIDIAGCODE = "ICMIDiagCode";
-
 		private float[] _eCGHFData;
-
 		private float[] _envelopeData;
-
 		private float[] _rAZData;
-
 		private int _numOfSamples;
-
 		private float[] _iCMIRelData;
-
 		private float[] _iCMIAbsData;
-
 		private float[] _iCMINoiseData;
-
 		private int[] _iCMIMinNoiseIndx;
-
 		private int[] _iCMIClassType;
-
 		private int _iCMIDiagCode;
 
 		public float[] ECGHFData

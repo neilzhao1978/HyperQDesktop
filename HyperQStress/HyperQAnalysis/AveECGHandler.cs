@@ -12,19 +12,12 @@ namespace HyperQAnalysis
 	public class AveECGHandler : BaseDataHandler
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(AveECGHandler));
-
 		public static int NUM_BLOCKS_BY_SINGLE_OBJECT = 30;
-
 		private readonly float[][] _aveData = new float[BSPAppSettings.NUM_LEADS][];
-
 		private readonly int[] _numComplex = new int[BSPAppSettings.NUM_LEADS];
-
 		private int _nSegment;
-
 		private AveECGHeader _aveECGHeader;
-
 		private int[] _relQRSPos = new int[2];
-
 		private ArrayList _singleAvgData = new ArrayList();
 
 		public AveECGHandler()

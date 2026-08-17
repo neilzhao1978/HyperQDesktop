@@ -3,21 +3,13 @@ namespace GUIUtils.BSPChart
 	public abstract class Axis
 	{
 		public delegate void OnChange();
-
 		protected float _min;
-
 		protected float _max;
-
 		private bool _fixedLength;
-
 		protected int _location;
-
 		private int _parentSize = 100;
-
 		private int _size = 100;
-
 		protected float _scaleFactor = 1f;
-
 		public float ScaleFactor => _scaleFactor;
 
 		public float Min

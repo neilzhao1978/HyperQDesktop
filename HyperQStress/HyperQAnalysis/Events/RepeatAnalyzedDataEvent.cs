@@ -5,11 +5,8 @@ namespace HyperQAnalysis.Events
 	public class RepeatAnalyzedDataEvent : BaseEvent
 	{
 		private SegmentData _segData;
-
 		private bool _begin;
-
 		private bool _end;
-
 		public SegmentData SegmentData => _segData;
 
 		public bool End

@@ -9,21 +9,13 @@ namespace GUIUtils
 	public class BSPDataGridView : DataGridView
 	{
 		protected int _numRow;
-
 		public static Color LIGHT_GRAY = Color.FromArgb(244, 244, 244);
-
 		public static Color DARK_GRAY = Color.FromArgb(228, 228, 228);
-
 		private static int sortColID = -1;
-
 		private static SortOrder sortOrder = SortOrder.Descending;
-
 		private IContainer components;
-
 		protected BSPVScrollbar bspvScrollbar;
-
 		public int SortedColumnID => sortColID;
-
 		public SortOrder SaveSortOrder => sortOrder;
 
 		public BSPDataGridView()

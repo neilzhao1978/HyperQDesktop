@@ -5,47 +5,26 @@ namespace Persistence.DataObj
 	public class StressTestHistory : BaseDataObject
 	{
 		public static string FIELD_INDEX = "Index";
-
 		public static string FIELD_ABS_REDUCTION = "AbsReduction";
-
 		public static string FIELD_ABS_REDUCTION_THR = "AbsReductionThr";
-
 		public static string FIELD_REL_REDUCTION = "RelReduction";
-
 		public static string FIELD_REL_REDUCTION_THR = "RelReductionThr";
-
 		public static string FIELD_MAX_QRS = "MaxQRS";
-
 		public static string FIELD_MIN_POS_LEADS = "MinPosLeads";
-
 		public static string FIELD_MIN_VALID_LEADS = "MinValidLeads";
-
 		public static string FIELD_ON_SET = "OnSet";
-
 		public static string FIELD_OFF_SET = "OffSet";
-
 		public static string FIELD_POWER_LINE_FILTER = "PowerLineFilter";
-
 		private int _index;
-
 		private float _absReduction;
-
 		private float _absReduction_Thr;
-
 		private int _relReduction;
-
 		private float _relReduction_Thr;
-
 		private int _maxQRS;
-
 		private int _minPosLeads;
-
 		private int _minValidLeads;
-
 		private int _onSet;
-
 		private int _offSet;
-
 		private int _powerLineFilter;
 
 		public int Index

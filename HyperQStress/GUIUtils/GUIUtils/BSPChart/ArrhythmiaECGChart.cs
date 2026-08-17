@@ -5,15 +5,10 @@ namespace GUIUtils.BSPChart
 	public class ArrhythmiaECGChart : BaseECGChart
 	{
 		public static Color SIGNAL_COLOR = Color.White;
-
 		public static Color BORDER_COLOR = Color.FromArgb(166, 190, 209);
-
 		public static Color MAJOR_AXIS_COLOR = Color.FromArgb(174, 195, 214);
-
 		public static Color MINOR_AXIS_COLOR = Color.FromArgb(143, 174, 199);
-
 		public static Color CAPTION_TEXT_COLOR = Color.White;
-
 		private int _lead;
 
 		public int Lead

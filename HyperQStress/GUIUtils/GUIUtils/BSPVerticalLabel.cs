@@ -10,9 +10,7 @@ namespace GUIUtils
 	public class BSPVerticalLabel : Label
 	{
 		private bool _leftDirection = true;
-
 		private bool _antiAlias = true;
-
 		private Container components;
 
 		[Browsable(true)]

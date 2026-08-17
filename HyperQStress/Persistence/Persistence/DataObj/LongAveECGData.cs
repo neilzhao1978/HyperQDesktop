@@ -5,11 +5,8 @@ namespace Persistence.DataObj
 	public class LongAveECGData : TestBased
 	{
 		public static string FIELD_SEGMENT = "Segment";
-
 		public static string FIELD_DATA = "Data";
-
 		private int _segment;
-
 		private float[] _data;
 
 		public int Segment

@@ -7,11 +7,8 @@ namespace License
 	public class Characters
 	{
 		private static Dictionary<ProductType, char> productTypeCharacters;
-
 		private static Dictionary<char, char> swapLetters;
-
 		private static Dictionary<char, string> hexCharacters;
-
 		private static Dictionary<char, string> numberCharacters;
 
 		static Characters()

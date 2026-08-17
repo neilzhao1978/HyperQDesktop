@@ -14,7 +14,6 @@ namespace HyperQAnalysis.Resources
 	internal class Resource
 	{
 		private static ResourceManager resourceMan;
-
 		private static CultureInfo resourceCulture;
 
 		[EditorBrowsable(EditorBrowsableState.Advanced)]
@@ -44,15 +43,10 @@ namespace HyperQAnalysis.Resources
 		}
 
 		internal static Bitmap _402_graph_row => (Bitmap)ResourceManager.GetObject("_402_graph_row", resourceCulture);
-
 		internal static Bitmap _402_graph_row_big => (Bitmap)ResourceManager.GetObject("_402_graph_row_big", resourceCulture);
-
 		internal static Bitmap _402_small_graph_row_big => (Bitmap)ResourceManager.GetObject("_402_small_graph_row_big", resourceCulture);
-
 		internal static Bitmap _801_fg_top => (Bitmap)ResourceManager.GetObject("_801_fg_top", resourceCulture);
-
 		internal static Bitmap BSP_logo_full_vertical => (Bitmap)ResourceManager.GetObject("BSP_logo_full_vertical", resourceCulture);
-
 		internal static Bitmap BSP_logo_horiz => (Bitmap)ResourceManager.GetObject("BSP_logo_horiz", resourceCulture);
 
 		internal Resource()

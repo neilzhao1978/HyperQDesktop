@@ -12,17 +12,11 @@ namespace GUIUtils
 	public class RestHQGraph : BSPGraph
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(RestHQGraph));
-
 		private float INVALID_VAL = 100f;
-
 		private SeriesAttributes _hfData;
-
 		private SeriesAttributes _envData;
-
 		protected Annotations _annotsLabel;
-
 		public SeriesAttributes HfData => _hfData;
-
 		public SeriesAttributes EnvData => _envData;
 
 		public override void InitChart()

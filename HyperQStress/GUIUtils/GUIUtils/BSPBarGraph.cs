@@ -9,31 +9,18 @@ namespace GUIUtils
 	public class BSPBarGraph : BSPGraph
 	{
 		public static Color BAR_NEGATIVE_ALT_COLOR1 = Color.FromArgb(207, 207, 207);
-
 		public static Color BAR_NEGATIVE_COLOR1 = Color.FromArgb(157, 157, 157);
-
 		public static Color BAR_NEGATIVE_ALT_COLOR2 = Color.FromArgb(134, 196, 235);
-
 		public static Color BAR_NEGATIVE_COLOR2 = Color.FromArgb(56, 120, 167);
-
 		public static Color BAR_POSITIVE_ALT_COLOR2 = Color.FromArgb(255, 119, 0);
-
 		public static Color BAR_POSITIVE_COLOR2 = Color.FromArgb(250, 5, 3);
-
 		public static Color BAR_NOISY_ALT_COLOR = Color.FromArgb(168, 168, 168);
-
 		public static Color BAR_NOISY_COLOR = Color.FromArgb(122, 122, 122);
-
 		protected SeriesAttributes _valData1;
-
 		protected SeriesAttributes _valData2;
-
 		protected SeriesAttributes _valData3Seperator;
-
 		protected CustomGridLine _seperator1;
-
 		protected CustomGridLine _seperator2;
-
 		protected CustomGridLine _seperator3;
 
 		public override void InitChart()

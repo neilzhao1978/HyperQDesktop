@@ -12,11 +12,8 @@ namespace Persistence
 	internal class ServerReferenceAccess : ReferenceAccess
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(ServerReferenceAccess));
-
 		private readonly ReferenceFileNameGenerator _refGen;
-
 		protected PersistenceLayer _factory;
-
 		private readonly ByteArrayPool _arrayPool;
 
 		public ServerReferenceAccess(string root, int depth, int maxItemPerDir)

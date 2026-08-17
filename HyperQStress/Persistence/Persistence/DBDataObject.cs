@@ -10,11 +10,8 @@ namespace Persistence
 	public abstract class DBDataObject
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(DBDataObject));
-
 		protected string _tableName;
-
 		protected PersistenceLayer _factory;
-
 		protected List<DBField> _parameters;
 
 		public string TableName

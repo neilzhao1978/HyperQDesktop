@@ -5,29 +5,17 @@ namespace GUIUtils.BSPChart
 	public class ECGGridBackground : Background
 	{
 		public static Color BORDER_COLOR = Color.FromArgb(160, 160, 160);
-
 		public static Color MINOR_AXIS_COLOR = Color.FromArgb(254, 231, 221);
-
 		public static Color MAJOR_AXIS_COLOR = Color.FromArgb(253, 206, 187);
-
 		private Color _borderColor = BORDER_COLOR;
-
 		private Color _minorAxisColor = MINOR_AXIS_COLOR;
-
 		private Color _majorAxisColor = MAJOR_AXIS_COLOR;
-
 		private int _borderWidth = 2;
-
 		private bool _borderRounded = true;
-
 		private Size _size = new Size(0, 0);
-
 		private Size _monitorSize;
-
 		private Size _monitorResolution;
-
 		private bool _redrawImage = true;
-
 		private Image _backImage;
 
 		public Size Size

@@ -8,27 +8,16 @@ namespace GUIUtils
 	public class BSPVScrollbar : UserControl
 	{
 		public static int BUTTON_MIN_SIZE = 4;
-
 		protected DataGridView _dataGrid;
-
 		protected bool _isDragging;
-
 		protected int _clickOffsetY;
-
 		protected int _numRows;
-
 		protected double _stepPixels;
-
 		protected double _sumSteps;
-
 		private IContainer components;
-
 		private BSPImageButton buttonScrollUp;
-
 		private BSPImageButton buttonScrollDown;
-
 		private Panel panelbar;
-
 		private BSPImageButton buttonScroll;
 
 		public BSPVScrollbar()

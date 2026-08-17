@@ -5,19 +5,12 @@ namespace Persistence.DataObj
 	public class SingleAveECGData : TestBased
 	{
 		public static string FIELD_ROW = "Row";
-
 		public static string FIELD_DATA = "Data";
-
 		public static string FIELD_NUMCOMPLEX = "NumComplex";
-
 		public static string FIELD_NUMBLOCKS = "NumBlocks";
-
 		private int _row;
-
 		private float[] _data;
-
 		private int[] _numComplex;
-
 		private int _numBlocks;
 
 		public int Row

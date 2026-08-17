@@ -15,13 +15,9 @@ namespace License
 				8, 1, 11, 15, 7, 10, 17, 5, 12, 13,
 				16, 6
 			};
-
 			public static int[] KeyHistory = new int[2] { 14, 3 };
-
 			public static int ProductType = 2;
-
 			public static int[] ProductVersion = new int[3] { 4, 9, 0 };
-
 			public static int Length => NetworkCharacters.Length + ProductVersion.Length + KeyHistory.Length + 1;
 
 			public static string ExtractString(string source, int[] structure)

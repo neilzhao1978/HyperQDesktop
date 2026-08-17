@@ -5,35 +5,20 @@ namespace Persistence.DataObj
 	public class AveECGHeader : TestBased
 	{
 		public static string FIELD_SINGLESAMPLESPERBLOCK = "SingleSamplesPerBlock";
-
 		public static string FIELD_SINGLEPEAKLOCATION = "SinglePeakLocation";
-
 		public static string FIELD_LONGPEAKLOCATION = "LongPeakLocation";
-
 		public static string FIELD_LONGSAMPLESPERBLOCK = "LongSamplesPerBlock";
-
 		public static string FIELD_ROIPOS1 = "ROIPos1";
-
 		public static string FIELD_ROIPOS2 = "ROIPos2";
-
 		public static string FIELD_RESTDATA = "RestData";
-
 		public static string FIELD_RESTINDEX = "RestIndex";
-
 		private int _singleSamplesPerBlock;
-
 		private int _singlePeakLocation;
-
 		private int _longPeakLocation;
-
 		private int _longSamplesPerBlock;
-
 		private int _rOIPos1;
-
 		private int _rOIPos2;
-
 		private float[] _restData;
-
 		private int[] _restIndex;
 
 		public int SingleSamplesPerBlock

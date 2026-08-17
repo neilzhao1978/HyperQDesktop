@@ -12,55 +12,30 @@ namespace GUIUtils
 	public class STGraph : BackgroundMarkerGraph
 	{
 		public static readonly int ST_DATA_STEP = 10;
-
 		public static Color SLOPE_COLOR = Color.FromArgb(120, 120, 120);
-
 		public new static Color POSITIVE_COLOR = Color.Red;
-
 		public static string ST_REL = "ST rel (mm)";
-
 		public static string ST_ABS = "ST abs (mm)";
-
 		protected SeriesAttributes _stData;
-
 		protected SeriesAttributes _stSlopeData;
-
 		private bool _slopeVisible;
-
 		public static string ST_UNIT = "mm";
-
 		public static string SLOPE_UNIT = "mV/sec";
-
 		public static string ST_ABS_LABEL = "STabs:";
-
 		public static string ST_REL_LABEL = "STrel:";
-
 		public static string ST_SLOPE_LABEL = "SLP:";
-
 		protected Annotations _stAnnotsLabel;
-
 		protected Annotations _stArrow;
-
 		protected Annotations _slopeArrow;
-
 		protected AnnotationPicture _stArrowUp;
-
 		protected AnnotationPicture _stArrowDown;
-
 		protected AnnotationPicture _slopeArrowUp;
-
 		protected AnnotationPicture _slopeArrowDown;
-
 		protected AnnotationPicture _stArrowUpRed;
-
 		protected AnnotationPicture _stArrowDownRed;
-
 		protected AnnotationPicture _slopeArrowUpRed;
-
 		protected AnnotationPicture _slopeArrowDownRed;
-
 		private double INVALID_ST_VAL = 100.0;
-
 		private bool _isBlackWhite;
 
 		public bool IsBlackWhite

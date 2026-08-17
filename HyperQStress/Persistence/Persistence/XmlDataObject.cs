@@ -9,11 +9,8 @@ namespace Persistence
 	public class XmlDataObject
 	{
 		protected string _xmlTag;
-
 		protected string _typename;
-
 		protected List<DBField> _parameters;
-
 		private static Hashtable _dataObjectAdaptors = new Hashtable();
 
 		public XmlDataObject()

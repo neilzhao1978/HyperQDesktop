@@ -11,19 +11,12 @@ namespace HyperQAnalysis.Printouts
 	public class BasePrintForm : Form
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(BasePrintForm));
-
 		protected Hashtable _hrGraphControls = new Hashtable();
-
 		protected Hashtable _chartControls = new Hashtable();
-
 		protected bool _initialized;
-
 		private Control _basePrintControl;
-
 		protected static PrintManager _printManager = new PrintManager();
-
 		private IContainer components;
-
 		public bool Initialized => _initialized;
 
 		public Control BasePrintControl

@@ -7,15 +7,10 @@ namespace CommonUtils
 	public class MapiRecipDesc
 	{
 		public int reserved;
-
 		public int recipClass;
-
 		public string name;
-
 		public string address;
-
 		public int eIDSize;
-
 		public IntPtr entryID;
 	}
 }

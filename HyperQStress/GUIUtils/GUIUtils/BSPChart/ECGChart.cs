@@ -7,19 +7,12 @@ namespace GUIUtils.BSPChart
 	public class ECGChart : BaseECGChart
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(ECGChart));
-
 		private int _cleanSpace = 20;
-
 		private int _lastRefreshPoint;
-
 		private bool _realTimeMode = true;
-
 		private Rectangle _sigRect;
-
 		private Rectangle _backRect;
-
 		private Rectangle _tmpRect;
-
 		private Graphics _graphic;
 
 		public bool RealTimeMode

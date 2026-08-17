@@ -5,11 +5,8 @@ namespace Persistence.DataObj
 	public class ProtocolInfo : BaseDataObject
 	{
 		public static string FIELD_NAME = "Name";
-
 		public static string FIELD_DEVICETYPE = "DeviceType";
-
 		private string _name;
-
 		private int _deviceType;
 
 		public string Name

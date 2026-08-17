@@ -7,11 +7,8 @@ namespace GUIUtils.BSPChart
 	public class AveECGChart : BaseECGChart
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(AveECGChart));
-
 		public static short REST = 0;
-
 		public static short CURRENT = 1;
-
 		public static Color REST_COLOR = Color.FromArgb(38, 135, 255);
 
 		public bool ShowRest
@@ -27,7 +24,6 @@ namespace GUIUtils.BSPChart
 		}
 
 		public Signal Rest => (Signal)Series[REST];
-
 		public Signal Signal => (Signal)Series[CURRENT];
 
 		public AveECGChart()

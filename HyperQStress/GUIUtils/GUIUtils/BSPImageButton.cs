@@ -10,51 +10,28 @@ namespace GUIUtils
 	public class BSPImageButton : Button
 	{
 		public delegate void OnMouseUpCallback(MouseEventArgs e);
-
 		private const int SPACE_TEXT_IMAGE = 5;
-
 		private Image _imageNormal;
-
 		private Image _imagePressed;
-
 		private Image _imageMouseOver;
-
 		private Image _imageInactive;
-
 		private Image _iconNormal;
-
 		private Image _iconPressed;
-
 		private Image _iconMouseOver;
-
 		private Image _iconInactive;
-
 		private Color _fontColorNormal = Color.Black;
-
 		private Color _fontColorPressed = Color.Black;
-
 		private Color _fontColorMouseOver = Color.Black;
-
 		private Color _fontColorInactive = Color.Black;
-
 		private bool _stretchImage;
-
 		private bool _offsetPressedContent = true;
-
 		private CompState _btnState = CompState.Normal;
-
 		private bool _capturingMouse;
-
 		private GraphicsPath _gpath;
-
 		private BtnShape _shape = BtnShape.Rectangle;
-
 		private bool _down;
-
 		private int _pressedDisable;
-
 		private Timer _disableTimer;
-
 		private Container components;
 
 		[Browsable(false)]

@@ -5,7 +5,6 @@ namespace Persistence.DataObj
 	public class OptionCategory : BaseDataObject
 	{
 		public static string FIELD_NAME = "Name";
-
 		private string _name;
 
 		public string Name

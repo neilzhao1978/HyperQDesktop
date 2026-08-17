@@ -9,21 +9,13 @@ namespace GUIUtils
 	public abstract class GraphicsPathWindow : Form
 	{
 		private static readonly Color DEFAULT_TOP_COLOR = Color.FromArgb(235, 238, 239);
-
 		private static readonly Color DEFAULT_BOTTON_COLOR = Color.FromArgb(215, 219, 222);
-
 		private Color _borderColor;
-
 		private Pen _borderStyle;
-
 		private Pen _borderStyleIntern;
-
 		private Color _backTopColor = DEFAULT_TOP_COLOR;
-
 		private Color _backBottonColor = DEFAULT_BOTTON_COLOR;
-
 		private Brush _backStyle;
-
 		private GraphicsPath _path;
 
 		[Browsable(false)]

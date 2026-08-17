@@ -5,15 +5,10 @@ namespace Persistence.DataObj
 	public class EngineConfig : BaseDataObject
 	{
 		public static string FIELD_CONFIGID = "ConfigID";
-
 		public static string FIELD_OPTIONNAME = "OptionName";
-
 		public static string FIELD_OPTIONVALUE = "OptionValue";
-
 		private int _configID;
-
 		private string _optionName;
-
 		private float _optionValue;
 
 		public int ConfigID

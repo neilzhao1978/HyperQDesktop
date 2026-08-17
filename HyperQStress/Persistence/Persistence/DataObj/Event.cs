@@ -5,11 +5,8 @@ namespace Persistence.DataObj
 	public class Event : BaseDataObject
 	{
 		public static string FIELD_TYPE = "Type";
-
 		public static string FIELD_DESCRIPTION = "Description";
-
 		private int _type;
-
 		private string _description;
 
 		public int Type

@@ -7,17 +7,11 @@ namespace GUIUtils
 	public class BaseTrendControl : UserControl
 	{
 		protected STGraph trendChart;
-
 		protected GraphAxisX graphAxisX;
-
 		protected int _zeroPos;
-
 		protected int _numPoints;
-
 		private IContainer components;
-
 		public virtual BackgroundMarkerGraph TrendChart => trendChart;
-
 		public virtual GraphAxisX GraphAxis => graphAxisX;
 
 		public BaseTrendControl()

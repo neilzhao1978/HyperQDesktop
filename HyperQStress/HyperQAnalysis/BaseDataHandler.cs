@@ -14,11 +14,8 @@ namespace HyperQAnalysis
 		}
 
 		protected bool _registered;
-
 		protected int _numVals = 1;
-
 		protected static readonly int MAX_DATA_LEN = 360;
-
 		public int NumVals => _numVals;
 
 		public virtual bool Init()
@@ -33,9 +30,7 @@ namespace HyperQAnalysis
 		}
 
 		public abstract bool Load(string testID);
-
 		public abstract void UpdateData(BaseEvent e);
-
 		public abstract void Save();
 
 		public virtual void SaveData(object obj)

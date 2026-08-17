@@ -11,13 +11,9 @@ namespace HyperQAnalysis.Printouts
 	public class PageHeaderForm : BasePrintForm
 	{
 		private IContainer components;
-
 		protected Label labelName;
-
 		protected Clinic clinic;
-
 		protected ClinicAddr clinicAddr1;
-
 		protected Label labelHeader;
 
 		public PageHeaderForm()

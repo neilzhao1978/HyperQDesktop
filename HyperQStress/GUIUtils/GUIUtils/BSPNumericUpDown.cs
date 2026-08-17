@@ -7,19 +7,12 @@ namespace GUIUtils
 	public class BSPNumericUpDown : NumericUpDown
 	{
 		private readonly Image _imageUpNormal = Resource.up_btn;
-
 		private readonly Image _imageUpPressed = Resource.up_btn_p;
-
 		private readonly Image _imageUpMouseOver = Resource.up_btn_mo;
-
 		private readonly Image _imageDownNormal = Resource.down_btn;
-
 		private readonly Image _imageDownPressed = Resource.down_btn_p;
-
 		private readonly Image _imageDownMouseOver = Resource.down_btn_mo;
-
 		private readonly PictureBox _upButtonBox;
-
 		private readonly PictureBox _downButtonBox;
 
 		public BSPNumericUpDown()

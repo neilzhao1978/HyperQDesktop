@@ -37,7 +37,6 @@ namespace Persistence
 		}
 
 		public abstract IDbConnection CreateConnection();
-
 		public abstract IDbCommand CreateCommand();
 	}
 }

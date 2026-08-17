@@ -5,27 +5,16 @@ namespace Persistence.DataObj
 	public class RawECGData : TestBased
 	{
 		public static string FIELD_DATA = "Data";
-
 		public static string FIELD_PACEMAKERINDICATOR = "PacemakerIndicator";
-
 		public static string FIELD_SEGMENT = "Segment";
-
 		public static string FIELD_STARTTIME = "StartTime";
-
 		public static string FIELD_ENDTIME = "EndTime";
-
 		public static string FIELD_NUMOFSAMPLES = "NumOfSamples";
-
 		private float[] _data;
-
 		private short[] _pacemakerIndicator;
-
 		private int _segment;
-
 		private int _startTime;
-
 		private int _endTime;
-
 		private int _numOfSamples;
 
 		public float[] Data

@@ -31,37 +31,21 @@ namespace HyperQAnalysis
 		}
 
 		private static readonly ILog _log = LogManager.GetLogger(typeof(HQHandler));
-
 		private RCQData _rcqData;
-
 		private int _summaryType;
-
 		private int[] _qrsPos = new int[2];
-
 		private int _qrsDuration = 1;
-
 		private int _lastQRSResponse;
-
 		private LongAveECGData _longAveECGData = new LongAveECGData();
-
 		private int[] _editRelQRSPos = new int[2] { -1000, 0 };
-
 		private int _segmentShift;
-
 		private float _summaryAdjParam;
-
 		private readonly float[][] _rmsVals = new float[BSPAppSettings.NUM_LEADS][];
-
 		private readonly float[][] _rmsNoiseVals = new float[BSPAppSettings.NUM_LEADS][];
-
 		private readonly int MAP_DATA_SIZE = 22500;
-
 		private int _mapDataCount;
-
 		private HQTrend _hqTrend;
-
 		public float GetMinRelReduction => _rcqData.GetMinRelReduction();
-
 		public float GetMinAbsReduction => _rcqData.GetMinAbsReduction();
 
 		public HQTrend HQTrend
@@ -117,7 +101,6 @@ namespace HyperQAnalysis
 		}
 
 		public int SummaryType => _summaryType;
-
 		public int SegmentShift => _segmentShift;
 
 		public int[] QrsPos

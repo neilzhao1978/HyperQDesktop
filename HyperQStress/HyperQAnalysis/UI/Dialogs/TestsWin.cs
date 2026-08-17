@@ -19,63 +19,34 @@ namespace HyperQAnalysis.UI.Dialogs
 	public class TestsWin : BSPBaseForm
 	{
 		protected const int ECGFileDataIndex = 6;
-
 		protected const int DeviceDataIndex = 5;
-
 		protected const int TestFileDataIndex = 4;
-
 		private static readonly ILog _log = LogManager.GetLogger(typeof(TestsWin));
-
 		public DateTime _limitDate;
-
 		public DateTime _startDate;
-
 		private string currentDirectory;
-
 		private IContainer components;
-
 		protected BSPDataGridView patientDataGrid;
-
 		protected Panel panelBackButtons;
-
 		protected BSPImageButton OKbutton;
-
 		protected BSPImageButton buttonCancel;
-
 		protected Label labelLocation;
-
 		protected Label labelPathDir;
-
 		protected Label labelDataDir;
-
 		private DataGridViewTextBoxColumn DataCol;
-
 		private DataGridViewTextBoxColumn IDCol;
-
 		private DataGridViewTextBoxColumn fNameCol;
-
 		private DataGridViewTextBoxColumn lNameCol;
-
 		private DataGridViewTextBoxColumn TestFile;
-
 		private DataGridViewTextBoxColumn Device;
-
 		private DataGridViewTextBoxColumn ECGFile;
-
 		private DataGridViewTextBoxColumn DataFile;
-
 		protected Label labelECGFileMessage;
-
 		private ContextMenuStrip contextMenuNew;
-
 		private ToolStripMenuItem attachECGFile;
-
 		private ContextMenuStrip contextMenuEdit;
-
 		private ToolStripMenuItem changeFile;
-
 		private OpenFileDialog selectECGFile;
-
 		protected string SelectedFilename => selectECGFile.FileName;
 
 		public TestsWin()

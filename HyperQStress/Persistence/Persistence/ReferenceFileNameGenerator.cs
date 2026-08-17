@@ -8,17 +8,11 @@ namespace Persistence
 	internal class ReferenceFileNameGenerator
 	{
 		private string _rootDir;
-
 		private string _currDirString;
-
 		private int _depth;
-
 		private List<int> _currentDir;
-
 		private int _maxDirItemCount;
-
 		private int _currentDirItemCount;
-
 		public string CurrentDir => GenerateDirName(_currentDir);
 
 		public ReferenceFileNameGenerator(string rootDir, int depth, int maxItemPerDir)

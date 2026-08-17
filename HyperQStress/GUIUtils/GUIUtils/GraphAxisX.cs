@@ -10,43 +10,24 @@ namespace GUIUtils
 	public class GraphAxisX : Panel
 	{
 		private delegate void PaintAxisCallback(Graphics g, Point p);
-
 		public static readonly int RESOLUTION = 10;
-
 		private static readonly int DISPLAY_X_LABEL = 180;
-
 		private static readonly int DIGIT_SIZE_SHIFT = 4;
-
 		private static readonly int LABEL_SPACE = 60;
-
 		public static readonly int[] EXPAND_AXIS = new int[2] { 600, 300 };
-
 		private static readonly int MAX_AXIS_SIZE = 18000;
-
 		private int _zeroAbsLoc;
-
 		private int _dataLenPixels;
-
 		private int _expandIndex;
-
 		private int _endTime;
-
 		private int _zeroStart;
-
 		private ArrayList _positions = new ArrayList();
-
 		private ArrayList _positionsGrid = new ArrayList();
-
 		private ArrayList _labels = new ArrayList();
-
 		private IContainer components;
-
 		public int LengthPixels => base.Width;
-
 		public int ZeroAbsLoc => _zeroAbsLoc;
-
 		public int LengthDataPixels => _dataLenPixels;
-
 		public int EndTime => _endTime;
 
 		public GraphAxisX()

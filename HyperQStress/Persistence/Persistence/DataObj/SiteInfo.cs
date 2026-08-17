@@ -5,15 +5,10 @@ namespace Persistence.DataObj
 	public class SiteInfo : BaseDataObject
 	{
 		public static string FIELD_SITENAME = "SiteName";
-
 		public static string FIELD_SITEADDRESS = "SiteAddress";
-
 		public static string FIELD_STATIONID = "StationId";
-
 		private string _siteName;
-
 		private string _siteAddress;
-
 		private int _stationId;
 
 		public string SiteName

@@ -5,7 +5,6 @@ namespace Persistence.DataObj
 	public class TestBased : BaseDataObject
 	{
 		public static string FIELD_TESTID = "TestID";
-
 		private string _testID;
 
 		public string TestID

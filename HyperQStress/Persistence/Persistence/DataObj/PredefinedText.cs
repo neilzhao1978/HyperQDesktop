@@ -5,19 +5,12 @@ namespace Persistence.DataObj
 	public class PredefinedText : BaseDataObject
 	{
 		public static string FIELD_TYPE = "Type";
-
 		public static string FIELD_SEVERITY = "Severity";
-
 		public static string FIELD_TEXT = "Text";
-
 		public static string FIELD_DISPLAY = "Display";
-
 		private string _type;
-
 		private int _severity;
-
 		private string _text;
-
 		private bool _display;
 
 		public string Type

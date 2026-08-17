@@ -7,11 +7,8 @@ namespace HyperQAnalysis.TestMetaDataParsers
 	internal abstract class TestMetaDataParser
 	{
 		protected XmlTextReader _textReader;
-
 		protected AnalysisTestInfo _testInfo;
-
 		protected PatientInfo _patientInfo;
-
 		protected ClinicInfo _clinicInfo;
 
 		public DeviceType Type { get; protected set; }

@@ -10,41 +10,23 @@ namespace HyperQAnalysis.UI.Controls
 	public class MainMenu : UserControl
 	{
 		private Hashtable printButtonImages;
-
 		private Hashtable openButtonImages;
-
 		private Hashtable historyButtonImages;
-
 		private Hashtable settingsButtonImages;
-
 		private Hashtable helpButtonImages;
-
 		private Hashtable exitButtonImages;
-
 		private IContainer components;
-
 		private PictureBox exitButton;
-
 		private PictureBox helpButton;
-
 		private PictureBox settingsButton;
-
 		private PictureBox openTestButton;
-
 		private PictureBox historyButton;
-
 		private PictureBox printButton;
-
 		public event EventHandler ExitClicked;
-
 		public event EventHandler SettingsClicked;
-
 		public event EventHandler HelpClicked;
-
 		public event EventHandler HistoryClicked;
-
 		public event EventHandler PrintClicked;
-
 		public event EventHandler OpenClicked;
 
 		public MainMenu()

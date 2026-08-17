@@ -5,35 +5,20 @@ namespace Persistence.DataObj
 	public class OptionItem : BaseDataObject
 	{
 		public static string FIELD_CATEGORY = "Category";
-
 		public static string FIELD_NAME = "Name";
-
 		public static string FIELD_DISPLAY = "Display";
-
 		public static string FIELD_TYPE = "Type";
-
 		public static string FIELD_VALUE = "Value";
-
 		public static string FIELD_DEFVALUE = "DefValue";
-
 		public static string FIELD_VALIDATION = "Validation";
-
 		public static string FIELD_DEPENDENCIES = "Dependencies";
-
 		private string _category;
-
 		private string _name;
-
 		private string _display;
-
 		private string _type;
-
 		private string _value;
-
 		private string _defValue;
-
 		private string _validation;
-
 		private string _dependencies;
 
 		public string Category

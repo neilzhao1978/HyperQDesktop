@@ -16,9 +16,7 @@ namespace Persistence
 		}
 
 		private static readonly ILog _log = LogManager.GetLogger(typeof(DBDataTransaction));
-
 		private List<IDbCommand> _cmds;
-
 		private List<string> _references;
 
 		public DBDataTransaction()

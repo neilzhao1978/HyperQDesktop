@@ -30,59 +30,32 @@ namespace GUIUtils
 		}
 
 		public delegate void ExportGraphCallback(BSPGraph graph, string file);
-
 		public delegate void ImportGraphCallback(BSPGraph graph, string file);
-
 		private static readonly ILog _log;
-
 		public GRAPH_LOCATION _graphLoc = GRAPH_LOCATION.Level_1;
-
 		public static Font FONT;
-
 		public static Color DATA_COLOR;
-
 		public static Color DATA_LABEL_COLOR;
-
 		public static Color DATA_LABEL_COLOR_RED;
-
 		public static Color NOISY_COLOR;
-
 		public static Color NEGATIVE_COLOR;
-
 		public static Color POSITIVE_COLOR;
-
 		public static Color SIGNIFICANT_REDUCTION_COLOR;
-
 		public static Color CENTRAL_AXIS_LABELS_COLOR;
-
 		public static List<string> SignificantReductionLeads;
-
 		protected Image _upArrowImage;
-
 		protected Image _downArrowImage;
-
 		protected Image _upArrowImageRed;
-
 		protected Image _downArrowImageRed;
-
 		protected bool isSignificantReduction;
-
 		protected Annotations _arrow1;
-
 		protected Annotations _arrow2;
-
 		protected AnnotationPicture _anArrowUp;
-
 		protected AnnotationPicture _anArrowDown;
-
 		protected AnnotationPicture _anArrowUpRed;
-
 		protected AnnotationPicture _anArrowDownRed;
-
 		protected SeriesAttributes _dummy;
-
 		protected Annotations _leadLabel;
-
 		protected HitTestEventHandler _event;
 
 		public GRAPH_LOCATION GraphLocation

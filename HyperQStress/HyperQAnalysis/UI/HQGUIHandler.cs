@@ -18,15 +18,10 @@ namespace HyperQAnalysis.UI
 	public class HQGUIHandler : BaseGUIHandler
 	{
 		public delegate void ShowHyperMapGUIUpdateCallback(bool show);
-
 		private HQHandler _hqHandler;
-
 		private bool _showMaps;
-
 		private bool _showHQ = true;
-
 		private static readonly ILog _log = LogManager.GetLogger(typeof(HQGUIHandler));
-
 		private int GetRelReduction => BSPAppSettings.HQ_MinRelReduction;
 
 		public string LastHQSummary { get; private set; }

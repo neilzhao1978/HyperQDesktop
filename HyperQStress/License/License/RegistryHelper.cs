@@ -7,17 +7,11 @@ namespace License
 		public class Keys
 		{
 			public const string STRESS_TEST_COUNTER_PATH = "Software\\BSP\\HyperQ Stress-emu";
-
 			public const string REST_TEST_COUNTER_PATH = "Software\\BSP\\HyperQ Rest-emu";
-
 			public const string TEST_COUNTER_KEY = "Index {0}";
-
 			public const string FREE_TESTS_INDICATOR_PATH = "Software\\WNP Config";
-
 			public const string STRESS_FREE_TESTS_INDICATOR_KEY = "Version 3";
-
 			public const string REST_FREE_TESTS_INDICATOR_KEY = "Version 4";
-
 			public const string PRODUCT_HISTORY_PATH = "Software\\WNP Config\\Outlets Diffs";
 
 			public static string GetTestCounterPath(ProductType productType)

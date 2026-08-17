@@ -27,9 +27,7 @@ namespace Persistence
 		}
 
 		private static readonly ILog _log = LogManager.GetLogger(typeof(LocalReferenceAccess));
-
 		private readonly ReferenceFileNameGenerator _refGen;
-
 		private readonly ByteArrayPool _arrayPool;
 
 		public LocalReferenceAccess(string root, int depth, int maxItemPerDir)

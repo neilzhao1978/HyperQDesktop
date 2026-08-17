@@ -5,67 +5,36 @@ namespace Persistence.DataObj
 	public class HQTrend : TestBased
 	{
 		public static string FIELD_VALDATA = "ValData";
-
 		public static string FIELD_NOISELEVELDATA = "NoiseLevelData";
-
 		public static string FIELD_NUMOFSAMPLES = "NumOfSamples";
-
 		public static string FIELD_MAPDATAI = "MapDataI";
-
 		public static string FIELD_MAPDATAII = "MapDataII";
-
 		public static string FIELD_MAPDATAIII = "MapDataIII";
-
 		public static string FIELD_MAPDATAAVR = "MapDataaVR";
-
 		public static string FIELD_MAPDATAAVL = "MapDataaVL";
-
 		public static string FIELD_MAPDATAAVF = "MapDataaVF";
-
 		public static string FIELD_MAPDATAV1 = "MapDataV1";
-
 		public static string FIELD_MAPDATAV2 = "MapDataV2";
-
 		public static string FIELD_MAPDATAV3 = "MapDataV3";
-
 		public static string FIELD_MAPDATAV4 = "MapDataV4";
-
 		public static string FIELD_MAPDATAV5 = "MapDataV5";
-
 		public static string FIELD_MAPDATAV6 = "MapDataV6";
-
 		public static string FIELD_MAPDATANUMSAMPLES = "MapDataNumSamples";
-
 		private float[] _valData;
-
 		private float[] _noiseLevelData;
-
 		private int _numOfSamples;
-
 		private float[] _mapDataI;
-
 		private float[] _mapDataII;
-
 		private float[] _mapDataIII;
-
 		private float[] _mapDataaVR;
-
 		private float[] _mapDataaVL;
-
 		private float[] _mapDataaVF;
-
 		private float[] _mapDataV1;
-
 		private float[] _mapDataV2;
-
 		private float[] _mapDataV3;
-
 		private float[] _mapDataV4;
-
 		private float[] _mapDataV5;
-
 		private float[] _mapDataV6;
-
 		private int _mapDataNumSamples;
 
 		public float[] ValData

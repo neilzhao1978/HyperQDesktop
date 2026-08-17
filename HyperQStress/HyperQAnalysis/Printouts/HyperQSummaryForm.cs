@@ -11,71 +11,38 @@ namespace HyperQAnalysis.Printouts
 	public class HyperQSummaryForm : HeaderForm
 	{
 		protected static HyperQSummaryManager _HQSummaryManager;
-
 		private IContainer components;
-
 		private Label labeltime11;
-
 		private Label labeltime12;
-
 		private Label labeltime13;
-
 		private Label labeltime14;
-
 		private PictureBox pictureBoxHQ1;
-
 		private PictureBox pictureBoxHQ2;
-
 		private PictureBox pictureBoxHQ3;
-
 		private HQGraphControl hqchartI;
-
 		private HQGraphControl hqchartaVR;
-
 		private HQGraphControl hqchartV4;
-
 		private HQGraphControl hqchartV1;
-
 		private HQGraphControl hqchartV5;
-
 		private HQGraphControl hqchartV2;
-
 		private HQGraphControl hqchartaVL;
-
 		private HQGraphControl hqchartII;
-
 		private HQGraphControl hqchartV6;
-
 		private HQGraphControl hqchartV3;
-
 		private HQGraphControl hqchartaVF;
-
 		private HQGraphControl hqchartIII;
-
 		private HQTableSummary hqTableSummary1;
-
 		private DataGridViewTextBoxColumn Collead1;
-
 		private DataGridViewTextBoxColumn ColRel1;
-
 		private DataGridViewTextBoxColumn ColAbs1;
-
 		private HQTableSummary hqTableSummary2;
-
 		private DataGridViewTextBoxColumn dataGridViewTextBoxColumn1;
-
 		private DataGridViewTextBoxColumn dataGridViewTextBoxColumn2;
-
 		private DataGridViewTextBoxColumn dataGridViewTextBoxColumn3;
-
 		private Label labelHyperQAbs;
-
 		private Label labeHyperQlRel;
-
 		private Label labelHyperTable;
-
 		private Label labelHyperQAbs1;
-
 		private Label labeHyperQlRel1;
 
 		public HyperQSummaryForm()

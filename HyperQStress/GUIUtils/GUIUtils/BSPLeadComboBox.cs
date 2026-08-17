@@ -8,7 +8,6 @@ namespace GUIUtils
 	public class BSPLeadComboBox : UserControl
 	{
 		public delegate void ClickControl(object sender);
-
 		private int _leadSelected;
 
 		public static string[] LeadName = new string[12]
@@ -16,13 +15,9 @@ namespace GUIUtils
 			"I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4",
 			"V5", "V6"
 		};
-
 		private Font _font;
-
 		private Color _foreColor;
-
 		private IContainer components;
-
 		private Label label;
 
 		[Browsable(true)]

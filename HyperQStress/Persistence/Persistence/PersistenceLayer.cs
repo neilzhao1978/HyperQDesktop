@@ -12,25 +12,15 @@ namespace Persistence
 	public class PersistenceLayer
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(PersistenceLayer));
-
 		public static string CONFIG_INI_FILE = "../config/config.ini";
-
 		private static PersistenceLayer _persistence;
-
 		private readonly Hashtable _dbObjectAdaptors;
-
 		private readonly Hashtable _dataObjectAdaptors;
-
 		private readonly DatabaseProvider _providerFactory;
-
 		private string _connectionString;
-
 		private ReferenceAccess _refAccess;
-
 		private string _rootDir;
-
 		private int _depth;
-
 		private int _itemsPerDir;
 
 		public ReferenceAccess RefAccess

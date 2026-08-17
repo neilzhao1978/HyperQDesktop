@@ -5,7 +5,6 @@ namespace Persistence.DataObj
 	public class TestSummary : TestBased
 	{
 		public static string FIELD_DESCRIPTION = "Description";
-
 		private string _description;
 
 		public string Description

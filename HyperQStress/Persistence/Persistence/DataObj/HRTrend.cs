@@ -5,15 +5,10 @@ namespace Persistence.DataObj
 	public class HRTrend : TestBased
 	{
 		public static string FIELD_NUMOFSAMPLES = "NumOfSamples";
-
 		public static string FIELD_VALDATA = "ValData";
-
 		public static string FIELD_NOISYDATA = "NoisyData";
-
 		private int _numOfSamples;
-
 		private float[] _valData;
-
 		private float[] _noisyData;
 
 		public int NumOfSamples

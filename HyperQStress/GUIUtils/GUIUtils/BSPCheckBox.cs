@@ -10,23 +10,14 @@ namespace GUIUtils
 	public class BSPCheckBox : CheckBox
 	{
 		private const int SPACE_TEXT_IMAGE = 8;
-
 		private Image[] _imageNormal = new Image[2];
-
 		private Image[] _imagePressed = new Image[2];
-
 		private Image[] _imageMouseOver = new Image[2];
-
 		private Image[] _imageInactive = new Image[2];
-
 		private bool _modified;
-
 		private CompState state = CompState.Normal;
-
 		private CompState _originalState = CompState.Normal;
-
 		private Color _originalColor = Color.Black;
-
 		private bool _antiAliasText = true;
 
 		[Browsable(false)]

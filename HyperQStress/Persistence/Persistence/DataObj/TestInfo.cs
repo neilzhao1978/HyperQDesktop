@@ -5,71 +5,38 @@ namespace Persistence.DataObj
 	public class TestInfo : BaseDataObject
 	{
 		public static string FIELD_TECHID = "TechID";
-
 		public static string FIELD_PHYSICIANID = "PhysicianID";
-
 		public static string FIELD_PROTOCOLID = "ProtocolID";
-
 		public static string FIELD_PATIENTID = "PatientID";
-
 		public static string FIELD_REASON = "Reason";
-
 		public static string FIELD_MEDICATIONS = "Medications";
-
 		public static string FIELD_REASONFORENDING = "ReasonForEnding";
-
 		public static string FIELD_INTERPRETATION = "Interpretation";
-
 		public static string FIELD_STARTTIME = "StartTime";
-
 		public static string FIELD_ENDTIME = "EndTime";
-
 		public static string FIELD_SOFTWAREVERSION = "SoftwareVersion";
-
 		public static string FIELD_DAQDEVICETYPE = "DAQDeviceType";
-
 		public static string FIELD_DIRTYFLAG = "DirtyFlag";
-
 		public static string FIELD_ENGINECONFIGID = "EngineConfigID";
-
 		public static string FIELD_SITEID = "SiteID";
-
 		public static string FIELD_MAXHR = "MaxHR";
-
 		public static string FIELD_TARGETHRPERCENT = "TargetHRPercent";
-
 		private string _techID;
-
 		private string _physicianID;
-
 		private string _protocolID;
-
 		private string _patientID;
-
 		private string _reason;
-
 		private string _medications;
-
 		private string _reasonForEnding;
-
 		private string _interpretation;
-
 		private DateTime _startTime;
-
 		private DateTime _endTime;
-
 		private string _softwareVersion;
-
 		private int _dAQDeviceType;
-
 		private bool _dirtyFlag;
-
 		private int _engineConfigID;
-
 		private string _siteID;
-
 		private int _maxHR;
-
 		private int _targetHRPercent;
 
 		public string TechID

@@ -14,35 +14,20 @@ namespace HyperQAnalysis.UI.Dialogs
 	public class ChangePasswordWin : BSPBaseForm
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(PwdWin));
-
 		private BSPMessageBox.MessageBoxIcon _icon;
-
 		private IContainer components;
-
 		protected Panel panelBackButtons;
-
 		protected BSPImageButton OKbutton;
-
 		protected BSPImageButton buttonCancel;
-
 		private Label label12;
-
 		private ToolTip toolTip1;
-
 		private BSPLabel oldPasswordLabel;
-
 		private TextBox oldPassword;
-
 		private Label restrictions;
-
 		private BSPLabel newPasswordLabel;
-
 		private TextBox newPassword;
-
 		private BSPLabel reenterPasswordLabel;
-
 		private TextBox reenterPassword;
-
 		public string NewPassword => newPassword.Text;
 
 		public new BSPMessageBox.MessageBoxIcon Icon

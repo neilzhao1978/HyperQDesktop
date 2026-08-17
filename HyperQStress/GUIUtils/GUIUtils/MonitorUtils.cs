@@ -7,9 +7,7 @@ namespace GUIUtils
 	public class MonitorUtils
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(MonitorUtils));
-
 		private static Size _resolution;
-
 		private static Size _size;
 
 		public static Size GetResolution()

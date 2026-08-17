@@ -8,13 +8,9 @@ namespace HyperQAnalysis
 	public class TestMetaData
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(TestMetaData));
-
 		private TestMetaDataParser _parser;
-
 		public DeviceType DeviceType => _parser.Type;
-
 		public string MetaDataFilename => _parser.MetaDataFilename;
-
 		public string EcgDataFile => _parser.EcgDataFile;
 
 		public float EnergyFactor
