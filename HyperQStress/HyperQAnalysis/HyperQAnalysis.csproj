@@ -26,23 +26,11 @@
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
-    <Reference Include="Persistence">
-      <HintPath>..\libs\Persistence.dll</HintPath>
-    </Reference>
     <Reference Include="AlgorithmInterface">
       <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
     </Reference>
-    <Reference Include="CommonUtils">
-      <HintPath>..\libs\CommonUtils.dll</HintPath>
-    </Reference>
     <Reference Include="DAQInterface">
       <HintPath>..\libs\DAQInterface.dll</HintPath>
-    </Reference>
-    <Reference Include="License">
-      <HintPath>..\libs\License.dll</HintPath>
-    </Reference>
-    <Reference Include="GUIUtils">
-      <HintPath>..\libs\GUIUtils.dll</HintPath>
     </Reference>
     <Reference Include="BSPResources">
       <HintPath>..\libs\BSPResources.dll</HintPath>
@@ -90,4 +78,10 @@
     <MakeDir Directories="$(OutDir)..\Config;$(OutDir)..\Help;$(OutDir)..\reports" />
     <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed-&gt;'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
+  <ItemGroup>
+    <ProjectReference Include="..\Persistence\Persistence.csproj" />
+    <ProjectReference Include="..\License\License.csproj" />
+    <ProjectReference Include="..\CommonUtils\CommonUtils.csproj" />
+    <ProjectReference Include="..\GUIUtils\GUIUtils.csproj" />
+  </ItemGroup>
 </Project>

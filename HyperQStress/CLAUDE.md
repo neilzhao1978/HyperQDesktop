@@ -35,25 +35,40 @@ Verified working: launching the built exe with no args shows the full-screen mai
 
 SDK-style project (`Microsoft.NET.Sdk.WindowsDesktop`), `net48`, `WinExe`, `PlatformTarget=x86`, C# 7.3, `AllowUnsafeBlocks`. `RootNamespace` is `HyperQAnalysis`, and each form's `.resx` sits next to its `.cs` in namespace-mirroring folders (`UI\Dialogs\About.resx`), exactly like RestILSpy — this is what lets the VS designer open and edit the forms, and path-based resource naming (`RootNamespace` + folder path) reproduces the original manifest names with no per-file `LogicalName` overrides. Every resource-owning type here lives in a `HyperQAnalysis.*` namespace that mirrors its folder, so there is no outlier like Rest's `MainMenu`.
 
-**Reference assemblies are vendored in repo-root `libs\`** — all B.S.P./third-party `<Reference>` HintPaths resolve to `..\libs\`, originally sourced from `E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\`. No NuGet packages; no test projects.
+## Solution Projects
 
-## External Dependencies (vendored in libs\)
+The solution contains **five decompiled projects** (all ilspycmd 8.2, `-lv CSharp7_3`, from the same deployment bin):
 
-| Assembly | Purpose |
-|---|---|
-| `AlgorithmInterface` | Native C++ engine wrapper (`HyperQEngineAdaptor`) |
-| `Persistence` | Data objects (patient/test/HQ data) |
-| `GUIUtils` | Custom WinForms controls (graphs, panels) |
-| `CommonUtils` | `BSPMessageBox`, `FileCommands`, `EventLog`, localized `Texts` |
-| `BSPResources` | `ResourceManager` (`.lang` files, `ProductType.Stress`), `ButtonImages`, `ScreenManager` |
-| `DAQInterface` | ECG device file readers |
-| `License` | HASP dongle + soft-license |
-| `ChartFX.WinForms` + `.Base`/`.Adornments`/`.Annotation` | Charting (referenced transitively via GUIUtils types) |
-| `Newtonsoft.Json` | JSON metadata parsing (Beecardia, CLI JSON input) |
-| `PdfSharp` | PDF report output |
-| `log4net` | Logging |
+| Project | TFM | Purpose |
+|---|---|---|
+| `HyperQAnalysis` (WinExe) | net48 | The Stress analyzer application |
+| `Persistence` | net40 | Data objects (patient/test/HQ data), XML/DB layers |
+| `CommonUtils` | net40 | `BSPMessageBox`, `FileCommands`, `EventLog`, localized `Texts` |
+| `License` | net40 | HASP dongle + soft-license |
+| `GUIUtils` | net40 | Custom WinForms controls (graphs, panels, base forms) |
 
-GAC references: `System.Xml`, `System.Core`, `System.Configuration`, `System.Printing`.
+Dependency wiring is by **ProjectReference**: the exe references all four libraries; `Persistence`, `License`, and `GUIUtils` each reference `CommonUtils`. The library projects keep ILSpy's layout (empty `<RootNamespace />`, nested namespace folders); `GUIUtils`' 13 `.resx` files sit next to their forms with explicit `DependentUpon` + `LogicalName` entries (designer-ready, manifest names pinned). The rebuilt DLLs land in the shared `bin\...\net48\` via the exe build, overwriting the seeded deployment copies.
+
+**Remaining binary references are vendored in repo-root `libs\`** — HintPaths resolve to `..\libs\`, originally sourced from `E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\`. No NuGet packages; no test projects.
+
+| Assembly | Referenced by | Purpose |
+|---|---|---|
+| `AlgorithmInterface` | exe | Native C++ engine wrapper (`HyperQEngineAdaptor`) — mixed-mode, cannot be decompiled to C# |
+| `BSPResources` | exe | `ResourceManager` (`.lang` files, `ProductType.Stress`), `ButtonImages`, `ScreenManager` |
+| `DAQInterface` | exe | ECG device file readers |
+| `ChartFX.WinForms` + `.Base`/`.Adornments`/`.Annotation` | exe, GUIUtils | Third-party charting |
+| `Newtonsoft.Json` | exe | JSON metadata parsing (Beecardia, CLI JSON input) |
+| `PdfSharp` | exe | PDF report output |
+| `log4net` | all | Logging |
+| `MySql.Data` | Persistence | MySQL access |
+| `ICSharpCode.SharpZipLib` | CommonUtils | Zip archives |
+| `hasp_net_windows` | License | HASP dongle interop |
+
+`libs\` also still holds the **original** `Persistence/License/CommonUtils/GUIUtils` DLLs — no longer referenced by any project, kept as reference binaries for diffing rebuilt output against the shipped versions. None of the B.S.P. assemblies are strong-named, so the prebuilt DLLs in bin (DAQInterface etc.) bind to the rebuilt versions without issue.
+
+GAC references: `System.Xml`, `System.Core`, `System.Configuration`, `System.Printing`, `System.Data`, `System.Management`, `Microsoft.VisualC`.
+
+Like the exe, the original `GUIUtils.dll` embeds 9 empty (0-entry) `.resources` streams that ILSpy skips (`BSPGraph`, `HQGraphControl`, `MenuForm`, ...); none of those classes use `ComponentResourceManager`, so the rebuilt DLL is functionally equivalent. `Persistence`, `License`, and `CommonUtils` embed no resources at all.
 
 ## Source Layout (HyperQAnalysis/ project folder)
 

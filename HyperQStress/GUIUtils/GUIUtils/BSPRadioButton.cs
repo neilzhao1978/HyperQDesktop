@@ -1,0 +1,344 @@
+using System;
+using System.ComponentModel;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Windows.Forms;
+
+namespace GUIUtils
+{
+	public class BSPRadioButton : RadioButton
+	{
+		private const int SPACE_TEXT_IMAGE = 5;
+
+		private Image[] _imageNormal = new Image[2];
+
+		private Image[] _imagePressed = new Image[2];
+
+		private Image[] _imageMouseOver = new Image[2];
+
+		private Image[] _imageInactive = new Image[2];
+
+		private bool _modified;
+
+		private CompState state = CompState.Normal;
+
+		private bool _antiAliasText = true;
+
+		[Browsable(false)]
+		public new Image Image
+		{
+			get
+			{
+				return base.Image;
+			}
+			set
+			{
+				base.Image = value;
+			}
+		}
+
+		[Browsable(false)]
+		public new ImageList ImageList
+		{
+			get
+			{
+				return base.ImageList;
+			}
+			set
+			{
+				base.ImageList = value;
+			}
+		}
+
+		[Browsable(false)]
+		public new int ImageIndex
+		{
+			get
+			{
+				return base.ImageIndex;
+			}
+			set
+			{
+				base.ImageIndex = value;
+			}
+		}
+
+		[Browsable(true)]
+		public new Color ForeColor
+		{
+			get
+			{
+				return base.ForeColor;
+			}
+			set
+			{
+				base.ForeColor = value;
+			}
+		}
+
+		[Browsable(true)]
+		[Category("Appearance")]
+		[Description("Image to be displayed while the checkbox state is in normal state and checked.")]
+		[RefreshProperties(RefreshProperties.Repaint)]
+		public Image ImageCheckedNormal
+		{
+			get
+			{
+				return _imageNormal[1];
+			}
+			set
+			{
+				_imageNormal[1] = value;
+			}
+		}
+
+		[Browsable(true)]
+		[Category("Appearance")]
+		[Description("Image to be displayed while the checkbox is inactive and checked.")]
+		[RefreshProperties(RefreshProperties.Repaint)]
+		public Image ImageCheckedInactive
+		{
+			get
+			{
+				return _imageInactive[1];
+			}
+			set
+			{
+				_imageInactive[1] = value;
+			}
+		}
+
+		[Browsable(true)]
+		[Category("Appearance")]
+		[Description("Image to be displayed while the checkbox state is pressed and checked.")]
+		[RefreshProperties(RefreshProperties.Repaint)]
+		public Image ImageCheckedPressed
+		{
+			get
+			{
+				return _imagePressed[1];
+			}
+			set
+			{
+				_imagePressed[1] = value;
+			}
+		}
+
+		[Browsable(true)]
+		[Category("Appearance")]
+		[Description("Image to be displayed while the checkbox state is MouseOver and checked.")]
+		[RefreshProperties(RefreshProperties.Repaint)]
+		public Image ImageCheckedMouseOver
+		{
+			get
+			{
+				return _imageMouseOver[1];
+			}
+			set
+			{
+				_imageMouseOver[1] = value;
+			}
+		}
+
+		[Browsable(true)]
+		[Category("Appearance")]
+		[Description("Image to be displayed while the checkbox state is in normal state and checked.")]
+		[RefreshProperties(RefreshProperties.Repaint)]
+		public Image ImageUncheckedNormal
+		{
+			get
+			{
+				return _imageNormal[0];
+			}
+			set
+			{
+				_imageNormal[0] = value;
+			}
+		}
+
+		[Browsable(true)]
+		[Category("Appearance")]
+		[Description("Image to be displayed while the checkbox is inactive and unchecked.")]
+		[RefreshProperties(RefreshProperties.Repaint)]
+		public Image ImageUncheckedInactive
+		{
+			get
+			{
+				return _imageInactive[0];
+			}
+			set
+			{
+				_imageInactive[0] = value;
+			}
+		}
+
+		[Browsable(true)]
+		[Category("Appearance")]
+		[Description("Image to be displayed while the checkbox state is pressed and unchecked.")]
+		[RefreshProperties(RefreshProperties.Repaint)]
+		public Image ImageUncheckedPressed
+		{
+			get
+			{
+				return _imagePressed[0];
+			}
+			set
+			{
+				_imagePressed[0] = value;
+			}
+		}
+
+		[Browsable(true)]
+		[Category("Appearance")]
+		[Description("Image to be displayed while the checkbox state is MouseOver and unchecked.")]
+		[RefreshProperties(RefreshProperties.Repaint)]
+		public Image ImageUncheckedMouseOver
+		{
+			get
+			{
+				return _imageMouseOver[0];
+			}
+			set
+			{
+				_imageMouseOver[0] = value;
+			}
+		}
+
+		public bool AntiAliasText
+		{
+			get
+			{
+				return _antiAliasText;
+			}
+			set
+			{
+				_antiAliasText = value;
+			}
+		}
+
+		public bool Modified
+		{
+			get
+			{
+				return _modified;
+			}
+			set
+			{
+				_modified = value;
+			}
+		}
+
+		public BSPRadioButton()
+		{
+			SetStyle(ControlStyles.SupportsTransparentBackColor, value: true);
+			BackColor = Color.Transparent;
+		}
+
+		protected override void OnPaint(PaintEventArgs e)
+		{
+			if (e != null && e.Graphics != null)
+			{
+				Image currentImage = GetCurrentImage();
+				if (currentImage == null)
+				{
+					base.OnPaint(e);
+					return;
+				}
+				base.OnPaintBackground(e);
+				Rectangle clientRectangle = base.ClientRectangle;
+				Graphics graphics = e.Graphics;
+				int num = SystemInformation.MenuCheckSize.Width;
+				clientRectangle = ((base.CheckAlign != ContentAlignment.MiddleLeft) ? Rectangle.FromLTRB(clientRectangle.Right - num - 1, (clientRectangle.Height - num) / 2, clientRectangle.Right, (clientRectangle.Height + num) / 2) : Rectangle.FromLTRB(0, (clientRectangle.Height - num) / 2, num, (clientRectangle.Height + num) / 2));
+				graphics.DrawImage(currentImage, clientRectangle);
+				PointF pos = new PointF(0f, 0f);
+				SizeF sizeF = e.Graphics.MeasureString(Text, Font);
+				pos.X = currentImage.Width + 5;
+				pos.Y = ((float)base.Height - sizeF.Height) / 2f;
+				PaintText(graphics, pos);
+			}
+		}
+
+		protected void PaintText(Graphics g, PointF pos)
+		{
+			if (AntiAliasText)
+			{
+				g.SmoothingMode = SmoothingMode.AntiAlias;
+				g.TextRenderingHint = TextRenderingHint.AntiAlias;
+			}
+			g.DrawString(Text, Font, new SolidBrush(ForeColor), pos);
+		}
+
+		private Image GetCurrentImage()
+		{
+			int num = (base.Checked ? 1 : 0);
+			Image image = _imageNormal[num];
+			switch (state)
+			{
+			case CompState.MouseOver:
+				if (_imageMouseOver != null)
+				{
+					image = _imageMouseOver[num];
+				}
+				break;
+			case CompState.Pushed:
+				if (_imagePressed != null)
+				{
+					image = _imagePressed[num];
+				}
+				break;
+			case CompState.Inactive:
+				if (_imageInactive != null)
+				{
+					image = _imageInactive[num];
+				}
+				else if (image != null)
+				{
+					_imageInactive[num] = BSPControlFunctions.ConvertToGrayscale(new Bitmap(_imageNormal[num]));
+				}
+				break;
+			}
+			return image;
+		}
+
+		protected override void OnCheckedChanged(EventArgs e)
+		{
+			base.OnCheckedChanged(e);
+			_modified = !_modified;
+		}
+
+		protected override void OnMouseEnter(EventArgs e)
+		{
+			state = CompState.MouseOver;
+			Invalidate();
+			base.OnMouseEnter(e);
+		}
+
+		protected override void OnMouseLeave(EventArgs e)
+		{
+			state = CompState.Normal;
+			Invalidate();
+			base.OnMouseLeave(e);
+		}
+
+		protected override void OnMouseDown(MouseEventArgs e)
+		{
+			if ((e.Button & MouseButtons.Left) == MouseButtons.Left)
+			{
+				state = CompState.Pushed;
+				Invalidate();
+				base.OnMouseDown(e);
+			}
+		}
+
+		protected override void OnMouseUp(MouseEventArgs e)
+		{
+			if ((e.Button & MouseButtons.Left) == MouseButtons.Left)
+			{
+				state = CompState.Normal;
+			}
+			Invalidate();
+			base.OnMouseUp(e);
+		}
+	}
+}
