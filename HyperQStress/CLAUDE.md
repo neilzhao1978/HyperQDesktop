@@ -8,8 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## IMPORTANT: This is decompiled source
 
-This repository is **ILSpy-decompiled source** (ilspycmd 8.2) of the shipped binary
-`E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\HyperQAnalysis.exe` (hence the repo name `StressILSpy`).
+This repository is **ILSpy-decompiled source** (ilspycmd 8.2, `-lv CSharp7_3`) of the shipped binary
+`E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\HyperQAnalysis.exe` (hence the repo name `StressILSpy`). The C# 7.3 language level was chosen deliberately: it makes ILSpy emit block-scoped namespaces, which the VS WinForms designer's CodeDom reader requires (file-scoped namespaces break form editing).
 
 - Local variable names are decompiler output (`text2`, `flag`, `num3`) and carry no semantic meaning. Method, field, and type names are original.
 - When editing, match the surrounding decompiled style rather than "cleaning it up," unless explicitly asked to refactor.
@@ -24,7 +24,7 @@ msbuild HyperQAnalysis.sln -restore -p:Configuration=Debug -p:Platform=x86
 
 MSBuild lives at `C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe` on this machine. Output goes to the shared repo-root `bin\x86\Debug\net48\` (`BaseOutputPath=..\bin\`).
 
-SDK-style project (`Microsoft.NET.Sdk.WindowsDesktop`), `net48`, `WinExe`, `PlatformTarget=x86`, C# 11 (`LangVersion` from ilspycmd 8.2), `AllowUnsafeBlocks`. `<RootNamespace />` is intentionally **empty**: ILSpy drops `.resx` files at the project root named by fully-qualified type (`HyperQAnalysis.HyperQWin.resx`), and path-based naming with an empty root namespace yields the correct manifest names. Do not set a RootNamespace without also restructuring the resx files (see sibling RestILSpy history for how that was done there).
+SDK-style project (`Microsoft.NET.Sdk.WindowsDesktop`), `net48`, `WinExe`, `PlatformTarget=x86`, C# 7.3, `AllowUnsafeBlocks`. `RootNamespace` is `HyperQAnalysis`, and each form's `.resx` sits next to its `.cs` in namespace-mirroring folders (`UI\Dialogs\About.resx`), exactly like RestILSpy — this is what lets the VS designer open and edit the forms, and path-based resource naming (`RootNamespace` + folder path) reproduces the original manifest names with no per-file `LogicalName` overrides. Every resource-owning type here lives in a `HyperQAnalysis.*` namespace that mirrors its folder, so there is no outlier like Rest's `MainMenu`.
 
 **Reference assemblies are vendored in repo-root `libs\`** — all B.S.P./third-party `<Reference>` HintPaths resolve to `..\libs\`, originally sourced from `E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\`. No NuGet packages; no test projects.
 
@@ -46,13 +46,15 @@ SDK-style project (`Microsoft.NET.Sdk.WindowsDesktop`), `net48`, `WinExe`, `Plat
 
 GAC references: `System.Xml`, `System.Core`, `System.Configuration`, `System.Printing`.
 
-## Source Layout (HyperQAnalysis/)
+## Source Layout (HyperQAnalysis/ project folder)
 
-- `HyperQAnalysis/` — main namespace: `Program`, `HyperQWin` (main form), `DataManager`, `TestManager`, `StoreTests`, data handlers (`AveECGHandler`, `ExerciseEcgHandler`, `HQHandler`, `HRHandler`, `LeadResultHandler`) driven by the `Events/` pub-sub (`EventsManager`, `AnalyzedDataEvent`, ...), `BatchRunner`
-- `HyperQAnalysis/TestMetaDataParsers/` — per-vendor patient metadata parsers: Schiller, GE, Norav, Edan, Beecardia, Biomedical, LandCom
-- `HyperQAnalysis/UI/` — `HQGUIHandler`, `Controls/` (MainMenu, HQLeadsControl, ...), `Dialogs/` (SettingsWin, QRSEditWin, TestsWin, LoginWin, LicenseWin, ...)
-- `HyperQAnalysis/Printouts/` — `PrintManager`, `PrintForm`, `HyperQSummaryForm` + print sub-controls
-- `HyperQAnalysis/Settings/` — `BSPAppSettings` (bsp.properties), `Localization`
-- `HyperQAnalysis/UserManagement/`, `Utils/`, `Helper/`, `PublicClass/` — support code
+Namespace folders sit directly at the project root (the extra `HyperQAnalysis\` nesting from ILSpy's `--nested-directories` was flattened, matching RestILSpy):
+
+- project root — main namespace: `Program`, `HyperQWin` (main form), `DataManager`, `TestManager`, `StoreTests`, data handlers (`AveECGHandler`, `ExerciseEcgHandler`, `HQHandler`, `HRHandler`, `LeadResultHandler`) driven by the `Events/` pub-sub (`EventsManager`, `AnalyzedDataEvent`, ...), `BatchRunner`
+- `TestMetaDataParsers/` — per-vendor patient metadata parsers: Schiller, GE, Norav, Edan, Beecardia, Biomedical, LandCom
+- `UI/` — `HQGUIHandler`, `Controls/` (MainMenu, HQLeadsControl, ...), `Dialogs/` (SettingsWin, QRSEditWin, TestsWin, LoginWin, LicenseWin, ...)
+- `Printouts/` — `PrintManager`, `PrintForm`, `HyperQSummaryForm` + print sub-controls
+- `Settings/` — `BSPAppSettings` (bsp.properties), `Localization`
+- `UserManagement/`, `Utils/`, `Helper/`, `PublicClass/` — support code (`Helper` and `PublicClass` are their own root namespaces)
 
 Architecture mirrors the Rest analyzer closely (managers + `IDataHandler` observers over `EventsManager`); see `E:\git\RestILSpy\CLAUDE.md` for the shared patterns. Notable stress-specific additions: `ExerciseEcgHandler`, `BatchRunner`, the multi-vendor `TestMetaDataParsers`, and user login/`UserManagement`.
