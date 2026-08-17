@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <AssemblyName>HyperQAnalysis</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>AnyCPU;x86</Platforms>
+    <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net48 -->
+    <BaseOutputPath>..\bin\</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>11.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <RootNamespace />
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="HyperQAnalysis.exe.licenses" />
+    <EmbeddedResource Include="HyperQAnalysis.exe.licenses" LogicalName="HyperQAnalysis.exe.licenses" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="log4net">
+      <HintPath>..\libs\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="Persistence">
+      <HintPath>..\libs\Persistence.dll</HintPath>
+    </Reference>
+    <Reference Include="AlgorithmInterface">
+      <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="CommonUtils">
+      <HintPath>..\libs\CommonUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="DAQInterface">
+      <HintPath>..\libs\DAQInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="License">
+      <HintPath>..\libs\License.dll</HintPath>
+    </Reference>
+    <Reference Include="GUIUtils">
+      <HintPath>..\libs\GUIUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="BSPResources">
+      <HintPath>..\libs\BSPResources.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Xml" />
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>..\libs\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="PdfSharp">
+      <HintPath>..\libs\PdfSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms">
+      <HintPath>..\libs\ChartFX.WinForms.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Base">
+      <HintPath>..\libs\ChartFX.WinForms.Base.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Adornments">
+      <HintPath>..\libs\ChartFX.WinForms.Adornments.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Annotation">
+      <HintPath>..\libs\ChartFX.WinForms.Annotation.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Printing" />
+  </ItemGroup>
+</Project>
