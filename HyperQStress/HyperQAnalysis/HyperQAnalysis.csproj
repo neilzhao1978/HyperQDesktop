@@ -32,9 +32,6 @@
     <Reference Include="DAQInterface">
       <HintPath>..\libs\DAQInterface.dll</HintPath>
     </Reference>
-    <Reference Include="BSPResources">
-      <HintPath>..\libs\BSPResources.dll</HintPath>
-    </Reference>
     <Reference Include="System.Xml" />
     <Reference Include="Newtonsoft.Json">
       <HintPath>..\libs\Newtonsoft.Json.dll</HintPath>
@@ -83,5 +80,6 @@
     <ProjectReference Include="..\License\License.csproj" />
     <ProjectReference Include="..\CommonUtils\CommonUtils.csproj" />
     <ProjectReference Include="..\GUIUtils\GUIUtils.csproj" />
+    <ProjectReference Include="..\BSPResources\BSPResources.csproj" />
   </ItemGroup>
 </Project>

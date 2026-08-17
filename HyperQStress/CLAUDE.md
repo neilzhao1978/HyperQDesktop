@@ -39,7 +39,7 @@ SDK-style project (`Microsoft.NET.Sdk.WindowsDesktop`), `net48`, `WinExe`, `Plat
 
 ## Solution Projects
 
-The solution contains **five decompiled projects** (all ilspycmd 8.2, `-lv CSharp7_3`, from the same deployment bin):
+The solution contains **six decompiled projects** (all ilspycmd 8.2, `-lv CSharp7_3`, from the same deployment bin):
 
 | Project | TFM | Purpose |
 |---|---|---|
@@ -48,6 +48,7 @@ The solution contains **five decompiled projects** (all ilspycmd 8.2, `-lv CShar
 | `CommonUtils` | net40 | `BSPMessageBox`, `FileCommands`, `EventLog`, localized `Texts` |
 | `License` | net40 | HASP dongle + soft-license |
 | `GUIUtils` | net40 | Custom WinForms controls (graphs, panels, base forms) |
+| `BSPResources` | net40 | `ResourceManager` (`.lang` files, `ProductType.Stress`), `ButtonImages`, `ScreenManager` — no embedded resources, images/lang load from disk |
 
 Dependency wiring is by **ProjectReference**: the exe references all four libraries; `Persistence`, `License`, and `GUIUtils` each reference `CommonUtils`. The library projects keep ILSpy's layout (empty `<RootNamespace />`, nested namespace folders); `GUIUtils`' 13 `.resx` files sit next to their forms with explicit `DependentUpon` + `LogicalName` entries (designer-ready, manifest names pinned). The rebuilt DLLs land in the shared `bin\...\net48\` via the exe build, overwriting the seeded deployment copies.
 
@@ -56,7 +57,6 @@ Dependency wiring is by **ProjectReference**: the exe references all four librar
 | Assembly | Referenced by | Purpose |
 |---|---|---|
 | `AlgorithmInterface` | exe | Native C++ engine wrapper (`HyperQEngineAdaptor`) — mixed-mode, cannot be decompiled to C# |
-| `BSPResources` | exe | `ResourceManager` (`.lang` files, `ProductType.Stress`), `ButtonImages`, `ScreenManager` |
 | `DAQInterface` | exe | ECG device file readers |
 | `ChartFX.WinForms` + `.Base`/`.Adornments`/`.Annotation` | exe, GUIUtils | Third-party charting |
 | `Newtonsoft.Json` | exe | JSON metadata parsing (Beecardia, CLI JSON input) |
@@ -66,7 +66,7 @@ Dependency wiring is by **ProjectReference**: the exe references all four librar
 | `ICSharpCode.SharpZipLib` | CommonUtils | Zip archives |
 | `hasp_net_windows` | License | HASP dongle interop |
 
-`libs\` also still holds the **original** `Persistence/License/CommonUtils/GUIUtils` DLLs — no longer referenced by any project, kept as reference binaries for diffing rebuilt output against the shipped versions. None of the B.S.P. assemblies are strong-named, so the prebuilt DLLs in bin (DAQInterface etc.) bind to the rebuilt versions without issue.
+`libs\` also still holds the **original** `Persistence/License/CommonUtils/GUIUtils/BSPResources` DLLs — no longer referenced by any project, kept as reference binaries for diffing rebuilt output against the shipped versions. None of the B.S.P. assemblies are strong-named, so the prebuilt DLLs in bin (DAQInterface etc.) bind to the rebuilt versions without issue.
 
 GAC references: `System.Xml`, `System.Core`, `System.Configuration`, `System.Printing`, `System.Data`, `System.Management`, `Microsoft.VisualC`.
 
