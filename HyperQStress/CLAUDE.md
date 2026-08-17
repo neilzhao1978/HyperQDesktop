@@ -24,6 +24,15 @@ msbuild HyperQAnalysis.sln -restore -p:Configuration=Debug -p:Platform=x86
 
 MSBuild lives at `C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe` on this machine. Output goes to the shared repo-root `bin\x86\Debug\net48\` (`BaseOutputPath=..\bin\`).
 
+## Run (runtime data requirements)
+
+The app dies silently at startup (no window, quick exit) if its runtime data is missing — `Program.Main` probes `<exeDir>\Resources\*.lang` first thing, and any exception is swallowed by the outer catch into `EventLog` before a window exists. Two layers of runtime data are required:
+
+1. **Siblings of the exe folder** (`bin\x86\Debug\` level): `Config\` (bsp.properties, HyperQAnalysis.exe.config), `Help\`, `reports\`. These are restored automatically after every build by the `EnsureRuntimeFolders` csproj target from the tracked repo-root `runtime\` template — only absent files are copied, so live edits to `bsp.properties` and generated reports survive rebuilds.
+2. **Inside the exe folder** (`bin\x86\Debug\net48\`): `Resources\` (`Resources.en.lang` / `Resources.cn.lang`), `Templates\`, native engine folders `x86\`/`x64\`, and the transitive runtime DLLs (BSP_Engine_Algorithm, BSPAccess, MortaraAccess, ECGConversion, GemBox, SkiaSharp/HarfBuzz, Npgsql, MySql.Data, ...). These are **seeded, not tracked** (bin\ is gitignored): if bin\ is ever wiped, re-copy everything except `HyperQAnalysis.*` from `E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\` (including the `Resources`, `Templates`, `x86`, `x64` subfolders).
+
+Verified working: launching the built exe with no args shows the full-screen main window ("HyperQ Analyzer-Stress", 12-lead HF-QRS grid).
+
 SDK-style project (`Microsoft.NET.Sdk.WindowsDesktop`), `net48`, `WinExe`, `PlatformTarget=x86`, C# 7.3, `AllowUnsafeBlocks`. `RootNamespace` is `HyperQAnalysis`, and each form's `.resx` sits next to its `.cs` in namespace-mirroring folders (`UI\Dialogs\About.resx`), exactly like RestILSpy — this is what lets the VS designer open and edit the forms, and path-based resource naming (`RootNamespace` + folder path) reproduces the original manifest names with no per-file `LogicalName` overrides. Every resource-owning type here lives in a `HyperQAnalysis.*` namespace that mirrors its folder, so there is no outlier like Rest's `MainMenu`.
 
 **Reference assemblies are vendored in repo-root `libs\`** — all B.S.P./third-party `<Reference>` HintPaths resolve to `..\libs\`, originally sourced from `E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\`. No NuGet packages; no test projects.

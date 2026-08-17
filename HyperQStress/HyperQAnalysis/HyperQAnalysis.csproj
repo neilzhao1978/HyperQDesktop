@@ -70,4 +70,24 @@
     <Reference Include="System.Core" />
     <Reference Include="System.Printing" />
   </ItemGroup>
+  <!--
+    The app reads runtime data as siblings of the exe's parent: ..\Config
+    (bsp.properties), ..\Help, ..\reports (relative to the exe in net48\).
+    These are NOT build outputs, so a wiped shared bin leaves them missing —
+    Program.Main then dies before showing a window (the exe-side Resources\
+    *.lang probe throws). Recreate the folders from the tracked ..\runtime\
+    template after each build, copying only files that are absent so live
+    bsp.properties edits and generated report files are never overwritten.
+    The exe-side folders (Resources\, Templates\, x86\, x64\) and transitive
+    runtime DLLs are seeded into bin\ from the original deployment and are
+    not tracked; re-seed from
+    'E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin' if bin\ is wiped.
+  -->
+  <Target Name="EnsureRuntimeFolders" AfterTargets="Build">
+    <ItemGroup>
+      <RuntimeSeed Include="$(MSBuildProjectDirectory)\..\runtime\**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(OutDir)..\Config;$(OutDir)..\Help;$(OutDir)..\reports" />
+    <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed-&gt;'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
 </Project>
