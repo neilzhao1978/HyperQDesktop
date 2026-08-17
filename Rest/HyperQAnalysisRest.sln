@@ -4,11 +4,11 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 VisualStudioVersion = 17.14.37411.7 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HyperQAnalysisRest", "HyperQAnalysisRest\HyperQAnalysisRest.csproj", "{97711F01-7BCC-CB51-C162-56FC331344F1}"
-	ProjectSection(ProjectDependencies) = postProject
-		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA} = {8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}
-	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PrintPlugin", "PrintPlugin\PrintPlugin.csproj", "{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}"
+	ProjectSection(ProjectDependencies) = postProject
+		{97711F01-7BCC-CB51-C162-56FC331344F1} = {97711F01-7BCC-CB51-C162-56FC331344F1}
+	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GUIUtils", "GUIUtils\GUIUtils.csproj", "{372FE522-A52E-406D-83D0-E583A9310262}"
 EndProject

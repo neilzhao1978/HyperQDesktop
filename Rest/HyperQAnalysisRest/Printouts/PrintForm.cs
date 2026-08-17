@@ -30,6 +30,8 @@ namespace HyperQAnalysisRest.Printouts
 		private int _maxWidth;
 		private PrintController _controller;
 		private List<Color> colors = new List<Color>();
+		private ContinuationPrintDocument _continuation;
+		private int _formPageCount;
 
 		public PrintForm(BasePrintForm frm, bool landscape, int pageNo, int totalPages, PrintController controller)
 		{
@@ -42,6 +44,12 @@ namespace HyperQAnalysisRest.Printouts
 
 		public void Execute()
 		{
+			Execute(null);
+		}
+
+		public void Execute(ContinuationPrintDocument continuation)
+		{
+			_continuation = continuation;
 			if (_frm != null && _frm.Initialized)
 			{
                 TestManager instance = TestManager.GetInstance();
@@ -57,8 +65,10 @@ namespace HyperQAnalysisRest.Printouts
 				}
 				_paperWidth = printDocument.DefaultPageSettings.Bounds.Width;
 				_paperHeight = printDocument.DefaultPageSettings.Bounds.Height;
+				_formPageCount = (int)Math.Ceiling((double)_frm.Width / (double)_paperWidth) * (int)Math.Ceiling((double)_frm.Height / (double)_paperHeight);
                 printDocument.DocumentName = documentName;
                 printDocument.BeginPrint += PrintDocument_BeginPrint;
+				printDocument.QueryPageSettings += PrintDocument_QueryPageSettings;
 				printDocument.PrintPage += PrintDocument_PrintPage;
 				ThreadPoolPrintCallback(printDocument);
 			}
@@ -67,6 +77,10 @@ namespace HyperQAnalysisRest.Printouts
 		private void PrintDocument_BeginPrint(object sender, PrintEventArgs e)
 		{
 			_iCurrentPageIndex = 0;
+			if (_continuation != null)
+			{
+				_continuation.RaiseBeginPrint(e);
+			}
 		}
 
 		public void ThreadPoolPrintCallback(object printDocObj)
@@ -83,15 +97,30 @@ namespace HyperQAnalysisRest.Printouts
 			}
 		}
 
+		private void PrintDocument_QueryPageSettings(object sender, QueryPageSettingsEventArgs e)
+		{
+			if (_continuation != null && _iCurrentPageIndex >= _formPageCount)
+			{
+				_continuation.RaiseQueryPageSettings(e);
+			}
+		}
+
 		private void PrintDocument_PrintPage(object sender, PrintPageEventArgs e)
 		{
+			if (_continuation != null && _iCurrentPageIndex >= _formPageCount)
+			{
+				_continuation.RaisePrintPage(e);
+				_iCurrentPageIndex++;
+				return;
+			}
 			Rectangle pageRect = new Rectangle(e.PageBounds.Location, e.PageBounds.Size);
 			Point[] pageOffsets = GeneratePrintingOffsets(pageRect);
+			_formPageCount = pageOffsets.Length;
 			e.Graphics.SetClip(pageRect);
 			Point ptOffset = new Point(-pageOffsets[_iCurrentPageIndex].X, -pageOffsets[_iCurrentPageIndex].Y);
 			ptOffset.Offset(pageRect.X, pageRect.Y);
 			DrawForm(e.Graphics, ptOffset);
-			e.HasMorePages = _iCurrentPageIndex < pageOffsets.Length - 1;
+			e.HasMorePages = _iCurrentPageIndex < pageOffsets.Length - 1 || _continuation != null;
 			_iCurrentPageIndex++;
 		}
 
@@ -390,6 +419,30 @@ namespace HyperQAnalysisRest.Printouts
 			PAGE_FONT = new Font("Microsoft Sans Serif", 7.25f);
 			_log = LogManager.GetLogger(typeof(PrintForm));
 			LETTER_SHIFT = 20;
+		}
+	}
+
+	// A PrintDocument whose page events can be raised by another document's print
+	// loop. PrintForm.Execute(ContinuationPrintDocument) forwards its own
+	// BeginPrint/QueryPageSettings/PrintPage calls here once the form pages are
+	// done, so the continuation's pages are spooled inside the SAME print job and
+	// a PDF printer produces a single file. The continuation controls
+	// e.HasMorePages for its own pages.
+	public class ContinuationPrintDocument : PrintDocument
+	{
+		public void RaiseBeginPrint(PrintEventArgs e)
+		{
+			OnBeginPrint(e);
+		}
+
+		public void RaiseQueryPageSettings(QueryPageSettingsEventArgs e)
+		{
+			OnQueryPageSettings(e);
+		}
+
+		public void RaisePrintPage(PrintPageEventArgs e)
+		{
+			OnPrintPage(e);
 		}
 	}
 }

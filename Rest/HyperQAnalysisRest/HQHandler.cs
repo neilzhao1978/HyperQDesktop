@@ -495,7 +495,7 @@ namespace HyperQAnalysisRest
 		{
 			float steepness = TryGetParam(222, 10);
 			float highThreshlod = TryGetParam(221, 12);
-			float transitonAga = TryGetParam(220, 45);
+			float transitonAga = 1; // TryGetParam(220, 45);
 			int patientAge = TestManager.GetInstance().GetPatientAge();
 			return Math.Max(highThreshlod - (highThreshlod - razThreshold) / (1f + (float)Math.Exp(steepness * (transitonAga - (float)patientAge))), razThreshold);
 		}

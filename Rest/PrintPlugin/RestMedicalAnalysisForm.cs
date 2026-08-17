@@ -29,8 +29,9 @@ namespace PrintPlugin
 {
     public partial class RestMedicalAnalysisForm : Form
     {
-        private const float LowThresholdForSignificant = 5f;
-        private const float HighThresholdForSignificant = 8f;
+        private float LowThresholdForSignificant = BSPAppSettings.HQ_Borderline;
+        private float HighThresholdForSignificant = BSPAppSettings.HQ_RAZThreshold;
+
 
         // Form controls
         private TextBox txtName;
@@ -110,6 +111,8 @@ namespace PrintPlugin
 
         public RestMedicalAnalysisForm(HyperQAnalysisRest.Printouts.PrintForm hostPrintForm)
         {
+
+
             SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY"); // or your key
             InitializeComponent();
             this.Move += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
@@ -1565,14 +1568,21 @@ namespace PrintPlugin
 
                 var exporter = new RestExcelReportExporter(_data, dataSource);
 
-                this._hostPrintForm.Execute();
-
-                // Offload both tasks to the background thread to keep UI responsive
-                await Task.Run(() =>
+                // Build the Excel report and prepare its PrintDocument in the
+                // background to keep the UI responsive.
+                ExcelReportPrintDocument reportDocument = await Task.Run(() =>
                 {
                     exporter.ExportToExcel(templatePath, outputPath);
-                    exporter.Print(outputPath, safeFileName);
+                    return exporter.CreatePrintDocument(outputPath);
                 });
+
+                // Pass the report's PrintDocument to the host print form, which
+                // chains its pages into the same print job — a PDF printer then
+                // produces one file instead of two.
+                using (reportDocument)
+                {
+                    this._hostPrintForm.Execute(reportDocument);
+                }
             }
             catch (Exception ex)
             {

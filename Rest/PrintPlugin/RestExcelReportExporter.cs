@@ -2,6 +2,8 @@
 using PrintPlugin;
 using System;
 using System.Collections.Generic;
+using System.Drawing.Imaging;
+using System.IO;
 using System.Windows.Forms;
 
 public class RestExcelReportExporter
@@ -46,6 +48,59 @@ public class RestExcelReportExporter
         // Print with target printer and options. 
         // If targetPrinter is null, GemBox automatically routes this to the default printer.
         wb.Print(targetPrinter, printOptions);
+    }
+
+    // Builds a PrintDocument for the report. The host PrintForm chains it into
+    // its own print job (PrintForm.Execute(ContinuationPrintDocument)), so the
+    // report pages are spooled inside the SAME job instead of as a second job
+    // (which makes a PDF printer create a second file).
+    public ExcelReportPrintDocument CreatePrintDocument(string filePath)
+    {
+        return new ExcelReportPrintDocument(RenderToImages(filePath));
+    }
+
+    // Renders every printable page of the workbook to an image.
+    private static List<System.Drawing.Image> RenderToImages(string filePath)
+    {
+        ExcelFile wb = ExcelFile.Load(filePath);
+
+        var pages = new List<System.Drawing.Image>();
+        var options = new ImageSaveOptions(ImageSaveFormat.Tiff)
+        {
+            PageCount = int.MaxValue,   // all pages into one multi-frame TIFF
+            DpiX = 200,
+            DpiY = 200
+        };
+
+        using (var ms = new MemoryStream())
+        {
+            wb.Save(ms, options);
+            ms.Position = 0;
+
+            using (var tiff = System.Drawing.Image.FromStream(ms))
+            {
+                var dimension = new FrameDimension(tiff.FrameDimensionsList[0]);
+                int frameCount = tiff.GetFrameCount(dimension);
+                for (int i = 0; i < frameCount; i++)
+                {
+                    tiff.SelectActiveFrame(dimension, i);
+
+                    // Re-draw each frame onto a plain 24bpp white bitmap: some
+                    // PDF printer drivers mishandle the pixel formats GDI+
+                    // reports for TIFF frames, producing broken output.
+                    var page = new System.Drawing.Bitmap(tiff.Width, tiff.Height,
+                        System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+                    using (var g = System.Drawing.Graphics.FromImage(page))
+                    {
+                        g.Clear(System.Drawing.Color.White);
+                        g.DrawImage(tiff, 0, 0, tiff.Width, tiff.Height);
+                    }
+                    pages.Add(page);
+                }
+            }
+        }
+
+        return pages;
     }
 
     public void ExportToExcel(string templatePath, string outputPath)
@@ -103,5 +158,82 @@ public class RestExcelReportExporter
 
         // Save
         workbook.Save(outputPath);
+    }
+}
+
+// PrintDocument that draws the rendered report pages. Passed to
+// HyperQAnalysisRest.Printouts.PrintForm.Execute(...), which raises
+// BeginPrint/QueryPageSettings/PrintPage on it after the form pages, so the
+// report is appended to the host print job as pages of the same document.
+public class ExcelReportPrintDocument : HyperQAnalysisRest.Printouts.ContinuationPrintDocument
+{
+    private readonly List<System.Drawing.Image> _pages;
+    private int _pageIndex;
+
+    public ExcelReportPrintDocument(List<System.Drawing.Image> pages)
+    {
+        _pages = pages;
+    }
+
+    protected override void OnBeginPrint(System.Drawing.Printing.PrintEventArgs e)
+    {
+        base.OnBeginPrint(e);
+        _pageIndex = 0;
+    }
+
+    protected override void OnQueryPageSettings(System.Drawing.Printing.QueryPageSettingsEventArgs e)
+    {
+        base.OnQueryPageSettings(e);
+        if (_pageIndex < _pages.Count)
+        {
+            System.Drawing.Image image = _pages[_pageIndex];
+            bool landscape = image.Width > image.Height;
+            if (e.PageSettings.Landscape != landscape)
+            {
+                e.PageSettings.Landscape = landscape;
+            }
+        }
+    }
+
+    protected override void OnPrintPage(System.Drawing.Printing.PrintPageEventArgs e)
+    {
+        base.OnPrintPage(e);
+        if (_pageIndex >= _pages.Count)
+        {
+            e.HasMorePages = false;
+            return;
+        }
+
+        System.Drawing.Image image = _pages[_pageIndex];
+        System.Drawing.Rectangle pageBounds = e.PageBounds;
+
+        // Scale to fit the page, preserving aspect ratio, centered.
+        double scale = Math.Min(
+            (double)pageBounds.Width / (double)image.Width,
+            (double)pageBounds.Height / (double)image.Height);
+        int width = (int)((double)image.Width * scale);
+        int height = (int)((double)image.Height * scale);
+        var destRect = new System.Drawing.Rectangle(
+            pageBounds.X + (pageBounds.Width - width) / 2,
+            pageBounds.Y + (pageBounds.Height - height) / 2,
+            width,
+            height);
+        e.Graphics.DrawImage(image, destRect);
+
+        _pageIndex++;
+        e.HasMorePages = _pageIndex < _pages.Count;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            foreach (System.Drawing.Image page in _pages)
+            {
+                page.Dispose();
+            }
+            _pages.Clear();
+        }
+        base.Dispose(disposing);
     }
 }
