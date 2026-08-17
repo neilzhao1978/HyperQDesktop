@@ -42,56 +42,56 @@ namespace HyperQAnalysis.Printouts.Controls
 
 		public bool PopulateData(HyperQWin appWin)
 		{
-			bool result = true;
-			HQHandler hQHandler = DataManager.GetInstance().HQHandler;
+			bool success = true;
+			HQHandler hqHandler = DataManager.GetInstance().HQHandler;
 			base.Rows.Clear();
 			DataGridViewRowCollection rows = base.Rows;
-			object[] array = new object[base.ColumnCount];
+			object[] rowValues = new object[base.ColumnCount];
 			try
 			{
-				int num = 0;
-				int num2 = 6;
+				int startLead = 0;
+				int endLead = 6;
 				if (_leadSet == LEAD_SET.V1_V6)
 				{
-					num = 6;
-					num2 = 12;
+					startLead = 6;
+					endLead = 12;
 				}
-				int num3 = 0;
-				for (int i = num; i < num2; i++)
+				int rowIndex = 0;
+				for (int i = startLead; i < endLead; i++)
 				{
-					int num4 = (int)Math.Round(hQHandler.GetRCQRel(i));
-					if (num4 == int.MinValue)
+					int rcqRel = (int)Math.Round(hqHandler.GetRCQRel(i));
+					if (rcqRel == int.MinValue)
 					{
-						num4 = 0;
+						rcqRel = 0;
 					}
-					float rCQDiff = hQHandler.GetRCQDiff(i);
-					string text = NumberConverter.Display(Math.Abs(rCQDiff), 1, round: true);
-					if (float.IsNaN(rCQDiff))
+					float rcqDiff = hqHandler.GetRCQDiff(i);
+					string rcqDiffText = NumberConverter.Display(Math.Abs(rcqDiff), 1, round: true);
+					if (float.IsNaN(rcqDiff))
 					{
-						text = Texts.NoReduction;
+						rcqDiffText = Texts.NoReduction;
 					}
-					BaseDataHandler.LEAD_STATUS rMSStatus = hQHandler.GetRMSStatus(i);
-					array[0] = BSPAppSettings.LEAD_NAMES[i];
-					if (rMSStatus == BaseDataHandler.LEAD_STATUS.Noisy || rMSStatus == BaseDataHandler.LEAD_STATUS.PostureChange)
+					BaseDataHandler.LEAD_STATUS rmsStatus = hqHandler.GetRMSStatus(i);
+					rowValues[0] = BSPAppSettings.LEAD_NAMES[i];
+					if (rmsStatus == BaseDataHandler.LEAD_STATUS.Noisy || rmsStatus == BaseDataHandler.LEAD_STATUS.PostureChange)
 					{
-						array[1] = "[" + num4 + "]";
-						array[2] = "[" + text + "]";
+						rowValues[1] = "[" + rcqRel + "]";
+						rowValues[2] = "[" + rcqDiffText + "]";
 					}
 					else
 					{
-						array[1] = num4;
-						array[2] = text;
+						rowValues[1] = rcqRel;
+						rowValues[2] = rcqDiffText;
 					}
-					rows.Add(array);
-					UpdateRow(rMSStatus, ref rows, num3);
-					num3++;
+					rows.Add(rowValues);
+					UpdateRow(rmsStatus, ref rows, rowIndex);
+					rowIndex++;
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
-			return result;
+			return success;
 		}
 
 		private void UpdateRow(BaseDataHandler.LEAD_STATUS status, ref DataGridViewRowCollection rows, int index)
@@ -103,10 +103,10 @@ namespace HyperQAnalysis.Printouts.Controls
 			{
 				for (int j = 1; j < 3; j++)
 				{
-					DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
-					dataGridViewCellStyle2.Font = NORMAL_FONT;
-					dataGridViewCellStyle2.ForeColor = Color.Gray;
-					rows[index].Cells[j].Style = dataGridViewCellStyle2;
+					DataGridViewCellStyle noisyStyle = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
+					noisyStyle.Font = NORMAL_FONT;
+					noisyStyle.ForeColor = Color.Gray;
+					rows[index].Cells[j].Style = noisyStyle;
 				}
 				break;
 			}
@@ -114,10 +114,10 @@ namespace HyperQAnalysis.Printouts.Controls
 			{
 				for (int k = 1; k < 3; k++)
 				{
-					DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
-					dataGridViewCellStyle3.Font = POSITIVE_FONT;
-					dataGridViewCellStyle3.ForeColor = SystemColors.ControlText;
-					rows[index].Cells[k].Style = dataGridViewCellStyle3;
+					DataGridViewCellStyle positiveStyle = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
+					positiveStyle.Font = POSITIVE_FONT;
+					positiveStyle.ForeColor = SystemColors.ControlText;
+					rows[index].Cells[k].Style = positiveStyle;
 				}
 				break;
 			}
@@ -125,10 +125,10 @@ namespace HyperQAnalysis.Printouts.Controls
 			{
 				for (int i = 1; i < 3; i++)
 				{
-					DataGridViewCellStyle dataGridViewCellStyle = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
-					dataGridViewCellStyle.Font = NORMAL_FONT;
-					dataGridViewCellStyle.ForeColor = SystemColors.ControlText;
-					rows[index].Cells[i].Style = dataGridViewCellStyle;
+					DataGridViewCellStyle defaultStyle = new DataGridViewCellStyle(rows[index].DefaultCellStyle);
+					defaultStyle.Font = NORMAL_FONT;
+					defaultStyle.ForeColor = SystemColors.ControlText;
+					rows[index].Cells[i].Style = defaultStyle;
 				}
 				break;
 			}

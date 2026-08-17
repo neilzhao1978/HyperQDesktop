@@ -87,25 +87,25 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Row"];
-			if (obj != DBNull.Value)
+			object rowValue = _values["Row"];
+			if (rowValue != DBNull.Value)
 			{
-				_row = (int)obj;
+				_row = (int)rowValue;
 			}
-			object obj2 = _values["Data"];
-			if (obj2 != DBNull.Value)
+			object dataValue = _values["Data"];
+			if (dataValue != DBNull.Value)
 			{
-				_data = (float[])obj2;
+				_data = (float[])dataValue;
 			}
-			object obj3 = _values["NumComplex"];
-			if (obj3 != DBNull.Value)
+			object numComplexValue = _values["NumComplex"];
+			if (numComplexValue != DBNull.Value)
 			{
-				_numComplex = (int[])obj3;
+				_numComplex = (int[])numComplexValue;
 			}
-			object obj4 = _values["NumBlocks"];
-			if (obj4 != DBNull.Value)
+			object numBlocksValue = _values["NumBlocks"];
+			if (numBlocksValue != DBNull.Value)
 			{
-				_numBlocks = (int)obj4;
+				_numBlocks = (int)numBlocksValue;
 			}
 		}
 	}

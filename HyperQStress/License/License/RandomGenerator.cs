@@ -26,13 +26,13 @@ namespace License
 			{
 				throw new ArgumentOutOfRangeException("numberSides");
 			}
-			byte[] array = new byte[1];
+			byte[] bytes = new byte[1];
 			do
 			{
-				rngCsp.GetBytes(array);
+				rngCsp.GetBytes(bytes);
 			}
-			while (!IsFairRoll(array[0], maxValue));
-			return (byte)(array[0] % maxValue + 1);
+			while (!IsFairRoll(bytes[0], maxValue));
+			return (byte)(bytes[0] % maxValue + 1);
 		}
 
 		public static string RandomString(int length)
@@ -43,8 +43,8 @@ namespace License
 
 		private static bool IsFairRoll(byte roll, byte numSides)
 		{
-			int num = 255 / numSides;
-			return roll < numSides * num;
+			int max = 255 / numSides;
+			return roll < numSides * max;
 		}
 	}
 }

@@ -87,25 +87,25 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Name"];
-			if (obj != DBNull.Value)
+			object nameValue = _values["Name"];
+			if (nameValue != DBNull.Value)
 			{
-				_name = (string)obj;
+				_name = (string)nameValue;
 			}
-			object obj2 = _values["Address"];
-			if (obj2 != DBNull.Value)
+			object addressValue = _values["Address"];
+			if (addressValue != DBNull.Value)
 			{
-				_address = (string)obj2;
+				_address = (string)addressValue;
 			}
-			object obj3 = _values["PhysicianFirstName"];
-			if (obj3 != DBNull.Value)
+			object physicianFirstNameValue = _values["PhysicianFirstName"];
+			if (physicianFirstNameValue != DBNull.Value)
 			{
-				_physicianFirstName = (string)obj3;
+				_physicianFirstName = (string)physicianFirstNameValue;
 			}
-			object obj4 = _values["PhysicianLastName"];
-			if (obj4 != DBNull.Value)
+			object physicianLastNameValue = _values["PhysicianLastName"];
+			if (physicianLastNameValue != DBNull.Value)
 			{
-				_physicianLastName = (string)obj4;
+				_physicianLastName = (string)physicianLastNameValue;
 			}
 		}
 	}

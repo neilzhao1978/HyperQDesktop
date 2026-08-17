@@ -87,25 +87,25 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Name"];
-			if (obj != DBNull.Value)
+			object nameValue = _values["Name"];
+			if (nameValue != DBNull.Value)
 			{
-				_Name = (string)obj;
+				_Name = (string)nameValue;
 			}
-			object obj2 = _values["SignalQuality"];
-			if (obj2 != DBNull.Value)
+			object signalQualityValue = _values["SignalQuality"];
+			if (signalQualityValue != DBNull.Value)
 			{
-				_signalQuality = (float)obj2;
+				_signalQuality = (float)signalQualityValue;
 			}
-			object obj3 = _values["AbsDecrease"];
-			if (obj3 != DBNull.Value)
+			object absDecreaseValue = _values["AbsDecrease"];
+			if (absDecreaseValue != DBNull.Value)
 			{
-				_absDecrease = (float)obj3;
+				_absDecrease = (float)absDecreaseValue;
 			}
-			object obj4 = _values["RelDecrease"];
-			if (obj4 != DBNull.Value)
+			object relDecreaseValue = _values["RelDecrease"];
+			if (relDecreaseValue != DBNull.Value)
 			{
-				_relDecrease = (float)obj4;
+				_relDecrease = (float)relDecreaseValue;
 			}
 		}
 	}

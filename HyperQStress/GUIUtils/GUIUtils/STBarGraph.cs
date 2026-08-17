@@ -39,10 +39,10 @@ namespace GUIUtils
 			{
 				base.Data.Y[_valData1.OriginalPosition, leadColumn] = stval;
 				base.Data.Y[_valData2.OriginalPosition, leadColumn] = stslp;
-				string text = NumberConverter.Display(stslp, 1, round: true);
-				string text2 = NumberConverter.Display(stval, 1, round: true);
-				base.Points[_valData1.OriginalPosition, leadColumn].Text = text2;
-				base.Points[_valData2.OriginalPosition, leadColumn].Text = text;
+				string slopeText = NumberConverter.Display(stslp, 1, round: true);
+				string stValueText = NumberConverter.Display(stval, 1, round: true);
+				base.Points[_valData1.OriginalPosition, leadColumn].Text = stValueText;
+				base.Points[_valData2.OriginalPosition, leadColumn].Text = slopeText;
 				SetLeadStatus(lead, stat);
 			}
 			else

@@ -151,45 +151,45 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Category"];
-			if (obj != DBNull.Value)
+			object categoryValue = _values["Category"];
+			if (categoryValue != DBNull.Value)
 			{
-				_category = (string)obj;
+				_category = (string)categoryValue;
 			}
-			object obj2 = _values["Name"];
-			if (obj2 != DBNull.Value)
+			object nameValue = _values["Name"];
+			if (nameValue != DBNull.Value)
 			{
-				_name = (string)obj2;
+				_name = (string)nameValue;
 			}
-			object obj3 = _values["Display"];
-			if (obj3 != DBNull.Value)
+			object displayValue = _values["Display"];
+			if (displayValue != DBNull.Value)
 			{
-				_display = (string)obj3;
+				_display = (string)displayValue;
 			}
-			object obj4 = _values["Type"];
-			if (obj4 != DBNull.Value)
+			object typeValue = _values["Type"];
+			if (typeValue != DBNull.Value)
 			{
-				_type = (string)obj4;
+				_type = (string)typeValue;
 			}
-			object obj5 = _values["Value"];
-			if (obj5 != DBNull.Value)
+			object valueValue = _values["Value"];
+			if (valueValue != DBNull.Value)
 			{
-				_value = (string)obj5;
+				_value = (string)valueValue;
 			}
-			object obj6 = _values["DefValue"];
-			if (obj6 != DBNull.Value)
+			object defValueValue = _values["DefValue"];
+			if (defValueValue != DBNull.Value)
 			{
-				_defValue = (string)obj6;
+				_defValue = (string)defValueValue;
 			}
-			object obj7 = _values["Validation"];
-			if (obj7 != DBNull.Value)
+			object validationValue = _values["Validation"];
+			if (validationValue != DBNull.Value)
 			{
-				_validation = (string)obj7;
+				_validation = (string)validationValue;
 			}
-			object obj8 = _values["Dependencies"];
-			if (obj8 != DBNull.Value)
+			object dependenciesValue = _values["Dependencies"];
+			if (dependenciesValue != DBNull.Value)
 			{
-				_dependencies = (string)obj8;
+				_dependencies = (string)dependenciesValue;
 			}
 		}
 	}

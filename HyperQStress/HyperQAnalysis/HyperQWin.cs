@@ -138,20 +138,20 @@ namespace HyperQAnalysis
 			PdfPage pdfPage = pdfDocument.AddPage();
 			pdfPage.Size = PageSize.A4;
 			XGraphics xGraphics = XGraphics.FromPdfPage(pdfPage);
-			double num = 36.0;
-			XFont font = new XFont("Times New Roman", num, XFontStyle.BoldItalic);
-			double num2 = (double)pdfPage.Height / 2.0;
-			int num3 = 0;
-			double num4 = 10.0;
-			xGraphics.DrawString(layoutRectangle: new XRect(0.0, num2, pdfPage.Width, num), text: "Hello, World2! ", font: font, brush: XBrushes.Black, format: XStringFormats.Center);
-			num3++;
-			num2 += num;
-			xGraphics.DrawString(layoutRectangle: new XRect(0.0, num2, pdfPage.Width, num), text: "This is some long text that will not auto-wrap when the edge of the page is reached", font: font, brush: XBrushes.Black, format: XStringFormats.TopLeft);
-			num3++;
-			num2 += num;
-			double num5 = num2 - (double)num3 * num - num4;
-			xGraphics.DrawLine(XPens.Black, 0.0, num2, pdfPage.Width, num2 + num4);
-			xGraphics.DrawLine(XPens.Black, 0.0, num5, pdfPage.Width, num5);
+			double fontSize = 36.0;
+			XFont font = new XFont("Times New Roman", fontSize, XFontStyle.BoldItalic);
+			double yPos = (double)pdfPage.Height / 2.0;
+			int lineCount = 0;
+			double lineOffset = 10.0;
+			xGraphics.DrawString(layoutRectangle: new XRect(0.0, yPos, pdfPage.Width, fontSize), text: "Hello, World2! ", font: font, brush: XBrushes.Black, format: XStringFormats.Center);
+			lineCount++;
+			yPos += fontSize;
+			xGraphics.DrawString(layoutRectangle: new XRect(0.0, yPos, pdfPage.Width, fontSize), text: "This is some long text that will not auto-wrap when the edge of the page is reached", font: font, brush: XBrushes.Black, format: XStringFormats.TopLeft);
+			lineCount++;
+			yPos += fontSize;
+			double topLineY = yPos - (double)lineCount * fontSize - lineOffset;
+			xGraphics.DrawLine(XPens.Black, 0.0, yPos, pdfPage.Width, yPos + lineOffset);
+			xGraphics.DrawLine(XPens.Black, 0.0, topLineY, pdfPage.Width, topLineY);
 			pdfDocument.Save("c:\\temp\\TestDocument.pdf");
 		}
 
@@ -188,21 +188,21 @@ namespace HyperQAnalysis
 		private void UpdateCalculatedLabels()
 		{
 			DataManager.GetInstance().HRHandler.GetAlgTargetHR();
-			float num = DataManager.GetInstance().HRHandler.GetMaxHR();
-			int num2 = -1;
-			if (float.TryParse(patientTestInfoControl.Info.Age, out var result) && result > 0f)
+			float maxHR = DataManager.GetInstance().HRHandler.GetMaxHR();
+			int maxHRPercent = -1;
+			if (float.TryParse(patientTestInfoControl.Info.Age, out var age) && age > 0f)
 			{
-				num2 = (int)(num / (220f - result) * 100f);
+				maxHRPercent = (int)(maxHR / (220f - age) * 100f);
 			}
-			if (num2 >= 0)
+			if (maxHRPercent >= 0)
 			{
-				patientTestInfoControl.Info.MaxHR = num + " (" + num2 + "%)";
+				patientTestInfoControl.Info.MaxHR = maxHR + " (" + maxHRPercent + "%)";
 			}
 			else
 			{
-				patientTestInfoControl.Info.MaxHR = num.ToString();
+				patientTestInfoControl.Info.MaxHR = maxHR.ToString();
 			}
-			if (num2 >= 0 && num2 < 85)
+			if (maxHRPercent >= 0 && maxHRPercent < 85)
 			{
 				patientTestInfoControl.Info.SetMaxHRColor(Color.Red);
 			}
@@ -218,13 +218,13 @@ namespace HyperQAnalysis
 			patientTestInfoControl.IsShown = true;
 			AnalysisTestInfo analysisTestInfo = TestManager.GetInstance().AnalysisTestInfo;
 			PatientInfo patientInfo = TestManager.GetInstance().PatientInfo;
-			string text = analysisTestInfo.StartTime.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm");
-			string text2 = GetPatientName(patientInfo);
-			if (text2 != null && text2.Length > 35)
+			string startTimeText = analysisTestInfo.StartTime.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm");
+			string patientName = GetPatientName(patientInfo);
+			if (patientName != null && patientName.Length > 35)
 			{
-				text2 = text2.Substring(0, 35);
+				patientName = patientName.Substring(0, 35);
 			}
-			patientTestInfoControl.PatientName = text2 + "      " + text + "  ";
+			patientTestInfoControl.PatientName = patientName + "      " + startTimeText + "  ";
 			int patientAge = TestManager.GetInstance().GetPatientAge();
 			patientTestInfoControl.Info.Age = ((patientAge <= 150 && patientAge > 0) ? patientAge.ToString() : "");
 			patientTestInfoControl.Info.Device = (string.IsNullOrEmpty(analysisTestInfo.TestDevice) ? TestManager.GetInstance().DeviceType.ToString() : analysisTestInfo.TestDevice);
@@ -259,20 +259,20 @@ namespace HyperQAnalysis
 
 		private static string GetPatientName(PatientInfo patientInfo)
 		{
-			StringBuilder stringBuilder = new StringBuilder();
+			StringBuilder nameBuilder = new StringBuilder();
 			if (patientInfo != null)
 			{
-				stringBuilder.Append(patientInfo.Id + "   ");
+				nameBuilder.Append(patientInfo.Id + "   ");
 				if (patientInfo.FirstName != null)
 				{
-					stringBuilder.Append(patientInfo.FirstName);
+					nameBuilder.Append(patientInfo.FirstName);
 				}
 				if (patientInfo.LastName != null)
 				{
-					stringBuilder.Append(" " + patientInfo.LastName);
+					nameBuilder.Append(" " + patientInfo.LastName);
 				}
 			}
-			return stringBuilder.ToString();
+			return nameBuilder.ToString();
 		}
 
 		private void LoadTest(string filename, bool isHistory)
@@ -308,8 +308,8 @@ namespace HyperQAnalysis
 				return;
 			}
 			string directoryName = Path.GetDirectoryName(_patientMetaFile);
-			string fileName = StoreTests.GetFileName(_patientMetaFile);
-			string bspFull = Path.Combine(directoryName, fileName);
+			string bspFileName = StoreTests.GetFileName(_patientMetaFile);
+			string bspFull = Path.Combine(directoryName, bspFileName);
 			if (!File.Exists(bspFull))
 			{
 				CalcAnalysis(_patientMetaFile, _ecgFile, null);
@@ -347,13 +347,13 @@ namespace HyperQAnalysis
 
 		public void UpdateHQSummary()
 		{
-			_handlerGUIHQ.UpdateHQSummary(out var result, out var positiveLeads, out var description, out var resultLabelColor);
+			_handlerGUIHQ.UpdateHQSummary(out var hqResult, out var positiveLeads, out var description, out var resultLabelColor);
 			if (base.InvokeRequired)
 			{
 				Invoke((Action)delegate
 				{
 					patientTestInfoControl.Result.SetHQResultColor(resultLabelColor);
-					patientTestInfoControl.Result.HQResult = result;
+					patientTestInfoControl.Result.HQResult = hqResult;
 					patientTestInfoControl.Result.HQDescription = description;
 					patientTestInfoControl.Result.HQPositiveLeads = positiveLeads;
 				});
@@ -361,7 +361,7 @@ namespace HyperQAnalysis
 			else
 			{
 				patientTestInfoControl.Result.SetHQResultColor(resultLabelColor);
-				patientTestInfoControl.Result.HQResult = result;
+				patientTestInfoControl.Result.HQResult = hqResult;
 				patientTestInfoControl.Result.HQDescription = description;
 				patientTestInfoControl.Result.HQPositiveLeads = positiveLeads;
 			}
@@ -397,13 +397,13 @@ namespace HyperQAnalysis
 			{
 				if (!SkipLicenseValidation)
 				{
-					bool flag = ChecksValidHasp(BSPMessageBox.MessageBoxIcon.Error);
-					if (!flag && !ChecksValidSoftHasp(BSPMessageBox.MessageBoxIcon.Error))
+					bool haspValid = ChecksValidHasp(BSPMessageBox.MessageBoxIcon.Error);
+					if (!haspValid && !ChecksValidSoftHasp(BSPMessageBox.MessageBoxIcon.Error))
 					{
 						return true;
 					}
-					numberOfTests = (flag ? 1000 : 0);
-					if (!flag)
+					numberOfTests = (haspValid ? 1000 : 0);
+					if (!haspValid)
 					{
 						while (!RegistryHelper.UseTest(ProductType.Stress, Version, out numberOfTests))
 						{
@@ -467,12 +467,12 @@ namespace HyperQAnalysis
 
 		private void reCalcBspFile()
 		{
-			string text = _currBspFile.Replace("_bsp", ".xml");
-			string fulFile = StoreTests.GetFulFile(text);
+			string xmlFile = _currBspFile.Replace("_bsp", ".xml");
+			string fulFile = StoreTests.GetFulFile(xmlFile);
 			StoreTests.LoadStressTestHistorys(_currBspFile, out var stressTestHistorys);
 			stressTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(stressTestHistorys[stressTestHistorys.Count - 1].Index + 1));
 			File.Delete(_currBspFile);
-			CalcAnalysis(text, fulFile, stressTestHistorys);
+			CalcAnalysis(xmlFile, fulFile, stressTestHistorys);
 		}
 
 		public bool GetNewLicense()
@@ -520,31 +520,31 @@ namespace HyperQAnalysis
 
 		private bool ChecksValidSoftHasp(BSPMessageBox.MessageBoxIcon icon)
 		{
-			bool result = true;
+			bool isValid = true;
 			if (!RegistryHelper.HasAvailableTests(ProductType.Stress, Version) && BSPAppSettings.GetLicenseID() != "NULL" && !ProductKey.Validate(new ProductKey(BSPAppSettings.GetLicenseID()), MachineId.GetMachineId(ProductType.Stress, Version)))
 			{
 				return GetNewLicense();
 			}
-			return result;
+			return isValid;
 		}
 
 		private bool ChecksValidHasp(BSPMessageBox.MessageBoxIcon icon)
 		{
-			bool result = true;
+			bool isValid = true;
 			if (!BSPLicense.IsHaspConnected())
 			{
-				result = false;
+				isValid = false;
 			}
 			else if (!BSPLicense.CanDoTest())
 			{
-				result = false;
+				isValid = false;
 			}
 			else if (BSPLicense.LowTestRemained())
 			{
 				_ = BSPLicense.RemainedTestNumber;
 				_ = 20;
 			}
-			return result;
+			return isValid;
 		}
 
 		private void btnOpen_Click(object sender, EventArgs e)
@@ -561,14 +561,14 @@ namespace HyperQAnalysis
 					if (testFilename != null)
 					{
 						string extension = Path.GetExtension(testFilename);
-						string text = (_currBspFile = testFilename.Replace(extension, StoreTests.FILE_SUFFIX));
+						string bspFile = (_currBspFile = testFilename.Replace(extension, StoreTests.FILE_SUFFIX));
 						TestManager.GetInstance().DeviceType = testsSelectWin.DeviceType;
-						if (File.Exists(text))
+						if (File.Exists(bspFile))
 						{
-							_log.Debug("Load file " + text);
+							_log.Debug("Load file " + bspFile);
 							try
 							{
-								LoadTest(text, isHistory: false);
+								LoadTest(bspFile, isHistory: false);
 								mainMenu1.EnableHistory();
 							}
 							catch (Exception message)
@@ -579,7 +579,7 @@ namespace HyperQAnalysis
 						}
 						if (_dataLoaded == DATA_LOADED.None)
 						{
-							_log.Debug("Calculate file " + text);
+							_log.Debug("Calculate file " + bspFile);
 							string eCGFilename = testsSelectWin.ECGFilename;
 							if (File.Exists(eCGFilename) && File.Exists(testFilename))
 							{
@@ -619,16 +619,16 @@ namespace HyperQAnalysis
 
 		private void btnSetting_Click(object sender, EventArgs e)
 		{
-			bool flag = true;
+			bool accessGranted = true;
 			if (!AppType.LoginRequired)
 			{
-				flag = false;
+				accessGranted = false;
 				PwdWin pwdWin = new PwdWin();
 				if (pwdWin.ShowDialog(this) == DialogResult.OK)
 				{
 					if (pwdWin.PwdID == BSPAppSettings.GetPwd())
 					{
-						flag = true;
+						accessGranted = true;
 					}
 					else
 					{
@@ -636,7 +636,7 @@ namespace HyperQAnalysis
 					}
 				}
 			}
-			if (!flag)
+			if (!accessGranted)
 			{
 				return;
 			}
@@ -882,7 +882,7 @@ namespace HyperQAnalysis
 					return;
 				}
 				string extension = Path.GetExtension(xmlFilename);
-				string text = (_currBspFile = xmlFilename.Replace(extension, StoreTests.FILE_SUFFIX));
+				string bspFile = (_currBspFile = xmlFilename.Replace(extension, StoreTests.FILE_SUFFIX));
 				if (dataFilename.ToLower().Contains(".ful"))
 				{
 					TestManager.GetInstance().DeviceType = DeviceType.Schiller;
@@ -891,12 +891,12 @@ namespace HyperQAnalysis
 				{
 					TestManager.GetInstance().DeviceType = Devices.GetDeviceTypeFromXml(xmlFilename);
 				}
-				if (File.Exists(text))
+				if (File.Exists(bspFile))
 				{
-					_log.Debug("Load file " + text);
+					_log.Debug("Load file " + bspFile);
 					try
 					{
-						LoadTest(text, isHistory: false);
+						LoadTest(bspFile, isHistory: false);
 						mainMenu1.EnableHistory();
 					}
 					catch (Exception message)
@@ -907,7 +907,7 @@ namespace HyperQAnalysis
 				}
 				if (_dataLoaded == DATA_LOADED.None)
 				{
-					_log.Debug("Calculate file " + text);
+					_log.Debug("Calculate file " + bspFile);
 					if (File.Exists(dataFilename) && File.Exists(xmlFilename))
 					{
 						CalcAnalysis(xmlFilename, dataFilename, null);

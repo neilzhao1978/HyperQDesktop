@@ -30,21 +30,21 @@ namespace GUIUtils.BSPChart
 			base.Background.MajorAxisColor = MAJOR_AXIS_COLOR;
 			base.Background.MinorAxisColor = MINOR_AXIS_COLOR;
 			base.Background.BorderRounded = true;
-			XAxis item = new XAxis(base.Width);
-			xAxis.Add(item);
-			YAxis item2 = new YAxis(base.Height);
-			yAxis.Add(item2);
+			XAxis chartXAxis = new XAxis(base.Width);
+			xAxis.Add(chartXAxis);
+			YAxis chartYAxis = new YAxis(base.Height);
+			yAxis.Add(chartYAxis);
 			CaptionsCount(1);
-			base.Captions[0].xAxis = item;
-			base.Captions[0].yAxis = item2;
+			base.Captions[0].xAxis = chartXAxis;
+			base.Captions[0].yAxis = chartYAxis;
 			base.Captions[0].Color = CAPTION_TEXT_COLOR;
-			Signal item3 = new Signal
+			Signal ecgSignal = new Signal
 			{
-				xAxis = item,
-				yAxis = item2,
+				xAxis = chartXAxis,
+				yAxis = chartYAxis,
 				Color = SIGNAL_COLOR
 			};
-			Series.Add(item3);
+			Series.Add(ecgSignal);
 		}
 
 		public override void Clear()

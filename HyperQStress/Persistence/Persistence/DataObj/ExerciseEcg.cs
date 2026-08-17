@@ -71,20 +71,20 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["preExerciseEcg"];
-			if (obj != DBNull.Value)
+			object preExerciseEcgValue = _values["preExerciseEcg"];
+			if (preExerciseEcgValue != DBNull.Value)
 			{
-				_preExerciseEcg = (float[])obj;
+				_preExerciseEcg = (float[])preExerciseEcgValue;
 			}
-			object obj2 = _values["intraExerciseEcg"];
-			if (obj2 != DBNull.Value)
+			object intraExerciseEcgValue = _values["intraExerciseEcg"];
+			if (intraExerciseEcgValue != DBNull.Value)
 			{
-				_intraExerciseEcg = (float[])obj2;
+				_intraExerciseEcg = (float[])intraExerciseEcgValue;
 			}
-			object obj3 = _values["postExerciseEcg"];
-			if (obj3 != DBNull.Value)
+			object postExerciseEcgValue = _values["postExerciseEcg"];
+			if (postExerciseEcgValue != DBNull.Value)
 			{
-				_postExerciseEcg = (float[])obj3;
+				_postExerciseEcg = (float[])postExerciseEcgValue;
 			}
 		}
 	}

@@ -279,85 +279,85 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["ValData"];
-			if (obj != DBNull.Value)
+			object valDataValue = _values["ValData"];
+			if (valDataValue != DBNull.Value)
 			{
-				_valData = (float[])obj;
+				_valData = (float[])valDataValue;
 			}
-			object obj2 = _values["NoiseLevelData"];
-			if (obj2 != DBNull.Value)
+			object noiseLevelDataValue = _values["NoiseLevelData"];
+			if (noiseLevelDataValue != DBNull.Value)
 			{
-				_noiseLevelData = (float[])obj2;
+				_noiseLevelData = (float[])noiseLevelDataValue;
 			}
-			object obj3 = _values["NumOfSamples"];
-			if (obj3 != DBNull.Value)
+			object numOfSamplesValue = _values["NumOfSamples"];
+			if (numOfSamplesValue != DBNull.Value)
 			{
-				_numOfSamples = (int)obj3;
+				_numOfSamples = (int)numOfSamplesValue;
 			}
-			object obj4 = _values["MapDataI"];
-			if (obj4 != DBNull.Value)
+			object mapDataIValue = _values["MapDataI"];
+			if (mapDataIValue != DBNull.Value)
 			{
-				_mapDataI = (float[])obj4;
+				_mapDataI = (float[])mapDataIValue;
 			}
-			object obj5 = _values["MapDataII"];
-			if (obj5 != DBNull.Value)
+			object mapDataIIValue = _values["MapDataII"];
+			if (mapDataIIValue != DBNull.Value)
 			{
-				_mapDataII = (float[])obj5;
+				_mapDataII = (float[])mapDataIIValue;
 			}
-			object obj6 = _values["MapDataIII"];
-			if (obj6 != DBNull.Value)
+			object mapDataIIIValue = _values["MapDataIII"];
+			if (mapDataIIIValue != DBNull.Value)
 			{
-				_mapDataIII = (float[])obj6;
+				_mapDataIII = (float[])mapDataIIIValue;
 			}
-			object obj7 = _values["MapDataaVR"];
-			if (obj7 != DBNull.Value)
+			object mapDataaVRValue = _values["MapDataaVR"];
+			if (mapDataaVRValue != DBNull.Value)
 			{
-				_mapDataaVR = (float[])obj7;
+				_mapDataaVR = (float[])mapDataaVRValue;
 			}
-			object obj8 = _values["MapDataaVL"];
-			if (obj8 != DBNull.Value)
+			object mapDataaVLValue = _values["MapDataaVL"];
+			if (mapDataaVLValue != DBNull.Value)
 			{
-				_mapDataaVL = (float[])obj8;
+				_mapDataaVL = (float[])mapDataaVLValue;
 			}
-			object obj9 = _values["MapDataaVF"];
-			if (obj9 != DBNull.Value)
+			object mapDataaVFValue = _values["MapDataaVF"];
+			if (mapDataaVFValue != DBNull.Value)
 			{
-				_mapDataaVF = (float[])obj9;
+				_mapDataaVF = (float[])mapDataaVFValue;
 			}
-			object obj10 = _values["MapDataV1"];
-			if (obj10 != DBNull.Value)
+			object mapDataV1Value = _values["MapDataV1"];
+			if (mapDataV1Value != DBNull.Value)
 			{
-				_mapDataV1 = (float[])obj10;
+				_mapDataV1 = (float[])mapDataV1Value;
 			}
-			object obj11 = _values["MapDataV2"];
-			if (obj11 != DBNull.Value)
+			object mapDataV2Value = _values["MapDataV2"];
+			if (mapDataV2Value != DBNull.Value)
 			{
-				_mapDataV2 = (float[])obj11;
+				_mapDataV2 = (float[])mapDataV2Value;
 			}
-			object obj12 = _values["MapDataV3"];
-			if (obj12 != DBNull.Value)
+			object mapDataV3Value = _values["MapDataV3"];
+			if (mapDataV3Value != DBNull.Value)
 			{
-				_mapDataV3 = (float[])obj12;
+				_mapDataV3 = (float[])mapDataV3Value;
 			}
-			object obj13 = _values["MapDataV4"];
-			if (obj13 != DBNull.Value)
+			object mapDataV4Value = _values["MapDataV4"];
+			if (mapDataV4Value != DBNull.Value)
 			{
-				_mapDataV4 = (float[])obj13;
+				_mapDataV4 = (float[])mapDataV4Value;
 			}
-			object obj14 = _values["MapDataV5"];
-			if (obj14 != DBNull.Value)
+			object mapDataV5Value = _values["MapDataV5"];
+			if (mapDataV5Value != DBNull.Value)
 			{
-				_mapDataV5 = (float[])obj14;
+				_mapDataV5 = (float[])mapDataV5Value;
 			}
-			object obj15 = _values["MapDataV6"];
-			if (obj15 != DBNull.Value)
+			object mapDataV6Value = _values["MapDataV6"];
+			if (mapDataV6Value != DBNull.Value)
 			{
-				_mapDataV6 = (float[])obj15;
+				_mapDataV6 = (float[])mapDataV6Value;
 			}
-			object obj16 = _values["MapDataNumSamples"];
-			if (obj16 != DBNull.Value)
+			object mapDataNumSamplesValue = _values["MapDataNumSamples"];
+			if (mapDataNumSamplesValue != DBNull.Value)
 			{
-				_mapDataNumSamples = (int)obj16;
+				_mapDataNumSamples = (int)mapDataNumSamplesValue;
 			}
 		}
 	}

@@ -61,21 +61,21 @@ namespace HyperQAnalysis
 		{
 			try
 			{
-				string text = ConfigurationManager.AppSettings["language"];
+				string language = ConfigurationManager.AppSettings["language"];
 				new Dictionary<string, string>();
-				string text2 = Path.Combine(Path.GetDirectoryName(Assembly.GetEntryAssembly().Location), "Resources\\");
-				Directory.GetFiles(text2, string.Format("Resources.{0}.lang", "*"));
+				string resourcesDir = Path.Combine(Path.GetDirectoryName(Assembly.GetEntryAssembly().Location), "Resources\\");
+				Directory.GetFiles(resourcesDir, string.Format("Resources.{0}.lang", "*"));
 				if (args != null && args.Length == 1 && (args[0] == "en" || args[0] == "cn"))
 				{
-					text = args[0];
+					language = args[0];
 				}
-				if (!string.IsNullOrEmpty(text))
+				if (!string.IsNullOrEmpty(language))
 				{
-					ResourceManager.LoadResource(text2, $"Resources.{text}.lang", ResourceManager.ProductType.Stress);
+					ResourceManager.LoadResource(resourcesDir, $"Resources.{language}.lang", ResourceManager.ProductType.Stress);
 				}
 				else
 				{
-					ResourceManager.LoadDefault(text2, ResourceManager.ProductType.Stress);
+					ResourceManager.LoadDefault(resourcesDir, ResourceManager.ProductType.Stress);
 				}
 				if (ConfigurationManager.AppSettings["applicationType"] == Encryption.Sha256("hyperBio"))
 				{
@@ -95,11 +95,11 @@ namespace HyperQAnalysis
 				XmlConfigurator.Configure(new FileInfo(Path.Combine(BSPAppSettings.GetRunDir(), "HyperQAnalysis.exe.config")));
 				LogManager.GetLogger(typeof(Program));
 				_ = string.Empty;
-				string empty = string.Empty;
+				string ecgFilename = string.Empty;
 				if (args != null && args.Length > 1)
 				{
 					bool autoPrintMode = args.Any((string a) => a == "-p");
-					bool flag = args.Any((string a) => a == "-h");
+					bool hiddenMode = args.Any((string a) => a == "-h");
 					if (args[0] == "-b")
 					{
 						Application.EnableVisualStyles();
@@ -108,20 +108,20 @@ namespace HyperQAnalysis
 					}
 					else if (args[0] == "-sig" && args.Length == 4)
 					{
-						string text3 = args[1];
+						string inputFilename = args[1];
 						string outputFilename = args[2];
-						if (!File.Exists(text3))
+						if (!File.Exists(inputFilename))
 						{
-							EventLog.WriteLogErrorEntry($"Cannot find file {text3}!");
+							EventLog.WriteLogErrorEntry($"Cannot find file {inputFilename}!");
 							return;
 						}
 						try
 						{
-							JToken.Parse(File.ReadAllText(text3));
+							JToken.Parse(File.ReadAllText(inputFilename));
 						}
 						catch (JsonReaderException ex)
 						{
-							EventLog.WriteLogErrorEntry("Input file '" + text3 + "' is not in JSON format. ! Exception: " + ex.Message);
+							EventLog.WriteLogErrorEntry("Input file '" + inputFilename + "' is not in JSON format. ! Exception: " + ex.Message);
 							return;
 						}
 						MetaData metaData;
@@ -129,9 +129,9 @@ namespace HyperQAnalysis
 						{
 							metaData = JsonConvert.DeserializeObject<JsonMetaData>(args[3]).ToMetaData();
 						}
-						catch (Exception ex2)
+						catch (Exception metaDataEx)
 						{
-							EventLog.WriteLogErrorEntry("Cannot parse metadata from argument ! Exception: " + ex2.Message);
+							EventLog.WriteLogErrorEntry("Cannot parse metadata from argument ! Exception: " + metaDataEx.Message);
 							return;
 						}
 						Application.EnableVisualStyles();
@@ -141,13 +141,13 @@ namespace HyperQAnalysis
 						MainWinHandle.Left = -1 * MainWinHandle.Width;
 						MainWinHandle.ShowInTaskbar = false;
 						MainWinHandle.Show();
-						MainWinHandle.PrintJsonAnalysis(text3, metaData, outputFilename);
+						MainWinHandle.PrintJsonAnalysis(inputFilename, metaData, outputFilename);
 					}
 					else if (args.Length >= 2 && args[0] == "-bio")
 					{
 						TestManager.GetInstance().DeviceType = DeviceType.Biomedical;
-						MainWinHandle = new HyperQWin(args.Last(), args.Last(), skipLicenseValidation: false, autoPrintMode, flag);
-						if (flag)
+						MainWinHandle = new HyperQWin(args.Last(), args.Last(), skipLicenseValidation: false, autoPrintMode, hiddenMode);
+						if (hiddenMode)
 						{
 							MainWinHandle.Top = -1 * MainWinHandle.Height;
 							MainWinHandle.Left = -1 * MainWinHandle.Width;
@@ -158,8 +158,8 @@ namespace HyperQAnalysis
 					else if (args.Length >= 2 && args[0] == "-edan")
 					{
 						TestManager.GetInstance().DeviceType = DeviceType.Edan;
-						MainWinHandle = new HyperQWin(args.Last(), args.Last(), skipLicenseValidation: false, autoPrintMode, flag);
-						if (flag)
+						MainWinHandle = new HyperQWin(args.Last(), args.Last(), skipLicenseValidation: false, autoPrintMode, hiddenMode);
+						if (hiddenMode)
 						{
 							MainWinHandle.Top = -1 * MainWinHandle.Height;
 							MainWinHandle.Left = -1 * MainWinHandle.Width;
@@ -170,9 +170,9 @@ namespace HyperQAnalysis
 					else
 					{
 						string patientMetaFile = args.Where((string a) => a.Contains(".xml")).FirstOrDefault();
-						empty = args.Where((string a) => a.Contains(".ful")).FirstOrDefault();
-						MainWinHandle = new HyperQWin(patientMetaFile, empty, skipLicenseValidation: false, autoPrintMode, flag);
-						if (flag)
+						ecgFilename = args.Where((string a) => a.Contains(".ful")).FirstOrDefault();
+						MainWinHandle = new HyperQWin(patientMetaFile, ecgFilename, skipLicenseValidation: false, autoPrintMode, hiddenMode);
+						if (hiddenMode)
 						{
 							MainWinHandle.Top = -1 * MainWinHandle.Height;
 							MainWinHandle.Left = -1 * MainWinHandle.Width;
@@ -187,9 +187,9 @@ namespace HyperQAnalysis
 					Application.Run(MainWinHandle);
 				}
 			}
-			catch (Exception ex3)
+			catch (Exception fatalEx)
 			{
-				EventLog.WriteLogErrorEntry($"{ex3.Message}\r\nSOURCE: {ex3.Source}\r\nINNER EXCEPTION: {ex3.InnerException}");
+				EventLog.WriteLogErrorEntry($"{fatalEx.Message}\r\nSOURCE: {fatalEx.Source}\r\nINNER EXCEPTION: {fatalEx.InnerException}");
 			}
 		}
 	}

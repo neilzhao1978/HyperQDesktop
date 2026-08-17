@@ -64,10 +64,10 @@ namespace License
 				success = registryValue != "NA";
 				if (success)
 				{
-					success = int.TryParse(StringCipher.Decrypt(registryValue, KEY), out var result);
+					success = int.TryParse(StringCipher.Decrypt(registryValue, KEY), out var parsed);
 					if (success)
 					{
-						return result;
+						return parsed;
 					}
 				}
 				return -1;
@@ -134,20 +134,20 @@ namespace License
 
 		public static bool HasProductKey(ProductKey productKey)
 		{
-			int num = 0;
-			string text = "";
-			while (!text.Equals("NA"))
+			int index = 0;
+			string keyValue = "";
+			while (!keyValue.Equals("NA"))
 			{
-				text = Values.GetDecryptedStringValue("Software\\WNP Config\\Outlets Diffs", (num + 1).ToString(), out var success);
-				if (!success || text == "")
+				keyValue = Values.GetDecryptedStringValue("Software\\WNP Config\\Outlets Diffs", (index + 1).ToString(), out var success);
+				if (!success || keyValue == "")
 				{
 					break;
 				}
-				if (text == productKey.Value)
+				if (keyValue == productKey.Value)
 				{
 					return true;
 				}
-				num++;
+				index++;
 			}
 			return false;
 		}
@@ -180,21 +180,21 @@ namespace License
 
 		public static int RetrieveTestCounter(ProductType productType, Version version, out bool success)
 		{
-			int num = GetTestCounter(productType, version, out success);
+			int counter = GetTestCounter(productType, version, out success);
 			if (success)
 			{
-				if (num == 0)
+				if (counter == 0)
 				{
 					success = false;
 					return 0;
 				}
-				if (num > 0)
+				if (counter > 0)
 				{
-					num--;
+					counter--;
 				}
-				if (num >= 0)
+				if (counter >= 0)
 				{
-					SetTestCounter(productType, version, num);
+					SetTestCounter(productType, version, counter);
 				}
 			}
 			return 0;
@@ -202,39 +202,39 @@ namespace License
 
 		public static int GetNextAvailableProductKeyIndex()
 		{
-			int num = 0;
-			string text = "";
-			while (!text.Equals("NA"))
+			int index = 0;
+			string keyValue = "";
+			while (!keyValue.Equals("NA"))
 			{
-				text = Values.GetDecryptedStringValue("Software\\WNP Config\\Outlets Diffs", (num + 1).ToString(), out var success);
-				if (!success || text == "")
+				keyValue = Values.GetDecryptedStringValue("Software\\WNP Config\\Outlets Diffs", (index + 1).ToString(), out var success);
+				if (!success || keyValue == "")
 				{
 					break;
 				}
-				num++;
+				index++;
 			}
-			return num + 1;
+			return index + 1;
 		}
 
 		public static int KeyHistoryCounter(ProductType productType)
 		{
-			int num = 0;
-			int num2 = 0;
-			string text = "";
-			while (!text.Equals("NA"))
+			int index = 0;
+			int count = 0;
+			string keyValue = "";
+			while (!keyValue.Equals("NA"))
 			{
-				text = Values.GetDecryptedStringValue("Software\\WNP Config\\Outlets Diffs", (num + 1).ToString(), out var success);
-				if (!success || text == "")
+				keyValue = Values.GetDecryptedStringValue("Software\\WNP Config\\Outlets Diffs", (index + 1).ToString(), out var success);
+				if (!success || keyValue == "")
 				{
 					break;
 				}
-				if (new ProductKey(text).ProductType == productType)
+				if (new ProductKey(keyValue).ProductType == productType)
 				{
-					num2++;
+					count++;
 				}
-				num++;
+				index++;
 			}
-			return num2;
+			return count;
 		}
 
 		private static bool AddProductKey(ProductKey productKey)
@@ -269,13 +269,13 @@ namespace License
 				}
 				else
 				{
-					int num = GetTestCounter(productType, productVersion, out var success);
+					int counter = GetTestCounter(productType, productVersion, out var success);
 					if (!success)
 					{
-						num = 0;
+						counter = 0;
 					}
-					num += productKey.TestCount;
-					SetTestCounter(productType, productVersion, num);
+					counter += productKey.TestCount;
+					SetTestCounter(productType, productVersion, counter);
 				}
 			}
 			if (AddProductKey(productKey))

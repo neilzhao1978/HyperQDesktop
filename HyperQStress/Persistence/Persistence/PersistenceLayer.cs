@@ -100,11 +100,11 @@ namespace Persistence
 		{
 			if (dataObj is TestBased && ((TestBased)dataObj).TestID == null)
 			{
-				Exception message = new Exception();
-				_log.Error(message);
+				Exception missingTestIdError = new Exception();
+				_log.Error(missingTestIdError);
 			}
 			DBDataObject objectAdapter = GetObjectAdapter(dataObj.GetType());
-			bool flag = false;
+			bool unusedFlag = false;
 			if (dataObj.IsNew)
 			{
 				return objectAdapter.Insert(dataObj);
@@ -115,7 +115,7 @@ namespace Persistence
 		public bool Update(BaseDataObject dataObj, DBDataTransaction transaction)
 		{
 			DBDataObject objectAdapter = GetObjectAdapter(dataObj.GetType());
-			bool flag = false;
+			bool unusedFlag = false;
 			if (dataObj.IsNew)
 			{
 				return objectAdapter.Insert(dataObj, transaction);
@@ -136,15 +136,15 @@ namespace Persistence
 		public bool Find(Type dataType, out ArrayList itemList)
 		{
 			DBDataObject objectAdapter = GetObjectAdapter(dataType);
-			BaseDataObject baseDataObject = (BaseDataObject)_dataObjectAdaptors[dataType.Name];
+			BaseDataObject dataObjAdaptor = (BaseDataObject)_dataObjectAdaptors[dataType.Name];
 			if (objectAdapter != null)
 			{
-				if (baseDataObject == null)
+				if (dataObjAdaptor == null)
 				{
-					baseDataObject = (BaseDataObject)Activator.CreateInstance(dataType);
-					_dataObjectAdaptors[dataType.Name] = baseDataObject;
+					dataObjAdaptor = (BaseDataObject)Activator.CreateInstance(dataType);
+					_dataObjectAdaptors[dataType.Name] = dataObjAdaptor;
 				}
-				return objectAdapter.Select(null, baseDataObject, out itemList);
+				return objectAdapter.Select(null, dataObjAdaptor, out itemList);
 			}
 			itemList = null;
 			return false;
@@ -152,27 +152,27 @@ namespace Persistence
 
 		public BaseDataObject Find(Type dataType, string guid)
 		{
-			if (Find(dataType, BaseDataObject.FIELD_UNIQUEID, guid, out var array) && array.Count > 0)
+			if (Find(dataType, BaseDataObject.FIELD_UNIQUEID, guid, out var foundItems) && foundItems.Count > 0)
 			{
-				return (BaseDataObject)array[0];
+				return (BaseDataObject)foundItems[0];
 			}
 			return null;
 		}
 
 		public BaseDataObject Find(Type dataType, string field, object value)
 		{
-			if (Find(dataType, field, value, out var array) && array.Count > 0)
+			if (Find(dataType, field, value, out var foundItems) && foundItems.Count > 0)
 			{
-				return (BaseDataObject)array[0];
+				return (BaseDataObject)foundItems[0];
 			}
 			return null;
 		}
 
 		public BaseDataObject Find(Type dataType, string[] fields, object[] values)
 		{
-			if (Find(dataType, fields, values, SelectCriteria.Joins.and, out var array) && array.Count > 0)
+			if (Find(dataType, fields, values, SelectCriteria.Joins.and, out var foundItems) && foundItems.Count > 0)
 			{
-				return (BaseDataObject)array[0];
+				return (BaseDataObject)foundItems[0];
 			}
 			return null;
 		}
@@ -197,18 +197,18 @@ namespace Persistence
 		public bool Find(Type dataType, SelectCriteria criteria, out ArrayList array)
 		{
 			DBDataObject objectAdapter = GetObjectAdapter(dataType);
-			BaseDataObject baseDataObject = (BaseDataObject)_dataObjectAdaptors[dataType.Name];
+			BaseDataObject dataObjAdaptor = (BaseDataObject)_dataObjectAdaptors[dataType.Name];
 			if (objectAdapter == null)
 			{
 				array = null;
 				return false;
 			}
-			if (baseDataObject == null)
+			if (dataObjAdaptor == null)
 			{
-				baseDataObject = (BaseDataObject)Activator.CreateInstance(dataType);
-				_dataObjectAdaptors[dataType.Name] = baseDataObject;
+				dataObjAdaptor = (BaseDataObject)Activator.CreateInstance(dataType);
+				_dataObjectAdaptors[dataType.Name] = dataObjAdaptor;
 			}
-			return objectAdapter.Select(criteria, baseDataObject, out array);
+			return objectAdapter.Select(criteria, dataObjAdaptor, out array);
 		}
 
 		public bool LightFind(Type dataType, string field, object value, out ArrayList array)
@@ -220,9 +220,9 @@ namespace Persistence
 
 		public BaseDataObject LightFind(Type dataType, string field, object value)
 		{
-			if (LightFind(dataType, field, value, out var array) && array.Count > 0)
+			if (LightFind(dataType, field, value, out var foundItems) && foundItems.Count > 0)
 			{
-				return (BaseDataObject)array[0];
+				return (BaseDataObject)foundItems[0];
 			}
 			return null;
 		}
@@ -230,34 +230,34 @@ namespace Persistence
 		public bool LightFind(Type dataType, SelectCriteria criteria, out ArrayList array)
 		{
 			DBDataObject objectAdapter = GetObjectAdapter(dataType);
-			BaseDataObject baseDataObject = (BaseDataObject)_dataObjectAdaptors[dataType.Name];
+			BaseDataObject dataObjAdaptor = (BaseDataObject)_dataObjectAdaptors[dataType.Name];
 			if (objectAdapter == null)
 			{
 				array = null;
 				return false;
 			}
-			if (baseDataObject == null)
+			if (dataObjAdaptor == null)
 			{
-				baseDataObject = (BaseDataObject)Activator.CreateInstance(dataType);
-				_dataObjectAdaptors[dataType.Name] = baseDataObject;
+				dataObjAdaptor = (BaseDataObject)Activator.CreateInstance(dataType);
+				_dataObjectAdaptors[dataType.Name] = dataObjAdaptor;
 			}
-			return objectAdapter.LightSelect(criteria, baseDataObject, out array);
+			return objectAdapter.LightSelect(criteria, dataObjAdaptor, out array);
 		}
 
 		public bool DeleteTest(string testID, DBDataTransaction transaction)
 		{
-			bool result = true;
+			bool success = true;
 			ClassNameList classNameList = new ClassNameList();
 			try
 			{
 				for (int i = 0; i < classNameList.ClassList.Count; i++)
 				{
 					Type type = Type.GetType(classNameList.ClassList[i]);
-					if (!type.BaseType.FullName.Equals("Persistence.DataObj.TestBased") || !GetInstance().LightFind(type, TestBased.FIELD_TESTID, testID, out var array))
+					if (!type.BaseType.FullName.Equals("Persistence.DataObj.TestBased") || !GetInstance().LightFind(type, TestBased.FIELD_TESTID, testID, out var testObjects))
 					{
 						continue;
 					}
-					IEnumerator enumerator = array.GetEnumerator();
+					IEnumerator enumerator = testObjects.GetEnumerator();
 					while (enumerator.MoveNext())
 					{
 						if (transaction != null)
@@ -274,9 +274,9 @@ namespace Persistence
 			catch (Exception exception)
 			{
 				_log.Error("Error in delete sequence.", exception);
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public bool CalcVal(Type dataType, SelectCriteria criteria, SelectFunc func, out ArrayList array)
@@ -292,7 +292,7 @@ namespace Persistence
 
 		public bool UpdateDatabaseSchema(ClassNameList classList)
 		{
-			List<string> list = new List<string>();
+			List<string> tableNames = new List<string>();
 			using (IDbConnection dbConnection = CreateConnection())
 			{
 				dbConnection.ConnectionString = ConnectionString;
@@ -304,25 +304,25 @@ namespace Persistence
 				{
 					while (dataReader.Read())
 					{
-						string @string = dataReader.GetString(0);
-						list.Add(@string.ToUpper());
+						string tableName = dataReader.GetString(0);
+						tableNames.Add(tableName.ToUpper());
 					}
 				}
 				dbConnection.Close();
 			}
 			for (int i = 0; i < classList.ClassList.Count; i++)
 			{
-				int num = classList.ClassList[i].LastIndexOf('.');
-				string classNamespace = classList.ClassList[i].Substring(0, num);
-				string text = classList.ClassList[i].Substring(num + 1);
-				if (!ExistString(list, text.ToUpper()))
+				int dotIndex = classList.ClassList[i].LastIndexOf('.');
+				string classNamespace = classList.ClassList[i].Substring(0, dotIndex);
+				string className = classList.ClassList[i].Substring(dotIndex + 1);
+				if (!ExistString(tableNames, className.ToUpper()))
 				{
-					if (!CreateTable(text, classNamespace))
+					if (!CreateTable(className, classNamespace))
 					{
 						return false;
 					}
 				}
-				else if (!CheckTableDefintion(text, classNamespace))
+				else if (!CheckTableDefintion(className, classNamespace))
 				{
 					return false;
 				}
@@ -384,9 +384,9 @@ namespace Persistence
 							return false;
 						}
 					}
-					catch (Exception message)
+					catch (Exception createTableEx)
 					{
-						_log.Error(message);
+						_log.Error(createTableEx);
 						return false;
 					}
 				}
@@ -396,30 +396,30 @@ namespace Persistence
 			{
 				for (int j = 0; j < indexList.Count; j++)
 				{
-					StringBuilder stringBuilder = new StringBuilder();
-					stringBuilder.AppendFormat("CREATE INDEX {0} on {1} (", "IDX_" + className + "_" + indexList[j], className);
-					stringBuilder.AppendFormat("{0}", indexList[j]);
-					stringBuilder.AppendFormat(")");
-					using (IDbConnection dbConnection2 = CreateConnection())
+					StringBuilder indexSqlStr = new StringBuilder();
+					indexSqlStr.AppendFormat("CREATE INDEX {0} on {1} (", "IDX_" + className + "_" + indexList[j], className);
+					indexSqlStr.AppendFormat("{0}", indexList[j]);
+					indexSqlStr.AppendFormat(")");
+					using (IDbConnection indexConnection = CreateConnection())
 					{
-						dbConnection2.ConnectionString = _connectionString;
-						dbConnection2.Open();
-						using (IDbCommand dbCommand2 = CreateCommand())
+						indexConnection.ConnectionString = _connectionString;
+						indexConnection.Open();
+						using (IDbCommand indexCommand = CreateCommand())
 						{
-							dbCommand2.CommandText = stringBuilder.ToString();
-							dbCommand2.Connection = dbConnection2;
+							indexCommand.CommandText = indexSqlStr.ToString();
+							indexCommand.Connection = indexConnection;
 							try
 							{
-								int num = dbCommand2.ExecuteNonQuery();
-								dbConnection2.Close();
-								if (num == -1)
+								int rowsAffected = indexCommand.ExecuteNonQuery();
+								indexConnection.Close();
+								if (rowsAffected == -1)
 								{
 									return false;
 								}
 							}
-							catch (Exception message2)
+							catch (Exception createIndexEx)
 							{
-								_log.Error(message2);
+								_log.Error(createIndexEx);
 								return false;
 							}
 						}
@@ -431,8 +431,8 @@ namespace Persistence
 
 		private bool CheckTableDefintion(string className, string classNamespace)
 		{
-			StringBuilder stringBuilder = new StringBuilder();
-			stringBuilder.AppendFormat("SELECT * FROM {0}", className);
+			StringBuilder selectSqlStr = new StringBuilder();
+			selectSqlStr.AppendFormat("SELECT * FROM {0}", className);
 			DataTable schemaTable;
 			using (IDbConnection dbConnection = CreateConnection())
 			{
@@ -440,7 +440,7 @@ namespace Persistence
 				dbConnection.Open();
 				using (IDbCommand dbCommand = CreateCommand())
 				{
-					dbCommand.CommandText = stringBuilder.ToString();
+					dbCommand.CommandText = selectSqlStr.ToString();
 					dbCommand.Connection = dbConnection;
 					using (IDataReader dataReader = dbCommand.ExecuteReader())
 					{
@@ -467,25 +467,25 @@ namespace Persistence
 
 		private bool CheckAndUpdateField(string tableName, DBField field, DataTable dataTable)
 		{
-			DataRow dataRow = null;
+			DataRow columnRow = null;
 			for (int i = 0; i < dataTable.Rows.Count; i++)
 			{
-				if (dataRow != null)
+				if (columnRow != null)
 				{
 					break;
 				}
 				if (string.Compare((string)dataTable.Rows[i]["ColumnName"], field.FieldName) == 0)
 				{
-					dataRow = dataTable.Rows[i];
+					columnRow = dataTable.Rows[i];
 				}
 			}
-			if (dataRow == null)
+			if (columnRow == null)
 			{
 				AddColumnToTable(tableName, field);
 			}
 			else
 			{
-				CheckColumnDefinition(tableName, field, dataRow);
+				CheckColumnDefinition(tableName, field, columnRow);
 			}
 			return true;
 		}
@@ -506,44 +506,44 @@ namespace Persistence
 					dbCommand.Connection = dbConnection;
 					try
 					{
-						int num = dbCommand.ExecuteNonQuery();
+						int rowsAffected = dbCommand.ExecuteNonQuery();
 						dbConnection.Close();
-						if (num == -1)
+						if (rowsAffected == -1)
 						{
 							return false;
 						}
 					}
-					catch (Exception message)
+					catch (Exception alterEx)
 					{
-						_log.Error(message);
+						_log.Error(alterEx);
 						return false;
 					}
 				}
 			}
 			if (indexList.Count > 0)
 			{
-				StringBuilder stringBuilder = new StringBuilder();
-				stringBuilder.AppendFormat("Create Index {0} on {1} ({2})", field.FieldName + "_idx", tableName, field.FieldName);
-				using (IDbConnection dbConnection2 = CreateConnection())
+				StringBuilder indexSqlStr = new StringBuilder();
+				indexSqlStr.AppendFormat("Create Index {0} on {1} ({2})", field.FieldName + "_idx", tableName, field.FieldName);
+				using (IDbConnection indexConnection = CreateConnection())
 				{
-					dbConnection2.ConnectionString = _connectionString;
-					dbConnection2.Open();
-					using (IDbCommand dbCommand2 = CreateCommand())
+					indexConnection.ConnectionString = _connectionString;
+					indexConnection.Open();
+					using (IDbCommand indexCommand = CreateCommand())
 					{
-						dbCommand2.CommandText = stringBuilder.ToString();
-						dbCommand2.Connection = dbConnection2;
+						indexCommand.CommandText = indexSqlStr.ToString();
+						indexCommand.Connection = indexConnection;
 						try
 						{
-							int num2 = dbCommand2.ExecuteNonQuery();
-							dbConnection2.Close();
-							if (num2 == -1)
+							int indexRowsAffected = indexCommand.ExecuteNonQuery();
+							indexConnection.Close();
+							if (indexRowsAffected == -1)
 							{
 								return false;
 							}
 						}
-						catch (Exception message2)
+						catch (Exception indexEx)
 						{
-							_log.Error(message2);
+							_log.Error(indexEx);
 							return false;
 						}
 					}
@@ -556,17 +556,17 @@ namespace Persistence
 		{
 			if (string.Compare(GetDbType(((Type)row["DataType"]).Name), field.ValueType) != 0)
 			{
-				StringBuilder stringBuilder = new StringBuilder();
-				stringBuilder.AppendFormat("Error in type definiton.\n Database type {0} is not the same as DBclass definition {1}.\n", ((Type)row["DataType"]).Name, field.ValueType);
-				stringBuilder.AppendFormat("in arrtibute {0} of table {1}.", field.FieldName, tableName);
-				_log.Error(stringBuilder.ToString());
+				StringBuilder errorMsg = new StringBuilder();
+				errorMsg.AppendFormat("Error in type definiton.\n Database type {0} is not the same as DBclass definition {1}.\n", ((Type)row["DataType"]).Name, field.ValueType);
+				errorMsg.AppendFormat("in arrtibute {0} of table {1}.", field.FieldName, tableName);
+				_log.Error(errorMsg.ToString());
 			}
 			return true;
 		}
 
 		private bool CheckIndexList(string tableName, DBField[] fields)
 		{
-			List<string> list = new List<string>(fields.Length);
+			List<string> indexedColumns = new List<string>(fields.Length);
 			string commandText = "Show index from " + tableName;
 			using (IDbConnection dbConnection = CreateConnection())
 			{
@@ -582,49 +582,49 @@ namespace Persistence
 						{
 							while (dataReader.Read())
 							{
-								list.Add((string)dataReader["column_name"]);
+								indexedColumns.Add((string)dataReader["column_name"]);
 							}
 							dataReader.Close();
 						}
 						dbConnection.Close();
 					}
-					catch (Exception message)
+					catch (Exception showIndexEx)
 					{
-						_log.Error(message);
+						_log.Error(showIndexEx);
 						return false;
 					}
 				}
 			}
 			for (int i = 0; i < fields.Length; i++)
 			{
-				if (!fields[i].IndexKey || ExistString(list, fields[i].FieldName))
+				if (!fields[i].IndexKey || ExistString(indexedColumns, fields[i].FieldName))
 				{
 					continue;
 				}
-				StringBuilder stringBuilder = new StringBuilder();
-				stringBuilder.AppendFormat("CREATE INDEX {0} on {1} (", "IDX_" + tableName + "_" + fields[i].FieldName, tableName);
-				stringBuilder.AppendFormat("{0}", fields[i].FieldName);
-				stringBuilder.AppendFormat(")");
-				using (IDbConnection dbConnection2 = CreateConnection())
+				StringBuilder indexSqlStr = new StringBuilder();
+				indexSqlStr.AppendFormat("CREATE INDEX {0} on {1} (", "IDX_" + tableName + "_" + fields[i].FieldName, tableName);
+				indexSqlStr.AppendFormat("{0}", fields[i].FieldName);
+				indexSqlStr.AppendFormat(")");
+				using (IDbConnection indexConnection = CreateConnection())
 				{
-					dbConnection2.ConnectionString = _connectionString;
-					dbConnection2.Open();
-					using (IDbCommand dbCommand2 = CreateCommand())
+					indexConnection.ConnectionString = _connectionString;
+					indexConnection.Open();
+					using (IDbCommand indexCommand = CreateCommand())
 					{
-						dbCommand2.CommandText = stringBuilder.ToString();
-						dbCommand2.Connection = dbConnection2;
+						indexCommand.CommandText = indexSqlStr.ToString();
+						indexCommand.Connection = indexConnection;
 						try
 						{
-							int num = dbCommand2.ExecuteNonQuery();
-							dbConnection2.Close();
-							if (num == -1)
+							int rowsAffected = indexCommand.ExecuteNonQuery();
+							indexConnection.Close();
+							if (rowsAffected == -1)
 							{
 								return false;
 							}
 						}
-						catch (Exception message2)
+						catch (Exception createIndexEx)
 						{
-							_log.Error(message2);
+							_log.Error(createIndexEx);
 							return false;
 						}
 					}
@@ -635,15 +635,15 @@ namespace Persistence
 
 		private DBDataObject GetObjectAdapter(string dataTypeName, string dataNamespace)
 		{
-			DBDataObject dBDataObject = (DBDataObject)_dbObjectAdaptors[dataTypeName];
-			if (dBDataObject == null)
+			DBDataObject dbAdaptor = (DBDataObject)_dbObjectAdaptors[dataTypeName];
+			if (dbAdaptor == null)
 			{
-				string text = dataNamespace + ".DB";
-				string text2 = "DB" + dataTypeName;
-				dBDataObject = (DBDataObject)Activator.CreateInstance(Type.GetType(text + "." + text2));
-				_dbObjectAdaptors[dataTypeName] = dBDataObject;
+				string dbNamespace = dataNamespace + ".DB";
+				string dbClassName = "DB" + dataTypeName;
+				dbAdaptor = (DBDataObject)Activator.CreateInstance(Type.GetType(dbNamespace + "." + dbClassName));
+				_dbObjectAdaptors[dataTypeName] = dbAdaptor;
 			}
-			return dBDataObject;
+			return dbAdaptor;
 		}
 
 		private DBDataObject GetObjectAdapter(Type dataType)

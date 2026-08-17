@@ -10,24 +10,24 @@ namespace Persistence.DataObj.DB
 		protected override void UpdateParameters()
 		{
 			base.UpdateParameters();
-			DBField item = new DBField("Index", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item);
-			DBField item2 = new DBField("AbsReduction", "FLOAT", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item2);
-			DBField item3 = new DBField("RelReduction", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 128);
-			_parameters.Add(item3);
-			DBField item4 = new DBField("MaxQRS", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item4);
-			DBField item5 = new DBField("MinPosLeads", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item5);
-			DBField item6 = new DBField("MinValidLeads", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item6);
-			DBField item7 = new DBField("OnSet", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item7);
-			DBField item8 = new DBField("OffSet", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item8);
-			DBField item9 = new DBField("PowerLineFilter", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item9);
+			DBField indexField = new DBField("Index", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(indexField);
+			DBField absReductionField = new DBField("AbsReduction", "FLOAT", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(absReductionField);
+			DBField relReductionField = new DBField("RelReduction", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 128);
+			_parameters.Add(relReductionField);
+			DBField maxQRSField = new DBField("MaxQRS", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(maxQRSField);
+			DBField minPosLeadsField = new DBField("MinPosLeads", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(minPosLeadsField);
+			DBField minValidLeadsField = new DBField("MinValidLeads", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(minValidLeadsField);
+			DBField onSetField = new DBField("OnSet", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(onSetField);
+			DBField offSetField = new DBField("OffSet", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(offSetField);
+			DBField powerLineFilterField = new DBField("PowerLineFilter", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(powerLineFilterField);
 		}
 	}
 }

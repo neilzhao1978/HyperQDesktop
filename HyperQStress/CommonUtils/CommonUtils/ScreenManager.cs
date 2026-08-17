@@ -44,21 +44,21 @@ namespace CommonUtils
 			{
 				return;
 			}
-			int num = 0;
+			int screenIndex = 0;
 			for (int i = 0; i < Screen.AllScreens.Length; i++)
 			{
 				if (Screen.AllScreens[i] == currentScreen)
 				{
-					num = i;
+					screenIndex = i;
 					break;
 				}
 			}
-			num++;
-			if (num >= Screen.AllScreens.Length)
+			screenIndex++;
+			if (screenIndex >= Screen.AllScreens.Length)
 			{
-				num = 0;
+				screenIndex = 0;
 			}
-			currentScreen = Screen.AllScreens[num];
+			currentScreen = Screen.AllScreens[screenIndex];
 			ApplyCurrent();
 		}
 	}

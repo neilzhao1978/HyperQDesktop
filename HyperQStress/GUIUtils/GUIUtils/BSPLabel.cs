@@ -69,66 +69,66 @@ namespace GUIUtils
 			set
 			{
 				base.TextAlign = value;
-				int num = 0;
-				int num2 = 0;
+				int vAlign = 0;
+				int hAlign = 0;
 				switch (TextAlign)
 				{
 				case ContentAlignment.TopLeft:
-					num = 0;
-					num2 = 0;
+					vAlign = 0;
+					hAlign = 0;
 					break;
 				case ContentAlignment.TopCenter:
-					num = 0;
-					num2 = 1;
+					vAlign = 0;
+					hAlign = 1;
 					break;
 				case ContentAlignment.TopRight:
-					num = 0;
-					num2 = 2;
+					vAlign = 0;
+					hAlign = 2;
 					break;
 				case ContentAlignment.MiddleLeft:
-					num = 1;
-					num2 = 0;
+					vAlign = 1;
+					hAlign = 0;
 					break;
 				case ContentAlignment.MiddleCenter:
-					num = 1;
-					num2 = 1;
+					vAlign = 1;
+					hAlign = 1;
 					break;
 				case ContentAlignment.MiddleRight:
-					num = 1;
-					num2 = 2;
+					vAlign = 1;
+					hAlign = 2;
 					break;
 				case ContentAlignment.BottomLeft:
-					num = 2;
-					num2 = 0;
+					vAlign = 2;
+					hAlign = 0;
 					break;
 				case ContentAlignment.BottomCenter:
-					num = 2;
-					num2 = 1;
+					vAlign = 2;
+					hAlign = 1;
 					break;
 				case ContentAlignment.BottomRight:
-					num = 2;
-					num2 = 2;
+					vAlign = 2;
+					hAlign = 2;
 					break;
 				}
-				SizeF sizeF = _graphics.MeasureString(Text, Font);
+				SizeF textSize = _graphics.MeasureString(Text, Font);
 				_textPostition.X = 0f;
-				switch (num2)
+				switch (hAlign)
 				{
 				case 1:
-					_textPostition.X = (float)((double)base.Width / 2.0 - (double)sizeF.Width / 2.0);
+					_textPostition.X = (float)((double)base.Width / 2.0 - (double)textSize.Width / 2.0);
 					break;
 				case 2:
-					_textPostition.X = (float)base.Width - sizeF.Width;
+					_textPostition.X = (float)base.Width - textSize.Width;
 					break;
 				}
 				_textPostition.Y = 0f;
-				switch (num)
+				switch (vAlign)
 				{
 				case 1:
-					_textPostition.Y = (float)((double)base.Height / 2.0 - (double)sizeF.Height / 2.0);
+					_textPostition.Y = (float)((double)base.Height / 2.0 - (double)textSize.Height / 2.0);
 					break;
 				case 2:
-					_textPostition.Y = (float)base.Height - sizeF.Height;
+					_textPostition.Y = (float)base.Height - textSize.Height;
 					break;
 				}
 				Invalidate();

@@ -7,12 +7,12 @@ namespace CommonUtils
 	{
 		public static string Get(float[] fs)
 		{
-			StringBuilder stringBuilder = new StringBuilder();
-			foreach (float value in fs)
+			StringBuilder valuesBuilder = new StringBuilder();
+			foreach (float floatValue in fs)
 			{
-				stringBuilder.Append(value);
+				valuesBuilder.Append(floatValue);
 			}
-			return stringBuilder.ToString();
+			return valuesBuilder.ToString();
 		}
 
 		public static bool IsAllNaN(float[] fs)
@@ -29,15 +29,15 @@ namespace CommonUtils
 
 		public static int CountNumbers(float[] fs)
 		{
-			int num = 0;
+			int numberCount = 0;
 			for (int i = 0; i < fs.Length; i++)
 			{
 				if (!float.IsNaN(fs[i]))
 				{
-					num++;
+					numberCount++;
 				}
 			}
-			return num;
+			return numberCount;
 		}
 
 		public static void Write(string filename, float[] fs)
@@ -52,16 +52,16 @@ namespace CommonUtils
 
 		public static void Write(string filename, char delimiter, float[] fs, int lineBreak)
 		{
-			StringBuilder stringBuilder = new StringBuilder();
-			int num = 0;
+			StringBuilder contentBuilder = new StringBuilder();
+			int valueCount = 0;
 			for (int i = 0; i < fs.Length; i++)
 			{
-				float f = fs[i];
-				string text = (float.IsNaN(f) ? "NaN" : f.ToString());
-				stringBuilder.Append(text + delimiter);
-				num++;
+				float floatValue = fs[i];
+				string valueText = (float.IsNaN(floatValue) ? "NaN" : floatValue.ToString());
+				contentBuilder.Append(valueText + delimiter);
+				valueCount++;
 			}
-			File.WriteAllText(filename, stringBuilder.ToString());
+			File.WriteAllText(filename, contentBuilder.ToString());
 		}
 	}
 }

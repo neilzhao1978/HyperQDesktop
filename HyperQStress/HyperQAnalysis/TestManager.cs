@@ -97,8 +97,8 @@ namespace HyperQAnalysis
 			if (parseStatus)
 			{
 				DataManager.GetInstance().Init(metadata.DeviceType);
-				bool flag = DataManager.GetInstance().RunECGAnalysis(patientMetaFile, ecgFile, metadata.StartTimeInFile, numberOfTestsLeft);
-				if (flag)
+				bool analysisSucceeded = DataManager.GetInstance().RunECGAnalysis(patientMetaFile, ecgFile, metadata.StartTimeInFile, numberOfTestsLeft);
+				if (analysisSucceeded)
 				{
 					HQTrend hqTrend = DataManager.GetInstance().HQHandler.HQTrend;
 					HRTrend hrTrend = DataManager.GetInstance().HRHandler.HRTrend;
@@ -110,10 +110,10 @@ namespace HyperQAnalysis
 						SaveHQTrend(ecgFile, hqTrend);
 					}
 					stressTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(0));
-					flag = StoreTests.Save(ref _testInfo, ref _patientInfo, ref _clinicInfo, ref hqTrend, ref hrTrend, patientMetaFile, stressTestHistorys, DataManager.GetInstance().HQHandler.LongAveECGDataObj, DataManager.GetInstance().ExerciseECG.GetExerciseEcgObj(), DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
+					analysisSucceeded = StoreTests.Save(ref _testInfo, ref _patientInfo, ref _clinicInfo, ref hqTrend, ref hrTrend, patientMetaFile, stressTestHistorys, DataManager.GetInstance().HQHandler.LongAveECGDataObj, DataManager.GetInstance().ExerciseECG.GetExerciseEcgObj(), DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
 					BSPLicense.TestPerformed();
 				}
-				return flag;
+				return analysisSucceeded;
 			}
 			_log.Error("Failed to parse the meta data file");
 			return false;
@@ -126,12 +126,12 @@ namespace HyperQAnalysis
 			_patientInfo = new PatientInfo();
 			_clinicInfo = new ClinicInfo();
 			TestMetaData testMetaData = new TestMetaData(patientMetaFile, metaData, ref _testInfo, ref _patientInfo, ref _clinicInfo);
-			bool flag = testMetaData.Parse(isSavedTest: false);
-			if (flag)
+			bool succeeded = testMetaData.Parse(isSavedTest: false);
+			if (succeeded)
 			{
 				DataManager.GetInstance().Init(testMetaData.DeviceType);
-				flag = DataManager.GetInstance().RunECGAnalysisSync(patientMetaFile, ecgFile, testMetaData.StartTimeInFile, testMetaData.EnergyFactor);
-				if (flag)
+				succeeded = DataManager.GetInstance().RunECGAnalysisSync(patientMetaFile, ecgFile, testMetaData.StartTimeInFile, testMetaData.EnergyFactor);
+				if (succeeded)
 				{
 					HQTrend hqTrend = DataManager.GetInstance().HQHandler.HQTrend;
 					HRTrend hrTrend = DataManager.GetInstance().HRHandler.HRTrend;
@@ -142,14 +142,14 @@ namespace HyperQAnalysis
 					{
 						SaveHQTrend(ecgFile, hqTrend);
 					}
-					flag = StoreTests.Save(ref _testInfo, ref _patientInfo, ref _clinicInfo, ref hqTrend, ref hrTrend, patientMetaFile, new List<StressTestHistory>(), DataManager.GetInstance().HQHandler.LongAveECGDataObj, DataManager.GetInstance().ExerciseECG.GetExerciseEcgObj(), DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
+					succeeded = StoreTests.Save(ref _testInfo, ref _patientInfo, ref _clinicInfo, ref hqTrend, ref hrTrend, patientMetaFile, new List<StressTestHistory>(), DataManager.GetInstance().HQHandler.LongAveECGDataObj, DataManager.GetInstance().ExerciseECG.GetExerciseEcgObj(), DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
 				}
 			}
 			else
 			{
 				_log.Error("Failed to parse the meta data file");
 			}
-			return flag;
+			return succeeded;
 		}
 
 		public void SetEditQRSDuration(int[] qrsPos)
@@ -161,22 +161,22 @@ namespace HyperQAnalysis
 		{
 			if (hqTrend != null)
 			{
-				string[] array = new string[12];
+				string[] leadRows = new string[12];
 				for (int i = 0; i < 12; i++)
 				{
-					array[i] = "";
+					leadRows[i] = "";
 				}
 				for (int j = 0; j < hqTrend.NumOfSamples * 12; j++)
 				{
-					ref string reference = ref array[j % 12];
-					reference = reference + hqTrend.ValData[j] + ",";
+					ref string leadRow = ref leadRows[j % 12];
+					leadRow = leadRow + hqTrend.ValData[j] + ",";
 				}
-				StringBuilder stringBuilder = new StringBuilder();
+				StringBuilder csvBuilder = new StringBuilder();
 				for (int k = 0; k < 12; k++)
 				{
-					stringBuilder.AppendLine(array[k].Trim(','));
+					csvBuilder.AppendLine(leadRows[k].Trim(','));
 				}
-				File.WriteAllText(Path.Combine(patientDatFile.Substring(0, patientDatFile.LastIndexOf('\\') + 1), "RMS-" + patientDatFile.Substring(patientDatFile.LastIndexOf('\\') + 1) + ".csv"), stringBuilder.ToString());
+				File.WriteAllText(Path.Combine(patientDatFile.Substring(0, patientDatFile.LastIndexOf('\\') + 1), "RMS-" + patientDatFile.Substring(patientDatFile.LastIndexOf('\\') + 1) + ".csv"), csvBuilder.ToString());
 			}
 		}
 
@@ -230,10 +230,10 @@ namespace HyperQAnalysis
 
 		public void UpdatePatientFile()
 		{
-			foreach (string value in new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: false).GetAllPatients().Values)
+			foreach (string patientRecord in new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: false).GetAllPatients().Values)
 			{
-				string[] array = value.Split(',');
-				if (array[0] == _patientInfo.Id && (array[1] != _patientInfo.FirstName || array[2] != _patientInfo.LastName))
+				string[] fields = patientRecord.Split(',');
+				if (fields[0] == _patientInfo.Id && (fields[1] != _patientInfo.FirstName || fields[2] != _patientInfo.LastName))
 				{
 					new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: true);
 					break;

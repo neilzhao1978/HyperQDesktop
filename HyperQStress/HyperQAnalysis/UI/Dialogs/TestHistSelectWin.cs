@@ -104,14 +104,14 @@ namespace HyperQAnalysis.UI.Dialogs
 			DataGridViewRowCollection rows = patientDataGrid.Rows;
 			rows?.Clear();
 			FillTestsList(rows);
-			int num = 0;
-			foreach (DataGridViewRow item in (IEnumerable)rows)
+			int rowIndex = 0;
+			foreach (DataGridViewRow row in (IEnumerable)rows)
 			{
-				if (item.Selected)
+				if (row.Selected)
 				{
-					item.Selected = false;
+					row.Selected = false;
 				}
-				num++;
+				rowIndex++;
 			}
 			if (rows.Count > 0)
 			{
@@ -141,11 +141,11 @@ namespace HyperQAnalysis.UI.Dialogs
 			base.DialogResult = DialogResult.OK;
 			try
 			{
-				DateTime dateTime = DateTime.ParseExact(patientDataGrid.SelectedRows[0].Cells[0].Value.ToString(), BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm:ss", CultureInfo.InvariantCulture);
-				int num = 0;
+				DateTime selectedDate = DateTime.ParseExact(patientDataGrid.SelectedRows[0].Cells[0].Value.ToString(), BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm:ss", CultureInfo.InvariantCulture);
+				int index = 0;
 				for (int i = 0; i < _stressTestHistorys.Count; i++)
 				{
-					if (_stressTestHistorys[i].Created == dateTime)
+					if (_stressTestHistorys[i].Created == selectedDate)
 					{
 						if (_stressTestHistorys[i].RelReduction == -1)
 						{
@@ -154,7 +154,7 @@ namespace HyperQAnalysis.UI.Dialogs
 						_selTestIndex = i;
 						break;
 					}
-					num++;
+					index++;
 				}
 			}
 			catch
@@ -166,27 +166,27 @@ namespace HyperQAnalysis.UI.Dialogs
 
 		protected int FillTestsList(DataGridViewRowCollection rows)
 		{
-			int result = -1;
-			string[] array = new string[9];
+			int currentIndex = -1;
+			string[] cellValues = new string[9];
 			for (int i = 0; i < _stressTestHistorys.Count; i++)
 			{
-				array[0] = _stressTestHistorys[i].Created.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm:ss");
-				array[1] = ((_stressTestHistorys[i].AbsReduction != -1f) ? _stressTestHistorys[i].AbsReduction.ToString() : "NA");
-				array[2] = ((_stressTestHistorys[i].RelReduction != -1) ? _stressTestHistorys[i].RelReduction.ToString() : "NA");
-				array[3] = ((_stressTestHistorys[i].MaxQRS != -1) ? _stressTestHistorys[i].MaxQRS.ToString() : "NA");
-				array[4] = ((_stressTestHistorys[i].MinPosLeads != -1) ? _stressTestHistorys[i].MinPosLeads.ToString() : "NA");
-				array[5] = ((_stressTestHistorys[i].MinValidLeads != -1) ? _stressTestHistorys[i].MinValidLeads.ToString() : "NA");
-				array[6] = ((_stressTestHistorys[i].OnSet != -1) ? _stressTestHistorys[i].OnSet.ToString() : "NA");
-				array[7] = ((_stressTestHistorys[i].OffSet != -1) ? _stressTestHistorys[i].OffSet.ToString() : "NA");
-				array[8] = ((_stressTestHistorys[i].PowerLineFilter != -1) ? (_stressTestHistorys[i].PowerLineFilter + " Hz") : "NA");
-				object[] values = array;
+				cellValues[0] = _stressTestHistorys[i].Created.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm:ss");
+				cellValues[1] = ((_stressTestHistorys[i].AbsReduction != -1f) ? _stressTestHistorys[i].AbsReduction.ToString() : "NA");
+				cellValues[2] = ((_stressTestHistorys[i].RelReduction != -1) ? _stressTestHistorys[i].RelReduction.ToString() : "NA");
+				cellValues[3] = ((_stressTestHistorys[i].MaxQRS != -1) ? _stressTestHistorys[i].MaxQRS.ToString() : "NA");
+				cellValues[4] = ((_stressTestHistorys[i].MinPosLeads != -1) ? _stressTestHistorys[i].MinPosLeads.ToString() : "NA");
+				cellValues[5] = ((_stressTestHistorys[i].MinValidLeads != -1) ? _stressTestHistorys[i].MinValidLeads.ToString() : "NA");
+				cellValues[6] = ((_stressTestHistorys[i].OnSet != -1) ? _stressTestHistorys[i].OnSet.ToString() : "NA");
+				cellValues[7] = ((_stressTestHistorys[i].OffSet != -1) ? _stressTestHistorys[i].OffSet.ToString() : "NA");
+				cellValues[8] = ((_stressTestHistorys[i].PowerLineFilter != -1) ? (_stressTestHistorys[i].PowerLineFilter + " Hz") : "NA");
+				object[] values = cellValues;
 				rows.Add(values);
 				if (_stressTestHistorys[i].Index == 0)
 				{
-					result = i;
+					currentIndex = i;
 				}
 			}
-			return result;
+			return currentIndex;
 		}
 
 		private void labelTitle_Click(object sender, EventArgs e)
@@ -382,9 +382,9 @@ namespace HyperQAnalysis.UI.Dialogs
 				try
 				{
 					CultureInfo provider = new CultureInfo("en-GB", useUserOverride: false);
-					DateTime dateTime = DateTime.ParseExact(e.CellValue1.ToString(), BSPAppSettings.SHORT_DATE_FORMAT, provider);
-					DateTime value = DateTime.ParseExact(e.CellValue2.ToString(), BSPAppSettings.SHORT_DATE_FORMAT, provider);
-					e.SortResult = dateTime.CompareTo(value);
+					DateTime date1 = DateTime.ParseExact(e.CellValue1.ToString(), BSPAppSettings.SHORT_DATE_FORMAT, provider);
+					DateTime date2 = DateTime.ParseExact(e.CellValue2.ToString(), BSPAppSettings.SHORT_DATE_FORMAT, provider);
+					e.SortResult = date1.CompareTo(date2);
 				}
 				catch (Exception message)
 				{

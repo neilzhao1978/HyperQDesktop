@@ -83,43 +83,43 @@ namespace Helper
 
 		public XmlAttribute GetXmlAttribute(string xPath, string attributeName)
 		{
-			XmlAttribute result = null;
+			XmlAttribute foundAttribute = null;
 			try
 			{
 				XmlNode xmlNode = xmldocument.SelectSingleNode(xPath);
 				if (xmlNode != null && xmlNode.Attributes.Count > 0)
 				{
-					result = xmlNode.Attributes[attributeName];
+					foundAttribute = xmlNode.Attributes[attributeName];
 				}
 			}
 			catch (Exception ex)
 			{
 				throw ex;
 			}
-			return result;
+			return foundAttribute;
 		}
 
 		public XmlAttributeCollection GetNodeAttributes(string xPath)
 		{
-			XmlAttributeCollection result = null;
+			XmlAttributeCollection attributes = null;
 			try
 			{
 				XmlNode xmlNode = xmldocument.SelectSingleNode(xPath);
 				if (xmlNode != null && xmlNode.Attributes.Count > 0)
 				{
-					result = xmlNode.Attributes;
+					attributes = xmlNode.Attributes;
 				}
 			}
 			catch (Exception ex)
 			{
 				throw ex;
 			}
-			return result;
+			return attributes;
 		}
 
 		public bool UpdateAttribute(string xPath, string attributeName, string value)
 		{
-			bool result = false;
+			bool updated = false;
 			try
 			{
 				XmlNode xmlNode = xmldocument.SelectSingleNode(xPath);
@@ -129,7 +129,7 @@ namespace Helper
 					{
 						if (attribute.Name.ToString().ToLower() == attributeName.ToLower())
 						{
-							result = true;
+							updated = true;
 							attribute.Value = value;
 							xmldocument.Save(_FilePath);
 							break;
@@ -141,12 +141,12 @@ namespace Helper
 			{
 				throw ex;
 			}
-			return result;
+			return updated;
 		}
 
 		public bool DeleteAttributes(string xPath)
 		{
-			bool result = false;
+			bool deleted = false;
 			try
 			{
 				XmlNode xmlNode = xmldocument.SelectSingleNode(xPath);
@@ -154,19 +154,19 @@ namespace Helper
 				{
 					xmlNode.Attributes.RemoveAll();
 					xmldocument.Save(_FilePath);
-					result = true;
+					deleted = true;
 				}
 			}
 			catch (Exception ex)
 			{
 				throw ex;
 			}
-			return result;
+			return deleted;
 		}
 
 		public bool DeleteOneAttribute(string xPath, string attributeName)
 		{
-			bool result = false;
+			bool deleted = false;
 			XmlAttribute xmlAttribute = null;
 			try
 			{
@@ -188,7 +188,7 @@ namespace Helper
 					{
 						xmlNode.Attributes.Remove(xmlAttribute);
 						xmldocument.Save(_FilePath);
-						result = true;
+						deleted = true;
 					}
 				}
 			}
@@ -196,12 +196,12 @@ namespace Helper
 			{
 				throw ex;
 			}
-			return result;
+			return deleted;
 		}
 
 		public bool AddAttribute(string xPath, string attributeName, string value)
 		{
-			bool result = false;
+			bool added = false;
 			try
 			{
 				XmlNode xmlNode = xmldocument.SelectSingleNode(xPath);
@@ -221,33 +221,33 @@ namespace Helper
 					xmlAttribute2.Value = value;
 					xmlNode.Attributes.Append(xmlAttribute2);
 					xmldocument.Save(_FilePath);
-					result = true;
+					added = true;
 				}
 			}
 			catch (Exception ex)
 			{
 				throw ex;
 			}
-			return result;
+			return added;
 		}
 
 		public bool AddNode(string xPath, string nodeName, string innerText)
 		{
-			bool result = false;
-			bool flag = false;
+			bool added = false;
+			bool nodeExists = false;
 			try
 			{
 				XmlNode xmlNode = xmldocument.SelectSingleNode(xPath);
 				if (xmlNode != null)
 				{
-					flag = true;
+					nodeExists = true;
 				}
-				if (!flag)
+				if (!nodeExists)
 				{
 					XmlElement xmlElement = xmldocument.CreateElement(nodeName);
 					xmlElement.InnerText = innerText;
 					xmlNode.AppendChild(xmlElement);
-					result = true;
+					added = true;
 					xmldocument.Save(_FilePath);
 				}
 			}
@@ -255,24 +255,24 @@ namespace Helper
 			{
 				throw ex;
 			}
-			return result;
+			return added;
 		}
 
 		public bool UpdateNode(string xPath, string nodeName, string innerText)
 		{
-			bool result = false;
-			bool flag = false;
+			bool updated = false;
+			bool nodeExists = false;
 			XmlNode xmlNode = xmldocument.SelectSingleNode(xPath);
 			try
 			{
 				if (xmlNode != null)
 				{
-					flag = true;
+					nodeExists = true;
 				}
-				if (!flag)
+				if (!nodeExists)
 				{
 					xmlNode.InnerText = innerText;
-					result = true;
+					updated = true;
 					xmldocument.Save(_FilePath);
 				}
 			}
@@ -280,12 +280,12 @@ namespace Helper
 			{
 				throw ex;
 			}
-			return result;
+			return updated;
 		}
 
 		public bool deleteNode(string xPath, string nodeName)
 		{
-			bool result = false;
+			bool deleted = false;
 			try
 			{
 				XmlNode xmlNode = xmldocument.SelectSingleNode(xPath);
@@ -293,12 +293,12 @@ namespace Helper
 				{
 					if (xmlNode.HasChildNodes)
 					{
-						result = false;
+						deleted = false;
 					}
 					else
 					{
 						xmlNode.ParentNode.RemoveChild(xmlNode);
-						result = true;
+						deleted = true;
 						xmldocument.Save(_FilePath);
 					}
 				}
@@ -307,12 +307,12 @@ namespace Helper
 			{
 				throw ex;
 			}
-			return result;
+			return deleted;
 		}
 
 		public bool UpdateChildNode(string xPath, string nodeName, string childName, string innerText)
 		{
-			bool result = false;
+			bool updated = false;
 			try
 			{
 				XmlNode xmlNode = xmldocument.SelectSingleNode(xPath);
@@ -324,7 +324,7 @@ namespace Helper
 						{
 							childNode.InnerText = innerText;
 							xmldocument.Save(_FilePath);
-							result = true;
+							updated = true;
 						}
 					}
 				}
@@ -333,7 +333,7 @@ namespace Helper
 			{
 				throw ex;
 			}
-			return result;
+			return updated;
 		}
 
 		private void CreateXMLElement()
@@ -353,7 +353,7 @@ namespace Helper
 
 		public static bool CreateXmlDocument(string xmlFileName, string rootNodeName, string version, string encoding, string standalone)
 		{
-			bool flag = false;
+			bool created = false;
 			try
 			{
 				XmlDocument xmlDocument = new XmlDocument();

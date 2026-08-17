@@ -103,30 +103,30 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Data"];
-			if (obj != DBNull.Value)
+			object dataValue = _values["Data"];
+			if (dataValue != DBNull.Value)
 			{
-				_data = (float[])obj;
+				_data = (float[])dataValue;
 			}
-			object obj2 = _values["Segment"];
-			if (obj2 != DBNull.Value)
+			object segmentValue = _values["Segment"];
+			if (segmentValue != DBNull.Value)
 			{
-				_segment = (int)obj2;
+				_segment = (int)segmentValue;
 			}
-			object obj3 = _values["StartTime"];
-			if (obj3 != DBNull.Value)
+			object startTimeValue = _values["StartTime"];
+			if (startTimeValue != DBNull.Value)
 			{
-				_startTime = (int)obj3;
+				_startTime = (int)startTimeValue;
 			}
-			object obj4 = _values["EndTime"];
-			if (obj4 != DBNull.Value)
+			object endTimeValue = _values["EndTime"];
+			if (endTimeValue != DBNull.Value)
 			{
-				_endTime = (int)obj4;
+				_endTime = (int)endTimeValue;
 			}
-			object obj5 = _values["NumOfSamples"];
-			if (obj5 != DBNull.Value)
+			object numOfSamplesValue = _values["NumOfSamples"];
+			if (numOfSamplesValue != DBNull.Value)
 			{
-				_numOfSamples = (int)obj5;
+				_numOfSamples = (int)numOfSamplesValue;
 			}
 		}
 	}

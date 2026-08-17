@@ -76,8 +76,8 @@ namespace GUIUtils.BSPChart
 		{
 			get
 			{
-				float num = 12.5f * xScale * (float)_monitorResolution.Width / (float)_monitorSize.Width;
-				return (float)_pointsBySec / num;
+				float pixelsPerSecond = 12.5f * xScale * (float)_monitorResolution.Width / (float)_monitorSize.Width;
+				return (float)_pointsBySec / pixelsPerSecond;
 			}
 		}
 
@@ -85,8 +85,8 @@ namespace GUIUtils.BSPChart
 		{
 			get
 			{
-				float num = 5f * yScale * (float)_monitorResolution.Height / (float)_monitorSize.Height;
-				return 1f / num;
+				float pixelsPerMillivolt = 5f * yScale * (float)_monitorResolution.Height / (float)_monitorSize.Height;
+				return 1f / pixelsPerMillivolt;
 			}
 		}
 
@@ -103,8 +103,8 @@ namespace GUIUtils.BSPChart
 					_showZoomCursor = value;
 					if (value)
 					{
-						Bitmap cursor_moz_zoom_in = Resource.Cursor_moz_zoom_in;
-						Cursor = new Cursor(cursor_moz_zoom_in.GetHicon());
+						Bitmap zoomCursorBitmap = Resource.Cursor_moz_zoom_in;
+						Cursor = new Cursor(zoomCursorBitmap.GetHicon());
 					}
 					else
 					{

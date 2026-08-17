@@ -447,30 +447,30 @@ namespace GUIUtils
 				rect.Height -= base.Image.Height;
 				if (Text != "")
 				{
-					SizeF sizeF = g.MeasureString(Text, Font);
-					rect.Width -= (int)(sizeF.Width + 5f);
+					SizeF textSize = g.MeasureString(Text, Font);
+					rect.Width -= (int)(textSize.Width + 5f);
 				}
-				int num = rect.X;
-				int num2 = rect.Y;
+				int imageX = rect.X;
+				int imageY = rect.Y;
 				switch (format.Alignment)
 				{
 				case StringAlignment.Center:
-					num += rect.Width / 2;
+					imageX += rect.Width / 2;
 					break;
 				case StringAlignment.Far:
-					num += rect.Width;
+					imageX += rect.Width;
 					break;
 				}
 				switch (format.LineAlignment)
 				{
 				case StringAlignment.Center:
-					num2 += rect.Height / 2;
+					imageY += rect.Height / 2;
 					break;
 				case StringAlignment.Far:
-					num2 += rect.Height;
+					imageY += rect.Height;
 					break;
 				}
-				g.DrawImage(rect: new Rectangle(num, num2, base.Image.Width, base.Image.Height), image: base.Image);
+				g.DrawImage(rect: new Rectangle(imageX, imageY, base.Image.Width, base.Image.Height), image: base.Image);
 			}
 		}
 

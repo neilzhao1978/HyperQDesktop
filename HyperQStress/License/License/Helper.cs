@@ -17,17 +17,17 @@ namespace License
 
 		public static string GetHexCheckSum(string source, int numberOfDigits)
 		{
-			int num = 0;
+			int sum = 0;
 			for (int i = 0; i < source.Length; i++)
 			{
-				num += Convert.ToInt32("0x" + source[i], 16);
+				sum += Convert.ToInt32("0x" + source[i], 16);
 			}
-			string text = num.ToString("X");
-			if (numberOfDigits > 0 && text.Length > numberOfDigits)
+			string hex = sum.ToString("X");
+			if (numberOfDigits > 0 && hex.Length > numberOfDigits)
 			{
-				text = text.Substring(text.Length - numberOfDigits);
+				hex = hex.Substring(hex.Length - numberOfDigits);
 			}
-			return text;
+			return hex;
 		}
 
 		public static bool IsValidCpuId(string cpuId)

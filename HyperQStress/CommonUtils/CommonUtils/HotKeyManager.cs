@@ -105,11 +105,11 @@ namespace CommonUtils
 
 		public bool Register(Form form, EventHandler eventHandler, int virtualKey, int keyMod)
 		{
-			int num = GetType().GetHashCode() + _registerHotKeys.Count;
-			if (User32.RegisterHotKey(base.Handle, num, keyMod, virtualKey))
+			int hotKeyId = GetType().GetHashCode() + _registerHotKeys.Count;
+			if (User32.RegisterHotKey(base.Handle, hotKeyId, keyMod, virtualKey))
 			{
-				HotKeyRegister hotKeyRegister = new HotKeyRegister(num, form, eventHandler, virtualKey, keyMod);
-				_registerHotKeys.Add(num, hotKeyRegister);
+				HotKeyRegister hotKeyRegister = new HotKeyRegister(hotKeyId, form, eventHandler, virtualKey, keyMod);
+				_registerHotKeys.Add(hotKeyId, hotKeyRegister);
 				return true;
 			}
 			return false;
@@ -121,11 +121,11 @@ namespace CommonUtils
 			{
 				return;
 			}
-			foreach (HotKeyRegister value in _registerHotKeys.Values)
+			foreach (HotKeyRegister registeredHotKey in _registerHotKeys.Values)
 			{
-				if (value.Form == form && value.VirtualKey == (int)key)
+				if (registeredHotKey.Form == form && registeredHotKey.VirtualKey == (int)key)
 				{
-					User32.UnregisterHotKey(base.Handle, value.ID);
+					User32.UnregisterHotKey(base.Handle, registeredHotKey.ID);
 					break;
 				}
 			}
@@ -137,11 +137,11 @@ namespace CommonUtils
 			{
 				return;
 			}
-			foreach (HotKeyRegister value in _registerHotKeys.Values)
+			foreach (HotKeyRegister registeredHotKey in _registerHotKeys.Values)
 			{
-				if (value.Form == form && value.VirtualKey == GetKey(hotkey) && value.KeyMod == GetMode(hotkey))
+				if (registeredHotKey.Form == form && registeredHotKey.VirtualKey == GetKey(hotkey) && registeredHotKey.KeyMod == GetMode(hotkey))
 				{
-					User32.UnregisterHotKey(base.Handle, value.ID);
+					User32.UnregisterHotKey(base.Handle, registeredHotKey.ID);
 					break;
 				}
 			}
@@ -149,28 +149,28 @@ namespace CommonUtils
 
 		private void UnregisterHotKeys()
 		{
-			foreach (HotKeyRegister value in _registerHotKeys.Values)
+			foreach (HotKeyRegister registeredHotKey in _registerHotKeys.Values)
 			{
-				User32.UnregisterHotKey(base.Handle, value.ID);
+				User32.UnregisterHotKey(base.Handle, registeredHotKey.ID);
 			}
 		}
 
 		private static int GetMode(Shortcut hotkey)
 		{
-			int num = 0;
+			int mode = 0;
 			if ((hotkey & (Shortcut)262144) == (Shortcut)262144)
 			{
-				num++;
+				mode++;
 			}
 			if ((hotkey & (Shortcut)65536) == (Shortcut)65536)
 			{
-				num += 4;
+				mode += 4;
 			}
 			if ((hotkey & (Shortcut)131072) == (Shortcut)131072)
 			{
-				num += 2;
+				mode += 2;
 			}
-			return num;
+			return mode;
 		}
 
 		private static int GetKey(Shortcut hotkey)

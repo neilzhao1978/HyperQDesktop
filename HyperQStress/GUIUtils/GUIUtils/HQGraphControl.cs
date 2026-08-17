@@ -101,10 +101,10 @@ namespace GUIUtils
 		{
 			Bitmap bitmap = new Bitmap(base.Width, base.Height);
 			Graphics graphics = Graphics.FromImage(bitmap);
-			int num = graphAxisX.Location.X;
-			int num2 = base.Size.Width - num;
+			int axisLeft = graphAxisX.Location.X;
+			int frameWidth = base.Size.Width - axisLeft;
 			graphics.Clear(backgroundColor);
-			GraphicsHelper.DrawRoundedRectangle(graphics, new Rectangle(num, 1, num2, base.Height - graphAxisX.Height), cornerRadius, borderColor, innerBackgroundColor);
+			GraphicsHelper.DrawRoundedRectangle(graphics, new Rectangle(axisLeft, 1, frameWidth, base.Height - graphAxisX.Height), cornerRadius, borderColor, innerBackgroundColor);
 			return bitmap;
 		}
 
@@ -112,9 +112,9 @@ namespace GUIUtils
 		{
 			Bitmap bitmap = new Bitmap(base.Width, base.Height);
 			Graphics graphics = Graphics.FromImage(bitmap);
-			int num = (int)Math.Ceiling((double)base.Width / 20.0);
-			int num2 = base.Size.Width - (num + 5);
-			graphics.DrawImage(frame, new Rectangle(num, 0, num2, base.Height - graphAxisX.Height - 20));
+			int leftMargin = (int)Math.Ceiling((double)base.Width / 20.0);
+			int frameWidth = base.Size.Width - (leftMargin + 5);
+			graphics.DrawImage(frame, new Rectangle(leftMargin, 0, frameWidth, base.Height - graphAxisX.Height - 20));
 			return bitmap;
 		}
 
@@ -162,9 +162,9 @@ namespace GUIUtils
 		public void LoadGraph(float[] data, BSPGraph.DATA_STATUS status, int size, int startZeroPos, int totalAxisX, int minRCQIndex, int maxRCQIndex)
 		{
 			trendChart.ShowMarker(show: true);
-			int size2 = graphAxisX.Init(0, totalAxisX);
+			int axisPointCount = graphAxisX.Init(0, totalAxisX);
 			_xpositions = graphAxisX.GetXPositions();
-			trendChart.InitDummy(size2);
+			trendChart.InitDummy(axisPointCount);
 			trendChart.LoadGraph(data, status, size, minRCQIndex, maxRCQIndex);
 			trendChart.UpdateSizeNow();
 		}
@@ -173,11 +173,11 @@ namespace GUIUtils
 		{
 			if (_xpositions != null && _xpositions.Length != 0)
 			{
-				int num = base.Height - graphAxisX.Height;
+				int axisTop = base.Height - graphAxisX.Height;
 				float[] xpositions = _xpositions;
-				foreach (float num2 in xpositions)
+				foreach (float xPos in xpositions)
 				{
-					e.Graphics.DrawLine(new Pen(new SolidBrush(Color.Red)), new PointF(num2, num), new PointF(num2, num + 50));
+					e.Graphics.DrawLine(new Pen(new SolidBrush(Color.Red)), new PointF(xPos, axisTop), new PointF(xPos, axisTop + 50));
 				}
 			}
 		}

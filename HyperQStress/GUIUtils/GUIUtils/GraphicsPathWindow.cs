@@ -309,9 +309,9 @@ namespace GUIUtils
 
 		private static Region RegionFromPath(GraphicsPath gp)
 		{
-			GraphicsPath obj = (GraphicsPath)gp.Clone();
-			obj.Widen(Pens.Black);
-			Region region = new Region(obj);
+			GraphicsPath clonedPath = (GraphicsPath)gp.Clone();
+			clonedPath.Widen(Pens.Black);
+			Region region = new Region(clonedPath);
 			region.Union(gp);
 			return region;
 		}

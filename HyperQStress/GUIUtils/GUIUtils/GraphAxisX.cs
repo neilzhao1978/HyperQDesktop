@@ -60,11 +60,11 @@ namespace GUIUtils
 			for (int i = 0; i < count; i++)
 			{
 				_ = (PointF)_positions[i];
-				PointF pt = (PointF)_positionsGrid[i];
-				string s = (string)_labels[i];
-				SizeF sizeF = e.Graphics.MeasureString(s, Font);
-				e.Graphics.DrawString(s, Font, new SolidBrush(ForeColor), new PointF(pt.X - sizeF.Width / 2f, pt.Y + 5f));
-				e.Graphics.DrawLine(new Pen(new SolidBrush(ForeColor)), pt, new PointF(pt.X, pt.Y + 5f));
+				PointF gridPoint = (PointF)_positionsGrid[i];
+				string label = (string)_labels[i];
+				SizeF labelSize = e.Graphics.MeasureString(label, Font);
+				e.Graphics.DrawString(label, Font, new SolidBrush(ForeColor), new PointF(gridPoint.X - labelSize.Width / 2f, gridPoint.Y + 5f));
+				e.Graphics.DrawLine(new Pen(new SolidBrush(ForeColor)), gridPoint, new PointF(gridPoint.X, gridPoint.Y + 5f));
 			}
 		}
 
@@ -97,10 +97,10 @@ namespace GUIUtils
 			int count = _positions.Count;
 			for (int i = 0; i < count; i++)
 			{
-				PointF pointF = (PointF)_positions[i];
-				PointF point = new PointF((float)p.X + pointF.X, (float)p.Y + pointF.Y);
-				string s = (string)_labels[i];
-				g.DrawString(s, Font, new SolidBrush(ForeColor), point);
+				PointF position = (PointF)_positions[i];
+				PointF drawPoint = new PointF((float)p.X + position.X, (float)p.Y + position.Y);
+				string label = (string)_labels[i];
+				g.DrawString(label, Font, new SolidBrush(ForeColor), drawPoint);
 			}
 		}
 
@@ -117,17 +117,17 @@ namespace GUIUtils
 		{
 			int endTime = 0;
 			int expandIndex = 0;
-			int num = zeroStart;
-			int num2 = 0;
-			while (num < total)
+			int currentTime = zeroStart;
+			int axisIndex = 0;
+			while (currentTime < total)
 			{
-				endTime = num;
-				expandIndex = num2;
-				num2 = Math.Min(num2, EXPAND_AXIS.Length - 1);
-				int num3 = EXPAND_AXIS[num2];
-				num2++;
-				num += num3;
-				if (num >= total || num >= MAX_AXIS_SIZE)
+				endTime = currentTime;
+				expandIndex = axisIndex;
+				axisIndex = Math.Min(axisIndex, EXPAND_AXIS.Length - 1);
+				int stepSize = EXPAND_AXIS[axisIndex];
+				axisIndex++;
+				currentTime += stepSize;
+				if (currentTime >= total || currentTime >= MAX_AXIS_SIZE)
 				{
 					break;
 				}
@@ -139,12 +139,12 @@ namespace GUIUtils
 
 		public float[] GetXPositions()
 		{
-			List<float> list = new List<float>();
+			List<float> xPositions = new List<float>();
 			foreach (PointF position in _positions)
 			{
-				list.Add(position.X);
+				xPositions.Add(position.X);
 			}
-			return list.ToArray();
+			return xPositions.ToArray();
 		}
 
 		public int Init(int zeroStart)
@@ -159,43 +159,43 @@ namespace GUIUtils
 				_expandIndex = 0;
 			}
 			_expandIndex = Math.Min(_expandIndex, EXPAND_AXIS.Length - 1);
-			int num = EXPAND_AXIS[_expandIndex];
+			int step = EXPAND_AXIS[_expandIndex];
 			_expandIndex++;
-			_endTime += num;
+			_endTime += step;
 			if (zeroStart >= 0)
 			{
-				double num2 = (double)base.Width / (double)_endTime;
-				PointF pointF = new PointF(0f, 0f);
-				double num3;
-				for (num3 = zeroStart; num3 < (double)_endTime; num3 += 1.0)
+				double pixelsPerUnit = (double)base.Width / (double)_endTime;
+				PointF point = new PointF(0f, 0f);
+				double time;
+				for (time = zeroStart; time < (double)_endTime; time += 1.0)
 				{
-					pointF.X = (float)(num2 * num3);
-					pointF.Y = 0f;
-					double num4 = num3 - (double)zeroStart;
-					if ((double)((int)(num4 / (double)DISPLAY_X_LABEL) * DISPLAY_X_LABEL) == num4)
+					point.X = (float)(pixelsPerUnit * time);
+					point.Y = 0f;
+					double relativeTime = time - (double)zeroStart;
+					if ((double)((int)(relativeTime / (double)DISPLAY_X_LABEL) * DISPLAY_X_LABEL) == relativeTime)
 					{
-						num4 /= 60.0;
-						if (num3 == (double)zeroStart)
+						relativeTime /= 60.0;
+						if (time == (double)zeroStart)
 						{
 							_zeroAbsLoc = base.Left;
 							_dataLenPixels = base.Width;
 						}
-						_positionsGrid.Add(pointF);
-						if (num4 > 9.0)
+						_positionsGrid.Add(point);
+						if (relativeTime > 9.0)
 						{
-							pointF.X -= DIGIT_SIZE_SHIFT * 2 + 2 + DIGIT_SIZE_SHIFT * 2;
+							point.X -= DIGIT_SIZE_SHIFT * 2 + 2 + DIGIT_SIZE_SHIFT * 2;
 						}
 						else
 						{
-							pointF.X -= DIGIT_SIZE_SHIFT + DIGIT_SIZE_SHIFT * 2 + 2;
+							point.X -= DIGIT_SIZE_SHIFT + DIGIT_SIZE_SHIFT * 2 + 2;
 						}
-						_ = LengthPixels - (int)pointF.X;
+						_ = LengthPixels - (int)point.X;
 						_ = LABEL_SPACE;
-						_positions.Add(pointF);
-						string value = Convert.ToString(num4);
-						_labels.Add(value);
+						_positions.Add(point);
+						string label = Convert.ToString(relativeTime);
+						_labels.Add(label);
 					}
-					num3 += 1.0;
+					time += 1.0;
 				}
 			}
 			Refresh();

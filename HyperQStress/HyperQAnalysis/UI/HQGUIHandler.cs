@@ -30,9 +30,9 @@ namespace HyperQAnalysis.UI
 		{
 			get
 			{
-				StringBuilder stringBuilder = new StringBuilder();
-				stringBuilder.AppendLine();
-				return stringBuilder.ToString();
+				StringBuilder builder = new StringBuilder();
+				builder.AppendLine();
+				return builder.ToString();
 			}
 		}
 
@@ -83,30 +83,30 @@ namespace HyperQAnalysis.UI
 		public void UpdateHQSummary(out string hqResult, out string positiveLeadsText, out string hqDescription, out Color hqResultLabelColor)
 		{
 			hqResultLabelColor = SystemColors.ControlText;
-			ArrayList arrayList = new ArrayList();
-			ArrayList arrayList2 = new ArrayList();
-			ArrayList arrayList3 = new ArrayList();
+			ArrayList noisyLeads = new ArrayList();
+			ArrayList postureChangeLeads = new ArrayList();
+			ArrayList positiveLeads = new ArrayList();
 			for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 			{
 				switch (_hqHandler.GetRMSStatus(i))
 				{
 				case BaseDataHandler.LEAD_STATUS.Noisy:
-					arrayList.Add(i);
+					noisyLeads.Add(i);
 					break;
 				case BaseDataHandler.LEAD_STATUS.PostureChange:
-					arrayList2.Add(i);
+					postureChangeLeads.Add(i);
 					break;
 				case BaseDataHandler.LEAD_STATUS.Positive:
-					arrayList3.Add(i);
+					positiveLeads.Add(i);
 					break;
 				}
 			}
 			int summaryType = _hqHandler.SummaryType;
 			_ = _hqHandler.SummaryAdjParam;
 			_ = GetRelReduction;
-			string text = string.Empty;
-			StringBuilder stringBuilder = new StringBuilder();
-			int num = 0;
+			string resultText = string.Empty;
+			StringBuilder descriptionBuilder = new StringBuilder();
+			int messageCount = 0;
 			switch (summaryType)
 			{
 			case 8:
@@ -118,40 +118,40 @@ namespace HyperQAnalysis.UI
 				switch (summaryType)
 				{
 				case 11:
-					text = Texts.LabelHyperQPositive;
+					resultText = Texts.LabelHyperQPositive;
 					hqResultLabelColor = Color.Red;
 					break;
 				case 10:
-					text = Texts.LabelHyperQNegative;
+					resultText = Texts.LabelHyperQNegative;
 					break;
 				case 15:
-					text = Texts.LabelHyperQNegative2;
+					resultText = Texts.LabelHyperQNegative2;
 					break;
 				default:
-					text = Texts.HyperQSummaryNotAvailable;
+					resultText = Texts.HyperQSummaryNotAvailable;
 					break;
 				}
 				break;
 			case 12:
-				text = Texts.HyperQInconclusive;
-				stringBuilder.Append(Texts.SummaryEquivocal);
-				stringBuilder.Append("   \n");
-				num++;
+				resultText = Texts.HyperQInconclusive;
+				descriptionBuilder.Append(Texts.SummaryEquivocal);
+				descriptionBuilder.Append("   \n");
+				messageCount++;
 				break;
 			case 3:
 			case 4:
-				text = Texts.HyperQSummaryNotAvailable;
+				resultText = Texts.HyperQSummaryNotAvailable;
 				switch (summaryType)
 				{
 				case 3:
-					stringBuilder.Append(Texts.SummaryRestECG);
-					stringBuilder.Append("   \n");
-					num++;
+					descriptionBuilder.Append(Texts.SummaryRestECG);
+					descriptionBuilder.Append("   \n");
+					messageCount++;
 					break;
 				case 4:
-					stringBuilder.Append(Texts.SummaryRecoveryECG);
-					stringBuilder.Append("   \n");
-					num++;
+					descriptionBuilder.Append(Texts.SummaryRecoveryECG);
+					descriptionBuilder.Append("   \n");
+					messageCount++;
 					break;
 				}
 				break;
@@ -161,83 +161,83 @@ namespace HyperQAnalysis.UI
 			case 6:
 			case 7:
 			case 13:
-				text = Texts.HyperQNotAvailable;
+				resultText = Texts.HyperQNotAvailable;
 				switch (summaryType)
 				{
 				case 13:
-					stringBuilder.Append(Texts.SummaryInvalidTime);
-					stringBuilder.Append("   \n");
-					num++;
+					descriptionBuilder.Append(Texts.SummaryInvalidTime);
+					descriptionBuilder.Append("   \n");
+					messageCount++;
 					break;
 				case 1:
-					stringBuilder.Append(Texts.SummaryQRS);
-					stringBuilder.Append("   \n");
-					num++;
+					descriptionBuilder.Append(Texts.SummaryQRS);
+					descriptionBuilder.Append("   \n");
+					messageCount++;
 					break;
 				case 2:
-					stringBuilder.Append(Texts.SummaryHR);
-					stringBuilder.Append("   \n");
-					num++;
+					descriptionBuilder.Append(Texts.SummaryHR);
+					descriptionBuilder.Append("   \n");
+					messageCount++;
 					break;
 				case 5:
-					stringBuilder.Append(Texts.SummaryInvalidTime);
-					stringBuilder.Append("   \n");
-					num++;
+					descriptionBuilder.Append(Texts.SummaryInvalidTime);
+					descriptionBuilder.Append("   \n");
+					messageCount++;
 					break;
 				case 6:
-					stringBuilder.Append(Texts.SummaryInvalidTime);
-					stringBuilder.Append("   \n");
-					num++;
+					descriptionBuilder.Append(Texts.SummaryInvalidTime);
+					descriptionBuilder.Append("   \n");
+					messageCount++;
 					break;
 				case 7:
-					stringBuilder.Append(Texts.SummaryECGInsufficient);
-					stringBuilder.Append("   \n");
-					num++;
+					descriptionBuilder.Append(Texts.SummaryECGInsufficient);
+					descriptionBuilder.Append("   \n");
+					messageCount++;
 					break;
 				}
 				break;
 			}
-			if (arrayList2.Count >= 4)
+			if (postureChangeLeads.Count >= 4)
 			{
-				stringBuilder.Append(Texts.SummaryPostureChange);
-				stringBuilder.Append("\n");
-				num++;
+				descriptionBuilder.Append(Texts.SummaryPostureChange);
+				descriptionBuilder.Append("\n");
+				messageCount++;
 			}
-			bool flag = stringBuilder.ToString().Trim() != "";
+			bool hasDescription = descriptionBuilder.ToString().Trim() != "";
 			positiveLeadsText = "";
-			if (arrayList3.Count > 0)
+			if (positiveLeads.Count > 0)
 			{
-				StringBuilder stringBuilder2 = new StringBuilder();
-				for (int j = 0; j < arrayList3.Count; j++)
+				StringBuilder leadsBuilder = new StringBuilder();
+				for (int j = 0; j < positiveLeads.Count; j++)
 				{
-					int num2 = (int)arrayList3[j];
-					string value = BSPAppSettings.LEAD_NAMES[num2];
-					stringBuilder2.Append(value);
-					if (j < arrayList3.Count - 1)
+					int leadIndex = (int)positiveLeads[j];
+					string leadName = BSPAppSettings.LEAD_NAMES[leadIndex];
+					leadsBuilder.Append(leadName);
+					if (j < positiveLeads.Count - 1)
 					{
-						stringBuilder2.Append(", ");
+						leadsBuilder.Append(", ");
 					}
 				}
-				positiveLeadsText = $"{stringBuilder2} ({arrayList3.Count} {Texts.LabelPositiveLeads})";
+				positiveLeadsText = $"{leadsBuilder} ({positiveLeads.Count} {Texts.LabelPositiveLeads})";
 			}
-			if (arrayList.Count > 0 || arrayList2.Count > 0)
+			if (noisyLeads.Count > 0 || postureChangeLeads.Count > 0)
 			{
-				stringBuilder.Append(arrayList.Count + arrayList2.Count + Texts.NoisyLeads);
-				num++;
+				descriptionBuilder.Append(noisyLeads.Count + postureChangeLeads.Count + Texts.NoisyLeads);
+				messageCount++;
 			}
 			_ = 5;
-			HyperQWin.LastHQSummaryText = text;
-			HyperQWin.LastHQSummaryDescriptionText = stringBuilder.ToString();
-			LastHQSummary = "<HQSummary title=\"" + text + "\"";
-			text += "   ";
-			string[] array = stringBuilder.ToString().Split('\n');
-			if (flag && array != null && array.Length != 0)
+			HyperQWin.LastHQSummaryText = resultText;
+			HyperQWin.LastHQSummaryDescriptionText = descriptionBuilder.ToString();
+			LastHQSummary = "<HQSummary title=\"" + resultText + "\"";
+			resultText += "   ";
+			string[] descriptionLines = descriptionBuilder.ToString().Split('\n');
+			if (hasDescription && descriptionLines != null && descriptionLines.Length != 0)
 			{
-				LastHQSummary = LastHQSummary + " description=\"" + array[0].Trim() + "\"";
+				LastHQSummary = LastHQSummary + " description=\"" + descriptionLines[0].Trim() + "\"";
 			}
 			LastHQSummary += "/>";
-			hqResult = text;
-			hqDescription = stringBuilder.ToString();
+			hqResult = resultText;
+			hqDescription = descriptionBuilder.ToString();
 		}
 
 		public void ShowHyperMap(bool show)
@@ -250,28 +250,28 @@ namespace HyperQAnalysis.UI
 		{
 			for (int i = 0; i < _displayedGraphs.Length; i++)
 			{
-				HQGraphControl hQGraphControl = (HQGraphControl)_displayedGraphs[i];
+				HQGraphControl graphControl = (HQGraphControl)_displayedGraphs[i];
 				if (show)
 				{
-					Bitmap bMP = GetBMP(i);
-					if (bMP != null)
+					Bitmap mapBitmap = GetBMP(i);
+					if (mapBitmap != null)
 					{
-						int width = hQGraphControl.GraphWidth + 10;
-						int height = hQGraphControl.GraphHeight + 10;
-						Bitmap bitmap = new Bitmap(width, height);
-						using (Graphics graphics = Graphics.FromImage(bitmap))
+						int width = graphControl.GraphWidth + 10;
+						int height = graphControl.GraphHeight + 10;
+						Bitmap composedBitmap = new Bitmap(width, height);
+						using (Graphics graphics = Graphics.FromImage(composedBitmap))
 						{
-							graphics.DrawImage(bMP, 0, 0, width, height);
-							hQGraphControl.DrawCorners(graphics, new Rectangle(0, 0, width, height));
+							graphics.DrawImage(mapBitmap, 0, 0, width, height);
+							graphControl.DrawCorners(graphics, new Rectangle(0, 0, width, height));
 						}
-						hQGraphControl.UpdateBackImage(bitmap);
-						hQGraphControl.DisplayRMS(show: false);
+						graphControl.UpdateBackImage(composedBitmap);
+						graphControl.DisplayRMS(show: false);
 					}
 				}
 				else
 				{
-					hQGraphControl.ClearBackImage();
-					hQGraphControl.DisplayRMS(show: true);
+					graphControl.ClearBackImage();
+					graphControl.DisplayRMS(show: true);
 				}
 			}
 		}
@@ -283,20 +283,20 @@ namespace HyperQAnalysis.UI
 			BSPGraph.SignificantReductionLeads = new List<string>();
 			for (int i = 0; i < _displayedGraphs.Length; i++)
 			{
-				HQGraphControl hQGraphControl = (HQGraphControl)_displayedGraphs[i];
-				float[] rMSData = _hqHandler.GetRMSData(i);
-				if (rMSData != null)
+				HQGraphControl graphControl = (HQGraphControl)_displayedGraphs[i];
+				float[] rmsData = _hqHandler.GetRMSData(i);
+				if (rmsData != null)
 				{
 					BSPGraph.DATA_STATUS status = BaseGUIHandler.ConvertToGraphStatus(_hqHandler.GetRMSStatus(i));
 					int numVals = _hqHandler.NumVals;
-					hQGraphControl.LoadGraph(rMSData, status, numVals, startStress, testDuration, _hqHandler.GetRCQMinInd(i), _hqHandler.GetRCQMaxInd(i));
-					string lead = BSPAppSettings.LEAD_NAMES[i];
-					hQGraphControl.AddLeadLabel(lead);
-					UpdateOnsetOffset(hQGraphControl);
-					float rCQDiff = _hqHandler.GetRCQDiff(i);
-					float rCQRel = _hqHandler.GetRCQRel(i);
-					hQGraphControl.UpdateDiffRelLabel(rCQDiff, rCQRel, _hqHandler.GetMinRelReduction, _hqHandler.GetMinAbsReduction);
-					hQGraphControl.SetStatus(status);
+					graphControl.LoadGraph(rmsData, status, numVals, startStress, testDuration, _hqHandler.GetRCQMinInd(i), _hqHandler.GetRCQMaxInd(i));
+					string leadName = BSPAppSettings.LEAD_NAMES[i];
+					graphControl.AddLeadLabel(leadName);
+					UpdateOnsetOffset(graphControl);
+					float rcqDiff = _hqHandler.GetRCQDiff(i);
+					float rcqRel = _hqHandler.GetRCQRel(i);
+					graphControl.UpdateDiffRelLabel(rcqDiff, rcqRel, _hqHandler.GetMinRelReduction, _hqHandler.GetMinAbsReduction);
+					graphControl.SetStatus(status);
 				}
 			}
 			if (RMSGraph.NeedToScaleAxisY())
@@ -320,52 +320,52 @@ namespace HyperQAnalysis.UI
 				numSamples -= 2 * segmentShift;
 				numSamples = Math.Max(1, numSamples);
 				height = Math.Max(1, height);
-				float num = float.MaxValue;
-				float num2 = float.MinValue;
-				int num3 = numSamples * height;
-				for (int i = 0; i < num3; i++)
+				float minValue = float.MaxValue;
+				float maxValue = float.MinValue;
+				int cellCount = numSamples * height;
+				for (int i = 0; i < cellCount; i++)
 				{
-					float num4 = mapData[i];
-					if (num4 > num2)
+					float cellValue = mapData[i];
+					if (cellValue > maxValue)
 					{
-						num2 = num4;
+						maxValue = cellValue;
 					}
-					else if (num4 < num)
+					else if (cellValue < minValue)
 					{
-						num = num4;
+						minValue = cellValue;
 					}
 				}
-				int num5 = segmentShift * height;
+				int startOffset = segmentShift * height;
 				Bitmap bitmap = new Bitmap(numSamples, height);
 				BitmapData bitmapData = bitmap.LockBits(new Rectangle(default(Point), bitmap.Size), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
-				byte[] array = new byte[bitmapData.Stride * height];
-				ValueLegend valueLegend = new ValueLegend(num, num2);
-				int num6 = 0;
-				int num7 = 3;
-				int num8 = bitmapData.Stride - numSamples * num7;
+				byte[] pixels = new byte[bitmapData.Stride * height];
+				ValueLegend valueLegend = new ValueLegend(minValue, maxValue);
+				int pixelIndex = 0;
+				int bytesPerPixel = 3;
+				int rowPadding = bitmapData.Stride - numSamples * bytesPerPixel;
 				for (int j = 0; j < height; j++)
 				{
-					int num9 = num5 + j;
+					int sourceIndex = startOffset + j;
 					for (int k = 0; k < numSamples; k++)
 					{
-						float val = mapData[num9];
-						num9 += height;
-						byte[] rGB = valueLegend.GetRGB(val);
+						float mapValue = mapData[sourceIndex];
+						sourceIndex += height;
+						byte[] rgb = valueLegend.GetRGB(mapValue);
 						for (int l = 0; l < 3; l++)
 						{
-							array[num6] = rGB[l];
-							num6++;
+							pixels[pixelIndex] = rgb[l];
+							pixelIndex++;
 						}
 					}
-					num6 += num8;
+					pixelIndex += rowPadding;
 				}
-				Marshal.Copy(array, 0, bitmapData.Scan0, array.Length);
+				Marshal.Copy(pixels, 0, bitmapData.Scan0, pixels.Length);
 				bitmap.UnlockBits(bitmapData);
 				return bitmap;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return null;
 			}
 		}
@@ -391,19 +391,19 @@ namespace HyperQAnalysis.UI
 					graph.InitChart();
 				}
 				graph.SetBackground();
-				string leadStr = BSPAppSettings.LEAD_NAMES[i];
+				string leadName = BSPAppSettings.LEAD_NAMES[i];
 				if (_hyperQWin.InvokeRequired)
 				{
 					_hyperQWin.Invoke((MethodInvoker)delegate
 					{
-						graph.AddLeadLabel(leadStr);
+						graph.AddLeadLabel(leadName);
 						graph.RemoveMarker();
 						graph.Refresh();
 					});
 				}
 				else
 				{
-					graph.AddLeadLabel(leadStr);
+					graph.AddLeadLabel(leadName);
 					graph.RemoveMarker();
 					graph.Refresh();
 				}

@@ -40,9 +40,9 @@ namespace HyperQAnalysis
 					base.Init();
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 
@@ -93,22 +93,22 @@ namespace HyperQAnalysis
 
 		private float get_signal_quality(int leadnum)
 		{
-			float num = 0f;
-			int num2 = 0;
+			float quality = 0f;
+			int nanSegmentCount = 0;
 			float[] rMSData = DataManager.GetInstance().HQHandler.GetRMSData(leadnum);
 			int numSegments = DataManager.GetInstance().HQHandler.GetNumSegments();
 			for (int i = 0; i < numSegments; i++)
 			{
 				if (double.IsNaN(rMSData[i]))
 				{
-					num2++;
+					nanSegmentCount++;
 				}
 			}
 			if (numSegments > 0)
 			{
-				num = 1f - (float)num2 / (float)numSegments;
+				quality = 1f - (float)nanSegmentCount / (float)numSegments;
 			}
-			return (float)Math.Round(num, 2);
+			return (float)Math.Round(quality, 2);
 		}
 	}
 }

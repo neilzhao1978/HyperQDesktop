@@ -79,15 +79,15 @@ namespace GUIUtils.BSPChart
 			set
 			{
 				base.Padding = value;
-				foreach (XAxis item in xAxis)
+				foreach (XAxis xAxisItem in xAxis)
 				{
-					item.Location = value.Left;
-					item.Size = base.Width - value.Horizontal;
+					xAxisItem.Location = value.Left;
+					xAxisItem.Size = base.Width - value.Horizontal;
 				}
-				foreach (YAxis item2 in yAxis)
+				foreach (YAxis yAxisItem in yAxis)
 				{
-					item2.Location = value.Top;
-					item2.Size = base.Width - value.Vertical;
+					yAxisItem.Location = value.Top;
+					yAxisItem.Size = base.Width - value.Vertical;
 				}
 			}
 		}
@@ -109,12 +109,12 @@ namespace GUIUtils.BSPChart
 				{
 					for (int i = _notes.Count; i < value; i++)
 					{
-						Annotation annotation = new Annotation(this);
-						annotation.xAxis = PrimaryXAxis;
-						annotation.yAxis = PrimaryYAxis;
-						annotation.Text = "";
-						annotation.AntiAlias = false;
-						_notes.Add(annotation);
+						Annotation note = new Annotation(this);
+						note.xAxis = PrimaryXAxis;
+						note.yAxis = PrimaryYAxis;
+						note.Text = "";
+						note.AntiAlias = false;
+						_notes.Add(note);
 					}
 				}
 			}
@@ -155,24 +155,24 @@ namespace GUIUtils.BSPChart
 		public override void Refresh()
 		{
 			Graphics g = CreateGraphics();
-			Rectangle rectangle = new Rectangle(0, 0, base.Width, base.Height);
-			_background.Draw(g, rectangle);
-			RedrawChart(g, rectangle);
-			RefreshCaptions(g, rectangle);
-			RefreshNotes(g, rectangle);
+			Rectangle chartRect = new Rectangle(0, 0, base.Width, base.Height);
+			_background.Draw(g, chartRect);
+			RedrawChart(g, chartRect);
+			RefreshCaptions(g, chartRect);
+			RefreshNotes(g, chartRect);
 		}
 
 		public virtual void SetAxisSize()
 		{
-			foreach (XAxis item in xAxis)
+			foreach (XAxis xAxisItem in xAxis)
 			{
-				item.ParentSize = base.Width;
-				item.Size = base.Width - Padding.Horizontal;
+				xAxisItem.ParentSize = base.Width;
+				xAxisItem.Size = base.Width - Padding.Horizontal;
 			}
-			foreach (YAxis item2 in yAxis)
+			foreach (YAxis yAxisItem in yAxis)
 			{
-				item2.ParentSize = base.Height;
-				item2.Size = base.Height - Padding.Vertical;
+				yAxisItem.ParentSize = base.Height;
+				yAxisItem.Size = base.Height - Padding.Vertical;
 			}
 		}
 
@@ -240,11 +240,11 @@ namespace GUIUtils.BSPChart
 			{
 				for (int i = _captions.Count; i < count; i++)
 				{
-					Annotation annotation = new Annotation(this);
-					annotation.xAxis = PrimaryXAxis;
-					annotation.yAxis = PrimaryYAxis;
-					annotation.Text = "";
-					_captions.Add(annotation);
+					Annotation caption = new Annotation(this);
+					caption.xAxis = PrimaryXAxis;
+					caption.yAxis = PrimaryYAxis;
+					caption.Text = "";
+					_captions.Add(caption);
 				}
 			}
 		}

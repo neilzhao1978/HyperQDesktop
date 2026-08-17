@@ -40,14 +40,14 @@ namespace Persistence
 		{
 			try
 			{
-				FileStream fileStream = ((fileName != null) ? File.Create(fileName) : _refGen.GenerateFile(columnName, tableName));
-				using (fileStream)
+				FileStream referenceStream = ((fileName != null) ? File.Create(fileName) : _refGen.GenerateFile(columnName, tableName));
+				using (referenceStream)
 				{
-					if (!SaveToFile(fileStream, saveType, item))
+					if (!SaveToFile(referenceStream, saveType, item))
 					{
 						return null;
 					}
-					return fileStream.Name;
+					return referenceStream.Name;
 				}
 			}
 			catch (Exception exception)
@@ -61,66 +61,66 @@ namespace Persistence
 		{
 			try
 			{
-				using (FileStream input = File.Open(Reference, FileMode.Open))
+				using (FileStream referenceStream = File.Open(Reference, FileMode.Open))
 				{
-					BinaryReader binaryReader = new BinaryReader(input);
+					BinaryReader referenceReader = new BinaryReader(referenceStream);
 					switch (saveType)
 					{
 					case DBField.SaveType.Int:
 					{
-						int count4 = (int)binaryReader.BaseStream.Length;
-						byte[] buffer4 = _arrayPool.GetArray(count4);
-						binaryReader.Read(buffer4, 0, count4);
-						DecryptBuffer(ref buffer4, ref count4);
-						int[] array4 = new int[count4 / 4];
-						fixed (byte* ptr4 = buffer4)
+						int intByteCount = (int)referenceReader.BaseStream.Length;
+						byte[] intBuffer = _arrayPool.GetArray(intByteCount);
+						referenceReader.Read(intBuffer, 0, intByteCount);
+						DecryptBuffer(ref intBuffer, ref intByteCount);
+						int[] intValues = new int[intByteCount / 4];
+						fixed (byte* intBufferPtr = intBuffer)
 						{
-							Marshal.Copy((IntPtr)ptr4, array4, 0, array4.Length);
+							Marshal.Copy((IntPtr)intBufferPtr, intValues, 0, intValues.Length);
 						}
-						_arrayPool.ReleaseArray(buffer4);
-						return array4;
+						_arrayPool.ReleaseArray(intBuffer);
+						return intValues;
 					}
 					case DBField.SaveType.Float:
 					{
-						int count2 = (int)binaryReader.BaseStream.Length;
-						byte[] buffer2 = _arrayPool.GetArray(count2);
-						binaryReader.Read(buffer2, 0, count2);
-						DecryptBuffer(ref buffer2, ref count2);
-						float[] array2 = new float[count2 / 4];
-						fixed (byte* ptr2 = buffer2)
+						int floatByteCount = (int)referenceReader.BaseStream.Length;
+						byte[] floatBuffer = _arrayPool.GetArray(floatByteCount);
+						referenceReader.Read(floatBuffer, 0, floatByteCount);
+						DecryptBuffer(ref floatBuffer, ref floatByteCount);
+						float[] floatValues = new float[floatByteCount / 4];
+						fixed (byte* floatBufferPtr = floatBuffer)
 						{
-							Marshal.Copy((IntPtr)ptr2, array2, 0, array2.Length);
+							Marshal.Copy((IntPtr)floatBufferPtr, floatValues, 0, floatValues.Length);
 						}
-						_arrayPool.ReleaseArray(buffer2);
-						return array2;
+						_arrayPool.ReleaseArray(floatBuffer);
+						return floatValues;
 					}
 					case DBField.SaveType.Double:
 					{
-						int count3 = (int)binaryReader.BaseStream.Length;
-						byte[] buffer3 = _arrayPool.GetArray(count3);
-						binaryReader.Read(buffer3, 0, count3);
-						DecryptBuffer(ref buffer3, ref count3);
-						double[] array3 = new double[count3 / 8];
-						fixed (byte* ptr3 = buffer3)
+						int doubleByteCount = (int)referenceReader.BaseStream.Length;
+						byte[] doubleBuffer = _arrayPool.GetArray(doubleByteCount);
+						referenceReader.Read(doubleBuffer, 0, doubleByteCount);
+						DecryptBuffer(ref doubleBuffer, ref doubleByteCount);
+						double[] doubleValues = new double[doubleByteCount / 8];
+						fixed (byte* doubleBufferPtr = doubleBuffer)
 						{
-							Marshal.Copy((IntPtr)ptr3, array3, 0, array3.Length);
+							Marshal.Copy((IntPtr)doubleBufferPtr, doubleValues, 0, doubleValues.Length);
 						}
-						_arrayPool.ReleaseArray(buffer3);
-						return array3;
+						_arrayPool.ReleaseArray(doubleBuffer);
+						return doubleValues;
 					}
 					case DBField.SaveType.Short:
 					{
-						int count = (int)binaryReader.BaseStream.Length;
-						byte[] buffer = _arrayPool.GetArray(count);
-						binaryReader.Read(buffer, 0, count);
-						DecryptBuffer(ref buffer, ref count);
-						short[] array = new short[count / 2];
-						fixed (byte* ptr = buffer)
+						int shortByteCount = (int)referenceReader.BaseStream.Length;
+						byte[] shortBuffer = _arrayPool.GetArray(shortByteCount);
+						referenceReader.Read(shortBuffer, 0, shortByteCount);
+						DecryptBuffer(ref shortBuffer, ref shortByteCount);
+						short[] shortValues = new short[shortByteCount / 2];
+						fixed (byte* shortBufferPtr = shortBuffer)
 						{
-							Marshal.Copy((IntPtr)ptr, array, 0, array.Length);
+							Marshal.Copy((IntPtr)shortBufferPtr, shortValues, 0, shortValues.Length);
 						}
-						_arrayPool.ReleaseArray(buffer);
-						return array;
+						_arrayPool.ReleaseArray(shortBuffer);
+						return shortValues;
 					}
 					default:
 						return null;
@@ -136,9 +136,9 @@ namespace Persistence
 
 		public override bool UpdateItem(object item, string Reference, DBField.SaveType saveType)
 		{
-			using (FileStream f = File.Open(Reference, FileMode.Create))
+			using (FileStream referenceStream = File.Open(Reference, FileMode.Create))
 			{
-				if (!SaveToFile(f, saveType, item))
+				if (!SaveToFile(referenceStream, saveType, item))
 				{
 					return false;
 				}
@@ -165,58 +165,58 @@ namespace Persistence
 
 		private unsafe bool SaveToFile(Stream f, DBField.SaveType saveType, object p)
 		{
-			BinaryWriter binaryWriter = new BinaryWriter(f);
+			BinaryWriter referenceWriter = new BinaryWriter(f);
 			switch (saveType)
 			{
 			case DBField.SaveType.Short:
 			{
-				short[] obj4 = (short[])p;
-				fixed (short* ptr4 = obj4)
+				short[] shortValues = (short[])p;
+				fixed (short* shortValuesPtr = shortValues)
 				{
-					int num4 = obj4.Length * 2;
-					byte[] array4 = _arrayPool.GetArray(num4);
-					Marshal.Copy((IntPtr)ptr4, array4, 0, num4);
-					binaryWriter.Write(array4, 0, num4);
-					_arrayPool.ReleaseArray(array4);
+					int shortByteCount = shortValues.Length * 2;
+					byte[] shortBuffer = _arrayPool.GetArray(shortByteCount);
+					Marshal.Copy((IntPtr)shortValuesPtr, shortBuffer, 0, shortByteCount);
+					referenceWriter.Write(shortBuffer, 0, shortByteCount);
+					_arrayPool.ReleaseArray(shortBuffer);
 				}
 				break;
 			}
 			case DBField.SaveType.Int:
 			{
-				int[] obj3 = (int[])p;
-				fixed (int* ptr3 = obj3)
+				int[] intValues = (int[])p;
+				fixed (int* intValuesPtr = intValues)
 				{
-					int num3 = obj3.Length * 4;
-					byte[] array3 = _arrayPool.GetArray(num3);
-					Marshal.Copy((IntPtr)ptr3, array3, 0, num3);
-					binaryWriter.Write(array3, 0, num3);
-					_arrayPool.ReleaseArray(array3);
+					int intByteCount = intValues.Length * 4;
+					byte[] intBuffer = _arrayPool.GetArray(intByteCount);
+					Marshal.Copy((IntPtr)intValuesPtr, intBuffer, 0, intByteCount);
+					referenceWriter.Write(intBuffer, 0, intByteCount);
+					_arrayPool.ReleaseArray(intBuffer);
 				}
 				break;
 			}
 			case DBField.SaveType.Float:
 			{
-				float[] obj2 = (float[])p;
-				fixed (float* ptr2 = obj2)
+				float[] floatValues = (float[])p;
+				fixed (float* floatValuesPtr = floatValues)
 				{
-					int num2 = obj2.Length * 4;
-					byte[] array2 = _arrayPool.GetArray(num2);
-					Marshal.Copy((IntPtr)ptr2, array2, 0, num2);
-					binaryWriter.Write(array2, 0, num2);
-					_arrayPool.ReleaseArray(array2);
+					int floatByteCount = floatValues.Length * 4;
+					byte[] floatBuffer = _arrayPool.GetArray(floatByteCount);
+					Marshal.Copy((IntPtr)floatValuesPtr, floatBuffer, 0, floatByteCount);
+					referenceWriter.Write(floatBuffer, 0, floatByteCount);
+					_arrayPool.ReleaseArray(floatBuffer);
 				}
 				break;
 			}
 			case DBField.SaveType.Double:
 			{
-				double[] obj = (double[])p;
-				fixed (double* ptr = obj)
+				double[] doubleValues = (double[])p;
+				fixed (double* doubleValuesPtr = doubleValues)
 				{
-					int num = obj.Length * 8;
-					byte[] array = _arrayPool.GetArray(num);
-					Marshal.Copy((IntPtr)ptr, array, 0, num);
-					binaryWriter.Write(array, 0, num);
-					_arrayPool.ReleaseArray(array);
+					int doubleByteCount = doubleValues.Length * 8;
+					byte[] doubleBuffer = _arrayPool.GetArray(doubleByteCount);
+					Marshal.Copy((IntPtr)doubleValuesPtr, doubleBuffer, 0, doubleByteCount);
+					referenceWriter.Write(doubleBuffer, 0, doubleByteCount);
+					_arrayPool.ReleaseArray(doubleBuffer);
 				}
 				break;
 			}
@@ -227,74 +227,74 @@ namespace Persistence
 		[Conditional("ENCRYPT_REFERENCES")]
 		private void EncryptBuffer(ref byte[] buffer, ref int count)
 		{
-			AesCryptoServiceProvider aesCryptoServiceProvider = new AesCryptoServiceProvider();
-			int num = _signatureOfEncryptedFiles.Length + aesCryptoServiceProvider.BlockSize / 8 + count + aesCryptoServiceProvider.BlockSize / 8 - count % (aesCryptoServiceProvider.BlockSize / 8);
-			byte[] array = _arrayPool.GetArray(num);
+			AesCryptoServiceProvider aes = new AesCryptoServiceProvider();
+			int encryptedSize = _signatureOfEncryptedFiles.Length + aes.BlockSize / 8 + count + aes.BlockSize / 8 - count % (aes.BlockSize / 8);
+			byte[] encryptedBuffer = _arrayPool.GetArray(encryptedSize);
 			try
 			{
-				aesCryptoServiceProvider.Key = _key;
-				using (ICryptoTransform transform = aesCryptoServiceProvider.CreateEncryptor())
+				aes.Key = _key;
+				using (ICryptoTransform transform = aes.CreateEncryptor())
 				{
-					using (MemoryStream memoryStream = new MemoryStream(array))
+					using (MemoryStream outputStream = new MemoryStream(encryptedBuffer))
 					{
-						using (CryptoStream cryptoStream = new CryptoStream(memoryStream, transform, CryptoStreamMode.Write))
+						using (CryptoStream encryptStream = new CryptoStream(outputStream, transform, CryptoStreamMode.Write))
 						{
-							memoryStream.Write(_signatureOfEncryptedFiles, 0, _signatureOfEncryptedFiles.Length);
-							memoryStream.Write(aesCryptoServiceProvider.IV, 0, aesCryptoServiceProvider.IV.Length);
-							cryptoStream.Write(buffer, 0, count);
+							outputStream.Write(_signatureOfEncryptedFiles, 0, _signatureOfEncryptedFiles.Length);
+							outputStream.Write(aes.IV, 0, aes.IV.Length);
+							encryptStream.Write(buffer, 0, count);
 						}
 					}
 				}
 				_arrayPool.ReleaseArray(buffer);
-				buffer = array;
-				count = num;
+				buffer = encryptedBuffer;
+				count = encryptedSize;
 			}
 			catch (Exception exception)
 			{
-				_arrayPool.ReleaseArray(array);
+				_arrayPool.ReleaseArray(encryptedBuffer);
 				_log.Error("Cannot encrypt the contents of a reference file.", exception);
 			}
 		}
 
 		private void DecryptBuffer(ref byte[] buffer, ref int count)
 		{
-			byte[] array = _arrayPool.GetArray(count);
+			byte[] decryptedBuffer = _arrayPool.GetArray(count);
 			try
 			{
-				int num;
-				using (MemoryStream memoryStream = new MemoryStream(buffer, 0, count))
+				int decryptedCount;
+				using (MemoryStream inputStream = new MemoryStream(buffer, 0, count))
 				{
 					for (int i = 0; i < _signatureOfEncryptedFiles.Length; i++)
 					{
-						if (memoryStream.ReadByte() != _signatureOfEncryptedFiles[i])
+						if (inputStream.ReadByte() != _signatureOfEncryptedFiles[i])
 						{
 							throw new InvalidSignatureException();
 						}
 					}
-					AesCryptoServiceProvider aesCryptoServiceProvider = new AesCryptoServiceProvider();
-					byte[] iV = aesCryptoServiceProvider.IV;
-					memoryStream.Read(iV, 0, iV.Length);
-					aesCryptoServiceProvider.Key = _key;
-					aesCryptoServiceProvider.IV = iV;
-					using (ICryptoTransform transform = aesCryptoServiceProvider.CreateDecryptor())
+					AesCryptoServiceProvider aes = new AesCryptoServiceProvider();
+					byte[] iv = aes.IV;
+					inputStream.Read(iv, 0, iv.Length);
+					aes.Key = _key;
+					aes.IV = iv;
+					using (ICryptoTransform transform = aes.CreateDecryptor())
 					{
-						using (CryptoStream cryptoStream = new CryptoStream(memoryStream, transform, CryptoStreamMode.Read))
+						using (CryptoStream decryptStream = new CryptoStream(inputStream, transform, CryptoStreamMode.Read))
 						{
-							num = cryptoStream.Read(array, 0, count);
+							decryptedCount = decryptStream.Read(decryptedBuffer, 0, count);
 						}
 					}
 				}
 				_arrayPool.ReleaseArray(buffer);
-				buffer = array;
-				count = num;
+				buffer = decryptedBuffer;
+				count = decryptedCount;
 			}
 			catch (InvalidSignatureException)
 			{
-				_arrayPool.ReleaseArray(array);
+				_arrayPool.ReleaseArray(decryptedBuffer);
 			}
 			catch (Exception exception)
 			{
-				_arrayPool.ReleaseArray(array);
+				_arrayPool.ReleaseArray(decryptedBuffer);
 				_log.Error("Cannot decrypt the contents of a reference file.", exception);
 			}
 		}

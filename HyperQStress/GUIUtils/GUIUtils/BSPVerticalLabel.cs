@@ -49,9 +49,9 @@ namespace GUIUtils
 		public BSPVerticalLabel()
 		{
 			AutoSize = false;
-			int num = base.Width;
+			int originalWidth = base.Width;
 			base.Width = base.Height;
-			base.Height = num;
+			base.Height = originalWidth;
 			InitializeComponent();
 		}
 
@@ -63,44 +63,44 @@ namespace GUIUtils
 		private PointF PositionOfText(int Width, int Height, SizeF size)
 		{
 			PointF result = new PointF(0f, 0f);
-			StringAlignment stringAlignment = BSPControlFunctions.ConvertToHorAlign(TextAlign);
-			StringAlignment stringAlignment2 = BSPControlFunctions.ConvertToVertAlign(TextAlign);
-			float num;
-			switch (stringAlignment)
+			StringAlignment hAlign = BSPControlFunctions.ConvertToHorAlign(TextAlign);
+			StringAlignment vAlign = BSPControlFunctions.ConvertToVertAlign(TextAlign);
+			float x;
+			switch (hAlign)
 			{
 			default:
-				num = 0f;
+				x = 0f;
 				break;
 			case StringAlignment.Far:
-				num = (float)Width - size.Width;
+				x = (float)Width - size.Width;
 				break;
 			case StringAlignment.Center:
-				num = (float)(Width / 2) - size.Width / 2f;
+				x = (float)(Width / 2) - size.Width / 2f;
 				break;
 			}
-			result.X = num;
-			float num2;
-			switch (stringAlignment2)
+			result.X = x;
+			float y;
+			switch (vAlign)
 			{
 			default:
-				num2 = 0f;
+				y = 0f;
 				break;
 			case StringAlignment.Far:
-				num2 = (float)Height - size.Height;
+				y = (float)Height - size.Height;
 				break;
 			case StringAlignment.Center:
-				num2 = (float)(Height / 2) - size.Height / 2f;
+				y = (float)(Height / 2) - size.Height / 2f;
 				break;
 			}
-			result.Y = num2;
+			result.Y = y;
 			return result;
 		}
 
 		private PointF PositionOfText(int Width, int Height, SizeF size, int numLines, int numLine)
 		{
-			SizeF size2 = size;
-			size2.Height = size.Height * (float)numLines;
-			PointF result = PositionOfText(Width, Height, size2);
+			SizeF totalSize = size;
+			totalSize.Height = size.Height * (float)numLines;
+			PointF result = PositionOfText(Width, Height, totalSize);
 			result.Y += size.Height * (float)numLine;
 			return result;
 		}
@@ -134,12 +134,12 @@ namespace GUIUtils
 				graphics.DrawString(Text, Font, new SolidBrush(ForeColor), pointF.X, pointF.Y);
 				return;
 			}
-			string[] array = Text.Split(' ');
-			for (int i = 0; i < array.Length; i++)
+			string[] words = Text.Split(' ');
+			for (int i = 0; i < words.Length; i++)
 			{
-				SizeF size2 = graphics.MeasureString(array[i], Font);
-				PointF pointF2 = PositionOfText(base.Height, base.Width, size2, array.Length, i);
-				graphics.DrawString(array[i], Font, new SolidBrush(ForeColor), pointF2.X, pointF2.Y);
+				SizeF wordSize = graphics.MeasureString(words[i], Font);
+				PointF pointF2 = PositionOfText(base.Height, base.Width, wordSize, words.Length, i);
+				graphics.DrawString(words[i], Font, new SolidBrush(ForeColor), pointF2.X, pointF2.Y);
 			}
 		}
 
@@ -160,12 +160,12 @@ namespace GUIUtils
 			}
 			else
 			{
-				string[] array = Text.Split(' ');
-				for (int i = 0; i < array.Length; i++)
+				string[] words = Text.Split(' ');
+				for (int i = 0; i < words.Length; i++)
 				{
-					SizeF size2 = g.MeasureString(array[i], Font);
-					PointF pointF2 = PositionOfText(base.Height, base.Width, size2, array.Length, i);
-					graphics.DrawString(array[i], Font, new SolidBrush(ForeColor), pointF2.X, pointF2.Y);
+					SizeF wordSize = g.MeasureString(words[i], Font);
+					PointF pointF2 = PositionOfText(base.Height, base.Width, wordSize, words.Length, i);
+					graphics.DrawString(words[i], Font, new SolidBrush(ForeColor), pointF2.X, pointF2.Y);
 				}
 			}
 			g.DrawImage(bitmap, rect);

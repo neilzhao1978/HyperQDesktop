@@ -17,8 +17,8 @@ namespace Persistence
 			_usedArrayList = new List<bool>();
 			for (int i = 0; i < numArrays; i++)
 			{
-				byte[] item = new byte[arrInitialSize];
-				_byteArrayList.Add(item);
+				byte[] buffer = new byte[arrInitialSize];
+				_byteArrayList.Add(buffer);
 				_usedArrayList.Add(item: false);
 			}
 		}
@@ -54,10 +54,10 @@ namespace Persistence
 					return _byteArrayList[i];
 				}
 			}
-			byte[] array = new byte[arraySize * 2];
+			byte[] newArray = new byte[arraySize * 2];
 			_usedArrayList.Add(item: true);
-			_byteArrayList.Add(array);
-			return array;
+			_byteArrayList.Add(newArray);
+			return newArray;
 		}
 
 		public byte[] GetExactArray(int arraySize)
@@ -77,10 +77,10 @@ namespace Persistence
 					}
 				}
 			}
-			byte[] array = new byte[arraySize];
+			byte[] newArray = new byte[arraySize];
 			_usedArrayList.Add(item: true);
-			_byteArrayList.Add(array);
-			return array;
+			_byteArrayList.Add(newArray);
+			return newArray;
 		}
 
 		public void ReleaseArray(byte[] arr)

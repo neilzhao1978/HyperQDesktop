@@ -27,36 +27,36 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			DateTime creationTime = File.GetCreationTime(base.MetaDataFilename);
 			_testInfo.StartTime = creationTime;
 			_testInfo.TestType = "Stress";
-			bool result = true;
+			bool parseSucceeded = true;
 			try
 			{
 				_textReader = new XmlTextReader(base.MetaDataFilename);
 				_textReader.WhitespaceHandling = WhitespaceHandling.None;
 				_textReader.Read();
-				bool flag = false;
-				bool flag2 = false;
-				bool flag3 = false;
-				bool flag4 = false;
-				bool flag5 = false;
-				bool flag6 = false;
-				bool flag7 = false;
-				bool flag8 = false;
-				bool flag9 = false;
-				bool flag10 = false;
-				int[] array = null;
-				int result2 = 0;
+				bool idParsed = false;
+				bool nameParsed = false;
+				bool birthDateParsed = false;
+				bool genderParsed = false;
+				bool startTimeParsed = false;
+				bool endTimeParsed = false;
+				bool ageParsed = false;
+				bool heightParsed = false;
+				bool weightParsed = false;
+				bool exerciseTimeParsed = false;
+				int[] exerciseTimes = null;
+				int ageYears = 0;
 				_testInfo.Protocol = GetProtocolName();
 				while (_textReader.Read() && !_textReader.EOF)
 				{
 					_textReader.MoveToElement();
-					if (StringUtils.TextEquals(_textReader.Name, "id") && !flag)
+					if (StringUtils.TextEquals(_textReader.Name, "id") && !idParsed)
 					{
 						_patientInfo.Id = _textReader.GetAttribute("extension");
 						if (_patientInfo.Id.Length == 0)
 						{
 							_patientInfo.Id = _textReader.GetAttribute("root");
 						}
-						flag = true;
+						idParsed = true;
 					}
 					if (StringUtils.TextEquals(_textReader.Name, "componentOf"))
 					{
@@ -65,62 +65,62 @@ namespace HyperQAnalysis.TestMetaDataParsers
 						{
 							_textReader.Read();
 							nodeType = _textReader.NodeType;
-							if (StringUtils.TextEquals(_textReader.Name, "subjectDemographicPerson") && (!(flag2 && flag3) || !flag4))
+							if (StringUtils.TextEquals(_textReader.Name, "subjectDemographicPerson") && (!(nameParsed && birthDateParsed) || !genderParsed))
 							{
 								while (nodeType != XmlNodeType.EndElement || !StringUtils.TextEquals(_textReader.Name, "subjectDemographicPerson"))
 								{
 									_textReader.Read();
 									nodeType = _textReader.NodeType;
-									if (StringUtils.TextEquals(_textReader.Name, "name") && !flag2)
+									if (StringUtils.TextEquals(_textReader.Name, "name") && !nameParsed)
 									{
 										_textReader.Read();
 										_patientInfo.FirstName = _textReader.Value;
-										flag2 = true;
+										nameParsed = true;
 									}
-									if (StringUtils.TextEquals(_textReader.Name, "birthTime") && !flag3)
+									if (StringUtils.TextEquals(_textReader.Name, "birthTime") && !birthDateParsed)
 									{
-										string attribute = _textReader.GetAttribute("value");
-										if (attribute != null && attribute.Length == 14)
+										string birthTimeValue = _textReader.GetAttribute("value");
+										if (birthTimeValue != null && birthTimeValue.Length == 14)
 										{
-											DateTime dateTime = new DateTime(int.Parse(attribute.Substring(0, 4)), int.Parse(attribute.Substring(4, 2)), int.Parse(attribute.Substring(6, 2)));
-											TimeSpan timeSpan = new TimeSpan(int.Parse(attribute.Substring(8, 2)), int.Parse(attribute.Substring(10, 2)), int.Parse(attribute.Substring(12, 2)));
-											_patientInfo.BirthDate = dateTime + timeSpan;
+											DateTime birthDate = new DateTime(int.Parse(birthTimeValue.Substring(0, 4)), int.Parse(birthTimeValue.Substring(4, 2)), int.Parse(birthTimeValue.Substring(6, 2)));
+											TimeSpan birthTimeOfDay = new TimeSpan(int.Parse(birthTimeValue.Substring(8, 2)), int.Parse(birthTimeValue.Substring(10, 2)), int.Parse(birthTimeValue.Substring(12, 2)));
+											_patientInfo.BirthDate = birthDate + birthTimeOfDay;
 										}
-										flag3 = true;
+										birthDateParsed = true;
 									}
-									if (StringUtils.TextEquals(_textReader.Name, "age") && !flag7)
+									if (StringUtils.TextEquals(_textReader.Name, "age") && !ageParsed)
 									{
-										if (!int.TryParse(_textReader.GetAttribute("value"), out result2))
+										if (!int.TryParse(_textReader.GetAttribute("value"), out ageYears))
 										{
-											if (float.TryParse(_textReader.GetAttribute("value"), out var result3))
+											if (float.TryParse(_textReader.GetAttribute("value"), out var ageFloat))
 											{
-												result2 = (int)result3;
-												flag7 = true;
+												ageYears = (int)ageFloat;
+												ageParsed = true;
 											}
 										}
 										else
 										{
-											flag7 = true;
+											ageParsed = true;
 										}
 									}
-									if (StringUtils.TextEquals(_textReader.Name, "weight") && !flag9)
+									if (StringUtils.TextEquals(_textReader.Name, "weight") && !weightParsed)
 									{
-										int.TryParse(_textReader.GetAttribute("value"), out var result4);
-										_patientInfo.Weight = result4;
+										int.TryParse(_textReader.GetAttribute("value"), out var weightValue);
+										_patientInfo.Weight = weightValue;
 									}
-									if (StringUtils.TextEquals(_textReader.Name, "height") && !flag8)
+									if (StringUtils.TextEquals(_textReader.Name, "height") && !heightParsed)
 									{
-										int.TryParse(_textReader.GetAttribute("value"), out var result5);
-										_patientInfo.Height = result5;
+										int.TryParse(_textReader.GetAttribute("value"), out var heightValue);
+										_patientInfo.Height = heightValue;
 									}
-									if (StringUtils.TextEquals(_textReader.Name, "administrativeGenderCode") && !flag4)
+									if (StringUtils.TextEquals(_textReader.Name, "administrativeGenderCode") && !genderParsed)
 									{
 										_patientInfo.IsMale = _textReader.GetAttribute("code") == "M";
-										flag4 = true;
+										genderParsed = true;
 									}
 								}
 							}
-							if (!StringUtils.TextEquals(_textReader.Name, "activityTime") || (flag5 && flag6))
+							if (!StringUtils.TextEquals(_textReader.Name, "activityTime") || (startTimeParsed && endTimeParsed))
 							{
 								continue;
 							}
@@ -128,27 +128,27 @@ namespace HyperQAnalysis.TestMetaDataParsers
 							{
 								_textReader.Read();
 								nodeType = _textReader.NodeType;
-								if (StringUtils.TextEquals(_textReader.Name, "low") && !flag5)
+								if (StringUtils.TextEquals(_textReader.Name, "low") && !startTimeParsed)
 								{
-									string attribute2 = _textReader.GetAttribute("value");
-									if (attribute2 != null && attribute2.Length == 14)
+									string lowTimeValue = _textReader.GetAttribute("value");
+									if (lowTimeValue != null && lowTimeValue.Length == 14)
 									{
-										DateTime dateTime2 = new DateTime(int.Parse(attribute2.Substring(0, 4)), int.Parse(attribute2.Substring(4, 2)), int.Parse(attribute2.Substring(6, 2)));
-										TimeSpan timeSpan2 = new TimeSpan(int.Parse(attribute2.Substring(8, 2)), int.Parse(attribute2.Substring(10, 2)), int.Parse(attribute2.Substring(12, 2)));
-										_testInfo.StartTime = dateTime2 + timeSpan2;
+										DateTime startDate = new DateTime(int.Parse(lowTimeValue.Substring(0, 4)), int.Parse(lowTimeValue.Substring(4, 2)), int.Parse(lowTimeValue.Substring(6, 2)));
+										TimeSpan startTimeOfDay = new TimeSpan(int.Parse(lowTimeValue.Substring(8, 2)), int.Parse(lowTimeValue.Substring(10, 2)), int.Parse(lowTimeValue.Substring(12, 2)));
+										_testInfo.StartTime = startDate + startTimeOfDay;
 									}
-									flag5 = true;
+									startTimeParsed = true;
 								}
-								if (StringUtils.TextEquals(_textReader.Name, "high") && !flag6)
+								if (StringUtils.TextEquals(_textReader.Name, "high") && !endTimeParsed)
 								{
-									string attribute3 = _textReader.GetAttribute("value");
-									if (attribute3 != null && attribute3.Length == 14)
+									string highTimeValue = _textReader.GetAttribute("value");
+									if (highTimeValue != null && highTimeValue.Length == 14)
 									{
-										DateTime dateTime3 = new DateTime(int.Parse(attribute3.Substring(0, 4)), int.Parse(attribute3.Substring(4, 2)), int.Parse(attribute3.Substring(6, 2)));
-										TimeSpan timeSpan3 = new TimeSpan(int.Parse(attribute3.Substring(8, 2)), int.Parse(attribute3.Substring(10, 2)), int.Parse(attribute3.Substring(12, 2)));
-										_testInfo.EndTime = dateTime3 + timeSpan3;
+										DateTime endDate = new DateTime(int.Parse(highTimeValue.Substring(0, 4)), int.Parse(highTimeValue.Substring(4, 2)), int.Parse(highTimeValue.Substring(6, 2)));
+										TimeSpan endTimeOfDay = new TimeSpan(int.Parse(highTimeValue.Substring(8, 2)), int.Parse(highTimeValue.Substring(10, 2)), int.Parse(highTimeValue.Substring(12, 2)));
+										_testInfo.EndTime = endDate + endTimeOfDay;
 									}
-									flag6 = true;
+									endTimeParsed = true;
 								}
 							}
 						}
@@ -157,53 +157,53 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					{
 						continue;
 					}
-					XmlNodeType nodeType2 = _textReader.NodeType;
-					while (nodeType2 != XmlNodeType.EndElement || !StringUtils.TextEquals(_textReader.Name, "component"))
+					XmlNodeType componentNodeType = _textReader.NodeType;
+					while (componentNodeType != XmlNodeType.EndElement || !StringUtils.TextEquals(_textReader.Name, "component"))
 					{
 						_textReader.Read();
-						nodeType2 = _textReader.NodeType;
-						if (!StringUtils.TextEquals(_textReader.Name, "series") || flag10)
+						componentNodeType = _textReader.NodeType;
+						if (!StringUtils.TextEquals(_textReader.Name, "series") || exerciseTimeParsed)
 						{
 							continue;
 						}
-						while (nodeType2 != XmlNodeType.EndElement || !StringUtils.TextEquals(_textReader.Name, "series"))
+						while (componentNodeType != XmlNodeType.EndElement || !StringUtils.TextEquals(_textReader.Name, "series"))
 						{
 							_textReader.Read();
-							nodeType2 = _textReader.NodeType;
-							if (!StringUtils.TextEquals(_textReader.Name, "effectiveTime") || flag10)
+							componentNodeType = _textReader.NodeType;
+							if (!StringUtils.TextEquals(_textReader.Name, "effectiveTime") || exerciseTimeParsed)
 							{
 								continue;
 							}
-							while (nodeType2 != XmlNodeType.EndElement || !StringUtils.TextEquals(_textReader.Name, "effectiveTime"))
+							while (componentNodeType != XmlNodeType.EndElement || !StringUtils.TextEquals(_textReader.Name, "effectiveTime"))
 							{
 								_textReader.Read();
-								nodeType2 = _textReader.NodeType;
-								if (!StringUtils.TextEquals(_textReader.Name, "exerciseTime") || flag10)
+								componentNodeType = _textReader.NodeType;
+								if (!StringUtils.TextEquals(_textReader.Name, "exerciseTime") || exerciseTimeParsed)
 								{
 									continue;
 								}
-								string attribute4 = _textReader.GetAttribute("value");
-								if (attribute4 != null && attribute4.Trim().IndexOf(" ") > 0)
+								string exerciseTimeValue = _textReader.GetAttribute("value");
+								if (exerciseTimeValue != null && exerciseTimeValue.Trim().IndexOf(" ") > 0)
 								{
-									string[] array2 = attribute4.Trim().Split(' ');
-									if (array2.Length > 1 && int.TryParse(array2[0], out var result6) && int.TryParse(array2[1], out var result7))
+									string[] exerciseTimeParts = exerciseTimeValue.Trim().Split(' ');
+									if (exerciseTimeParts.Length > 1 && int.TryParse(exerciseTimeParts[0], out var stressStartSec) && int.TryParse(exerciseTimeParts[1], out var recoveryStartSec))
 									{
-										array = new int[2] { result6, result7 };
+										exerciseTimes = new int[2] { stressStartSec, recoveryStartSec };
 									}
 								}
-								flag10 = true;
+								exerciseTimeParsed = true;
 							}
 						}
 					}
 				}
-				if (flag7 && result2 > 0)
+				if (ageParsed && ageYears > 0)
 				{
-					_patientInfo.BirthDate = _testInfo.StartTime.AddYears(result2 * -1);
+					_patientInfo.BirthDate = _testInfo.StartTime.AddYears(ageYears * -1);
 				}
-				if (flag10 && array != null && array.Length > 1)
+				if (exerciseTimeParsed && exerciseTimes != null && exerciseTimes.Length > 1)
 				{
-					_testInfo.StartStress = array[0];
-					_testInfo.StartRecovery = array[1];
+					_testInfo.StartStress = exerciseTimes[0];
+					_testInfo.StartRecovery = exerciseTimes[1];
 				}
 				else
 				{
@@ -211,12 +211,12 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					_testInfo.StartRecovery = (int)(_testInfo.EndTime - _testInfo.StartTime).TotalSeconds;
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
-				result = false;
+				_log.Error(ex);
+				parseSucceeded = false;
 			}
-			return result;
+			return parseSucceeded;
 		}
 
 		static EdanMetaDataParser()

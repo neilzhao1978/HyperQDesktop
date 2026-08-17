@@ -7,13 +7,13 @@ namespace HyperQAnalysis.Printouts.Controls
 	{
 		public bool PopulateData(HyperQWin appWin)
 		{
-			string text = string.Empty;
+			string clinicAddress = string.Empty;
 			ClinicInfo clinicInfo = TestManager.GetInstance().ClinicInfo;
 			if (clinicInfo != null && clinicInfo.Address != null)
 			{
-				text = clinicInfo.Address;
+				clinicAddress = clinicInfo.Address;
 			}
-			Text = text;
+			Text = clinicAddress;
 			return true;
 		}
 	}

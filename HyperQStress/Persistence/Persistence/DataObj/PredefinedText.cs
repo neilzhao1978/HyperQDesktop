@@ -87,25 +87,25 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Type"];
-			if (obj != DBNull.Value)
+			object typeValue = _values["Type"];
+			if (typeValue != DBNull.Value)
 			{
-				_type = (string)obj;
+				_type = (string)typeValue;
 			}
-			object obj2 = _values["Severity"];
-			if (obj2 != DBNull.Value)
+			object severityValue = _values["Severity"];
+			if (severityValue != DBNull.Value)
 			{
-				_severity = (int)obj2;
+				_severity = (int)severityValue;
 			}
-			object obj3 = _values["Text"];
-			if (obj3 != DBNull.Value)
+			object textValue = _values["Text"];
+			if (textValue != DBNull.Value)
 			{
-				_text = (string)obj3;
+				_text = (string)textValue;
 			}
-			object obj4 = _values["Display"];
-			if (obj4 != DBNull.Value)
+			object displayValue = _values["Display"];
+			if (displayValue != DBNull.Value)
 			{
-				_display = Convert.ToBoolean(obj4);
+				_display = Convert.ToBoolean(displayValue);
 			}
 		}
 	}

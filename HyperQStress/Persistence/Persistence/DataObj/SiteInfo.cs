@@ -71,20 +71,20 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["SiteName"];
-			if (obj != DBNull.Value)
+			object siteNameValue = _values["SiteName"];
+			if (siteNameValue != DBNull.Value)
 			{
-				_siteName = (string)obj;
+				_siteName = (string)siteNameValue;
 			}
-			object obj2 = _values["SiteAddress"];
-			if (obj2 != DBNull.Value)
+			object siteAddressValue = _values["SiteAddress"];
+			if (siteAddressValue != DBNull.Value)
 			{
-				_siteAddress = (string)obj2;
+				_siteAddress = (string)siteAddressValue;
 			}
-			object obj3 = _values["StationId"];
-			if (obj3 != DBNull.Value)
+			object stationIdValue = _values["StationId"];
+			if (stationIdValue != DBNull.Value)
 			{
-				_stationId = (int)obj3;
+				_stationId = (int)stationIdValue;
 			}
 		}
 	}

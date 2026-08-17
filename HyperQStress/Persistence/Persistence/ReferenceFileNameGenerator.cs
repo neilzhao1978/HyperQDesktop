@@ -18,11 +18,11 @@ namespace Persistence
 		public ReferenceFileNameGenerator(string rootDir, int depth, int maxItemPerDir)
 		{
 			_currDirString = GetCurrDir(rootDir);
-			string[] array = _currDirString.Substring(1).Split('\\');
-			_currentDir = new List<int>(array.Length);
-			for (int i = 0; i < array.Length; i++)
+			string[] dirParts = _currDirString.Substring(1).Split('\\');
+			_currentDir = new List<int>(dirParts.Length);
+			for (int i = 0; i < dirParts.Length; i++)
 			{
-				_currentDir.Add(Convert.ToInt32(array[i]));
+				_currentDir.Add(Convert.ToInt32(dirParts[i]));
 			}
 			_rootDir = rootDir;
 			_depth = depth;
@@ -44,32 +44,32 @@ namespace Persistence
 			Guid guid = Guid.NewGuid();
 			if (_currentDirItemCount >= _maxDirItemCount)
 			{
-				bool flag = false;
-				int num = _depth;
-				while (num > 0 && !flag)
+				bool movedToNextDir = false;
+				int level = _depth;
+				while (level > 0 && !movedToNextDir)
 				{
-					if (_currentDir[num - 1] + 1 < _maxDirItemCount)
+					if (_currentDir[level - 1] + 1 < _maxDirItemCount)
 					{
-						_currentDir[num - 1]++;
-						for (int i = num; i < _depth; i++)
+						_currentDir[level - 1]++;
+						for (int i = level; i < _depth; i++)
 						{
 							_currentDir[i] = 0;
 						}
 						_currentDirItemCount = 0;
-						flag = true;
+						movedToNextDir = true;
 						_currDirString = CurrentDir;
 					}
-					num--;
+					level--;
 				}
 			}
-			string text = GenerateDirName(_rootDir, _currentDir);
-			if (!Directory.Exists(text))
+			string dirPath = GenerateDirName(_rootDir, _currentDir);
+			if (!Directory.Exists(dirPath))
 			{
-				Directory.CreateDirectory(text);
+				Directory.CreateDirectory(dirPath);
 			}
-			string result = text + "\\" + tableName + "_" + columnName + "_" + guid.ToString() + ".dat";
+			string filePath = dirPath + "\\" + tableName + "_" + columnName + "_" + guid.ToString() + ".dat";
 			_currentDirItemCount++;
-			return result;
+			return filePath;
 		}
 
 		public FileStream GenerateFile(string columnName, string tableName)
@@ -79,49 +79,49 @@ namespace Persistence
 
 		private string GenerateDirName(string root, List<int> currDir)
 		{
-			StringBuilder stringBuilder = new StringBuilder();
-			stringBuilder.Append(root);
+			StringBuilder pathBuilder = new StringBuilder();
+			pathBuilder.Append(root);
 			for (int i = 0; i < currDir.Count; i++)
 			{
-				stringBuilder.AppendFormat("\\{0}", currDir[i]);
+				pathBuilder.AppendFormat("\\{0}", currDir[i]);
 			}
-			return stringBuilder.ToString();
+			return pathBuilder.ToString();
 		}
 
 		private string GenerateDirName(List<int> currDir)
 		{
-			StringBuilder stringBuilder = new StringBuilder();
+			StringBuilder pathBuilder = new StringBuilder();
 			for (int i = 0; i < currDir.Count; i++)
 			{
-				stringBuilder.AppendFormat("\\{0}", currDir[i]);
+				pathBuilder.AppendFormat("\\{0}", currDir[i]);
 			}
-			return stringBuilder.ToString();
+			return pathBuilder.ToString();
 		}
 
 		private string GetCurrDir(string rootDir)
 		{
-			string text = rootDir + "\\0";
-			DirectoryInfo directoryInfo = new DirectoryInfo(text);
-			if (!directoryInfo.Exists)
+			string topDirPath = rootDir + "\\0";
+			DirectoryInfo topDirInfo = new DirectoryInfo(topDirPath);
+			if (!topDirInfo.Exists)
 			{
-				Directory.CreateDirectory(text);
+				Directory.CreateDirectory(topDirPath);
 			}
-			DirectoryInfo[] directories = directoryInfo.GetDirectories();
-			string text2 = text;
+			DirectoryInfo[] directories = topDirInfo.GetDirectories();
+			string deepestDirPath = topDirPath;
 			while (directories.Length != 0)
 			{
-				DirectoryInfo directoryInfo2 = directories[0];
+				DirectoryInfo newestSubDir = directories[0];
 				for (int i = 0; i < directories.Length; i++)
 				{
-					if (directoryInfo2.CreationTime < directories[i].CreationTime)
+					if (newestSubDir.CreationTime < directories[i].CreationTime)
 					{
-						directoryInfo2 = directories[i];
+						newestSubDir = directories[i];
 					}
 				}
-				text2 = directoryInfo2.FullName;
-				directories = new DirectoryInfo(text2).GetDirectories();
+				deepestDirPath = newestSubDir.FullName;
+				directories = new DirectoryInfo(deepestDirPath).GetDirectories();
 			}
-			return text2.Substring(rootDir.Length);
+			return deepestDirPath.Substring(rootDir.Length);
 		}
 	}
 }

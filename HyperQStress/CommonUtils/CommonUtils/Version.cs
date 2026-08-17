@@ -19,10 +19,10 @@ namespace CommonUtils
 
 		public Version(string version)
 		{
-			Version version2 = (Version)version;
-			Major = version2.Major;
-			Minor = version2.Minor;
-			Build = version2.Build;
+			Version parsedVersion = (Version)version;
+			Major = parsedVersion.Major;
+			Minor = parsedVersion.Minor;
+			Build = parsedVersion.Build;
 		}
 
 		public static bool operator >(Version a, Version b)
@@ -117,24 +117,24 @@ namespace CommonUtils
 
 		public static explicit operator Version(string stringValue)
 		{
-			Version version = new Version();
+			Version parsedVersion = new Version();
 			if (!string.IsNullOrEmpty(stringValue))
 			{
-				string[] array = stringValue.Split('.');
-				if (array.Length != 0 && int.TryParse(array[0], out var result))
+				string[] versionParts = stringValue.Split('.');
+				if (versionParts.Length != 0 && int.TryParse(versionParts[0], out var partValue))
 				{
-					version.Major = result;
-					if (array.Length > 1 && int.TryParse(array[1], out result))
+					parsedVersion.Major = partValue;
+					if (versionParts.Length > 1 && int.TryParse(versionParts[1], out partValue))
 					{
-						version.Minor = result;
-						if (array.Length > 2 && int.TryParse(array[2], out result))
+						parsedVersion.Minor = partValue;
+						if (versionParts.Length > 2 && int.TryParse(versionParts[2], out partValue))
 						{
-							version.Build = result;
+							parsedVersion.Build = partValue;
 						}
 					}
 				}
 			}
-			return version;
+			return parsedVersion;
 		}
 
 		public override string ToString()
@@ -144,12 +144,12 @@ namespace CommonUtils
 
 		public override bool Equals(object obj)
 		{
-			Version version = obj as Version;
-			if (version == null)
+			Version otherVersion = obj as Version;
+			if (otherVersion == null)
 			{
 				return false;
 			}
-			return this == version;
+			return this == otherVersion;
 		}
 
 		public override int GetHashCode()

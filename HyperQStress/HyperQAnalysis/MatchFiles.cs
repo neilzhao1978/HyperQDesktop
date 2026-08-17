@@ -18,102 +18,102 @@ namespace HyperQAnalysis
 
 		public MatchFiles(string path, bool bRemOldFile)
 		{
-			string path2 = Path.Combine(path, "Patients.csv");
+			string csvPath = Path.Combine(path, "Patients.csv");
 			try
 			{
 				if (bRemOldFile)
 				{
-					File.Delete(path2);
+					File.Delete(csvPath);
 				}
 				filesList.Clear();
 				_unmatcedhRaw.Clear();
-				Hashtable hashtable = new Hashtable();
-				bool flag = false;
-				if (File.Exists(path2))
+				Hashtable matchedEcgFiles = new Hashtable();
+				bool foundEmptyLine = false;
+				if (File.Exists(csvPath))
 				{
-					using (StreamReader streamReader = File.OpenText(path2))
+					using (StreamReader csvReader = File.OpenText(csvPath))
 					{
-						string empty = string.Empty;
-						while ((empty = streamReader.ReadLine()) != null && !flag)
+						string line = string.Empty;
+						while ((line = csvReader.ReadLine()) != null && !foundEmptyLine)
 						{
 							try
 							{
-								if (empty.Length > 0)
+								if (line.Length > 0)
 								{
-									List<string> list = new List<string>();
-									list.AddRange(empty.Split(','));
-									if (list.Count == 8 && list[5].EndsWith(".ful"))
+									List<string> fields = new List<string>();
+									fields.AddRange(line.Split(','));
+									if (fields.Count == 8 && fields[5].EndsWith(".ful"))
 									{
-										list.Add(DeviceType.Schiller.ToString());
+										fields.Add(DeviceType.Schiller.ToString());
 									}
-									if (list.Count == 9)
+									if (fields.Count == 9)
 									{
-										string id = list[0];
-										string text = list[4];
-										string text2 = list[5];
-										string date = list[3];
-										if (File.Exists(text) && (string.IsNullOrEmpty(text2) || File.Exists(text2)))
+										string id = fields[0];
+										string patientFilePath = fields[4];
+										string ecgFilePath = fields[5];
+										string date = fields[3];
+										if (File.Exists(patientFilePath) && (string.IsNullOrEmpty(ecgFilePath) || File.Exists(ecgFilePath)))
 										{
-											filesList.Add(text, string.Join(",", list.ToArray()));
+											filesList.Add(patientFilePath, string.Join(",", fields.ToArray()));
 											GenerateKey(id, date);
-											hashtable.Add(text2, text2);
+											matchedEcgFiles.Add(ecgFilePath, ecgFilePath);
 										}
 									}
 								}
 								else
 								{
-									flag = true;
+									foundEmptyLine = true;
 								}
 							}
-							catch (Exception message)
+							catch (Exception lineEx)
 							{
-								_log.Warn(message);
+								_log.Warn(lineEx);
 							}
 						}
-						streamReader.Close();
-						if (flag)
+						csvReader.Close();
+						if (foundEmptyLine)
 						{
-							File.Delete(path2);
+							File.Delete(csvPath);
 						}
 					}
 				}
-				FileInfo[] filesInDir = FileCommands.GetFilesInDir(path, "*" + StoreTests.ECG_FILE_EXT);
-				foreach (FileInfo fileInfo in filesInDir)
+				FileInfo[] ecgFiles = FileCommands.GetFilesInDir(path, "*" + StoreTests.ECG_FILE_EXT);
+				foreach (FileInfo ecgFile in ecgFiles)
 				{
-					if (!hashtable.ContainsKey(fileInfo.FullName))
+					if (!matchedEcgFiles.ContainsKey(ecgFile.FullName))
 					{
-						_unmatcedhRaw.Add(fileInfo.Name, fileInfo.FullName);
+						_unmatcedhRaw.Add(ecgFile.Name, ecgFile.FullName);
 					}
 				}
-				using (StreamWriter streamWriter = new StreamWriter(path2, append: true))
+				using (StreamWriter csvWriter = new StreamWriter(csvPath, append: true))
 				{
-					FileInfo[] filesInDir2 = FileCommands.GetFilesInDir(path, "*" + StoreTests.META_FILE_EXT, StoreTests.VIS_FILE_EXT);
-					foreach (FileInfo fileInfo2 in filesInDir2)
+					FileInfo[] metaFiles = FileCommands.GetFilesInDir(path, "*" + StoreTests.META_FILE_EXT, StoreTests.VIS_FILE_EXT);
+					foreach (FileInfo metaFile in metaFiles)
 					{
-						if (!filesList.Contains(fileInfo2.FullName))
+						if (!filesList.Contains(metaFile.FullName))
 						{
-							TestFilesInfo patientData = GetPatientData(fileInfo2.FullName);
+							TestFilesInfo patientData = GetPatientData(metaFile.FullName);
 							if (patientData != null)
 							{
-								string value = patientData.ToCsv();
-								filesList.Add(fileInfo2.FullName, value);
-								streamWriter.WriteLine(value);
+								string csvLine = patientData.ToCsv();
+								filesList.Add(metaFile.FullName, csvLine);
+								csvWriter.WriteLine(csvLine);
 							}
 						}
 					}
-					streamWriter.Close();
+					csvWriter.Close();
 				}
 			}
-			catch (Exception message2)
+			catch (Exception ex)
 			{
-				_log.Error(message2);
+				_log.Error(ex);
 			}
 		}
 
 		private TestFilesInfo GetPatientData(string patientFilename)
 		{
-			string text = (BSPAppSettings.SHORT_DATE_FORMAT.Contains("/") ? BSPAppSettings.SHORT_DATE_FORMAT.Replace("/", "'/'") : BSPAppSettings.SHORT_DATE_FORMAT);
-			string sHORT_DATE_FORMAT = BSPAppSettings.SHORT_DATE_FORMAT;
+			string dateFormat = (BSPAppSettings.SHORT_DATE_FORMAT.Contains("/") ? BSPAppSettings.SHORT_DATE_FORMAT.Replace("/", "'/'") : BSPAppSettings.SHORT_DATE_FORMAT);
+			string shortDateFormat = BSPAppSettings.SHORT_DATE_FORMAT;
 			Path.GetExtension(patientFilename);
 			AnalysisTestInfo testInfo = new AnalysisTestInfo();
 			PatientInfo patientInfo = new PatientInfo();
@@ -121,17 +121,17 @@ namespace HyperQAnalysis
 			TestMetaData testMetaData = new TestMetaData(patientFilename, ref testInfo, ref patientInfo, ref clinicInfo);
 			if (testMetaData.Parse(isSavedTest: true))
 			{
-				FileInfo fileInfo = new FileInfo(patientFilename);
-				string text2 = ((!string.IsNullOrEmpty(testMetaData.EcgDataFile)) ? Path.Combine(fileInfo.DirectoryName, testMetaData.EcgDataFile) : "");
+				FileInfo metaFileInfo = new FileInfo(patientFilename);
+				string ecgFilePath = ((!string.IsNullOrEmpty(testMetaData.EcgDataFile)) ? Path.Combine(metaFileInfo.DirectoryName, testMetaData.EcgDataFile) : "");
 				return new TestFilesInfo
 				{
 					Id = patientInfo.Id,
 					FirstName = patientInfo.FirstName,
 					LastName = patientInfo.LastName,
-					Date = testInfo.StartTime.ToString(text),
+					Date = testInfo.StartTime.ToString(dateFormat),
 					PatientFilename = patientFilename,
-					DataFilename = ((testMetaData.DeviceType == DeviceType.Biomedical || testMetaData.DeviceType == DeviceType.Edan) ? patientFilename : text2),
-					DateFormat = sHORT_DATE_FORMAT,
+					DataFilename = ((testMetaData.DeviceType == DeviceType.Biomedical || testMetaData.DeviceType == DeviceType.Edan) ? patientFilename : ecgFilePath),
+					DateFormat = shortDateFormat,
 					TestType = testInfo.TestType,
 					DeviceType = testMetaData.DeviceType
 				};
@@ -142,15 +142,15 @@ namespace HyperQAnalysis
 
 		public OrderedDictionary GetAllPatients()
 		{
-			OrderedDictionary orderedDictionary = new OrderedDictionary();
+			OrderedDictionary validPatients = new OrderedDictionary();
 			foreach (string key in filesList.Keys)
 			{
 				if (IsValidRecord(filesList[key].ToString()))
 				{
-					orderedDictionary.Add(key, filesList[key]);
+					validPatients.Add(key, filesList[key]);
 				}
 			}
-			return orderedDictionary;
+			return validPatients;
 		}
 
 		private bool IsValidRecord(string record)
@@ -159,12 +159,12 @@ namespace HyperQAnalysis
 			{
 				return false;
 			}
-			string[] array = record.Split(',');
-			if (array.Length < 3)
+			string[] fields = record.Split(',');
+			if (fields.Length < 3)
 			{
 				return false;
 			}
-			if (array[array.Length - 2] != "Stress")
+			if (fields[fields.Length - 2] != "Stress")
 			{
 				return false;
 			}
@@ -178,16 +178,16 @@ namespace HyperQAnalysis
 
 		public static void UpdatePatientECGFile(string path, string ecgFilename, string infoFilename)
 		{
-			string path2 = Path.Combine(path, "Patients.csv");
-			string[] array = File.ReadAllLines(path2);
-			for (int i = 0; i < array.Length; i++)
+			string csvPath = Path.Combine(path, "Patients.csv");
+			string[] lines = File.ReadAllLines(csvPath);
+			for (int i = 0; i < lines.Length; i++)
 			{
-				string[] array2 = array[i].Split(',');
-				if (array2[4] == infoFilename)
+				string[] fields = lines[i].Split(',');
+				if (fields[4] == infoFilename)
 				{
-					array2[5] = ecgFilename;
-					array[i] = string.Join(",", array2);
-					File.WriteAllLines(path2, array);
+					fields[5] = ecgFilename;
+					lines[i] = string.Join(",", fields);
+					File.WriteAllLines(csvPath, lines);
 					break;
 				}
 			}
@@ -195,12 +195,12 @@ namespace HyperQAnalysis
 
 		public static void UpdatePatientECGFile(int lineIndex, string path, string ecgFilename)
 		{
-			string path2 = Path.Combine(path, "Patients.csv");
-			string[] array = File.ReadAllLines(path2);
-			string[] array2 = array[lineIndex].Split(',');
-			array2[5] = ecgFilename;
-			array[lineIndex] = string.Join(",", array2);
-			File.WriteAllLines(path2, array);
+			string csvPath = Path.Combine(path, "Patients.csv");
+			string[] lines = File.ReadAllLines(csvPath);
+			string[] fields = lines[lineIndex].Split(',');
+			fields[5] = ecgFilename;
+			lines[lineIndex] = string.Join(",", fields);
+			File.WriteAllLines(csvPath, lines);
 		}
 	}
 }

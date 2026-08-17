@@ -50,12 +50,12 @@ namespace GUIUtils
 		{
 			get
 			{
-				string empty = string.Empty;
+				string label = string.Empty;
 				if (_annotsLabel != null)
 				{
-					empty = ((AnnotationText)_annotsLabel.List[0]).Text;
+					label = ((AnnotationText)_annotsLabel.List[0]).Text;
 				}
-				return empty;
+				return label;
 			}
 		}
 
@@ -182,28 +182,28 @@ namespace GUIUtils
 			{
 				return;
 			}
-			StringBuilder stringBuilder = new StringBuilder();
-			string text = NumberConverter.Display(Math.Abs(diff), 1, round: true);
-			isSignificantReduction = decimal.TryParse(text, out var result) && (float)result >= BSPConfig.SignificantReductionThr * minAbsReduction && rel >= BSPConfig.SignificantReductionThr * minRelReduction;
+			StringBuilder labelBuilder = new StringBuilder();
+			string diffText = NumberConverter.Display(Math.Abs(diff), 1, round: true);
+			isSignificantReduction = decimal.TryParse(diffText, out var parsedDiff) && (float)parsedDiff >= BSPConfig.SignificantReductionThr * minAbsReduction && rel >= BSPConfig.SignificantReductionThr * minRelReduction;
 			if (float.IsNaN(diff))
 			{
-				stringBuilder.Append(Resource.NoReduction);
+				labelBuilder.Append(Resource.NoReduction);
 			}
 			else
 			{
-				string text2 = ((text == "0.0") ? "0" : Convert.ToString((int)Math.Round(rel)));
-				if (text2 == "0")
+				string relText = ((diffText == "0.0") ? "0" : Convert.ToString((int)Math.Round(rel)));
+				if (relText == "0")
 				{
-					text = "0.0";
+					diffText = "0.0";
 				}
-				stringBuilder.Append(text2);
-				stringBuilder.Append("% (");
-				stringBuilder.Append(text);
-				stringBuilder.Append(" ");
-				stringBuilder.Append(SZ_GreekMu);
+				labelBuilder.Append(relText);
+				labelBuilder.Append("% (");
+				labelBuilder.Append(diffText);
+				labelBuilder.Append(" ");
+				labelBuilder.Append(SZ_GreekMu);
 			}
 			InitArrow();
-			AddRmsLabel(stringBuilder.ToString());
+			AddRmsLabel(labelBuilder.ToString());
 		}
 
 		private void AddRmsLabel(string label)
@@ -231,9 +231,9 @@ namespace GUIUtils
 		public void SetStatus(DATA_STATUS status)
 		{
 			_status = status;
-			Color color = GetColor(status);
-			base.Series[0].Color = color;
-			if (color == BSPGraph.SIGNIFICANT_REDUCTION_COLOR)
+			Color statusColor = GetColor(status);
+			base.Series[0].Color = statusColor;
+			if (statusColor == BSPGraph.SIGNIFICANT_REDUCTION_COLOR)
 			{
 				BSPGraph.SignificantReductionLeads.Add(base.LeadLabel);
 			}
@@ -244,12 +244,12 @@ namespace GUIUtils
 				base.Series[0].MarkerShape = MarkerShape.Circle;
 				if (_annotsLabel != null)
 				{
-					AnnotationText obj = (AnnotationText)_annotsLabel.List[0];
-					if (!obj.Text.Equals(Resource.NoReduction))
+					AnnotationText labelAnnotation = (AnnotationText)_annotsLabel.List[0];
+					if (!labelAnnotation.Text.Equals(Resource.NoReduction))
 					{
 						_arrow1.List.Add(_anArrowDown);
 					}
-					obj.TextColor = BSPGraph.DATA_LABEL_COLOR;
+					labelAnnotation.TextColor = BSPGraph.DATA_LABEL_COLOR;
 				}
 				_saveLabelColor = BSPGraph.DATA_LABEL_COLOR;
 			}
@@ -281,12 +281,12 @@ namespace GUIUtils
 
 		public static bool NeedToScaleAxisY()
 		{
-			bool result = false;
+			bool needsScale = false;
 			if (_axisYVal < (double)((int)Math.Ceiling(_maxVal) + 1))
 			{
-				result = true;
+				needsScale = true;
 			}
-			return result;
+			return needsScale;
 		}
 
 		public void ScaleAxisY()
@@ -328,26 +328,26 @@ namespace GUIUtils
 
 		public int AddMinData(int pos, float val)
 		{
-			int result = pos * RMS_DATA_STEP;
-			AddMinPoint(1, result, val);
-			return result;
+			int graphIndex = pos * RMS_DATA_STEP;
+			AddMinPoint(1, graphIndex, val);
+			return graphIndex;
 		}
 
 		public int AddMaxData(int pos, float val)
 		{
-			int result = pos * RMS_DATA_STEP;
-			AddMinPoint(2, result, val);
-			return result;
+			int graphIndex = pos * RMS_DATA_STEP;
+			AddMinPoint(2, graphIndex, val);
+			return graphIndex;
 		}
 
 		public int AddData(int pos, float val, DATA_STATUS status)
 		{
-			int num = pos * RMS_DATA_STEP;
+			int graphIndex = pos * RMS_DATA_STEP;
 			if (!float.IsNaN(val))
 			{
-				AddPoint(_rmsData.OriginalPosition, num, val);
-				Color color = GetColor(status);
-				base.Series[_rmsData.OriginalPosition].Color = color;
+				AddPoint(_rmsData.OriginalPosition, graphIndex, val);
+				Color statusColor = GetColor(status);
+				base.Series[_rmsData.OriginalPosition].Color = statusColor;
 				if (status == DATA_STATUS.Noisy || status == DATA_STATUS.PostureChange)
 				{
 					base.Data.InterpolateHidden = false;
@@ -360,13 +360,13 @@ namespace GUIUtils
 					base.Series[_rmsData.OriginalPosition].Line.Width = 2;
 					base.Series[_rmsData.OriginalPosition].MarkerShape = MarkerShape.None;
 				}
-				int num2 = num - RMS_DATA_STEP;
-				if (num2 > 0 && (base.Data.Y[_rmsData.OriginalPosition, num2] == INVALID_RMS_VAL || base.Data.Y[_rmsData.OriginalPosition, num2] == double.NaN))
+				int fillIndex = graphIndex - RMS_DATA_STEP;
+				if (fillIndex > 0 && (base.Data.Y[_rmsData.OriginalPosition, fillIndex] == INVALID_RMS_VAL || base.Data.Y[_rmsData.OriginalPosition, fillIndex] == double.NaN))
 				{
 					for (int i = 0; i < RMS_DATA_STEP; i++)
 					{
-						AddPoint(_rmsData.OriginalPosition, num2, val);
-						num2++;
+						AddPoint(_rmsData.OriginalPosition, fillIndex, val);
+						fillIndex++;
 					}
 				}
 				if ((double)val > _maxVal)
@@ -376,19 +376,19 @@ namespace GUIUtils
 			}
 			else
 			{
-				int num3 = num;
-				if (num3 - RMS_DATA_STEP > 0)
+				int gapIndex = graphIndex;
+				if (gapIndex - RMS_DATA_STEP > 0)
 				{
-					AddPoint(_rmsData.OriginalPosition, num3, (float)INVALID_RMS_VAL);
+					AddPoint(_rmsData.OriginalPosition, gapIndex, (float)INVALID_RMS_VAL);
 					for (int j = 0; j < RMS_DATA_STEP; j++)
 					{
-						base.Points[_rmsData.OriginalPosition, num3].Color = Color.Transparent;
-						base.Points[_rmsData.OriginalPosition, num3].MarkerShape = MarkerShape.Rect;
-						num3--;
+						base.Points[_rmsData.OriginalPosition, gapIndex].Color = Color.Transparent;
+						base.Points[_rmsData.OriginalPosition, gapIndex].MarkerShape = MarkerShape.Rect;
+						gapIndex--;
 					}
 				}
 			}
-			return num;
+			return graphIndex;
 		}
 
 		private void InitArrow()
@@ -460,9 +460,9 @@ namespace GUIUtils
 		{
 			base.AxisY.Grids.Minor.Visible = false;
 			base.AxisY.Grids.Major.Visible = false;
-			int num = (int)base.AxisX.Max;
+			int maxPoints = (int)base.AxisX.Max;
 			int series = 0;
-			for (int i = 0; i < num; i++)
+			for (int i = 0; i < maxPoints; i++)
 			{
 				if (base.Points[series, i].Color != Color.Transparent)
 				{

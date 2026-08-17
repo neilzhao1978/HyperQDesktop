@@ -25,13 +25,13 @@ namespace CommonUtils
 
 		public string ReadValue(string Section, string Key, string defaultValue)
 		{
-			StringBuilder stringBuilder = new StringBuilder(255);
-			GetPrivateProfileString(Section, Key, defaultValue, stringBuilder, 255, _fileName);
-			if (string.Empty.CompareTo(stringBuilder.ToString()) == 0)
+			StringBuilder valueBuilder = new StringBuilder(255);
+			GetPrivateProfileString(Section, Key, defaultValue, valueBuilder, 255, _fileName);
+			if (string.Empty.CompareTo(valueBuilder.ToString()) == 0)
 			{
 				return defaultValue;
 			}
-			return stringBuilder.ToString();
+			return valueBuilder.ToString();
 		}
 	}
 }

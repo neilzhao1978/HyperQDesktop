@@ -78,68 +78,68 @@ namespace HyperQAnalysis.Settings
 
 		public static bool UpdateSettingParam(string param, int type)
 		{
-			string text = null;
+			string key = null;
 			switch (type)
 			{
 			case 0:
 				CURRENT_DATA_DIR = param;
-				text = "FILES_DIRECTORY";
+				key = "FILES_DIRECTORY";
 				break;
 			case 1:
 				HQ_MinAbsReduction = float.Parse(param);
-				text = "HQ_ABS_REDUCTION";
+				key = "HQ_ABS_REDUCTION";
 				break;
 			case 2:
 				HQ_MinRelReduction = int.Parse(param);
-				text = "HQ_REL_REDUCTION";
+				key = "HQ_REL_REDUCTION";
 				break;
 			case 3:
 				HQ_MinOfSHRLeadsForSHRPatient = int.Parse(param);
-				text = "HQ_MIN_POS_LEADS";
+				key = "HQ_MIN_POS_LEADS";
 				break;
 			case 4:
 				HQ_MinValidLeadForNonSignificant = int.Parse(param);
-				text = "HQ_MIN_VALID_LEADS";
+				key = "HQ_MIN_VALID_LEADS";
 				break;
 			case 5:
 				HQ_TimeFrameStartShift = int.Parse(param);
-				text = "HQ_ONSET";
+				key = "HQ_ONSET";
 				break;
 			case 6:
 				HQ_TimeFrameEndShift = int.Parse(param);
-				text = "HQ_OFFSET";
+				key = "HQ_OFFSET";
 				break;
 			case 7:
 				FILTER_Powerline = int.Parse(param);
-				text = "FILTER_POWERLINE";
+				key = "FILTER_POWERLINE";
 				break;
 			case 8:
 				HQ_MaxQRSROI = int.Parse(param);
-				text = "HQ_MAX_QRS";
+				key = "HQ_MAX_QRS";
 				break;
 			case 9:
 				SHORT_DATE_FORMAT = param;
-				text = "SHORT_DATE_FORMAT";
+				key = "SHORT_DATE_FORMAT";
 				break;
 			case 10:
 				LICENSE_ID = param;
-				text = "LICENSE";
+				key = "LICENSE";
 				break;
 			case 11:
 				param = Encryption.Sha256(param);
 				PASSWORD = param;
-				text = "PASSWORD";
+				key = "PASSWORD";
 				break;
 			case 12:
 				USERNAME = param;
-				text = "USERNAME";
+				key = "USERNAME";
 				break;
 			case 13:
 				PROTOCOL_NAME = param;
-				text = "PROTOCOL";
+				key = "PROTOCOL";
 				break;
 			}
-			bool result = true;
+			bool success = true;
 			try
 			{
 				string propFile = GetPropFile();
@@ -149,40 +149,40 @@ namespace HyperQAnalysis.Settings
 				}
 				FileStream fileStream = new FileStream(propFile, FileMode.Open, FileAccess.Read);
 				StreamReader streamReader = new StreamReader(fileStream);
-				StringBuilder stringBuilder = new StringBuilder();
-				string text2 = streamReader.ReadToEnd();
-				if (text2.Contains(text))
+				StringBuilder contentBuilder = new StringBuilder();
+				string fileContents = streamReader.ReadToEnd();
+				if (fileContents.Contains(key))
 				{
-					string[] array = Regex.Split(text2, "\r\n|\r|\n");
-					foreach (string text3 in array)
+					string[] lines = Regex.Split(fileContents, "\r\n|\r|\n");
+					foreach (string line in lines)
 					{
-						if (text3.Trim().StartsWith(text))
+						if (line.Trim().StartsWith(key))
 						{
-							stringBuilder.AppendLine(text + " " + param);
+							contentBuilder.AppendLine(key + " " + param);
 						}
-						else if (!string.IsNullOrEmpty(text3))
+						else if (!string.IsNullOrEmpty(line))
 						{
-							stringBuilder.AppendLine(text3);
+							contentBuilder.AppendLine(line);
 						}
 					}
 				}
 				else
 				{
-					stringBuilder.AppendLine(text2.TrimEnd('\r', '\n'));
-					stringBuilder.Append(text + " " + param);
+					contentBuilder.AppendLine(fileContents.TrimEnd('\r', '\n'));
+					contentBuilder.Append(key + " " + param);
 				}
 				streamReader.Close();
 				fileStream.Close();
 				StreamWriter streamWriter = new StreamWriter(new FileStream(propFile, FileMode.Truncate, FileAccess.Write));
-				streamWriter.Write(stringBuilder.ToString().Trim('\n'));
+				streamWriter.Write(contentBuilder.ToString().Trim('\n'));
 				streamWriter.Close();
 			}
 			catch (Exception message)
 			{
 				_log.Error(message);
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public static string GetPropFile()
@@ -243,83 +243,83 @@ namespace HyperQAnalysis.Settings
 			try
 			{
 				streamReader = new StreamReader(GetPropFile());
-				string text;
-				while ((text = streamReader.ReadLine()) != null)
+				string line;
+				while ((line = streamReader.ReadLine()) != null)
 				{
 					try
 					{
 						char[] separator = new char[2] { ' ', '\t' };
-						string[] array = text.Split(separator, StringSplitOptions.RemoveEmptyEntries);
-						if (array.Length >= 2)
+						string[] parts = line.Split(separator, StringSplitOptions.RemoveEmptyEntries);
+						if (parts.Length >= 2)
 						{
-							string text2 = array[0];
-							int startIndex = text.IndexOf(array[1]);
-							string text3 = text.Substring(startIndex).Trim();
-							if (text2.ToUpper().Equals("HQ_ABS_REDUCTION"))
+							string key = parts[0];
+							int startIndex = line.IndexOf(parts[1]);
+							string settingValue = line.Substring(startIndex).Trim();
+							if (key.ToUpper().Equals("HQ_ABS_REDUCTION"))
 							{
-								HQ_MinAbsReduction = float.Parse(text3);
+								HQ_MinAbsReduction = float.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("HQ_REL_REDUCTION"))
+							else if (key.ToUpper().Equals("HQ_REL_REDUCTION"))
 							{
-								HQ_MinRelReduction = int.Parse(text3);
+								HQ_MinRelReduction = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("HQ_MAX_QRS"))
+							else if (key.ToUpper().Equals("HQ_MAX_QRS"))
 							{
-								HQ_MaxQRSROI = int.Parse(text3);
+								HQ_MaxQRSROI = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("HQ_MIN_POS_LEADS"))
+							else if (key.ToUpper().Equals("HQ_MIN_POS_LEADS"))
 							{
-								HQ_MinOfSHRLeadsForSHRPatient = int.Parse(text3);
+								HQ_MinOfSHRLeadsForSHRPatient = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("HQ_MIN_VALID_LEADS"))
+							else if (key.ToUpper().Equals("HQ_MIN_VALID_LEADS"))
 							{
-								HQ_MinValidLeadForNonSignificant = int.Parse(text3);
+								HQ_MinValidLeadForNonSignificant = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("HQ_ONSET"))
+							else if (key.ToUpper().Equals("HQ_ONSET"))
 							{
-								HQ_TimeFrameStartShift = int.Parse(text3);
+								HQ_TimeFrameStartShift = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("HQ_OFFSET"))
+							else if (key.ToUpper().Equals("HQ_OFFSET"))
 							{
-								HQ_TimeFrameEndShift = int.Parse(text3);
+								HQ_TimeFrameEndShift = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("FILTER_POWERLINE"))
+							else if (key.ToUpper().Equals("FILTER_POWERLINE"))
 							{
-								FILTER_Powerline = int.Parse(text3);
+								FILTER_Powerline = int.Parse(settingValue);
 							}
-							else if (text2.ToUpper().Equals("SHORT_DATE_FORMAT"))
+							else if (key.ToUpper().Equals("SHORT_DATE_FORMAT"))
 							{
-								SHORT_DATE_FORMAT = text3;
+								SHORT_DATE_FORMAT = settingValue;
 							}
-							else if (text2.ToUpper().Equals("FILES_DIRECTORY"))
+							else if (key.ToUpper().Equals("FILES_DIRECTORY"))
 							{
-								CURRENT_DATA_DIR = text3;
+								CURRENT_DATA_DIR = settingValue;
 							}
-							else if (text2.ToUpper().Equals("LICENSE"))
+							else if (key.ToUpper().Equals("LICENSE"))
 							{
-								LICENSE_ID = text3;
+								LICENSE_ID = settingValue;
 							}
-							else if (text2.ToUpper().Equals("SETTING_PASSWORD"))
+							else if (key.ToUpper().Equals("SETTING_PASSWORD"))
 							{
-								PWD = text3;
+								PWD = settingValue;
 							}
-							else if (text2.ToUpper().Equals("PASSWORD"))
+							else if (key.ToUpper().Equals("PASSWORD"))
 							{
-								PASSWORD = text3;
+								PASSWORD = settingValue;
 							}
-							else if (text2.ToUpper().Equals("USERNAME"))
+							else if (key.ToUpper().Equals("USERNAME"))
 							{
-								USERNAME = text3;
+								USERNAME = settingValue;
 							}
-							else if (text2.ToUpper().Equals("PROTOCOL"))
+							else if (key.ToUpper().Equals("PROTOCOL"))
 							{
-								PROTOCOL_NAME = text3;
+								PROTOCOL_NAME = settingValue;
 							}
 						}
 					}
 					catch (Exception ex)
 					{
-						_log.Error(ex.Message + " - Failed to parse:" + text);
+						_log.Error(ex.Message + " - Failed to parse:" + line);
 					}
 				}
 			}

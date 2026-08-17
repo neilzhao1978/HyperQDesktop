@@ -183,55 +183,55 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["StartTime"];
-			if (obj != DBNull.Value)
+			object startTimeValue = _values["StartTime"];
+			if (startTimeValue != DBNull.Value)
 			{
-				_startTime = (int)obj;
+				_startTime = (int)startTimeValue;
 			}
-			object obj2 = _values["EndTime"];
-			if (obj2 != DBNull.Value)
+			object endTimeValue = _values["EndTime"];
+			if (endTimeValue != DBNull.Value)
 			{
-				_endTime = (int)obj2;
+				_endTime = (int)endTimeValue;
 			}
-			object obj3 = _values["TotalStageTime"];
-			if (obj3 != DBNull.Value)
+			object totalStageTimeValue = _values["TotalStageTime"];
+			if (totalStageTimeValue != DBNull.Value)
 			{
-				_totalStageTime = (int)obj3;
+				_totalStageTime = (int)totalStageTimeValue;
 			}
-			object obj4 = _values["StageType"];
-			if (obj4 != DBNull.Value)
+			object stageTypeValue = _values["StageType"];
+			if (stageTypeValue != DBNull.Value)
 			{
-				_stageType = (int)obj4;
+				_stageType = (int)stageTypeValue;
 			}
-			object obj5 = _values["Speed"];
-			if (obj5 != DBNull.Value)
+			object speedValue = _values["Speed"];
+			if (speedValue != DBNull.Value)
 			{
-				_speed = (float)obj5;
+				_speed = (float)speedValue;
 			}
-			object obj6 = _values["Grade"];
-			if (obj6 != DBNull.Value)
+			object gradeValue = _values["Grade"];
+			if (gradeValue != DBNull.Value)
 			{
-				_grade = (float)obj6;
+				_grade = (float)gradeValue;
 			}
-			object obj7 = _values["DefinedTime"];
-			if (obj7 != DBNull.Value)
+			object definedTimeValue = _values["DefinedTime"];
+			if (definedTimeValue != DBNull.Value)
 			{
-				_definedTime = (int)obj7;
+				_definedTime = (int)definedTimeValue;
 			}
-			object obj8 = _values["IsManual"];
-			if (obj8 != DBNull.Value)
+			object isManualValue = _values["IsManual"];
+			if (isManualValue != DBNull.Value)
 			{
-				_isManual = Convert.ToBoolean(obj8);
+				_isManual = Convert.ToBoolean(isManualValue);
 			}
-			object obj9 = _values["StageNum"];
-			if (obj9 != DBNull.Value)
+			object stageNumValue = _values["StageNum"];
+			if (stageNumValue != DBNull.Value)
 			{
-				_stageNum = (int)obj9;
+				_stageNum = (int)stageNumValue;
 			}
-			object obj10 = _values["OrderNum"];
-			if (obj10 != DBNull.Value)
+			object orderNumValue = _values["OrderNum"];
+			if (orderNumValue != DBNull.Value)
 			{
-				_orderNum = (int)obj10;
+				_orderNum = (int)orderNumValue;
 			}
 		}
 	}

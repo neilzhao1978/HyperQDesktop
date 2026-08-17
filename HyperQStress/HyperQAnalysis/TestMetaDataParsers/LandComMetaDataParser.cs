@@ -64,7 +64,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			_textReader.WhitespaceHandling = WhitespaceHandling.None;
 			XmlNodeType nodeType = _textReader.NodeType;
 			base.EcgDataFile = base.MetaDataFilename.Substring(0, base.MetaDataFilename.Length - 3) + "ecg";
-			bool result = true;
+			bool parseSucceeded = true;
 			try
 			{
 				ParsePatfile();
@@ -101,10 +101,10 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					}
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
-				result = false;
+				_log.Error(ex);
+				parseSucceeded = false;
 			}
 			finally
 			{
@@ -113,45 +113,45 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					_textReader.Close();
 				}
 			}
-			return result;
+			return parseSucceeded;
 		}
 
 		private void ParsePatfile()
 		{
 			string baseURI = _textReader.BaseURI;
-			string text = "file:///";
-			string text2 = ".xml";
-			int startIndex = baseURI.IndexOf(text) + text.Length;
-			string path = baseURI.Substring(startIndex, baseURI.Length - (text2.Length + text.Length)) + ".pat";
-			Encoding encoding = Encoding.GetEncoding(10008);
-			string[] array = File.ReadAllLines(path, encoding);
-			for (int i = 0; i < array.Length; i++)
+			string uriPrefix = "file:///";
+			string xmlExtension = ".xml";
+			int startIndex = baseURI.IndexOf(uriPrefix) + uriPrefix.Length;
+			string patFilePath = baseURI.Substring(startIndex, baseURI.Length - (xmlExtension.Length + uriPrefix.Length)) + ".pat";
+			Encoding patEncoding = Encoding.GetEncoding(10008);
+			string[] patLines = File.ReadAllLines(patFilePath, patEncoding);
+			for (int i = 0; i < patLines.Length; i++)
 			{
-				if (array[i].IndexOf("ID") != -1)
+				if (patLines[i].IndexOf("ID") != -1)
 				{
-					array[i].IndexOf("ID");
-					_patientInfo.Id = array[i].Substring("ID".Length + 1);
+					patLines[i].IndexOf("ID");
+					_patientInfo.Id = patLines[i].Substring("ID".Length + 1);
 				}
-				if (array[i].IndexOf("PatientId") != -1)
+				if (patLines[i].IndexOf("PatientId") != -1)
 				{
-					array[i].IndexOf("PatientId");
-					_patientInfo.Id = array[i].Substring("PatientId".Length + 1);
+					patLines[i].IndexOf("PatientId");
+					_patientInfo.Id = patLines[i].Substring("PatientId".Length + 1);
 				}
-				if (array[i].IndexOf("Name") != -1)
+				if (patLines[i].IndexOf("Name") != -1)
 				{
-					array[i].IndexOf("Name");
-					_patientInfo.FirstName = array[i].Substring("Name".Length + 1);
+					patLines[i].IndexOf("Name");
+					_patientInfo.FirstName = patLines[i].Substring("Name".Length + 1);
 				}
-				if (array[i].IndexOf("PatientName") != -1)
+				if (patLines[i].IndexOf("PatientName") != -1)
 				{
-					array[i].IndexOf("PatientName");
-					_patientInfo.FirstName = array[i].Substring("PatientName".Length + 1);
+					patLines[i].IndexOf("PatientName");
+					_patientInfo.FirstName = patLines[i].Substring("PatientName".Length + 1);
 				}
-				if (array[i].IndexOf("Sex") != -1)
+				if (patLines[i].IndexOf("Sex") != -1)
 				{
-					array[i].IndexOf("Sex");
-					string text3 = array[i].Substring("Sex".Length + 1).ToLower();
-					if (text3.Equals("male") || text3.Equals("男"))
+					patLines[i].IndexOf("Sex");
+					string sexText = patLines[i].Substring("Sex".Length + 1).ToLower();
+					if (sexText.Equals("male") || sexText.Equals("男"))
 					{
 						_patientInfo.IsMale = true;
 					}
@@ -160,11 +160,11 @@ namespace HyperQAnalysis.TestMetaDataParsers
 						_patientInfo.IsMale = false;
 					}
 				}
-				if (array[i].IndexOf("PatientSex") != -1)
+				if (patLines[i].IndexOf("PatientSex") != -1)
 				{
-					array[i].IndexOf("PatientSex");
-					string text4 = array[i].Substring("PatientSex".Length + 1).ToLower();
-					if (text4.Equals("male") || text4.Equals("男"))
+					patLines[i].IndexOf("PatientSex");
+					string patientSexText = patLines[i].Substring("PatientSex".Length + 1).ToLower();
+					if (patientSexText.Equals("male") || patientSexText.Equals("男"))
 					{
 						_patientInfo.IsMale = true;
 					}
@@ -173,72 +173,72 @@ namespace HyperQAnalysis.TestMetaDataParsers
 						_patientInfo.IsMale = false;
 					}
 				}
-				if (array[i].IndexOf("Height") != -1)
+				if (patLines[i].IndexOf("Height") != -1)
 				{
-					array[i].IndexOf("Height");
-					int result = 0;
-					int.TryParse(array[i].Substring("Height".Length + 1), out result);
-					_patientInfo.Height = result;
+					patLines[i].IndexOf("Height");
+					int heightValue = 0;
+					int.TryParse(patLines[i].Substring("Height".Length + 1), out heightValue);
+					_patientInfo.Height = heightValue;
 				}
-				if (array[i].IndexOf("PatientHeight") != -1)
+				if (patLines[i].IndexOf("PatientHeight") != -1)
 				{
-					array[i].IndexOf("PatientHeight");
-					int result2 = 0;
-					int.TryParse(array[i].Substring("PatientHeight".Length + 1), out result2);
-					_patientInfo.Height = result2;
+					patLines[i].IndexOf("PatientHeight");
+					int patientHeightValue = 0;
+					int.TryParse(patLines[i].Substring("PatientHeight".Length + 1), out patientHeightValue);
+					_patientInfo.Height = patientHeightValue;
 				}
-				if (array[i].IndexOf("Weight") != -1)
+				if (patLines[i].IndexOf("Weight") != -1)
 				{
-					array[i].IndexOf("Weight");
-					int result3 = 0;
-					int.TryParse(array[i].Substring("Weight".Length + 1), out result3);
-					_patientInfo.Weight = result3;
+					patLines[i].IndexOf("Weight");
+					int weightValue = 0;
+					int.TryParse(patLines[i].Substring("Weight".Length + 1), out weightValue);
+					_patientInfo.Weight = weightValue;
 				}
-				if (array[i].IndexOf("PatientWeight") != -1)
+				if (patLines[i].IndexOf("PatientWeight") != -1)
 				{
-					array[i].IndexOf("PatientWeight");
-					int result4 = 0;
-					int.TryParse(array[i].Substring("PatientWeight".Length + 1), out result4);
-					_patientInfo.Weight = result4;
+					patLines[i].IndexOf("PatientWeight");
+					int patientWeightValue = 0;
+					int.TryParse(patLines[i].Substring("PatientWeight".Length + 1), out patientWeightValue);
+					_patientInfo.Weight = patientWeightValue;
 				}
-				if (array[i].IndexOf("Age") != -1)
+				if (patLines[i].IndexOf("Age") != -1)
 				{
-					array[i].IndexOf("Age");
-					int result5 = 0;
-					int.TryParse(array[i].Substring("Age".Length + 1), out result5);
+					patLines[i].IndexOf("Age");
+					int ageYears = 0;
+					int.TryParse(patLines[i].Substring("Age".Length + 1), out ageYears);
 					_patientInfo.BirthDate = _testInfo.StartTime;
-					_patientInfo.BirthDate = _patientInfo.BirthDate.AddYears(-result5);
+					_patientInfo.BirthDate = _patientInfo.BirthDate.AddYears(-ageYears);
 				}
-				if (array[i].IndexOf("PatientBirthDate") == -1)
+				if (patLines[i].IndexOf("PatientBirthDate") == -1)
 				{
 					continue;
 				}
-				int[] array2 = new int[3];
-				int num = 0;
-				array[i].IndexOf("PatientBirthDate");
-				string text5 = array[i].Substring("PatientBirthDate".Length + 1);
-				text5.IndexOf("/");
-				int num2 = 0;
-				for (int j = 0; j < text5.Length; j++)
+				int[] birthDateParts = new int[3];
+				int partIndex = 0;
+				patLines[i].IndexOf("PatientBirthDate");
+				string birthDateText = patLines[i].Substring("PatientBirthDate".Length + 1);
+				birthDateText.IndexOf("/");
+				int segmentStart = 0;
+				for (int j = 0; j < birthDateText.Length; j++)
 				{
-					if (text5[j] == '/')
+					if (birthDateText[j] == '/')
 					{
-						int.TryParse(text5.Substring(num2, j - num2), out array2[num]);
-						num2 = j + 1;
-						num++;
+						int.TryParse(birthDateText.Substring(segmentStart, j - segmentStart), out birthDateParts[partIndex]);
+						segmentStart = j + 1;
+						partIndex++;
 					}
 				}
-				int.TryParse(text5.Substring(num2, text5.Length - num2), out array2[num]);
-				_patientInfo.BirthDate = new DateTime(array2[0], array2[1], array2[2]);
+				int.TryParse(birthDateText.Substring(segmentStart, birthDateText.Length - segmentStart), out birthDateParts[partIndex]);
+				_patientInfo.BirthDate = new DateTime(birthDateParts[0], birthDateParts[1], birthDateParts[2]);
 			}
 		}
 
 		private void ParseStages()
 		{
-			float num = float.NaN;
-			float num2 = float.NaN;
-			bool flag = false;
-			bool flag2 = false;
+			float recoveryStartSec = float.NaN;
+			float stressStartSec = float.NaN;
+			bool exerciseFound = false;
+			bool recoveryFound = false;
 			XmlNodeType nodeType = _textReader.NodeType;
 			if (XmlVersion == LandComXmlVersion.EcgResults)
 			{
@@ -259,9 +259,9 @@ namespace HyperQAnalysis.TestMetaDataParsers
 						continue;
 					}
 					_textReader.Read();
-					float num3 = float.Parse(_textReader.Value);
+					float totalSec = float.Parse(_textReader.Value);
 					_testInfo.EndTime = _testInfo.StartTime;
-					_testInfo.EndTime = _testInfo.EndTime.AddSeconds(num3);
+					_testInfo.EndTime = _testInfo.EndTime.AddSeconds(totalSec);
 					while (!StringUtils.TextEquals(_textReader.Name, "phase"))
 					{
 						_textReader.Read();
@@ -271,18 +271,18 @@ namespace HyperQAnalysis.TestMetaDataParsers
 						continue;
 					}
 					_textReader.Read();
-					string value = _textReader.Value;
-					if (value.IndexOf("Stand") == -1)
+					string phaseText = _textReader.Value;
+					if (phaseText.IndexOf("Stand") == -1)
 					{
-						if (value.IndexOf("Exercise") != -1 && !flag)
+						if (phaseText.IndexOf("Exercise") != -1 && !exerciseFound)
 						{
-							num2 = num3;
-							flag = true;
+							stressStartSec = totalSec;
+							exerciseFound = true;
 						}
-						else if (value.IndexOf("Recovery") != -1 && !flag2)
+						else if (phaseText.IndexOf("Recovery") != -1 && !recoveryFound)
 						{
-							num = num3;
-							flag2 = true;
+							recoveryStartSec = totalSec;
+							recoveryFound = true;
 						}
 					}
 				}
@@ -305,10 +305,10 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					{
 						continue;
 					}
-					float output = 0f;
-					SearchDuration(out output);
+					float runtimeSec = 0f;
+					SearchDuration(out runtimeSec);
 					_testInfo.EndTime = _testInfo.StartTime;
-					_testInfo.EndTime = _testInfo.EndTime.AddSeconds(output);
+					_testInfo.EndTime = _testInfo.EndTime.AddSeconds(runtimeSec);
 					while (!StringUtils.TextEquals(_textReader.Name, "phase"))
 					{
 						_textReader.Read();
@@ -318,37 +318,37 @@ namespace HyperQAnalysis.TestMetaDataParsers
 						continue;
 					}
 					_textReader.Read();
-					string value2 = _textReader.Value;
-					if (!value2[0].Equals('P'))
+					string runtimePhaseText = _textReader.Value;
+					if (!runtimePhaseText[0].Equals('P'))
 					{
-						if (value2[0].Equals('E') && !flag)
+						if (runtimePhaseText[0].Equals('E') && !exerciseFound)
 						{
-							num2 = output;
-							flag = true;
+							stressStartSec = runtimeSec;
+							exerciseFound = true;
 						}
-						else if (value2.IndexOf("Recovery") != -1 && !flag2)
+						else if (runtimePhaseText.IndexOf("Recovery") != -1 && !recoveryFound)
 						{
-							num = output;
-							flag2 = true;
+							recoveryStartSec = runtimeSec;
+							recoveryFound = true;
 						}
 					}
 				}
 			}
-			_testInfo.StartStress = (int)num2;
-			_testInfo.StartRecovery = (int)num;
+			_testInfo.StartStress = (int)stressStartSec;
+			_testInfo.StartRecovery = (int)recoveryStartSec;
 		}
 
 		private bool SearchDuration(out float output)
 		{
 			output = 0f;
 			_textReader.Read();
-			string[] array = _textReader.Value.Split(':');
-			if (array.Length == 3)
+			string[] timeParts = _textReader.Value.Split(':');
+			if (timeParts.Length == 3)
 			{
-				float num = float.Parse(array[0]);
-				float num2 = float.Parse(array[1]);
-				float num3 = float.Parse(array[2]);
-				output = (num * 60f + num2) * 60f + num3;
+				float hours = float.Parse(timeParts[0]);
+				float minutes = float.Parse(timeParts[1]);
+				float seconds = float.Parse(timeParts[2]);
+				output = (hours * 60f + minutes) * 60f + seconds;
 				return true;
 			}
 			return false;

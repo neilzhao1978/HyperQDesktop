@@ -199,60 +199,60 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Index"];
-			if (obj != DBNull.Value)
+			object indexValue = _values["Index"];
+			if (indexValue != DBNull.Value)
 			{
-				_index = (int)obj;
+				_index = (int)indexValue;
 			}
-			object obj2 = _values["AbsReduction"];
-			if (obj2 != DBNull.Value)
+			object absReductionValue = _values["AbsReduction"];
+			if (absReductionValue != DBNull.Value)
 			{
-				_absReduction = (float)obj2;
+				_absReduction = (float)absReductionValue;
 			}
-			object obj3 = _values["AbsReductionThr"];
-			if (obj3 != DBNull.Value)
+			object absReductionThrValue = _values["AbsReductionThr"];
+			if (absReductionThrValue != DBNull.Value)
 			{
-				_absReduction_Thr = (float)obj3;
+				_absReduction_Thr = (float)absReductionThrValue;
 			}
-			object obj4 = _values["RelReduction"];
-			if (obj4 != DBNull.Value)
+			object relReductionValue = _values["RelReduction"];
+			if (relReductionValue != DBNull.Value)
 			{
-				_relReduction = (int)obj4;
+				_relReduction = (int)relReductionValue;
 			}
-			object obj5 = _values["RelReductionThr"];
-			if (obj5 != DBNull.Value)
+			object relReductionThrValue = _values["RelReductionThr"];
+			if (relReductionThrValue != DBNull.Value)
 			{
-				_relReduction_Thr = (float)obj5;
+				_relReduction_Thr = (float)relReductionThrValue;
 			}
-			object obj6 = _values["MaxQRS"];
-			if (obj6 != DBNull.Value)
+			object maxQRSValue = _values["MaxQRS"];
+			if (maxQRSValue != DBNull.Value)
 			{
-				_maxQRS = (int)obj6;
+				_maxQRS = (int)maxQRSValue;
 			}
-			object obj7 = _values["MinPosLeads"];
-			if (obj7 != DBNull.Value)
+			object minPosLeadsValue = _values["MinPosLeads"];
+			if (minPosLeadsValue != DBNull.Value)
 			{
-				_minPosLeads = (int)obj7;
+				_minPosLeads = (int)minPosLeadsValue;
 			}
-			object obj8 = _values["MinValidLeads"];
-			if (obj8 != DBNull.Value)
+			object minValidLeadsValue = _values["MinValidLeads"];
+			if (minValidLeadsValue != DBNull.Value)
 			{
-				_minValidLeads = (int)obj8;
+				_minValidLeads = (int)minValidLeadsValue;
 			}
-			object obj9 = _values["OnSet"];
-			if (obj9 != DBNull.Value)
+			object onSetValue = _values["OnSet"];
+			if (onSetValue != DBNull.Value)
 			{
-				_onSet = (int)obj9;
+				_onSet = (int)onSetValue;
 			}
-			object obj10 = _values["OffSet"];
-			if (obj10 != DBNull.Value)
+			object offSetValue = _values["OffSet"];
+			if (offSetValue != DBNull.Value)
 			{
-				_offSet = (int)obj10;
+				_offSet = (int)offSetValue;
 			}
-			object obj11 = _values["PowerLineFilter"];
-			if (obj11 != DBNull.Value)
+			object powerLineFilterValue = _values["PowerLineFilter"];
+			if (powerLineFilterValue != DBNull.Value)
 			{
-				_powerLineFilter = (int)obj11;
+				_powerLineFilter = (int)powerLineFilterValue;
 			}
 		}
 	}

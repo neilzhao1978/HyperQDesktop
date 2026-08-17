@@ -22,8 +22,8 @@ namespace License
 			}
 			set
 			{
-				string value2 = HaspAdaptor.Encrypt(value.ToString());
-				RegistryUtils.SetRegistryValue("Software\\BSP\\HyperQ Stress\\Config", HaspAdaptor.Encrypt("TestCounter"), value2);
+				string encrypted = HaspAdaptor.Encrypt(value.ToString());
+				RegistryUtils.SetRegistryValue("Software\\BSP\\HyperQ Stress\\Config", HaspAdaptor.Encrypt("TestCounter"), encrypted);
 			}
 		}
 
@@ -35,8 +35,8 @@ namespace License
 			}
 			set
 			{
-				string value2 = HaspAdaptor.Encrypt(value);
-				RegistryUtils.SetRegistryValue("Software\\BSP\\HyperQ Stress\\Config", HaspAdaptor.Encrypt("HaspNumber"), value2);
+				string encrypted = HaspAdaptor.Encrypt(value);
+				RegistryUtils.SetRegistryValue("Software\\BSP\\HyperQ Stress\\Config", HaspAdaptor.Encrypt("HaspNumber"), encrypted);
 			}
 		}
 
@@ -48,10 +48,10 @@ namespace License
 			}
 			set
 			{
-				int num = value;
-				string text = num.ToString();
-				text = HaspAdaptor.Encrypt(text);
-				RegistryUtils.SetRegistryValue("Software\\BSP\\HyperQ Stress\\Config", HaspAdaptor.Encrypt("LicenseMode"), text);
+				int mode = value;
+				string encrypted = mode.ToString();
+				encrypted = HaspAdaptor.Encrypt(encrypted);
+				RegistryUtils.SetRegistryValue("Software\\BSP\\HyperQ Stress\\Config", HaspAdaptor.Encrypt("LicenseMode"), encrypted);
 			}
 		}
 	}

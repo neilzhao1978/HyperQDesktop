@@ -117,19 +117,19 @@ namespace GUIUtils.BSPChart
 
 		public override int IsOver(int x, int y)
 		{
-			int result = -1;
+			int markerIndex = -1;
 			if (_positions != null)
 			{
 				for (int i = 0; i < _positions.Length; i++)
 				{
 					if (_scaledPositionsIni[i].X - 2f < (float)x && _scaledPositionsIni[i].X + 2f > (float)x && _scaledPositionsIni[i].Y < (float)y && _scaledPositionsEnd[i].Y > (float)y)
 					{
-						result = i;
+						markerIndex = i;
 						break;
 					}
 				}
 			}
-			return result;
+			return markerIndex;
 		}
 	}
 }

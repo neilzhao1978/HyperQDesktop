@@ -23,48 +23,48 @@ namespace License
 
 		public static bool LowTestRemained()
 		{
-			bool result = false;
+			bool lowRemained = false;
 			if (HaspLicenseWrapper.LicenseMode != LicenseTypes.Time)
 			{
-				int num = (int)RemainedTestNumber;
-				if (num <= NUM_TEST_WARNING)
+				int remaining = (int)RemainedTestNumber;
+				if (remaining <= NUM_TEST_WARNING)
 				{
-					if (num <= 25)
+					if (remaining <= 25)
 					{
-						result = true;
+						lowRemained = true;
 					}
-					else if (num <= 50)
+					else if (remaining <= 50)
 					{
-						if (num == 50 || num == 45 || num == 40 || num == 35 || num == 30)
+						if (remaining == 50 || remaining == 45 || remaining == 40 || remaining == 35 || remaining == 30)
 						{
-							result = true;
+							lowRemained = true;
 						}
 					}
-					else if (num <= NUM_TEST_WARNING)
+					else if (remaining <= NUM_TEST_WARNING)
 					{
-						int result2 = 0;
-						Math.DivRem(num, 10, out result2);
-						if (result2 == 0)
+						int remainder = 0;
+						Math.DivRem(remaining, 10, out remainder);
+						if (remainder == 0)
 						{
-							result = true;
+							lowRemained = true;
 						}
 					}
 				}
 			}
-			return result;
+			return lowRemained;
 		}
 
 		public static bool TestPerformed()
 		{
-			bool result = true;
+			bool success = true;
 			if (RemainedTestNumber != UNLIMETED_TEST_COUNT)
 			{
-				result = HaspLicenseWrapper.DecrementCounter();
+				success = HaspLicenseWrapper.DecrementCounter();
 			}
 			RegistryLicenseWrapper.HaspNumber = HaspLicenseWrapper.HaspNumber();
 			RegistryLicenseWrapper.LicenseMode = HaspLicenseWrapper.LicenseMode;
 			RegistryLicenseWrapper.TestCounter = HaspLicenseWrapper.TestCounter;
-			return result;
+			return success;
 		}
 
 		public static bool CanDoTest()

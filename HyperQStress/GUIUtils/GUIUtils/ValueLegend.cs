@@ -44,8 +44,8 @@ namespace GUIUtils
 		{
 			_minVal = (int)min;
 			_maxVal = (int)((double)max + 0.5);
-			double num = _maxVal - _minVal;
-			_step = num / (double)COLORS_R.Length;
+			double valueRange = _maxVal - _minVal;
+			_step = valueRange / (double)COLORS_R.Length;
 		}
 
 		public byte[] GetRGB(float val)
@@ -58,18 +58,18 @@ namespace GUIUtils
 			}
 			else
 			{
-				int num = (int)((double)val / _step);
-				if (num >= COLORS_R.Length)
+				int colorIndex = (int)((double)val / _step);
+				if (colorIndex >= COLORS_R.Length)
 				{
-					num = COLORS_R.Length - 1;
+					colorIndex = COLORS_R.Length - 1;
 				}
-				if (num < 0)
+				if (colorIndex < 0)
 				{
-					num = 0;
+					colorIndex = 0;
 				}
-				_rgb[0] = COLORS_B[num];
-				_rgb[1] = COLORS_G[num];
-				_rgb[2] = COLORS_R[num];
+				_rgb[0] = COLORS_B[colorIndex];
+				_rgb[1] = COLORS_G[colorIndex];
+				_rgb[2] = COLORS_R[colorIndex];
 			}
 			return _rgb;
 		}

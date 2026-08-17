@@ -31,13 +31,13 @@ namespace CommonUtils
 				return DeviceType.Norav;
 			case "AnnotatedECG":
 			{
-				string @string = XmlHelper.GetString(xmlFilename, "/*[name()='AnnotatedECG']/*[name()='component']/*[name()='series']/*[name()='author']/*[name()='seriesAuthor']/*[name()='manufacturerOrganization']/*[name()='name']");
-				if (@string != null && @string.Contains("EDAN"))
+				string manufacturerName = XmlHelper.GetString(xmlFilename, "/*[name()='AnnotatedECG']/*[name()='component']/*[name()='series']/*[name()='author']/*[name()='seriesAuthor']/*[name()='manufacturerOrganization']/*[name()='name']");
+				if (manufacturerName != null && manufacturerName.Contains("EDAN"))
 				{
 					return DeviceType.Edan;
 				}
-				@string = XmlHelper.GetString(xmlFilename, "/*[name()='AnnotatedECG']/*[name()='author']/*[name()='seriesAuthor']/*[name()='manufacturerOrganization']/*[name()='name']");
-				if (@string != null && @string.Contains("EDAN"))
+				manufacturerName = XmlHelper.GetString(xmlFilename, "/*[name()='AnnotatedECG']/*[name()='author']/*[name()='seriesAuthor']/*[name()='manufacturerOrganization']/*[name()='name']");
+				if (manufacturerName != null && manufacturerName.Contains("EDAN"))
 				{
 					return DeviceType.Edan;
 				}
@@ -54,9 +54,9 @@ namespace CommonUtils
 
 		public static DeviceType GetDeviceTypeFromString(string value)
 		{
-			if (Enum.TryParse<DeviceType>(value, out var result))
+			if (Enum.TryParse<DeviceType>(value, out var deviceType))
 			{
-				return result;
+				return deviceType;
 			}
 			return DeviceType.Unknown;
 		}

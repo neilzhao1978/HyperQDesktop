@@ -47,24 +47,24 @@ namespace HyperQAnalysis.UI.Controls
 
 		private int VisibleButtons()
 		{
-			int num = 0;
+			int visibleCount = 0;
 			if (buttonAbout.Visible)
 			{
-				num++;
+				visibleCount++;
 			}
 			if (buttonSwitchLanguage.Visible)
 			{
-				num++;
+				visibleCount++;
 			}
 			if (buttonUpdateLicense.Visible)
 			{
-				num++;
+				visibleCount++;
 			}
 			if (buttonChangePassword.Visible)
 			{
-				num++;
+				visibleCount++;
 			}
-			return num;
+			return visibleCount;
 		}
 
 		private void buttonUserGuide_Click(object sender, EventArgs e)
@@ -105,17 +105,17 @@ namespace HyperQAnalysis.UI.Controls
 
 		private void buttonSwitchLanguage_Click(object sender, EventArgs e)
 		{
-			string text = ConfigurationManager.AppSettings["language"];
-			if (text == "cn")
+			string languageCode = ConfigurationManager.AppSettings["language"];
+			if (languageCode == "cn")
 			{
-				text = "en";
+				languageCode = "en";
 			}
 			else
 			{
-				text = "cn";
+				languageCode = "cn";
 				BSPAppSettings.UpdateSettingParam("yyyy/MM/dd", 9);
 			}
-			UpdateSetting("language", text);
+			UpdateSetting("language", languageCode);
 		}
 
 		private static void UpdateSetting(string key, string value)

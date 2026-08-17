@@ -151,45 +151,45 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Id"];
-			if (obj != DBNull.Value)
+			object idValue = _values["Id"];
+			if (idValue != DBNull.Value)
 			{
-				_id = (string)obj;
+				_id = (string)idValue;
 			}
-			object obj2 = _values["FirstName"];
-			if (obj2 != DBNull.Value)
+			object firstNameValue = _values["FirstName"];
+			if (firstNameValue != DBNull.Value)
 			{
-				_firstName = (string)obj2;
+				_firstName = (string)firstNameValue;
 			}
-			object obj3 = _values["LastName"];
-			if (obj3 != DBNull.Value)
+			object lastNameValue = _values["LastName"];
+			if (lastNameValue != DBNull.Value)
 			{
-				_lastName = (string)obj3;
+				_lastName = (string)lastNameValue;
 			}
-			object obj4 = _values["BirthDate"];
-			if (obj4 != DBNull.Value)
+			object birthDateValue = _values["BirthDate"];
+			if (birthDateValue != DBNull.Value)
 			{
-				_birthDate = (DateTime)obj4;
+				_birthDate = (DateTime)birthDateValue;
 			}
-			object obj5 = _values["IsMale"];
-			if (obj5 != DBNull.Value)
+			object isMaleValue = _values["IsMale"];
+			if (isMaleValue != DBNull.Value)
 			{
-				_isMale = Convert.ToBoolean(obj5);
+				_isMale = Convert.ToBoolean(isMaleValue);
 			}
-			object obj6 = _values["Weight"];
-			if (obj6 != DBNull.Value)
+			object weightValue = _values["Weight"];
+			if (weightValue != DBNull.Value)
 			{
-				_weight = (float)obj6;
+				_weight = (float)weightValue;
 			}
-			object obj7 = _values["Height"];
-			if (obj7 != DBNull.Value)
+			object heightValue = _values["Height"];
+			if (heightValue != DBNull.Value)
 			{
-				_height = (float)obj7;
+				_height = (float)heightValue;
 			}
-			object obj8 = _values["MedicalHistory"];
-			if (obj8 != DBNull.Value)
+			object medicalHistoryValue = _values["MedicalHistory"];
+			if (medicalHistoryValue != DBNull.Value)
 			{
-				_medicalHistory = (string)obj8;
+				_medicalHistory = (string)medicalHistoryValue;
 			}
 		}
 	}

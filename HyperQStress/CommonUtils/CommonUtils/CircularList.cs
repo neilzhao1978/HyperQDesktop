@@ -53,17 +53,17 @@ namespace CommonUtils
 		{
 			get
 			{
-				T[] array = new T[Count];
+				T[] data = new T[Count];
 				if (!_loaded)
 				{
-					Array.Copy(_items, array, Count);
+					Array.Copy(_items, data, Count);
 				}
 				else
 				{
-					Array.Copy(_items, _currPos, array, 0, _items.Length - _currPos);
-					Array.Copy(_items, 0, array, _items.Length - _currPos, _currPos);
+					Array.Copy(_items, _currPos, data, 0, _items.Length - _currPos);
+					Array.Copy(_items, 0, data, _items.Length - _currPos, _currPos);
 				}
-				return array;
+				return data;
 			}
 		}
 
@@ -71,20 +71,20 @@ namespace CommonUtils
 		{
 			get
 			{
-				T[] array;
+				T[] lastData;
 				if (_lastPos > _currPos)
 				{
-					array = new T[_items.Length - _lastPos + _currPos];
-					Array.Copy(_items, _lastPos, array, 0, _items.Length - _lastPos);
-					Array.Copy(_items, 0, array, _items.Length - _lastPos, _currPos);
+					lastData = new T[_items.Length - _lastPos + _currPos];
+					Array.Copy(_items, _lastPos, lastData, 0, _items.Length - _lastPos);
+					Array.Copy(_items, 0, lastData, _items.Length - _lastPos, _currPos);
 				}
 				else
 				{
-					array = new T[_currPos - _lastPos];
-					Array.Copy(_items, _lastPos, array, 0, _currPos - _lastPos);
+					lastData = new T[_currPos - _lastPos];
+					Array.Copy(_items, _lastPos, lastData, 0, _currPos - _lastPos);
 				}
 				_lastPos = _currPos;
-				return array;
+				return lastData;
 			}
 		}
 
@@ -104,36 +104,36 @@ namespace CommonUtils
 		{
 			if (_items != null)
 			{
-				CircularList<T> circularList = new CircularList<T>(_items.Length);
-				Array.Copy(_items, circularList._items, circularList._items.Length);
-				circularList._currPos = _currPos;
-				circularList._lastPos = _lastPos;
-				circularList._loaded = _loaded;
-				return circularList;
+				CircularList<T> clone = new CircularList<T>(_items.Length);
+				Array.Copy(_items, clone._items, clone._items.Length);
+				clone._currPos = _currPos;
+				clone._lastPos = _lastPos;
+				clone._loaded = _loaded;
+				return clone;
 			}
 			return null;
 		}
 
 		public bool Copy(ref CircularList<T> copyTo)
 		{
-			bool result = true;
+			bool success = true;
 			if (_items != null)
 			{
-				int num = _items.Length;
-				if (copyTo._items == null || copyTo._items.Length != num)
+				int itemCount = _items.Length;
+				if (copyTo._items == null || copyTo._items.Length != itemCount)
 				{
-					copyTo._items = new T[num];
+					copyTo._items = new T[itemCount];
 				}
-				Array.Copy(_items, copyTo._items, num);
+				Array.Copy(_items, copyTo._items, itemCount);
 				copyTo._currPos = _currPos;
 				copyTo._lastPos = _lastPos;
 				copyTo._loaded = _loaded;
 			}
 			else
 			{
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public void AddData(T value)
@@ -153,14 +153,14 @@ namespace CommonUtils
 		{
 			if (_currPos + count > _items.Length)
 			{
-				int num = 0;
+				int sourceOffset = 0;
 				if (count > _items.Length)
 				{
-					num = count - _items.Length;
+					sourceOffset = count - _items.Length;
 				}
-				Array.Copy(value, num, _items, _currPos, _items.Length - _currPos);
-				Array.Copy(value, num + _items.Length - _currPos, _items, 0, count - _items.Length + _currPos);
-				_currPos = (_currPos + count - num) % _items.Length;
+				Array.Copy(value, sourceOffset, _items, _currPos, _items.Length - _currPos);
+				Array.Copy(value, sourceOffset + _items.Length - _currPos, _items, 0, count - _items.Length + _currPos);
+				_currPos = (_currPos + count - sourceOffset) % _items.Length;
 				_loaded = true;
 			}
 			else
@@ -180,9 +180,9 @@ namespace CommonUtils
 			RangeCheck(startIndex);
 			RangeCheck(endIndex);
 			RangeCheck(endIndex - startIndex);
-			T[] array = new T[endIndex - startIndex + 1];
-			Array.Copy(_items, startIndex, array, 0, endIndex - startIndex + 1);
-			return array;
+			T[] range = new T[endIndex - startIndex + 1];
+			Array.Copy(_items, startIndex, range, 0, endIndex - startIndex + 1);
+			return range;
 		}
 
 		public int CyclicCopyTo(ref T[] arr, int startIndex, int count)
@@ -204,15 +204,15 @@ namespace CommonUtils
 			count = Math.Max(count, 0);
 			if (_loaded)
 			{
-				int num = (currPos + startIndex) % _items.Length;
-				if (num + count <= _items.Length)
+				int bufferIndex = (currPos + startIndex) % _items.Length;
+				if (bufferIndex + count <= _items.Length)
 				{
-					Array.Copy(_items, num, arr, 0, count);
+					Array.Copy(_items, bufferIndex, arr, 0, count);
 				}
 				else
 				{
-					Array.Copy(_items, num, arr, 0, _items.Length - num);
-					Array.Copy(_items, 0, arr, _items.Length - num, count - (_items.Length - num));
+					Array.Copy(_items, bufferIndex, arr, 0, _items.Length - bufferIndex);
+					Array.Copy(_items, 0, arr, _items.Length - bufferIndex, count - (_items.Length - bufferIndex));
 				}
 			}
 			else
@@ -248,9 +248,9 @@ namespace CommonUtils
 			}
 			if (index >= _items.Length)
 			{
-				int num = index;
+				int originalIndex = index;
 				index = _items.Length - 1;
-				throw new ArgumentOutOfRangeException("Indexer cannot be greater than or equal to the number of _items in the collection. Index " + num + " Items.Len: " + _items.Length);
+				throw new ArgumentOutOfRangeException("Indexer cannot be greater than or equal to the number of _items in the collection. Index " + originalIndex + " Items.Len: " + _items.Length);
 			}
 		}
 	}

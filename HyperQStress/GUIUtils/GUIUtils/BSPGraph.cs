@@ -137,10 +137,10 @@ namespace GUIUtils
 		{
 			for (int i = 0; i < size; i++)
 			{
-				float num = data[i];
-				if (!float.IsNaN(num))
+				float sample = data[i];
+				if (!float.IsNaN(sample))
 				{
-					base.Data.Y[series, i] = num;
+					base.Data.Y[series, i] = sample;
 				}
 			}
 		}
@@ -214,21 +214,21 @@ namespace GUIUtils
 
 		public virtual void Copy(BSPGraph parentGraph)
 		{
-			string text = "chartCopy";
+			string tempFile = "chartCopy";
 			if (!parentGraph.IsHandleCreated)
 			{
 				parentGraph.CreateHandle();
 			}
 			if (parentGraph.Parent != null && parentGraph.LeadLabel != "")
 			{
-				parentGraph.Parent.Invoke(new ExportGraphCallback(ExportGraph), parentGraph, text);
+				parentGraph.Parent.Invoke(new ExportGraphCallback(ExportGraph), parentGraph, tempFile);
 			}
 			else
 			{
-				Invoke(new ExportGraphCallback(ExportGraph), parentGraph, text);
+				Invoke(new ExportGraphCallback(ExportGraph), parentGraph, tempFile);
 			}
-			ImportGraph(this, text);
-			FileInfo fileInfo = new FileInfo(text);
+			ImportGraph(this, tempFile);
+			FileInfo fileInfo = new FileInfo(tempFile);
 			string leadLabel = parentGraph.LeadLabel;
 			if (leadLabel != null && leadLabel.Length > 0)
 			{
@@ -261,12 +261,12 @@ namespace GUIUtils
 			AnnotationText annotationText = new AnnotationText();
 			annotationText.Text = lead;
 			annotationText.Top = 2;
-			int num = -8;
+			int leftOffset = -8;
 			if (base.AxisY.Visible)
 			{
-				num = 15;
+				leftOffset = 15;
 			}
-			annotationText.Left = 15 + num;
+			annotationText.Left = 15 + leftOffset;
 			annotationText.Font = new Font(Font.Name, 9.75f, FontStyle.Bold);
 			annotationText.TextColor = Color.Black;
 			annotationText.Border.Color = Color.Transparent;
@@ -279,34 +279,34 @@ namespace GUIUtils
 			base.Background = null;
 			Color backColor = BackColor;
 			BackColor = Color.White;
-			Color textColor = base.AxisY.TextColor;
-			Color textColor2 = base.AxisY2.TextColor;
-			Color textColor3 = base.AxisX.TextColor;
-			if (textColor != Color.Transparent)
+			Color axisYTextColor = base.AxisY.TextColor;
+			Color axisY2TextColor = base.AxisY2.TextColor;
+			Color axisXTextColor = base.AxisX.TextColor;
+			if (axisYTextColor != Color.Transparent)
 			{
 				base.AxisY.TextColor = SystemColors.ControlText;
 			}
-			if (textColor3 != Color.Transparent)
+			if (axisXTextColor != Color.Transparent)
 			{
 				base.AxisX.TextColor = SystemColors.ControlText;
 			}
-			if (textColor2 != Color.Transparent)
+			if (axisY2TextColor != Color.Transparent)
 			{
 				base.AxisY2.TextColor = SystemColors.ControlText;
 			}
-			Color color = base.AxisY.Line.Color;
-			Color color2 = base.AxisX.Line.Color;
+			Color axisYLineColor = base.AxisY.Line.Color;
+			Color axisXLineColor = base.AxisX.Line.Color;
 			base.AxisX.Line.Color = Color.Gray;
 			base.AxisY.Line.Color = Color.Gray;
 			float emSize = 9.75f;
 			FontStyle style = FontStyle.Bold;
 			if (_leadLabel != null)
 			{
-				AnnotationText obj = (AnnotationText)_leadLabel.List[0];
-				emSize = obj.Font.Size;
-				style = obj.Font.Style;
-				obj.Font = new Font(obj.Font.Name, 8.25f);
-				obj.Width += 10;
+				AnnotationText leadAnnotation = (AnnotationText)_leadLabel.List[0];
+				emSize = leadAnnotation.Font.Size;
+				style = leadAnnotation.Font.Style;
+				leadAnnotation.Font = new Font(leadAnnotation.Font.Name, 8.25f);
+				leadAnnotation.Width += 10;
 			}
 			_ = base.Width;
 			_ = base.Height;
@@ -324,15 +324,15 @@ namespace GUIUtils
 			}
 			base.Background = background;
 			BackColor = backColor;
-			base.AxisY.TextColor = textColor;
-			base.AxisY2.TextColor = textColor2;
-			base.AxisX.TextColor = textColor3;
-			base.AxisX.Line.Color = color2;
-			base.AxisY.Line.Color = color;
+			base.AxisY.TextColor = axisYTextColor;
+			base.AxisY2.TextColor = axisY2TextColor;
+			base.AxisX.TextColor = axisXTextColor;
+			base.AxisX.Line.Color = axisXLineColor;
+			base.AxisY.Line.Color = axisYLineColor;
 			if (_leadLabel != null)
 			{
-				AnnotationText obj2 = (AnnotationText)_leadLabel.List[0];
-				obj2.Font = new Font(obj2.Font.Name, emSize, style);
+				AnnotationText leadAnnotation2 = (AnnotationText)_leadLabel.List[0];
+				leadAnnotation2.Font = new Font(leadAnnotation2.Font.Name, emSize, style);
 			}
 		}
 

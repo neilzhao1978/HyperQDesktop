@@ -46,13 +46,13 @@ namespace GUIUtils
 
 		public void UpdateVal(int val)
 		{
-			int num = Math.Min((int)((float)val * _step), panelBK.Width);
-			panelFill.Size = new Size(num, panelFill.Size.Height);
+			int fillWidth = Math.Min((int)((float)val * _step), panelBK.Width);
+			panelFill.Size = new Size(fillWidth, panelFill.Size.Height);
 			if (val > 0)
 			{
-				double num2 = (double)val / (double)_maxVal * 100.0;
-				labelPercentageBK.Text = (int)num2 + "%";
-				labelPercentageFill.Text = (int)num2 + "%";
+				double percentage = (double)val / (double)_maxVal * 100.0;
+				labelPercentageBK.Text = (int)percentage + "%";
+				labelPercentageFill.Text = (int)percentage + "%";
 			}
 		}
 

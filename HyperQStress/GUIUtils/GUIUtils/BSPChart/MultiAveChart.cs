@@ -131,7 +131,7 @@ namespace GUIUtils.BSPChart
 
 		public MultiAveChart()
 		{
-			Markers item = new Markers
+			Markers markers = new Markers
 			{
 				xAxis = base.PrimaryXAxis,
 				yAxis = base.PrimaryYAxis,
@@ -139,15 +139,15 @@ namespace GUIUtils.BSPChart
 				Length = 2,
 				Visible = false
 			};
-			Series.Add(item);
-			XAxis item2 = new XAxis(base.Width);
-			xAxis.Add(item2);
-			Signal item3 = new Signal
+			Series.Add(markers);
+			XAxis xAxisItem = new XAxis(base.Width);
+			xAxis.Add(xAxisItem);
+			Signal signal = new Signal
 			{
-				xAxis = item2,
+				xAxis = xAxisItem,
 				yAxis = base.PrimaryYAxis
 			};
-			Series.Add(item3);
+			Series.Add(signal);
 			base.NotesCount = 2;
 			Note(ST_Val).xAxis = base.PrimaryXAxis;
 			Note(ST_Val).yAxis = base.PrimaryYAxis;
@@ -200,34 +200,34 @@ namespace GUIUtils.BSPChart
 			}
 			if (_draging)
 			{
-				float value = e.X;
+				float markerX = e.X;
 				if (_dragMarker == 0)
 				{
 					if ((float)e.X < _markerLimit0)
 					{
-						value = _markerLimit0;
+						markerX = _markerLimit0;
 					}
 					if ((float)e.X > _markerLimit1 - 2f)
 					{
-						value = _markerLimit1 - 2f;
+						markerX = _markerLimit1 - 2f;
 					}
 				}
 				if (_dragMarker == 1)
 				{
 					if ((float)e.X < _markerLimit1 + 2f)
 					{
-						value = _markerLimit1 + 2f;
+						markerX = _markerLimit1 + 2f;
 					}
 					if ((float)e.X > _markerLimit2)
 					{
-						value = _markerLimit2;
+						markerX = _markerLimit2;
 					}
 				}
-				value = Series[MARKERS].xAxis.InvertScale(value);
+				markerX = Series[MARKERS].xAxis.InvertScale(markerX);
 				PointF position = Markers.GetPosition(_dragMarker);
-				if (value != position.X)
+				if (markerX != position.X)
 				{
-					Markers.SetPosition(_dragMarker, value, position.Y);
+					Markers.SetPosition(_dragMarker, markerX, position.Y);
 					_markerDragged = true;
 					Invalidate();
 					if (this.OnDragMarker != null)

@@ -44,9 +44,9 @@ namespace HyperQAnalysis
 					_exerciseEcg.postExerciseEcg = new float[500];
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 
@@ -90,133 +90,133 @@ namespace HyperQAnalysis
 		{
 			try
 			{
-				DataManager instance = DataManager.GetInstance();
-				_ = instance.HQHandler.HQTrend.NumOfSamples;
-				ArrayList allSingleAveData = instance.AveECGHandler.GetAllSingleAveData();
+				DataManager dataManager = DataManager.GetInstance();
+				_ = dataManager.HQHandler.HQTrend.NumOfSamples;
+				ArrayList allSingleAveData = dataManager.AveECGHandler.GetAllSingleAveData();
 				if (allSingleAveData.Count <= 0)
 				{
 					return;
 				}
-				int num = allSingleAveData.Count * AveECGHandler.NUM_BLOCKS_BY_SINGLE_OBJECT;
-				int eS_SIZE_AVE_ECG = EngineSettings.ES_SIZE_AVE_ECG;
-				float[][] array = new float[num][];
-				for (int i = 0; i < num; i++)
+				int numBlocks = allSingleAveData.Count * AveECGHandler.NUM_BLOCKS_BY_SINGLE_OBJECT;
+				int aveEcgSize = EngineSettings.ES_SIZE_AVE_ECG;
+				float[][] aveEcgBlocks = new float[numBlocks][];
+				for (int i = 0; i < numBlocks; i++)
 				{
-					array[i] = new float[eS_SIZE_AVE_ECG];
+					aveEcgBlocks[i] = new float[aveEcgSize];
 				}
-				int[] array2 = new int[num];
-				int num2 = EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS;
-				int num3 = 5;
-				int num4 = 0;
-				foreach (SingleAveECGData item in allSingleAveData)
+				int[] complexCounts = new int[numBlocks];
+				int leadBlockStride = EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS;
+				int leadIndex = 5;
+				int blockIndex = 0;
+				foreach (SingleAveECGData singleAveData in allSingleAveData)
 				{
-					float[] data = item.Data;
-					int num5 = data.Length;
-					int[] numComplex = item.NumComplex;
-					int num6 = 0;
-					for (int j = num3 * EngineSettings.ES_SIZE_AVE_ECG; j < num5; j += num2)
+					float[] data = singleAveData.Data;
+					int dataLength = data.Length;
+					int[] numComplex = singleAveData.NumComplex;
+					int segmentIndex = 0;
+					for (int j = leadIndex * EngineSettings.ES_SIZE_AVE_ECG; j < dataLength; j += leadBlockStride)
 					{
-						fixed (float* ptr = &data[j])
+						fixed (float* dataPtr = &data[j])
 						{
-							Marshal.Copy((IntPtr)ptr, array[num4], 0, EngineSettings.ES_SIZE_AVE_ECG);
+							Marshal.Copy((IntPtr)dataPtr, aveEcgBlocks[blockIndex], 0, EngineSettings.ES_SIZE_AVE_ECG);
 						}
-						array2[num4] = numComplex[num3 + num6 * BSPAppSettings.NUM_LEADS];
-						num4++;
-						num6++;
+						complexCounts[blockIndex] = numComplex[leadIndex + segmentIndex * BSPAppSettings.NUM_LEADS];
+						blockIndex++;
+						segmentIndex++;
 					}
 				}
 				int startStress = TestManager.GetInstance().StartStress;
-				int num7 = (int)Math.Max(0.0, Math.Round(1.0 * (double)startStress / 10.0));
-				int num8 = 0;
-				float[] array3 = new float[500];
+				int preStressBlockCount = (int)Math.Max(0.0, Math.Round(1.0 * (double)startStress / 10.0));
+				int accumCount = 0;
+				float[] sumBuffer = new float[500];
 				for (int k = 0; k < 500; k++)
 				{
-					array3[k] = 0f;
+					sumBuffer[k] = 0f;
 				}
-				for (int l = 0; l < num7; l++)
+				for (int l = 0; l < preStressBlockCount; l++)
 				{
-					if (array2[l] > 0)
+					if (complexCounts[l] > 0)
 					{
 						for (int m = 0; m < 500; m++)
 						{
-							array3[m] += array[l][m];
-							num8++;
+							sumBuffer[m] += aveEcgBlocks[l][m];
+							accumCount++;
 						}
 					}
 				}
-				if (num8 != 0)
+				if (accumCount != 0)
 				{
 					for (int n = 0; n < 500; n++)
 					{
-						_exerciseEcg.preExerciseEcg[n] = array3[n] / (float)num8;
+						_exerciseEcg.preExerciseEcg[n] = sumBuffer[n] / (float)accumCount;
 					}
 				}
 				float[] hRData = DataManager.GetInstance().HRHandler.GetHRData();
-				int num9 = DataManager.GetInstance().HRHandler.GetHRData().Length;
-				float num10 = 0f;
-				int num11 = 0;
-				if (num9 > 0)
+				int hrDataLength = DataManager.GetInstance().HRHandler.GetHRData().Length;
+				float maxHR = 0f;
+				int maxHRIndex = 0;
+				if (hrDataLength > 0)
 				{
-					num10 = hRData[0];
-					num11 = 0;
-					for (int num12 = 0; num12 < num9; num12++)
+					maxHR = hRData[0];
+					maxHRIndex = 0;
+					for (int hrIndex = 0; hrIndex < hrDataLength; hrIndex++)
 					{
-						if (!double.IsNaN(hRData[num12]) && hRData[num12] > num10)
+						if (!double.IsNaN(hRData[hrIndex]) && hRData[hrIndex] > maxHR)
 						{
-							num10 = hRData[num12];
-							num11 = num12;
+							maxHR = hRData[hrIndex];
+							maxHRIndex = hrIndex;
 						}
 					}
 				}
-				num8 = 0;
-				int num13 = 2;
-				for (int num14 = 0; num14 < 500; num14++)
+				accumCount = 0;
+				int windowRadius = 2;
+				for (int sampleIndex = 0; sampleIndex < 500; sampleIndex++)
 				{
-					array3[num14] = 0f;
+					sumBuffer[sampleIndex] = 0f;
 				}
-				for (int num15 = num11 - num13; num15 < num11 + num13 + 1; num15++)
+				for (int windowIndex = maxHRIndex - windowRadius; windowIndex < maxHRIndex + windowRadius + 1; windowIndex++)
 				{
-					if (array2[num15] > 0)
+					if (complexCounts[windowIndex] > 0)
 					{
-						for (int num16 = 0; num16 < 500; num16++)
+						for (int sampleIndex = 0; sampleIndex < 500; sampleIndex++)
 						{
-							array3[num16] += array[num15][num16];
-							num8++;
+							sumBuffer[sampleIndex] += aveEcgBlocks[windowIndex][sampleIndex];
+							accumCount++;
 						}
 					}
 				}
-				if (num8 != 0)
+				if (accumCount != 0)
 				{
-					for (int num17 = 0; num17 < 500; num17++)
+					for (int sampleIndex = 0; sampleIndex < 500; sampleIndex++)
 					{
-						_exerciseEcg.intraExerciseEcg[num17] = array3[num17] / (float)num8;
+						_exerciseEcg.intraExerciseEcg[sampleIndex] = sumBuffer[sampleIndex] / (float)accumCount;
 					}
 				}
 				int startRecovery = TestManager.GetInstance().StartRecovery;
-				int num18 = (int)Math.Max(0.0, Math.Round(1.0 * (double)startRecovery / 10.0));
-				if (num9 - num18 < 3)
+				int recoveryStartBlock = (int)Math.Max(0.0, Math.Round(1.0 * (double)startRecovery / 10.0));
+				if (hrDataLength - recoveryStartBlock < 3)
 				{
 					return;
 				}
-				float num19 = hRData[num18];
-				int num20 = 0;
-				for (int num21 = num18 + 1; num21 < num9; num21++)
+				float minHR = hRData[recoveryStartBlock];
+				int minHRIndex = 0;
+				for (int recoveryIndex = recoveryStartBlock + 1; recoveryIndex < hrDataLength; recoveryIndex++)
 				{
-					if (!double.IsNaN(hRData[num21]) && hRData[num21] >= 40f && hRData[num21] <= 220f && num18 != 0 && (!double.IsNaN(num19) || hRData[num21] < num19))
+					if (!double.IsNaN(hRData[recoveryIndex]) && hRData[recoveryIndex] >= 40f && hRData[recoveryIndex] <= 220f && recoveryStartBlock != 0 && (!double.IsNaN(minHR) || hRData[recoveryIndex] < minHR))
 					{
-						num19 = hRData[num21];
-						num20 = num21;
+						minHR = hRData[recoveryIndex];
+						minHRIndex = recoveryIndex;
 					}
 				}
-				for (int num22 = 0; num22 < 500; num22++)
+				for (int sampleIndex = 0; sampleIndex < 500; sampleIndex++)
 				{
-					_exerciseEcg.postExerciseEcg[num22] = array[num20][num22];
+					_exerciseEcg.postExerciseEcg[sampleIndex] = aveEcgBlocks[minHRIndex][sampleIndex];
 				}
 				SaveExerciseData();
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 	}

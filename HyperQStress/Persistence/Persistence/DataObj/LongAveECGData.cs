@@ -55,15 +55,15 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Segment"];
-			if (obj != DBNull.Value)
+			object segmentValue = _values["Segment"];
+			if (segmentValue != DBNull.Value)
 			{
-				_segment = (int)obj;
+				_segment = (int)segmentValue;
 			}
-			object obj2 = _values["Data"];
-			if (obj2 != DBNull.Value)
+			object dataValue = _values["Data"];
+			if (dataValue != DBNull.Value)
 			{
-				_data = (float[])obj2;
+				_data = (float[])dataValue;
 			}
 		}
 	}

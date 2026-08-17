@@ -91,8 +91,8 @@ namespace GUIUtils
 		public void LoadGraph(float[] data, BSPGraph.DATA_STATUS status, int size, int startZeroPos, int totalAxisX)
 		{
 			trendChart.ShowMarker(show: true);
-			int size2 = graphAxisX.Init(startZeroPos, totalAxisX);
-			trendChart.InitDummy(size2);
+			int axisPointCount = graphAxisX.Init(startZeroPos, totalAxisX);
+			trendChart.InitDummy(axisPointCount);
 			trendChart.LoadGraph(data, status, size);
 			trendChart.UpdateSizeNow();
 		}
@@ -133,35 +133,35 @@ namespace GUIUtils
 			}
 			base.Paint(g, rChart);
 			g.DrawString(bspLabelLead.Text, bspLabelLead.Font, new SolidBrush(Color.Black), rChart.Location.X + 28, rChart.Location.Y + 3);
-			Color color = bspLabelHQRed.ForeColor;
-			if (color == Color.White)
+			Color labelColor = bspLabelHQRed.ForeColor;
+			if (labelColor == Color.White)
 			{
-				color = BSPGraph.DATA_LABEL_COLOR;
+				labelColor = BSPGraph.DATA_LABEL_COLOR;
 			}
 			Font font = new Font(bspLabelHQRed.Font.FontFamily, 8.25f);
-			g.DrawString(bspLabelHQRed.Text, font, new SolidBrush(color), rChart.Location.X + rChart.Width - 82, rChart.Location.Y + 4);
+			g.DrawString(bspLabelHQRed.Text, font, new SolidBrush(labelColor), rChart.Location.X + rChart.Width - 82, rChart.Location.Y + 4);
 		}
 
 		public void UpdateDiffRelLabel(float diff, float rel)
 		{
 			if (!float.IsNaN(diff) || !float.IsNaN(rel))
 			{
-				StringBuilder stringBuilder = new StringBuilder();
-				string value = NumberConverter.Display(Math.Abs(diff), 1, round: true);
+				StringBuilder labelBuilder = new StringBuilder();
+				string diffText = NumberConverter.Display(Math.Abs(diff), 1, round: true);
 				if (float.IsNaN(diff))
 				{
-					stringBuilder.Append(Resource.NoReduction);
+					labelBuilder.Append(Resource.NoReduction);
 				}
 				else
 				{
-					string value2 = Convert.ToString((int)Math.Round(rel));
-					stringBuilder.Append(value2);
-					stringBuilder.Append("% (");
-					stringBuilder.Append(value);
-					stringBuilder.Append(" ");
-					stringBuilder.Append(SZ_GreekMu);
+					string relText = Convert.ToString((int)Math.Round(rel));
+					labelBuilder.Append(relText);
+					labelBuilder.Append("% (");
+					labelBuilder.Append(diffText);
+					labelBuilder.Append(" ");
+					labelBuilder.Append(SZ_GreekMu);
 				}
-				bspLabelHQRed.Text = stringBuilder.ToString();
+				bspLabelHQRed.Text = labelBuilder.ToString();
 			}
 		}
 

@@ -157,17 +157,17 @@ namespace GUIUtils
 
 		private static IntPtr GetTopLevelOwner(Control c)
 		{
-			IntPtr result = c.Handle;
+			IntPtr ownerHandle = c.Handle;
 			IntPtr handle = c.Handle;
 			while (handle != (IntPtr)0)
 			{
 				handle = GetWindow(handle, 4);
 				if (handle != (IntPtr)0)
 				{
-					result = handle;
+					ownerHandle = handle;
 				}
 			}
-			return result;
+			return ownerHandle;
 		}
 
 		private void BSPBaseForm_Load(object sender, EventArgs e)

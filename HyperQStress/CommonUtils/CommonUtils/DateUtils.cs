@@ -7,45 +7,45 @@ namespace CommonUtils
 	{
 		public static string TimeToString(int sec)
 		{
-			int num = sec / 3600;
-			int num2 = (sec - num * 3600) / 60;
-			int num3 = sec - num2 * 60 - num * 3600;
-			StringBuilder stringBuilder = new StringBuilder();
-			if (num > 0)
+			int hours = sec / 3600;
+			int minutes = (sec - hours * 3600) / 60;
+			int seconds = sec - minutes * 60 - hours * 3600;
+			StringBuilder timeBuilder = new StringBuilder();
+			if (hours > 0)
 			{
-				if (num < 10)
+				if (hours < 10)
 				{
-					stringBuilder.Append("0");
+					timeBuilder.Append("0");
 				}
-				stringBuilder.Append(num);
-				stringBuilder.Append(":");
+				timeBuilder.Append(hours);
+				timeBuilder.Append(":");
 			}
-			if (num2 > 0)
+			if (minutes > 0)
 			{
-				if (num2 < 10)
+				if (minutes < 10)
 				{
-					stringBuilder.Append("0");
+					timeBuilder.Append("0");
 				}
-				stringBuilder.Append(num2);
-				stringBuilder.Append(":");
+				timeBuilder.Append(minutes);
+				timeBuilder.Append(":");
 			}
 			else
 			{
-				stringBuilder.Append("00:");
+				timeBuilder.Append("00:");
 			}
-			if (num3 > 0)
+			if (seconds > 0)
 			{
-				if (num3 < 10)
+				if (seconds < 10)
 				{
-					stringBuilder.Append("0");
+					timeBuilder.Append("0");
 				}
-				stringBuilder.Append(num3);
+				timeBuilder.Append(seconds);
 			}
 			else
 			{
-				stringBuilder.Append("00");
+				timeBuilder.Append("00");
 			}
-			return stringBuilder.ToString();
+			return timeBuilder.ToString();
 		}
 
 		public static int TimeDiffInSec(DateTime time1, DateTime time2)

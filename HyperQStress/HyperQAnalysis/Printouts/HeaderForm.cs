@@ -44,10 +44,10 @@ namespace HyperQAnalysis.Printouts
 		protected override void PopulateControls(Control parent, HyperQWin appWin)
 		{
 			base.PopulateControls(parent, appWin);
-			TestManager instance = TestManager.GetInstance();
-			PatientInfo patientInfo = instance.PatientInfo;
-			_ = instance.AnalysisTestInfo.StartTime;
-			int patientAge = instance.GetPatientAge();
+			TestManager testManager = TestManager.GetInstance();
+			PatientInfo patientInfo = testManager.PatientInfo;
+			_ = testManager.AnalysisTestInfo.StartTime;
+			int patientAge = testManager.GetPatientAge();
 			labelAge.Text = ((patientAge <= 150) ? patientAge.ToString() : "");
 			if (patientInfo.IsMale)
 			{
@@ -57,38 +57,38 @@ namespace HyperQAnalysis.Printouts
 			{
 				labelGender.Text = Texts.Female;
 			}
-			string text = string.Empty;
+			string weightText = string.Empty;
 			float weight = patientInfo.Weight;
 			if (weight > 0f)
 			{
-				text = Localization.CultureWeightStr(weight);
+				weightText = Localization.CultureWeightStr(weight);
 			}
-			labelWeight.Text = text;
-			string text2 = string.Empty;
-			float num = patientInfo.Height;
-			if (num > 0f)
+			labelWeight.Text = weightText;
+			string heightText = string.Empty;
+			float height = patientInfo.Height;
+			if (height > 0f)
 			{
-				text2 = Localization.CultureHeightStr(num);
+				heightText = Localization.CultureHeightStr(height);
 			}
-			labelHeight.Text = text2;
-			int sec = instance.StartRecovery - instance.StartStress;
+			labelHeight.Text = heightText;
+			int sec = testManager.StartRecovery - testManager.StartStress;
 			labelDuration.Text = DateUtils.TimeToString(sec) + " " + Texts.LabelMinutes;
-			topLabelProtocol_off.Text = instance.AnalysisTestInfo.Protocol;
+			topLabelProtocol_off.Text = testManager.AnalysisTestInfo.Protocol;
 			int maxHR = DataManager.GetInstance().HRHandler.GetMaxHR();
-			int num2 = -1;
-			if (float.TryParse(labelAge.Text, out var result) && result > 0f)
+			int maxHRPercent = -1;
+			if (float.TryParse(labelAge.Text, out var ageValue) && ageValue > 0f)
 			{
-				num2 = (int)((float)maxHR / (220f - result) * 100f);
+				maxHRPercent = (int)((float)maxHR / (220f - ageValue) * 100f);
 			}
-			if (num2 >= 0)
+			if (maxHRPercent >= 0)
 			{
-				labelMaxHRHeader.Text = maxHR + " (" + num2 + "%)";
+				labelMaxHRHeader.Text = maxHR + " (" + maxHRPercent + "%)";
 			}
 			else
 			{
 				labelMaxHRHeader.Text = maxHR.ToString();
 			}
-			if (num2 >= 0 && num2 < 85)
+			if (maxHRPercent >= 0 && maxHRPercent < 85)
 			{
 				labelMaxHRHeader.Font = new Font(labelMaxHRHeader.Font, FontStyle.Bold);
 			}

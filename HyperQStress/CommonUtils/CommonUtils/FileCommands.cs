@@ -13,42 +13,42 @@ namespace CommonUtils
 
 		public static FileInfo[] GetFilesInDir(string path, string postfix)
 		{
-			FileInfo[] result = null;
-			DirectoryInfo directoryInfo = new DirectoryInfo(path);
-			if (directoryInfo.Exists)
+			FileInfo[] files = null;
+			DirectoryInfo directory = new DirectoryInfo(path);
+			if (directory.Exists)
 			{
 				if (postfix == null)
 				{
 					postfix = "*";
 				}
-				result = directoryInfo.GetFiles(postfix);
+				files = directory.GetFiles(postfix);
 			}
-			return result;
+			return files;
 		}
 
 		public static FileInfo[] GetFilesInDir(string path, string postfix, string ignoreExtension)
 		{
-			FileInfo[] result = null;
-			DirectoryInfo directoryInfo = new DirectoryInfo(path);
-			if (directoryInfo.Exists)
+			FileInfo[] files = null;
+			DirectoryInfo directory = new DirectoryInfo(path);
+			if (directory.Exists)
 			{
 				if (postfix == null)
 				{
 					postfix = "*";
 				}
-				result = directoryInfo.GetFiles(postfix);
-				List<FileInfo> list = new List<FileInfo>();
-				FileInfo[] array = result;
-				foreach (FileInfo fileInfo in array)
+				files = directory.GetFiles(postfix);
+				List<FileInfo> filteredFiles = new List<FileInfo>();
+				FileInfo[] allFiles = files;
+				foreach (FileInfo file in allFiles)
 				{
-					if (!fileInfo.FullName.EndsWith(ignoreExtension))
+					if (!file.FullName.EndsWith(ignoreExtension))
 					{
-						list.Add(fileInfo);
+						filteredFiles.Add(file);
 					}
 				}
-				return list.ToArray();
+				return filteredFiles.ToArray();
 			}
-			return result;
+			return files;
 		}
 
 		private static void DeleteFile(FileInfo file)
@@ -81,9 +81,9 @@ namespace CommonUtils
 
 		public static void ReplaceLine(string filename, int lineIndex, string newLine)
 		{
-			string[] array = File.ReadAllLines(filename);
-			array[lineIndex] = newLine;
-			File.WriteAllLines(filename, array);
+			string[] lines = File.ReadAllLines(filename);
+			lines[lineIndex] = newLine;
+			File.WriteAllLines(filename, lines);
 		}
 	}
 }

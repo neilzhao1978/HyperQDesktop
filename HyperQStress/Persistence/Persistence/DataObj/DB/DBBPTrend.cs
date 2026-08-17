@@ -10,12 +10,12 @@ namespace Persistence.DataObj.DB
 		protected override void UpdateParameters()
 		{
 			base.UpdateParameters();
-			DBField item = new DBField("Systolic", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item);
-			DBField item2 = new DBField("Diastolic", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item2);
-			DBField item3 = new DBField("Timestamp", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item3);
+			DBField systolicField = new DBField("Systolic", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(systolicField);
+			DBField diastolicField = new DBField("Diastolic", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(diastolicField);
+			DBField timestampField = new DBField("Timestamp", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(timestampField);
 		}
 	}
 }

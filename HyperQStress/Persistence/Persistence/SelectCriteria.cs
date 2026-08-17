@@ -70,61 +70,61 @@ namespace Persistence
 
 		public override string ToString()
 		{
-			string text = "";
-			string text2 = "";
-			string text3 = "";
-			bool flag = false;
+			string whereClause = "";
+			string joinStr = "";
+			string operatorStr = "";
+			bool hasCondition = false;
 			foreach (Criteria criteria in criteriaList)
 			{
 				switch (criteria.PreviousJoin)
 				{
 				case Joins.and:
-					text2 = "AND";
+					joinStr = "AND";
 					break;
 				case Joins.or:
-					text2 = "OR";
+					joinStr = "OR";
 					break;
 				}
 				switch (criteria.Operator)
 				{
 				case Operators.Equal:
-					text3 = "=";
-					flag = true;
+					operatorStr = "=";
+					hasCondition = true;
 					break;
 				case Operators.NotEqual:
-					text3 = "!=";
-					flag = true;
+					operatorStr = "!=";
+					hasCondition = true;
 					break;
 				case Operators.GreaterThan:
-					text3 = ">";
-					flag = true;
+					operatorStr = ">";
+					hasCondition = true;
 					break;
 				case Operators.LessThan:
-					text3 = "<";
-					flag = true;
+					operatorStr = "<";
+					hasCondition = true;
 					break;
 				case Operators.GreaterEqualThan:
-					text3 = ">=";
-					flag = true;
+					operatorStr = ">=";
+					hasCondition = true;
 					break;
 				case Operators.LessEqualThan:
-					text3 = "<=";
-					flag = true;
+					operatorStr = "<=";
+					hasCondition = true;
 					break;
 				case Operators.SortByDesc:
-					text3 = "order by";
+					operatorStr = "order by";
 					break;
 				case Operators.SortByAsce:
-					text3 = "order by";
+					operatorStr = "order by";
 					break;
 				}
-				text = ((criteria.Value == null) ? ((criteria.Operator != Operators.SortByDesc) ? ((criteria.Operator != Operators.SortByAsce) ? (text + $" {text2} {criteria.Field} " + " is null") : (text + $" {text3} {criteria.Field} " + " asc")) : (text + $" {text3} {criteria.Field} " + " desc")) : ((!(criteria.Value.GetType() == typeof(string)) && !(criteria.Value.GetType() == typeof(Guid))) ? ((!(criteria.Value.GetType() == typeof(DateTime))) ? (text + string.Format(SaveLocalization.SAVED_CULTURE, " {0} {1} {2} {3} ", text2, criteria.Field, text3, criteria.Value)) : (text + $" {text2} {criteria.Field} {text3} '{criteria.Value:yyyy-MM-dd HH:mm:ss}' ")) : (text + $" {text2} {criteria.Field} {text3} '{criteria.Value}' ")));
+				whereClause = ((criteria.Value == null) ? ((criteria.Operator != Operators.SortByDesc) ? ((criteria.Operator != Operators.SortByAsce) ? (whereClause + $" {joinStr} {criteria.Field} " + " is null") : (whereClause + $" {operatorStr} {criteria.Field} " + " asc")) : (whereClause + $" {operatorStr} {criteria.Field} " + " desc")) : ((!(criteria.Value.GetType() == typeof(string)) && !(criteria.Value.GetType() == typeof(Guid))) ? ((!(criteria.Value.GetType() == typeof(DateTime))) ? (whereClause + string.Format(SaveLocalization.SAVED_CULTURE, " {0} {1} {2} {3} ", joinStr, criteria.Field, operatorStr, criteria.Value)) : (whereClause + $" {joinStr} {criteria.Field} {operatorStr} '{criteria.Value:yyyy-MM-dd HH:mm:ss}' ")) : (whereClause + $" {joinStr} {criteria.Field} {operatorStr} '{criteria.Value}' ")));
 			}
-			if (flag)
+			if (hasCondition)
 			{
-				text = " where " + text;
+				whereClause = " where " + whereClause;
 			}
-			return text;
+			return whereClause;
 		}
 	}
 }

@@ -69,20 +69,20 @@ namespace HyperQAnalysis
 				}
 				float[] valData = _hqTrend.ValData;
 				float[] noiseLevelData = _hqTrend.NoiseLevelData;
-				int num = 0;
+				int dataIndex = 0;
 				for (int j = 0; j < _numVals; j++)
 				{
 					for (int k = 0; k < BSPAppSettings.NUM_LEADS; k++)
 					{
 						if (valData != null)
 						{
-							_rmsVals[k][j] = valData[num];
+							_rmsVals[k][j] = valData[dataIndex];
 						}
 						if (noiseLevelData != null)
 						{
-							_rmsNoiseVals[k][j] = noiseLevelData[num];
+							_rmsNoiseVals[k][j] = noiseLevelData[dataIndex];
 						}
-						num++;
+						dataIndex++;
 					}
 				}
 			}
@@ -150,8 +150,8 @@ namespace HyperQAnalysis
 			_mapDataCount = 0;
 			_qrsDuration = 1;
 			_lastQRSResponse = 0;
-			int num = (int)HyperQEngineAdaptor.GetInstance().GetParam(EngineSettings.ES_AVERAGE_HQ);
-			_segmentShift = (int)Math.Floor((double)num / 2.0);
+			int averageHQ = (int)HyperQEngineAdaptor.GetInstance().GetParam(EngineSettings.ES_AVERAGE_HQ);
+			_segmentShift = (int)Math.Floor((double)averageHQ / 2.0);
 			ReinitializeSpace();
 			if (_longAveECGData == null)
 			{
@@ -202,22 +202,22 @@ namespace HyperQAnalysis
 
 		public float GetRMSData(int lead, int index)
 		{
-			float result = float.NaN;
+			float rmsValue = float.NaN;
 			if (_rmsVals[lead].Length > index)
 			{
-				result = _rmsVals[lead][index];
+				rmsValue = _rmsVals[lead][index];
 			}
-			return result;
+			return rmsValue;
 		}
 
 		public float GetRMSNoiseData(int lead, int index)
 		{
-			float result = float.NaN;
+			float noiseValue = float.NaN;
 			if (_rmsNoiseVals != null && _rmsNoiseVals[lead].Length > index)
 			{
-				result = _rmsNoiseVals[lead][index];
+				noiseValue = _rmsNoiseVals[lead][index];
 			}
-			return result;
+			return noiseValue;
 		}
 
 		public float[] GetMapData(int lead, out int numSamples, out int height)
@@ -276,12 +276,12 @@ namespace HyperQAnalysis
 
 		public float GetRCQDiff(int lead)
 		{
-			float result = float.NaN;
+			float diff = float.NaN;
 			if (_rcqData != null)
 			{
-				result = _rcqData.GetDiff(lead);
+				diff = _rcqData.GetDiff(lead);
 			}
-			return result;
+			return diff;
 		}
 
 		public int GetRCQMaxInd(int lead)
@@ -296,23 +296,23 @@ namespace HyperQAnalysis
 
 		public float GetRCQRel(int lead)
 		{
-			float result = float.NaN;
+			float rel = float.NaN;
 			if (_rcqData != null)
 			{
-				result = _rcqData.GetRel(lead);
-				result = (float.IsNaN(result) ? 0f : (result * 100f));
+				rel = _rcqData.GetRel(lead);
+				rel = (float.IsNaN(rel) ? 0f : (rel * 100f));
 			}
-			return result;
+			return rel;
 		}
 
 		public LEAD_STATUS GetRMSStatus(int lead)
 		{
-			LEAD_STATUS result = LEAD_STATUS.NA;
+			LEAD_STATUS status = LEAD_STATUS.NA;
 			if (_rcqData != null)
 			{
-				result = (LEAD_STATUS)_rcqData.GetLeadStatus(lead);
+				status = (LEAD_STATUS)_rcqData.GetLeadStatus(lead);
 			}
-			return result;
+			return status;
 		}
 
 		public override void Save()
@@ -321,11 +321,11 @@ namespace HyperQAnalysis
 			{
 				for (int i = 0; i < _numVals; i++)
 				{
-					int num = i * BSPAppSettings.NUM_LEADS;
+					int rowOffset = i * BSPAppSettings.NUM_LEADS;
 					for (int j = 0; j < BSPAppSettings.NUM_LEADS; j++)
 					{
-						_hqTrend.ValData[num + j] = _rmsVals[j][i];
-						_hqTrend.NoiseLevelData[num + j] = _rmsNoiseVals[j][i];
+						_hqTrend.ValData[rowOffset + j] = _rmsVals[j][i];
+						_hqTrend.NoiseLevelData[rowOffset + j] = _rmsNoiseVals[j][i];
 					}
 				}
 				_hqTrend.NumOfSamples = _numVals;
@@ -336,18 +336,18 @@ namespace HyperQAnalysis
 		private unsafe void AddData(ref SegmentData segData, bool initCurrIndex, bool save)
 		{
 			int mapSamplesToRead = GetMapSamplesToRead();
-			int num = _rmsVals[0].Length;
-			if (num < _numVals)
+			int leadLength = _rmsVals[0].Length;
+			if (leadLength < _numVals)
 			{
-				num = Math.Max(2 * num, _numVals);
+				leadLength = Math.Max(2 * leadLength, _numVals);
 			}
-			int num2 = _hqTrend.MapDataI.Length;
-			if (mapSamplesToRead != 1 && num2 < mapSamplesToRead * _numVals)
+			int mapLength = _hqTrend.MapDataI.Length;
+			if (mapSamplesToRead != 1 && mapLength < mapSamplesToRead * _numVals)
 			{
-				num2 = Math.Max(2 * num2, mapSamplesToRead * _numVals);
+				mapLength = Math.Max(2 * mapLength, mapSamplesToRead * _numVals);
 			}
-			ReallocateSpace(num, num2);
-			int num3 = _numVals - 1 - SegmentShift;
+			ReallocateSpace(leadLength, mapLength);
+			int targetIndex = _numVals - 1 - SegmentShift;
 			if (segData == null)
 			{
 				for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
@@ -357,10 +357,10 @@ namespace HyperQAnalysis
 						_rmsVals[i][_numVals - 1] = float.NaN;
 						_rmsNoiseVals[i][_numVals - 1] = float.NaN;
 					}
-					if (num3 >= 0)
+					if (targetIndex >= 0)
 					{
-						_rmsVals[i][num3] = float.NaN;
-						_rmsNoiseVals[i][num3] = float.NaN;
+						_rmsVals[i][targetIndex] = float.NaN;
+						_rmsNoiseVals[i][targetIndex] = float.NaN;
 					}
 				}
 			}
@@ -375,47 +375,47 @@ namespace HyperQAnalysis
 						_rmsVals[j][_numVals - 1] = float.NaN;
 						_rmsNoiseVals[j][_numVals - 1] = float.NaN;
 					}
-					if (num3 >= 0)
+					if (targetIndex >= 0)
 					{
-						_rmsVals[j][num3] = rMSData;
-						_rmsNoiseVals[j][num3] = noiseRMSData;
+						_rmsVals[j][targetIndex] = rMSData;
+						_rmsNoiseVals[j][targetIndex] = noiseRMSData;
 					}
 				}
 				if (mapSamplesToRead > 1)
 				{
-					int num4 = _mapDataCount * mapSamplesToRead;
-					int num5 = num3 * mapSamplesToRead;
+					int nextMapOffset = _mapDataCount * mapSamplesToRead;
+					int targetMapOffset = targetIndex * mapSamplesToRead;
 					for (int k = 0; k < mapSamplesToRead; k++)
 					{
-						if (num3 > 0)
+						if (targetIndex > 0)
 						{
-							_hqTrend.MapDataI[num5 + k] = segData.GetRMSMap(0)[k];
-							_hqTrend.MapDataII[num5 + k] = segData.GetRMSMap(1)[k];
-							_hqTrend.MapDataIII[num5 + k] = segData.GetRMSMap(2)[k];
-							_hqTrend.MapDataaVR[num5 + k] = segData.GetRMSMap(3)[k];
-							_hqTrend.MapDataaVL[num5 + k] = segData.GetRMSMap(4)[k];
-							_hqTrend.MapDataaVF[num5 + k] = segData.GetRMSMap(5)[k];
-							_hqTrend.MapDataV1[num5 + k] = segData.GetRMSMap(6)[k];
-							_hqTrend.MapDataV2[num5 + k] = segData.GetRMSMap(7)[k];
-							_hqTrend.MapDataV3[num5 + k] = segData.GetRMSMap(8)[k];
-							_hqTrend.MapDataV4[num5 + k] = segData.GetRMSMap(9)[k];
-							_hqTrend.MapDataV5[num5 + k] = segData.GetRMSMap(10)[k];
-							_hqTrend.MapDataV6[num5 + k] = segData.GetRMSMap(11)[k];
+							_hqTrend.MapDataI[targetMapOffset + k] = segData.GetRMSMap(0)[k];
+							_hqTrend.MapDataII[targetMapOffset + k] = segData.GetRMSMap(1)[k];
+							_hqTrend.MapDataIII[targetMapOffset + k] = segData.GetRMSMap(2)[k];
+							_hqTrend.MapDataaVR[targetMapOffset + k] = segData.GetRMSMap(3)[k];
+							_hqTrend.MapDataaVL[targetMapOffset + k] = segData.GetRMSMap(4)[k];
+							_hqTrend.MapDataaVF[targetMapOffset + k] = segData.GetRMSMap(5)[k];
+							_hqTrend.MapDataV1[targetMapOffset + k] = segData.GetRMSMap(6)[k];
+							_hqTrend.MapDataV2[targetMapOffset + k] = segData.GetRMSMap(7)[k];
+							_hqTrend.MapDataV3[targetMapOffset + k] = segData.GetRMSMap(8)[k];
+							_hqTrend.MapDataV4[targetMapOffset + k] = segData.GetRMSMap(9)[k];
+							_hqTrend.MapDataV5[targetMapOffset + k] = segData.GetRMSMap(10)[k];
+							_hqTrend.MapDataV6[targetMapOffset + k] = segData.GetRMSMap(11)[k];
 						}
 						if (initCurrIndex)
 						{
-							_hqTrend.MapDataI[num4 + k] = float.NaN;
-							_hqTrend.MapDataII[num4 + k] = float.NaN;
-							_hqTrend.MapDataIII[num4 + k] = float.NaN;
-							_hqTrend.MapDataaVR[num4 + k] = float.NaN;
-							_hqTrend.MapDataaVL[num4 + k] = float.NaN;
-							_hqTrend.MapDataaVF[num4 + k] = float.NaN;
-							_hqTrend.MapDataV1[num4 + k] = float.NaN;
-							_hqTrend.MapDataV2[num4 + k] = float.NaN;
-							_hqTrend.MapDataV3[num4 + k] = float.NaN;
-							_hqTrend.MapDataV4[num4 + k] = float.NaN;
-							_hqTrend.MapDataV5[num4 + k] = float.NaN;
-							_hqTrend.MapDataV6[num4 + k] = float.NaN;
+							_hqTrend.MapDataI[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataII[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataIII[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataaVR[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataaVL[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataaVF[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataV1[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataV2[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataV3[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataV4[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataV5[nextMapOffset + k] = float.NaN;
+							_hqTrend.MapDataV6[nextMapOffset + k] = float.NaN;
 						}
 					}
 				}
@@ -433,42 +433,42 @@ namespace HyperQAnalysis
 			DataManager instance = DataManager.GetInstance();
 			_ = new float[_hqTrend.NumOfSamples][];
 			ArrayList allSingleAveData = instance.AveECGHandler.GetAllSingleAveData();
-			int num = allSingleAveData.Count * AveECGHandler.NUM_BLOCKS_BY_SINGLE_OBJECT;
-			int eS_SIZE_AVE_ECG = EngineSettings.ES_SIZE_AVE_ECG;
-			float[][] array = new float[num][];
-			for (int i = 0; i < num; i++)
+			int numBlocks = allSingleAveData.Count * AveECGHandler.NUM_BLOCKS_BY_SINGLE_OBJECT;
+			int aveEcgSize = EngineSettings.ES_SIZE_AVE_ECG;
+			float[][] aveEcgBlocks = new float[numBlocks][];
+			for (int i = 0; i < numBlocks; i++)
 			{
-				array[i] = new float[eS_SIZE_AVE_ECG];
+				aveEcgBlocks[i] = new float[aveEcgSize];
 			}
-			int[] array2 = new int[num];
-			int num2 = EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS;
+			int[] complexCounts = new int[numBlocks];
+			int leadBlockStride = EngineSettings.ES_SIZE_AVE_ECG * BSPAppSettings.NUM_LEADS;
 			for (int j = 0; j < BSPAppSettings.NUM_LEADS; j++)
 			{
-				int num3 = 0;
-				foreach (SingleAveECGData item in allSingleAveData)
+				int blockIndex = 0;
+				foreach (SingleAveECGData singleAveData in allSingleAveData)
 				{
-					float[] data = item.Data;
-					int num4 = data.Length;
-					int[] numComplex = item.NumComplex;
-					int num5 = 0;
-					for (int k = j * EngineSettings.ES_SIZE_AVE_ECG; k < num4; k += num2)
+					float[] data = singleAveData.Data;
+					int dataLength = data.Length;
+					int[] numComplex = singleAveData.NumComplex;
+					int segmentIndex = 0;
+					for (int k = j * EngineSettings.ES_SIZE_AVE_ECG; k < dataLength; k += leadBlockStride)
 					{
-						fixed (float* ptr = &data[k])
+						fixed (float* dataPtr = &data[k])
 						{
-							Marshal.Copy((IntPtr)ptr, array[num3], 0, EngineSettings.ES_SIZE_AVE_ECG);
+							Marshal.Copy((IntPtr)dataPtr, aveEcgBlocks[blockIndex], 0, EngineSettings.ES_SIZE_AVE_ECG);
 						}
-						array2[num3] = numComplex[j + num5 * BSPAppSettings.NUM_LEADS];
-						num3++;
-						num5++;
+						complexCounts[blockIndex] = numComplex[j + segmentIndex * BSPAppSettings.NUM_LEADS];
+						blockIndex++;
+						segmentIndex++;
 					}
 				}
 				AnalysisTestInfo analysisTestInfo = TestManager.GetInstance().AnalysisTestInfo;
 				fixed (int* qrs = &(new int[2] { analysisTestInfo.QRSPos1, analysisTestInfo.QRSPos2 })[0])
 				{
-					RCQAvgECG rCQAvgECG = instance.HyperQEngine.RecalcRCQWithNoiseRed(array, array2, num3, qrs);
+					RCQAvgECG rCQAvgECG = instance.HyperQEngine.RecalcRCQWithNoiseRed(aveEcgBlocks, complexCounts, blockIndex, qrs);
 					float* rMS = rCQAvgECG.GetRMS();
 					float* noiseRMS = rCQAvgECG.GetNoiseRMS();
-					for (int l = 0; l < num3; l++)
+					for (int l = 0; l < blockIndex; l++)
 					{
 						_rmsVals[j][l] = rMS[l];
 						_rmsNoiseVals[j][l] = noiseRMS[l];
@@ -506,9 +506,9 @@ namespace HyperQAnalysis
 			else
 			{
 				_hqTrend = new HQTrend();
-				int num = BSPAppSettings.NUM_LEADS * BaseDataHandler.MAX_DATA_LEN;
-				_hqTrend.ValData = new float[num];
-				_hqTrend.NoiseLevelData = new float[num];
+				int trendDataLength = BSPAppSettings.NUM_LEADS * BaseDataHandler.MAX_DATA_LEN;
+				_hqTrend.ValData = new float[trendDataLength];
+				_hqTrend.NoiseLevelData = new float[trendDataLength];
 				_hqTrend.MapDataI = new float[MAP_DATA_SIZE];
 				_hqTrend.MapDataII = new float[MAP_DATA_SIZE];
 				_hqTrend.MapDataIII = new float[MAP_DATA_SIZE];
@@ -530,11 +530,11 @@ namespace HyperQAnalysis
 					_rmsNoiseVals[i] = new float[BaseDataHandler.MAX_DATA_LEN];
 				}
 			}
-			int num2 = BSPAppSettings.NUM_LEADS * BaseDataHandler.MAX_DATA_LEN;
-			if (_hqTrend.ValData == null || _hqTrend.ValData.Length != num2)
+			int valDataLength = BSPAppSettings.NUM_LEADS * BaseDataHandler.MAX_DATA_LEN;
+			if (_hqTrend.ValData == null || _hqTrend.ValData.Length != valDataLength)
 			{
-				_hqTrend.ValData = new float[num2];
-				_hqTrend.NoiseLevelData = new float[num2];
+				_hqTrend.ValData = new float[valDataLength];
+				_hqTrend.NoiseLevelData = new float[valDataLength];
 			}
 			if (_hqTrend.MapDataI == null || _hqTrend.MapDataI.Length != MAP_DATA_SIZE)
 			{
@@ -578,25 +578,25 @@ namespace HyperQAnalysis
 
 		public unsafe void SaveLongAveECGData()
 		{
-			int num = 0;
+			int dataIndex = 0;
 			for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 			{
-				float[] array = new float[BSPAppSettings.LONG_AVE_LEN];
-				Marshal.Copy((IntPtr)DataManager.GetInstance().GetLongAveECGData(i), array, 0, BSPAppSettings.LONG_AVE_LEN);
+				float[] leadData = new float[BSPAppSettings.LONG_AVE_LEN];
+				Marshal.Copy((IntPtr)DataManager.GetInstance().GetLongAveECGData(i), leadData, 0, BSPAppSettings.LONG_AVE_LEN);
 				for (int j = 0; j < BSPAppSettings.LONG_AVE_LEN; j++)
 				{
-					_longAveECGData.Data[num] = array[j];
-					num++;
+					_longAveECGData.Data[dataIndex] = leadData[j];
+					dataIndex++;
 				}
 			}
 		}
 
 		private void ReallocateSpace(int lengthOfALead, int lengthOfAMap)
 		{
-			int num = _rmsVals[0].Length;
-			int num2 = _hqTrend.ValData.Length;
-			int num3 = _hqTrend.MapDataI.Length;
-			if (num < lengthOfALead)
+			int currentLeadLength = _rmsVals[0].Length;
+			int currentValLength = _hqTrend.ValData.Length;
+			int currentMapLength = _hqTrend.MapDataI.Length;
+			if (currentLeadLength < lengthOfALead)
 			{
 				for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 				{
@@ -604,69 +604,69 @@ namespace HyperQAnalysis
 					Array.Resize(ref _rmsNoiseVals[i], lengthOfALead);
 				}
 			}
-			int num4 = BSPAppSettings.NUM_LEADS * lengthOfALead;
-			if (num2 < num4)
+			int newValLength = BSPAppSettings.NUM_LEADS * lengthOfALead;
+			if (currentValLength < newValLength)
 			{
-				float[] array = _hqTrend.ValData;
-				float[] array2 = _hqTrend.NoiseLevelData;
-				Array.Resize(ref array, num4);
-				Array.Resize(ref array2, num4);
-				_hqTrend.ValData = array;
-				_hqTrend.NoiseLevelData = array2;
+				float[] valData = _hqTrend.ValData;
+				float[] noiseData = _hqTrend.NoiseLevelData;
+				Array.Resize(ref valData, newValLength);
+				Array.Resize(ref noiseData, newValLength);
+				_hqTrend.ValData = valData;
+				_hqTrend.NoiseLevelData = noiseData;
 			}
-			if (num3 < lengthOfAMap)
+			if (currentMapLength < lengthOfAMap)
 			{
-				float[] array3 = _hqTrend.MapDataI;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataI = array3;
-				array3 = _hqTrend.MapDataII;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataII = array3;
-				array3 = _hqTrend.MapDataIII;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataIII = array3;
-				array3 = _hqTrend.MapDataaVR;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataaVR = array3;
-				array3 = _hqTrend.MapDataaVL;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataaVL = array3;
-				array3 = _hqTrend.MapDataaVF;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataaVF = array3;
-				array3 = _hqTrend.MapDataV1;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataV1 = array3;
-				array3 = _hqTrend.MapDataV2;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataV2 = array3;
-				array3 = _hqTrend.MapDataV3;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataV3 = array3;
-				array3 = _hqTrend.MapDataV4;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataV4 = array3;
-				array3 = _hqTrend.MapDataV5;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataV5 = array3;
-				array3 = _hqTrend.MapDataV6;
-				Array.Resize(ref array3, lengthOfAMap);
-				_hqTrend.MapDataV6 = array3;
+				float[] mapData = _hqTrend.MapDataI;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataI = mapData;
+				mapData = _hqTrend.MapDataII;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataII = mapData;
+				mapData = _hqTrend.MapDataIII;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataIII = mapData;
+				mapData = _hqTrend.MapDataaVR;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataaVR = mapData;
+				mapData = _hqTrend.MapDataaVL;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataaVL = mapData;
+				mapData = _hqTrend.MapDataaVF;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataaVF = mapData;
+				mapData = _hqTrend.MapDataV1;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataV1 = mapData;
+				mapData = _hqTrend.MapDataV2;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataV2 = mapData;
+				mapData = _hqTrend.MapDataV3;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataV3 = mapData;
+				mapData = _hqTrend.MapDataV4;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataV4 = mapData;
+				mapData = _hqTrend.MapDataV5;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataV5 = mapData;
+				mapData = _hqTrend.MapDataV6;
+				Array.Resize(ref mapData, lengthOfAMap);
+				_hqTrend.MapDataV6 = mapData;
 			}
-			if (num < lengthOfALead)
+			if (currentLeadLength < lengthOfALead)
 			{
 				for (int j = 0; j < BSPAppSettings.NUM_LEADS; j++)
 				{
-					for (int k = num; k < lengthOfALead; k++)
+					for (int k = currentLeadLength; k < lengthOfALead; k++)
 					{
 						_rmsVals[j][k] = float.NaN;
 						_rmsNoiseVals[j][k] = float.NaN;
 					}
 				}
 			}
-			if (num3 < lengthOfAMap)
+			if (currentMapLength < lengthOfAMap)
 			{
-				for (int l = num3; l < lengthOfAMap; l++)
+				for (int l = currentMapLength; l < lengthOfAMap; l++)
 				{
 					_hqTrend.MapDataI[l] = float.NaN;
 					_hqTrend.MapDataII[l] = float.NaN;
@@ -686,7 +686,7 @@ namespace HyperQAnalysis
 
 		private unsafe void GetEngineQRSPosition()
 		{
-			int[] array = new int[2]
+			int[] qrsPos = new int[2]
 			{
 				TestManager.GetInstance().AnalysisTestInfo.QRSPos1,
 				TestManager.GetInstance().AnalysisTestInfo.QRSPos2
@@ -697,11 +697,11 @@ namespace HyperQAnalysis
 			}
 			try
 			{
-				fixed (int* ptr = &array[0])
+				fixed (int* qrsPtr = &qrsPos[0])
 				{
-					_lastQRSResponse = DataManager.GetInstance().HyperQEngine.GetRelROI(ptr);
-					TestManager.GetInstance().AnalysisTestInfo.QRSPos1 = *ptr;
-					TestManager.GetInstance().AnalysisTestInfo.QRSPos2 = ptr[1];
+					_lastQRSResponse = DataManager.GetInstance().HyperQEngine.GetRelROI(qrsPtr);
+					TestManager.GetInstance().AnalysisTestInfo.QRSPos1 = *qrsPtr;
+					TestManager.GetInstance().AnalysisTestInfo.QRSPos2 = qrsPtr[1];
 				}
 			}
 			catch (Exception message)

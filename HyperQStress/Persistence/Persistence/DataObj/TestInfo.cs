@@ -295,90 +295,90 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["TechID"];
-			if (obj != DBNull.Value)
+			object techIDValue = _values["TechID"];
+			if (techIDValue != DBNull.Value)
 			{
-				_techID = (string)obj;
+				_techID = (string)techIDValue;
 			}
-			object obj2 = _values["PhysicianID"];
-			if (obj2 != DBNull.Value)
+			object physicianIDValue = _values["PhysicianID"];
+			if (physicianIDValue != DBNull.Value)
 			{
-				_physicianID = (string)obj2;
+				_physicianID = (string)physicianIDValue;
 			}
-			object obj3 = _values["ProtocolID"];
-			if (obj3 != DBNull.Value)
+			object protocolIDValue = _values["ProtocolID"];
+			if (protocolIDValue != DBNull.Value)
 			{
-				_protocolID = (string)obj3;
+				_protocolID = (string)protocolIDValue;
 			}
-			object obj4 = _values["PatientID"];
-			if (obj4 != DBNull.Value)
+			object patientIDValue = _values["PatientID"];
+			if (patientIDValue != DBNull.Value)
 			{
-				_patientID = (string)obj4;
+				_patientID = (string)patientIDValue;
 			}
-			object obj5 = _values["Reason"];
-			if (obj5 != DBNull.Value)
+			object reasonValue = _values["Reason"];
+			if (reasonValue != DBNull.Value)
 			{
-				_reason = (string)obj5;
+				_reason = (string)reasonValue;
 			}
-			object obj6 = _values["Medications"];
-			if (obj6 != DBNull.Value)
+			object medicationsValue = _values["Medications"];
+			if (medicationsValue != DBNull.Value)
 			{
-				_medications = (string)obj6;
+				_medications = (string)medicationsValue;
 			}
-			object obj7 = _values["ReasonForEnding"];
-			if (obj7 != DBNull.Value)
+			object reasonForEndingValue = _values["ReasonForEnding"];
+			if (reasonForEndingValue != DBNull.Value)
 			{
-				_reasonForEnding = (string)obj7;
+				_reasonForEnding = (string)reasonForEndingValue;
 			}
-			object obj8 = _values["Interpretation"];
-			if (obj8 != DBNull.Value)
+			object interpretationValue = _values["Interpretation"];
+			if (interpretationValue != DBNull.Value)
 			{
-				_interpretation = (string)obj8;
+				_interpretation = (string)interpretationValue;
 			}
-			object obj9 = _values["StartTime"];
-			if (obj9 != DBNull.Value)
+			object startTimeValue = _values["StartTime"];
+			if (startTimeValue != DBNull.Value)
 			{
-				_startTime = (DateTime)obj9;
+				_startTime = (DateTime)startTimeValue;
 			}
-			object obj10 = _values["EndTime"];
-			if (obj10 != DBNull.Value)
+			object endTimeValue = _values["EndTime"];
+			if (endTimeValue != DBNull.Value)
 			{
-				_endTime = (DateTime)obj10;
+				_endTime = (DateTime)endTimeValue;
 			}
-			object obj11 = _values["SoftwareVersion"];
-			if (obj11 != DBNull.Value)
+			object softwareVersionValue = _values["SoftwareVersion"];
+			if (softwareVersionValue != DBNull.Value)
 			{
-				_softwareVersion = (string)obj11;
+				_softwareVersion = (string)softwareVersionValue;
 			}
-			object obj12 = _values["DAQDeviceType"];
-			if (obj12 != DBNull.Value)
+			object daqDeviceTypeValue = _values["DAQDeviceType"];
+			if (daqDeviceTypeValue != DBNull.Value)
 			{
-				_dAQDeviceType = (int)obj12;
+				_dAQDeviceType = (int)daqDeviceTypeValue;
 			}
-			object obj13 = _values["DirtyFlag"];
-			if (obj13 != DBNull.Value)
+			object dirtyFlagValue = _values["DirtyFlag"];
+			if (dirtyFlagValue != DBNull.Value)
 			{
-				_dirtyFlag = Convert.ToBoolean(obj13);
+				_dirtyFlag = Convert.ToBoolean(dirtyFlagValue);
 			}
-			object obj14 = _values["EngineConfigID"];
-			if (obj14 != DBNull.Value)
+			object engineConfigIDValue = _values["EngineConfigID"];
+			if (engineConfigIDValue != DBNull.Value)
 			{
-				_engineConfigID = (int)obj14;
+				_engineConfigID = (int)engineConfigIDValue;
 			}
-			object obj15 = _values["SiteID"];
-			if (obj15 != DBNull.Value)
+			object siteIDValue = _values["SiteID"];
+			if (siteIDValue != DBNull.Value)
 			{
-				_siteID = (string)obj15;
+				_siteID = (string)siteIDValue;
 			}
-			object obj16 = _values["MaxHR"];
-			if (obj16 != DBNull.Value)
+			object maxHRValue = _values["MaxHR"];
+			if (maxHRValue != DBNull.Value)
 			{
-				_maxHR = (int)obj16;
+				_maxHR = (int)maxHRValue;
 			}
-			object obj17 = _values["TargetHRPercent"];
-			if (obj17 != DBNull.Value)
+			object targetHRPercentValue = _values["TargetHRPercent"];
+			if (targetHRPercentValue != DBNull.Value)
 			{
-				_targetHRPercent = (int)obj17;
+				_targetHRPercent = (int)targetHRPercentValue;
 			}
 		}
 	}

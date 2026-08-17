@@ -11,12 +11,12 @@ namespace Persistence.DataObj.Xml
 		protected override void UpdateParameters()
 		{
 			base.UpdateParameters();
-			DBField item = new DBField("SiteName", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 1024);
-			_parameters.Add(item);
-			DBField item2 = new DBField("SiteAddress", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 1024);
-			_parameters.Add(item2);
-			DBField item3 = new DBField("StationId", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item3);
+			DBField siteNameField = new DBField("SiteName", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 1024);
+			_parameters.Add(siteNameField);
+			DBField siteAddressField = new DBField("SiteAddress", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 1024);
+			_parameters.Add(siteAddressField);
+			DBField stationIdField = new DBField("StationId", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(stationIdField);
 		}
 	}
 }

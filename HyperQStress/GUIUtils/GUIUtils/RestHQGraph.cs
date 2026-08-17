@@ -81,10 +81,10 @@ namespace GUIUtils
 
 		public override void Copy(BSPGraph parentGraph)
 		{
-			string text = "chartCopy";
-			ExportGraph(parentGraph, text);
-			ImportGraph(this, text);
-			FileInfo fileInfo = new FileInfo(text);
+			string fileName = "chartCopy";
+			ExportGraph(parentGraph, fileName);
+			ImportGraph(this, fileName);
+			FileInfo fileInfo = new FileInfo(fileName);
 			string leadLabel = parentGraph.LeadLabel;
 			if (leadLabel != null && leadLabel.Length > 0)
 			{
@@ -102,7 +102,7 @@ namespace GUIUtils
 
 		public void LoadHFData(float[] data, int size, bool bHfBigRange)
 		{
-			bool flag = false;
+			bool hadData = false;
 			if (bHfBigRange)
 			{
 				base.AxisY.Max = 18.0;
@@ -110,11 +110,11 @@ namespace GUIUtils
 			}
 			for (int i = 0; i < size; i++)
 			{
-				float num = data[i];
-				if (!float.IsNaN(num))
+				float value = data[i];
+				if (!float.IsNaN(value))
 				{
-					base.Data.Y[_hfData.OriginalPosition, i] = num;
-					flag = true;
+					base.Data.Y[_hfData.OriginalPosition, i] = value;
+					hadData = true;
 					continue;
 				}
 				try
@@ -122,9 +122,9 @@ namespace GUIUtils
 					AddPoint(_hfData.OriginalPosition, i, INVALID_VAL);
 					base.Points[_hfData.OriginalPosition, i].Color = Color.Transparent;
 					base.Points[_hfData.OriginalPosition, i].MarkerShape = MarkerShape.Rect;
-					if (flag && i > 0)
+					if (hadData && i > 0)
 					{
-						flag = false;
+						hadData = false;
 						base.Points[_hfData.OriginalPosition, i - 1].Color = Color.Transparent;
 						base.Points[_hfData.OriginalPosition, i - 1].MarkerShape = MarkerShape.Rect;
 					}
@@ -137,22 +137,22 @@ namespace GUIUtils
 
 		public void LoadEnvData(float[] data, int size)
 		{
-			bool flag = false;
+			bool hadData = false;
 			for (int i = 0; i < size; i++)
 			{
-				float num = data[i];
-				if (!float.IsNaN(num))
+				float value = data[i];
+				if (!float.IsNaN(value))
 				{
-					base.Data.Y[_envData.OriginalPosition, i] = num;
-					flag = true;
+					base.Data.Y[_envData.OriginalPosition, i] = value;
+					hadData = true;
 					continue;
 				}
 				AddPoint(_envData.OriginalPosition, i, INVALID_VAL);
 				base.Points[_envData.OriginalPosition, i].Color = Color.Transparent;
 				base.Points[_envData.OriginalPosition, i].MarkerShape = MarkerShape.Rect;
-				if (flag && i > 0)
+				if (hadData && i > 0)
 				{
-					flag = false;
+					hadData = false;
 					base.Points[_envData.OriginalPosition, i - 1].Color = Color.Transparent;
 					base.Points[_envData.OriginalPosition, i - 1].MarkerShape = MarkerShape.Rect;
 				}
@@ -163,10 +163,10 @@ namespace GUIUtils
 		{
 			for (int i = 0; i < size; i++)
 			{
-				float num = data[i];
-				if (!float.IsNaN(num))
+				float value = data[i];
+				if (!float.IsNaN(value))
 				{
-					base.Data.Y[_envData.OriginalPosition, i] = num;
+					base.Data.Y[_envData.OriginalPosition, i] = value;
 				}
 			}
 			Refresh();

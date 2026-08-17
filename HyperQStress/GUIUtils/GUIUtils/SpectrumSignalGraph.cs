@@ -52,10 +52,10 @@ namespace GUIUtils
 		{
 			for (int i = 0; i < size; i++)
 			{
-				float num = data[i];
-				if (!float.IsNaN(num))
+				float value = data[i];
+				if (!float.IsNaN(value))
 				{
-					base.Data.Y[_spectrumData.OriginalPosition, i] = num;
+					base.Data.Y[_spectrumData.OriginalPosition, i] = value;
 				}
 			}
 			Refresh();

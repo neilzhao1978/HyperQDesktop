@@ -102,7 +102,7 @@ namespace HyperQAnalysis
 		public bool RunECGAnalysis(string patientFile, string ecgFile, int startTime, int numberOfTestsLeft)
 		{
 			InitFailed = false;
-			bool flag = true;
+			bool analysisSucceeded = true;
 			try
 			{
 				_hyperQEngine.SetParam(EngineSettings.ES_ENERGY_FACTOR, _ecgDevice.EnergyFactor);
@@ -143,11 +143,11 @@ namespace HyperQAnalysis
 					((EdanECGInterface)_ecgDevice).FileName = ecgFile;
 					((EdanECGInterface)_ecgDevice).StartTime = startTime;
 				}
-				flag = _ecgDevice.StartDevice();
-				if (!flag)
+				analysisSucceeded = _ecgDevice.StartDevice();
+				if (!analysisSucceeded)
 				{
 					InitFailed = true;
-					return flag;
+					return analysisSucceeded;
 				}
 				Thread thread = new Thread(AnalysisWork);
 				thread.Start();
@@ -161,25 +161,25 @@ namespace HyperQAnalysis
 				_aveECGHandler.Foo();
 				if (_cancelAnalysis)
 				{
-					flag = false;
+					analysisSucceeded = false;
 				}
 				else
 				{
 					RepeatAnalysis();
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
-				flag = false;
+				_log.Error(ex);
+				analysisSucceeded = false;
 			}
-			return flag;
+			return analysisSucceeded;
 		}
 
 		public bool RunECGAnalysisSync(string patientFile, string ecgFile, int startTime, float energyFactor)
 		{
 			InitFailed = false;
-			bool flag = true;
+			bool analysisSucceeded = true;
 			try
 			{
 				_hyperQEngine.SetParam(EngineSettings.ES_ENERGY_FACTOR, energyFactor);
@@ -220,30 +220,30 @@ namespace HyperQAnalysis
 					((EdanECGInterface)_ecgDevice).FileName = ecgFile;
 					((EdanECGInterface)_ecgDevice).StartTime = startTime;
 				}
-				flag = _ecgDevice.StartDevice();
-				if (!flag)
+				analysisSucceeded = _ecgDevice.StartDevice();
+				if (!analysisSucceeded)
 				{
 					InitFailed = true;
-					return flag;
+					return analysisSucceeded;
 				}
 				AnalysisWork();
 				_ecgDevice.StopDevice();
 				_aveECGHandler.Foo();
 				if (_cancelAnalysis)
 				{
-					flag = false;
+					analysisSucceeded = false;
 				}
 				else
 				{
 					RepeatAnalysis();
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
-				flag = false;
+				_log.Error(ex);
+				analysisSucceeded = false;
 			}
-			return flag;
+			return analysisSucceeded;
 		}
 
 		public void Load(ref HQTrend hqTrend, ref HRTrend hrTrend, ref LongAveECGData longAveECGData, ref ExerciseEcg hExerciceEcg, ref List<LeadResult> hLeadResults)
@@ -308,8 +308,8 @@ namespace HyperQAnalysis
 
 		private void AnalysisWork()
 		{
-			int num = _ecgDevice.Read(ref _cardData);
-			while (num > 0 && !_cancelAnalysis)
+			int samplesRead = _ecgDevice.Read(ref _cardData);
+			while (samplesRead > 0 && !_cancelAnalysis)
 			{
 				_transf.Convert(_cardData, ref _ecgData);
 				_hyperQEngine.SetData(_ecgData);
@@ -320,7 +320,7 @@ namespace HyperQAnalysis
 					_countAlgData = 0;
 					RunEngineAnalysis();
 				}
-				num = _ecgDevice.Read(ref _cardData);
+				samplesRead = _ecgDevice.Read(ref _cardData);
 				_countProgress += EngineSettings.ES_ANALYSIS_SEGMENT_DURATION;
 			}
 			_countProgress = TestManager.GetInstance().TestDuration;
@@ -351,9 +351,9 @@ namespace HyperQAnalysis
 				AnalyzedDataEvent e = new AnalyzedDataEvent(ref _segmentData);
 				EventsManager.GetInstance().Publish(e);
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 	}

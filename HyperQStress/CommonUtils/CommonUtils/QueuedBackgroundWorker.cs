@@ -168,8 +168,8 @@ namespace CommonUtils
 
 		private void RaiseProgressChangedEventFromAsyncContext(int percentComplete, object userState, OperationInfo opInfo)
 		{
-			ProgressChangedEventArgs arg = new ProgressChangedEventArgs(percentComplete, userState);
-			opInfo.OperationRequest.AsyncOperation.Post(RaiseProgressChangedEventFromClientContext, arg);
+			ProgressChangedEventArgs progressArgs = new ProgressChangedEventArgs(percentComplete, userState);
+			opInfo.OperationRequest.AsyncOperation.Post(RaiseProgressChangedEventFromClientContext, progressArgs);
 		}
 
 		private void RaiseProgressChangedEventFromClientContext(object state)
@@ -180,13 +180,13 @@ namespace CommonUtils
 			{
 				invocationList = _operationProgressChanged.GetInvocationList();
 			}
-			Delegate[] array = invocationList;
-			for (int i = 0; i < array.Length; i++)
+			Delegate[] handlers = invocationList;
+			for (int i = 0; i < handlers.Length; i++)
 			{
-				ProgressChangedEventHandler progressChangedEventHandler = (ProgressChangedEventHandler)array[i];
+				ProgressChangedEventHandler progressHandler = (ProgressChangedEventHandler)handlers[i];
 				try
 				{
-					progressChangedEventHandler(this, e);
+					progressHandler(this, e);
 				}
 				catch
 				{
@@ -250,10 +250,10 @@ namespace CommonUtils
 			{
 				invocationList = _doWork.GetInvocationList();
 			}
-			Delegate[] array = invocationList;
-			for (int i = 0; i < array.Length; i++)
+			Delegate[] handlers = invocationList;
+			for (int i = 0; i < handlers.Length; i++)
 			{
-				((DoWorkEventHandler)array[i])(this, eventArgs);
+				((DoWorkEventHandler)handlers[i])(this, eventArgs);
 			}
 		}
 
@@ -266,18 +266,18 @@ namespace CommonUtils
 			}
 			OperationRequest operationRequest = new OperationRequest(userState, OperationHandler);
 			OperationInfo operationInfo = new OperationInfo(operationRequest);
-			int count;
+			int pendingCount;
 			lock (_collectionsLock)
 			{
 				if (_userStateToOperationMap.ContainsKey(userState))
 				{
 					throw new InvalidOperationException("The specified userKey has already been used to identify a pending operation.  Each userState parameter must be unique.");
 				}
-				count = _operationQueue.Count;
+				pendingCount = _operationQueue.Count;
 				_operationQueue.Enqueue(operationInfo);
 				_userStateToOperationMap[userState] = operationInfo;
 			}
-			if (count == 0)
+			if (pendingCount == 0)
 			{
 				operationRequest.OperationHandler.BeginInvoke(operationInfo, OperationHandlerDone, operationInfo);
 			}
@@ -300,13 +300,13 @@ namespace CommonUtils
 				{
 					invocationList = _operationCompleted.GetInvocationList();
 				}
-				Delegate[] array = invocationList;
-				for (int i = 0; i < array.Length; i++)
+				Delegate[] handlers = invocationList;
+				for (int i = 0; i < handlers.Length; i++)
 				{
-					RunWorkerCompletedEventHandler runWorkerCompletedEventHandler = (RunWorkerCompletedEventHandler)array[i];
+					RunWorkerCompletedEventHandler completedHandler = (RunWorkerCompletedEventHandler)handlers[i];
 					try
 					{
-						runWorkerCompletedEventHandler(this, operationResult);
+						completedHandler(this, operationResult);
 					}
 					catch
 					{
@@ -314,7 +314,7 @@ namespace CommonUtils
 				}
 			}
 			OperationRequest operationRequest = operationInfo.OperationRequest;
-			OperationInfo operationInfo2 = null;
+			OperationInfo nextOperation = null;
 			lock (_collectionsLock)
 			{
 				if (_operationQueue.Peek() != operationInfo || !_userStateToOperationMap.ContainsKey(operationRequest.UserState))
@@ -325,29 +325,29 @@ namespace CommonUtils
 				_userStateToOperationMap.Remove(operationInfo);
 				if (_operationQueue.Count > 0)
 				{
-					operationInfo2 = _operationQueue.Peek();
+					nextOperation = _operationQueue.Peek();
 				}
 				else
 				{
 					_cancelAllPending = false;
 				}
 			}
-			operationInfo2?.OperationRequest.OperationHandler.BeginInvoke(operationInfo2, OperationHandlerDone, operationInfo2);
+			nextOperation?.OperationRequest.OperationHandler.BeginInvoke(nextOperation, OperationHandlerDone, nextOperation);
 		}
 
 		private RunWorkerCompletedWithUserStateEventArgs OperationHandler(OperationInfo opInfo)
 		{
 			object userState = opInfo.OperationRequest.UserState;
-			DoWorkEventArgs doWorkEventArgs = new DoWorkEventArgs(userState);
+			DoWorkEventArgs doWorkArgs = new DoWorkEventArgs(userState);
 			try
 			{
-				RaiseDoWorkEventFromAsyncContext(doWorkEventArgs);
-				if (doWorkEventArgs.Cancel)
+				RaiseDoWorkEventFromAsyncContext(doWorkArgs);
+				if (doWorkArgs.Cancel)
 				{
 					opInfo.OperationRequest.Cancel();
 					return new RunWorkerCompletedWithUserStateEventArgs(null, null, canceled: true, userState);
 				}
-				return new RunWorkerCompletedWithUserStateEventArgs(doWorkEventArgs.Result, null, canceled: false, userState);
+				return new RunWorkerCompletedWithUserStateEventArgs(doWorkArgs.Result, null, canceled: false, userState);
 			}
 			catch (Exception error)
 			{

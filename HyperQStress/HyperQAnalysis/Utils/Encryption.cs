@@ -7,14 +7,14 @@ namespace HyperQAnalysis.Utils
 	{
 		public static string Sha256(string text)
 		{
-			SHA256Managed sHA256Managed = new SHA256Managed();
-			StringBuilder stringBuilder = new StringBuilder();
-			byte[] array = sHA256Managed.ComputeHash(Encoding.UTF8.GetBytes(text));
-			foreach (byte b in array)
+			SHA256Managed sha256 = new SHA256Managed();
+			StringBuilder hexBuilder = new StringBuilder();
+			byte[] hash = sha256.ComputeHash(Encoding.UTF8.GetBytes(text));
+			foreach (byte hashByte in hash)
 			{
-				stringBuilder.Append(b.ToString("x2"));
+				hexBuilder.Append(hashByte.ToString("x2"));
 			}
-			return stringBuilder.ToString();
+			return hexBuilder.ToString();
 		}
 	}
 }

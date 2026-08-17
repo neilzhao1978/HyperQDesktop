@@ -55,8 +55,8 @@ namespace GUIUtils
 
 		public void UpdateTimeMarker(int time)
 		{
-			int num = base.AxisX.ValueToPixel(time);
-			_markerPict.Left = num - _markerPictWidth;
+			int pixel = base.AxisX.ValueToPixel(time);
+			_markerPict.Left = pixel - _markerPictWidth;
 			if (base.InvokeRequired)
 			{
 				Invoke(new RefreshCallback(Refresh));
@@ -81,14 +81,14 @@ namespace GUIUtils
 
 		public int GetPixel(int time)
 		{
-			int val = base.AxisX.ValueToPixel(time);
-			return Math.Max(0, val);
+			int pixel = base.AxisX.ValueToPixel(time);
+			return Math.Max(0, pixel);
 		}
 
 		public int GetTime(int pixel)
 		{
-			int val = (int)base.AxisX.PixelToValue(pixel);
-			return Math.Max(0, val);
+			int time = (int)base.AxisX.PixelToValue(pixel);
+			return Math.Max(0, time);
 		}
 
 		public void SetMarkerHeight(int height)
@@ -118,11 +118,11 @@ namespace GUIUtils
 				_onoffset.List.Add(_offsetLine);
 			}
 			onset = Math.Max(onset, 3);
-			int pixel = GetPixel(onset);
-			_onsetLine.Left = pixel;
+			int onsetPixel = GetPixel(onset);
+			_onsetLine.Left = onsetPixel;
 			offset = Math.Max(offset, 3);
-			int pixel2 = GetPixel(offset);
-			_offsetLine.Left = pixel2;
+			int offsetPixel = GetPixel(offset);
+			_offsetLine.Left = offsetPixel;
 			Refresh();
 		}
 

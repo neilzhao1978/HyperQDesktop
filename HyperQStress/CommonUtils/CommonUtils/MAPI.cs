@@ -82,10 +82,10 @@ namespace CommonUtils
 
 		private bool AddRecipient(string email, HowTo howTo)
 		{
-			MapiRecipDesc mapiRecipDesc = new MapiRecipDesc();
-			mapiRecipDesc.recipClass = (int)howTo;
-			mapiRecipDesc.name = email;
-			m_recipients.Add(mapiRecipDesc);
+			MapiRecipDesc recipient = new MapiRecipDesc();
+			recipient.recipClass = (int)howTo;
+			recipient.name = email;
+			m_recipients.Add(recipient);
 			return true;
 		}
 
@@ -96,16 +96,16 @@ namespace CommonUtils
 			{
 				return IntPtr.Zero;
 			}
-			int num = Marshal.SizeOf(typeof(MapiRecipDesc));
-			IntPtr intPtr = Marshal.AllocHGlobal(m_recipients.Count * num);
-			int num2 = (int)intPtr;
+			int recipDescSize = Marshal.SizeOf(typeof(MapiRecipDesc));
+			IntPtr recipientsPtr = Marshal.AllocHGlobal(m_recipients.Count * recipDescSize);
+			int currentPtr = (int)recipientsPtr;
 			foreach (MapiRecipDesc recipient in m_recipients)
 			{
-				Marshal.StructureToPtr((object)recipient, (IntPtr)num2, fDeleteOld: false);
-				num2 += num;
+				Marshal.StructureToPtr((object)recipient, (IntPtr)currentPtr, fDeleteOld: false);
+				currentPtr += recipDescSize;
 			}
 			recipCount = m_recipients.Count;
-			return intPtr;
+			return recipientsPtr;
 		}
 
 		private IntPtr GetAttachments(out int fileCount)
@@ -119,44 +119,44 @@ namespace CommonUtils
 			{
 				return IntPtr.Zero;
 			}
-			int num = Marshal.SizeOf(typeof(MapiFileDesc));
-			IntPtr intPtr = Marshal.AllocHGlobal(m_attachments.Count * num);
-			MapiFileDesc mapiFileDesc = new MapiFileDesc();
-			mapiFileDesc.position = -1;
-			int num2 = (int)intPtr;
+			int fileDescSize = Marshal.SizeOf(typeof(MapiFileDesc));
+			IntPtr attachmentsPtr = Marshal.AllocHGlobal(m_attachments.Count * fileDescSize);
+			MapiFileDesc fileDesc = new MapiFileDesc();
+			fileDesc.position = -1;
+			int currentPtr = (int)attachmentsPtr;
 			foreach (string attachment in m_attachments)
 			{
-				mapiFileDesc.name = Path.GetFileName(attachment);
-				mapiFileDesc.path = attachment;
-				Marshal.StructureToPtr((object)mapiFileDesc, (IntPtr)num2, fDeleteOld: false);
-				num2 += num;
+				fileDesc.name = Path.GetFileName(attachment);
+				fileDesc.path = attachment;
+				Marshal.StructureToPtr((object)fileDesc, (IntPtr)currentPtr, fDeleteOld: false);
+				currentPtr += fileDescSize;
 			}
 			fileCount = m_attachments.Count;
-			return intPtr;
+			return attachmentsPtr;
 		}
 
 		private void Cleanup(ref MapiMessage msg)
 		{
-			int num = Marshal.SizeOf(typeof(MapiRecipDesc));
-			int num2 = 0;
+			int structSize = Marshal.SizeOf(typeof(MapiRecipDesc));
+			int currentPtr = 0;
 			if (msg.recips != IntPtr.Zero)
 			{
-				num2 = (int)msg.recips;
+				currentPtr = (int)msg.recips;
 				for (int i = 0; i < msg.recipCount; i++)
 				{
-					Marshal.DestroyStructure((IntPtr)num2, typeof(MapiRecipDesc));
-					num2 += num;
+					Marshal.DestroyStructure((IntPtr)currentPtr, typeof(MapiRecipDesc));
+					currentPtr += structSize;
 				}
 				Marshal.FreeHGlobal(msg.recips);
 			}
 			if (msg.files != IntPtr.Zero)
 			{
-				num = Marshal.SizeOf(typeof(MapiFileDesc));
-				num2 = (int)msg.files;
+				structSize = Marshal.SizeOf(typeof(MapiFileDesc));
+				currentPtr = (int)msg.files;
 				for (int j = 0; j < msg.fileCount; j++)
 				{
-					Marshal.DestroyStructure((IntPtr)num2, typeof(MapiFileDesc));
-					num2 += num;
+					Marshal.DestroyStructure((IntPtr)currentPtr, typeof(MapiFileDesc));
+					currentPtr += structSize;
 				}
 				Marshal.FreeHGlobal(msg.files);
 			}

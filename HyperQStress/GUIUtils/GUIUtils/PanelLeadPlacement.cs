@@ -31,8 +31,8 @@ namespace GUIUtils
 
 		private void RedrawLeads()
 		{
-			Bitmap bitmap = new Bitmap(Resource._305_bg_lead_check_body);
-			Graphics graphics = Graphics.FromImage(bitmap);
+			Bitmap bodyBitmap = new Bitmap(Resource._305_bg_lead_check_body);
+			Graphics graphics = Graphics.FromImage(bodyBitmap);
 			for (int i = 0; i < 10; i++)
 			{
 				if (_leadsConnected[i])
@@ -44,7 +44,7 @@ namespace GUIUtils
 					graphics.DrawImage(Resource._304_lead_red, _labelLeads[i].Location);
 				}
 			}
-			BackgroundImage = bitmap;
+			BackgroundImage = bodyBitmap;
 		}
 
 		public void SetLeadStatus(int lead, bool connected)
@@ -54,15 +54,15 @@ namespace GUIUtils
 				return;
 			}
 			_leadsConnected[lead] = connected;
-			bool flag = false;
+			bool anyLeadConnected = false;
 			for (int i = 1; i < 10; i++)
 			{
 				if (_leadsConnected[i])
 				{
-					flag = true;
+					anyLeadConnected = true;
 				}
 			}
-			_leadsConnected[0] = flag;
+			_leadsConnected[0] = anyLeadConnected;
 			RedrawLeads();
 		}
 

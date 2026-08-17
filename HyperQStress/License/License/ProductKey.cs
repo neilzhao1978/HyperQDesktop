@@ -16,12 +16,12 @@ namespace License
 
 			public static string ExtractString(string source, int[] structure)
 			{
-				StringBuilder stringBuilder = new StringBuilder();
+				StringBuilder builder = new StringBuilder();
 				for (int i = 0; i < structure.Length; i++)
 				{
-					stringBuilder.Append(source[structure[i]]);
+					builder.Append(source[structure[i]]);
 				}
-				return stringBuilder.ToString();
+				return builder.ToString();
 			}
 
 			public static char ExtractChar(string source, int position)
@@ -57,11 +57,11 @@ namespace License
 
 		public static bool Match(ProductKey productKey, MachineId machineId)
 		{
-			bool num = machineId.MatchCheckSum(productKey.CheckSum);
-			bool flag = productKey.ProductType == machineId.ProductType;
-			bool flag2 = productKey.KeyHistory == machineId.KeyHistory;
-			bool flag3 = machineId.MatchValue(productKey.MachineIdKey);
-			return num && flag && flag2 && flag3;
+			bool checkSumMatch = machineId.MatchCheckSum(productKey.CheckSum);
+			bool productTypeMatch = productKey.ProductType == machineId.ProductType;
+			bool keyHistoryMatch = productKey.KeyHistory == machineId.KeyHistory;
+			bool machineIdMatch = machineId.MatchValue(productKey.MachineIdKey);
+			return checkSumMatch && productTypeMatch && keyHistoryMatch && machineIdMatch;
 		}
 
 		public static bool IsMasterKey(string key)

@@ -91,43 +91,43 @@ namespace GUIUtils
 		{
 			g.SmoothingMode = SmoothingMode.AntiAlias;
 			g.TextRenderingHint = TextRenderingHint.AntiAlias;
-			SolidBrush brush = _textBrushNeg;
+			SolidBrush textBrush = _textBrushNeg;
 			if (IsPositive)
 			{
-				brush = _textBrushPos;
+				textBrush = _textBrushPos;
 			}
-			g.DrawString(Text, Font, brush, GextPostition(g));
+			g.DrawString(Text, Font, textBrush, GextPostition(g));
 		}
 
 		private PointF GextPostition(Graphics g)
 		{
-			SizeF sizeF = g.MeasureString(Text, Font);
-			return new PointF((float)((double)((float)base.Width - sizeF.Width) / 2.0), 2f);
+			SizeF textSize = g.MeasureString(Text, Font);
+			return new PointF((float)((double)((float)base.Width - textSize.Width) / 2.0), 2f);
 		}
 
 		private void DrawSteps(Graphics g)
 		{
-			int num = (int)Math.Floor((100f - (float)_value) / 5f);
+			int stepIndex = (int)Math.Floor((100f - (float)_value) / 5f);
 			if (IsPositive)
 			{
-				for (int num2 = _value; num2 > _negativeLimit; num2 -= 5)
+				for (int posStepValue = _value; posStepValue > _negativeLimit; posStepValue -= 5)
 				{
-					g.DrawImage(rect: new Rectangle(4, 16 + num * 9, _positiveStepImage.Width, _positiveStepImage.Height), image: _positiveStepImage);
-					num++;
+					g.DrawImage(rect: new Rectangle(4, 16 + stepIndex * 9, _positiveStepImage.Width, _positiveStepImage.Height), image: _positiveStepImage);
+					stepIndex++;
 				}
 			}
 			else
 			{
-				for (int num3 = _value; num3 > _negativeLimit; num3 -= 5)
+				for (int negStepValue = _value; negStepValue > _negativeLimit; negStepValue -= 5)
 				{
-					g.DrawImage(rect: new Rectangle(4, 16 + num * 9, _negativeStepImage.Width, _negativeStepImage.Height), image: _negativeStepImage);
-					num++;
+					g.DrawImage(rect: new Rectangle(4, 16 + stepIndex * 9, _negativeStepImage.Width, _negativeStepImage.Height), image: _negativeStepImage);
+					stepIndex++;
 				}
 			}
-			for (int num4 = Math.Min(_negativeLimit, _value); num4 > 0; num4 -= 5)
+			for (int baseStepValue = Math.Min(_negativeLimit, _value); baseStepValue > 0; baseStepValue -= 5)
 			{
-				g.DrawImage(rect: new Rectangle(4, 16 + num * 9, _negativeStepImage.Width, _negativeStepImage.Height), image: _negativeStepImage);
-				num++;
+				g.DrawImage(rect: new Rectangle(4, 16 + stepIndex * 9, _negativeStepImage.Width, _negativeStepImage.Height), image: _negativeStepImage);
+				stepIndex++;
 			}
 		}
 

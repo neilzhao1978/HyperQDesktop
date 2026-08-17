@@ -44,15 +44,15 @@ namespace BSPResources
 				LoadDefault(resourcesFolder, productType);
 			}
 			values["ProductName"] = ((productType == ProductType.Stress) ? "HyperQ Analayzer Stress" : "HyperQ Analayzer Rest");
-			XmlDocument xmlDocument = new XmlDocument();
-			xmlDocument.LoadXml(StringCipher.Decrypt(File.ReadAllText(Path.Combine(resourcesFolder, filename)), "bspresources"));
-			foreach (XmlNode item in xmlDocument.SelectNodes("//Label"))
+			XmlDocument resourceDoc = new XmlDocument();
+			resourceDoc.LoadXml(StringCipher.Decrypt(File.ReadAllText(Path.Combine(resourcesFolder, filename)), "bspresources"));
+			foreach (XmlNode labelNode in resourceDoc.SelectNodes("//Label"))
 			{
-				values[item.Attributes["name"].Value] = item.Attributes["value"].Value;
+				values[labelNode.Attributes["name"].Value] = labelNode.Attributes["value"].Value;
 			}
-			foreach (XmlNode item2 in xmlDocument.SelectNodes("//Image"))
+			foreach (XmlNode imageNode in resourceDoc.SelectNodes("//Image"))
 			{
-				imageButtons[item2.Attributes["name"].Value + "." + item2.Attributes["state"].Value] = item2.Attributes["resourceName"].Value;
+				imageButtons[imageNode.Attributes["name"].Value + "." + imageNode.Attributes["state"].Value] = imageNode.Attributes["resourceName"].Value;
 			}
 		}
 

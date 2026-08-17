@@ -11,29 +11,29 @@ namespace HyperQAnalysis.Printouts.Controls
 		{
 			string.Empty.Split('\n');
 			HQHandler hQHandler = DataManager.GetInstance().HQHandler;
-			int num = 0;
-			StringBuilder stringBuilder = new StringBuilder();
+			int posLeadCount = 0;
+			StringBuilder leadNamesBuilder = new StringBuilder();
 			for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 			{
 				if (hQHandler.GetRMSStatus(i) == BaseDataHandler.LEAD_STATUS.Positive)
 				{
-					string value = BSPAppSettings.LEAD_NAMES[i];
-					stringBuilder.Append(value);
-					stringBuilder.Append(", ");
-					num++;
+					string leadName = BSPAppSettings.LEAD_NAMES[i];
+					leadNamesBuilder.Append(leadName);
+					leadNamesBuilder.Append(", ");
+					posLeadCount++;
 				}
 			}
-			string text = string.Empty;
-			if (stringBuilder.Length > 2)
+			string leadList = string.Empty;
+			if (leadNamesBuilder.Length > 2)
 			{
-				text = stringBuilder.ToString(0, stringBuilder.Length - 2);
+				leadList = leadNamesBuilder.ToString(0, leadNamesBuilder.Length - 2);
 			}
-			string text2 = string.Empty;
-			if (num > 0)
+			string prefix = string.Empty;
+			if (posLeadCount > 0)
 			{
-				text2 = Texts.HQPrintMsg;
+				prefix = Texts.HQPrintMsg;
 			}
-			Text = text2 + " " + text;
+			Text = prefix + " " + leadList;
 			return true;
 		}
 	}

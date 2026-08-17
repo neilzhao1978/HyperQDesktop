@@ -26,9 +26,9 @@ namespace GUIUtils.BSPChart
 				}
 				if (_fixedLength)
 				{
-					float num = _max - _min;
+					float length = _max - _min;
 					_min = value;
-					_max = _min + num;
+					_max = _min + length;
 				}
 				else
 				{
@@ -60,9 +60,9 @@ namespace GUIUtils.BSPChart
 				}
 				if (_fixedLength)
 				{
-					float num = _max - _min;
+					float length = _max - _min;
 					_max = value;
-					_min = _max - num;
+					_min = _max - length;
 				}
 				else
 				{
@@ -152,10 +152,10 @@ namespace GUIUtils.BSPChart
 
 		private void CalulateScaleFactor()
 		{
-			float num = _max - _min;
-			if ((double)num > 0.0)
+			float range = _max - _min;
+			if ((double)range > 0.0)
 			{
-				_scaleFactor = (float)_size / num;
+				_scaleFactor = (float)_size / range;
 			}
 		}
 

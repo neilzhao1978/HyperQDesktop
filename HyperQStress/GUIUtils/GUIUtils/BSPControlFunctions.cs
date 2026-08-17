@@ -12,8 +12,8 @@ namespace GUIUtils
 				for (int j = 0; j < bitmap.Width; j++)
 				{
 					Color pixel = source.GetPixel(j, i);
-					int num = (int)((double)(int)pixel.R * 0.3 + (double)(int)pixel.G * 0.59 + (double)(int)pixel.B * 0.11);
-					bitmap.SetPixel(j, i, Color.FromArgb(num, num, num));
+					int gray = (int)((double)(int)pixel.R * 0.3 + (double)(int)pixel.G * 0.59 + (double)(int)pixel.B * 0.11);
+					bitmap.SetPixel(j, i, Color.FromArgb(gray, gray, gray));
 				}
 			}
 			return bitmap;

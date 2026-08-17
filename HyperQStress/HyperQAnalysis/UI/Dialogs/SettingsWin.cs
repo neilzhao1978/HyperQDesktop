@@ -276,13 +276,13 @@ namespace HyperQAnalysis.UI.Dialogs
 
 		private void relReduction_LostFocus(object sender, EventArgs e)
 		{
-			if (!validateRelReduction(out var value))
+			if (!validateRelReduction(out var relValue))
 			{
 				MessageBox.Show($"数值必须在 {1f} 和 {100f} 之间", "错误", MessageBoxButtons.OK, MessageBoxIcon.Hand);
 				relReduction.Text = _relReduction;
 				relReduction.Focus();
 			}
-			relReduction.Text = Math.Round(value).ToString();
+			relReduction.Text = Math.Round(relValue).ToString();
 		}
 
 		private void absReduction_LostFocus(object sender, EventArgs e)
@@ -308,12 +308,12 @@ namespace HyperQAnalysis.UI.Dialogs
 
 		private bool validateParams()
 		{
-			if (!validateRelReduction(out var value))
+			if (!validateRelReduction(out var parsedValue))
 			{
 				relReduction.Text = _relReduction;
 				return false;
 			}
-			if (!validateAbsReduction(out value))
+			if (!validateAbsReduction(out parsedValue))
 			{
 				absReduction.Text = _absReduction;
 				return false;
@@ -327,94 +327,94 @@ namespace HyperQAnalysis.UI.Dialogs
 			{
 				return;
 			}
-			bool flag = false;
+			bool changed = false;
 			if (_absReduction != absReduction.Text)
 			{
-				if (!float.TryParse(absReduction.Text, out var result) || result <= 0f || result > 9.999999f)
+				if (!float.TryParse(absReduction.Text, out var absValue) || absValue <= 0f || absValue > 9.999999f)
 				{
 					MessageBox.Show("绝对降低值无效", "错误");
 					return;
 				}
-				flag = true;
+				changed = true;
 				_absReduction = absReduction.Text;
 				BSPAppSettings.UpdateSettingParam(_absReduction, 1);
 			}
 			if (_relReduction != relReduction.Text)
 			{
-				if (!float.TryParse(relReduction.Text, out var result2) || result2 < 1f || result2 > 100f)
+				if (!float.TryParse(relReduction.Text, out var relValue) || relValue < 1f || relValue > 100f)
 				{
 					MessageBox.Show("相对降低值无效", "错误");
 					return;
 				}
-				flag = true;
+				changed = true;
 				_relReduction = relReduction.Text;
 				BSPAppSettings.UpdateSettingParam(_relReduction, 2);
 			}
 			if (_minPosLeads != cbMinPosLeads.SelectedIndex + 1)
 			{
-				flag = true;
+				changed = true;
 				_minPosLeads = cbMinPosLeads.SelectedIndex + 1;
 				BSPAppSettings.UpdateSettingParam(_minPosLeads.ToString(), 3);
 			}
 			if (_minValidLeads != cbMinValidLeads.SelectedIndex + 1)
 			{
-				flag = true;
+				changed = true;
 				_minValidLeads = cbMinValidLeads.SelectedIndex + 1;
 				BSPAppSettings.UpdateSettingParam(_minValidLeads.ToString(), 4);
 			}
 			if (_dateFormat != (string)cbDateFormat.SelectedItem)
 			{
-				flag = true;
+				changed = true;
 				_dateFormat = (string)cbDateFormat.SelectedItem;
 				BSPAppSettings.UpdateSettingParam((string)cbDateFormat.SelectedItem, 9);
 			}
 			if (_powerLineFilter != powerLineValue)
 			{
-				flag = true;
+				changed = true;
 				_powerLineFilter = cbPowerLine.SelectedIndex;
 				BSPAppSettings.UpdateSettingParam(PowerLineFilter.ToString(), 7);
 				Recalculate = true;
 			}
 			if (_maxQRS != txtMaxQRS.Text)
 			{
-				if (!float.TryParse(txtMaxQRS.Text, out var result3) || txtMaxQRS.Text.Contains(".") || result3 < 1f || result3 > 500f)
+				if (!float.TryParse(txtMaxQRS.Text, out var qrsValue) || txtMaxQRS.Text.Contains(".") || qrsValue < 1f || qrsValue > 500f)
 				{
 					MessageBox.Show("QRS 值必须在 1 到 500 之间", "错误");
 					return;
 				}
-				flag = true;
+				changed = true;
 				_maxQRS = txtMaxQRS.Text;
 				BSPAppSettings.UpdateSettingParam(_maxQRS, 8);
 			}
 			if (_onSet != txtOnset.Text)
 			{
-				if (!float.TryParse(txtOnset.Text, out var result4) || txtOnset.Text.Contains(".") || result4 < -150f || result4 > 0f || (result4 == 0f && (result4 != 0f || !(txtOnset.Text == "0"))))
+				if (!float.TryParse(txtOnset.Text, out var onsetValue) || txtOnset.Text.Contains(".") || onsetValue < -150f || onsetValue > 0f || (onsetValue == 0f && (onsetValue != 0f || !(txtOnset.Text == "0"))))
 				{
 					MessageBox.Show("HyperQ起始值必须在 -150 到 0 之间", "错误");
 					return;
 				}
-				flag = true;
+				changed = true;
 				_onSet = txtOnset.Text;
 				BSPAppSettings.UpdateSettingParam(_onSet, 5);
 			}
 			if (_offSet != txtOffset.Text)
 			{
-				if (!float.TryParse(txtOffset.Text, out var result5) || txtOffset.Text.Contains(".") || result5 < 0f || result5 > 150f || (result5 == 0f && (result5 != 0f || !(txtOffset.Text == "0"))))
+				if (!float.TryParse(txtOffset.Text, out var offsetValue) || txtOffset.Text.Contains(".") || offsetValue < 0f || offsetValue > 150f || (offsetValue == 0f && (offsetValue != 0f || !(txtOffset.Text == "0"))))
 				{
 					MessageBox.Show("HyperQ结束值必须在 0 到 150 之间", "错误");
 					return;
 				}
-				flag = true;
+				changed = true;
 				_offSet = txtOffset.Text;
 				BSPAppSettings.UpdateSettingParam(_offSet.ToString(), 6);
 			}
 			if (_protocol != newCustomTextBox.Text)
 			{
-				flag = true;
+				changed = true;
 				_protocol = newCustomTextBox.Text;
 				BSPAppSettings.UpdateSettingParam(_protocol, 13);
 			}
-			if (flag)
+			if (changed)
 			{
 				BSPAppSettings.UpdateSettings();
 				MessageBox.Show("设置修改成功", "设置", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
@@ -491,38 +491,38 @@ namespace HyperQAnalysis.UI.Dialogs
 			base.MaximizeBox = false;
 			base.MinimizeBox = false;
 			this.BackColor = System.Drawing.Color.FromArgb(240, 240, 240);
-			int num = 30;
-			int num2 = 220;
-			int num3 = 340;
-			int num4 = 20;
-			int num5 = 40;
-			this.lblAbsReduction = this.CreateLabel(num, num4, "HyperQ绝对降低:");
-			this.absReduction = this.CreateTextBox(num2, num4);
-			this.lblUnitAbs = this.CreateLabel(num3, num4, "uV");
-			this.lblRelReduction = this.CreateLabel(num, num4 + num5, "HyperQ相对降低:");
-			this.relReduction = this.CreateTextBox(num2, num4 + num5);
-			this.lblUnitRel = this.CreateLabel(num3, num4 + num5, "%");
-			this.lblMaxQRS = this.CreateLabel(num, num4 + num5 * 2, "QRS宽度(最大值):");
-			this.txtMaxQRS = this.CreateTextBox(num2, num4 + num5 * 2);
-			this.lblUnitQRS = this.CreateLabel(num3, num4 + num5 * 2, "ms");
-			this.lblMinPosLeads = this.CreateLabel(num, num4 + num5 * 3, "HyperQ最小阳性导联数:");
-			this.cbMinPosLeads = this.CreateComboBox(num2, num4 + num5 * 3);
-			this.lblMinValidLeads = this.CreateLabel(num, num4 + num5 * 4, "HyperQ最小有效导联数:");
-			this.cbMinValidLeads = this.CreateComboBox(num2, num4 + num5 * 4);
-			this.lblOnset = this.CreateLabel(num, num4 + num5 * 5, "HyperQ起始:");
-			this.txtOnset = this.CreateTextBox(num2, num4 + num5 * 5);
-			this.lblUnitOnset = this.CreateLabel(num3, num4 + num5 * 5, "s");
-			this.lblOffset = this.CreateLabel(num, num4 + num5 * 6, "HyperQ结束:");
-			this.txtOffset = this.CreateTextBox(num2, num4 + num5 * 6);
-			this.lblUnitOffset = this.CreateLabel(num3, num4 + num5 * 6, "s");
-			this.lblDateFormat = this.CreateLabel(num, num4 + num5 * 7, "日期格式:");
-			this.cbDateFormat = this.CreateComboBox(num2, num4 + num5 * 7);
+			int labelX = 30;
+			int inputX = 220;
+			int unitX = 340;
+			int topY = 20;
+			int rowHeight = 40;
+			this.lblAbsReduction = this.CreateLabel(labelX, topY, "HyperQ绝对降低:");
+			this.absReduction = this.CreateTextBox(inputX, topY);
+			this.lblUnitAbs = this.CreateLabel(unitX, topY, "uV");
+			this.lblRelReduction = this.CreateLabel(labelX, topY + rowHeight, "HyperQ相对降低:");
+			this.relReduction = this.CreateTextBox(inputX, topY + rowHeight);
+			this.lblUnitRel = this.CreateLabel(unitX, topY + rowHeight, "%");
+			this.lblMaxQRS = this.CreateLabel(labelX, topY + rowHeight * 2, "QRS宽度(最大值):");
+			this.txtMaxQRS = this.CreateTextBox(inputX, topY + rowHeight * 2);
+			this.lblUnitQRS = this.CreateLabel(unitX, topY + rowHeight * 2, "ms");
+			this.lblMinPosLeads = this.CreateLabel(labelX, topY + rowHeight * 3, "HyperQ最小阳性导联数:");
+			this.cbMinPosLeads = this.CreateComboBox(inputX, topY + rowHeight * 3);
+			this.lblMinValidLeads = this.CreateLabel(labelX, topY + rowHeight * 4, "HyperQ最小有效导联数:");
+			this.cbMinValidLeads = this.CreateComboBox(inputX, topY + rowHeight * 4);
+			this.lblOnset = this.CreateLabel(labelX, topY + rowHeight * 5, "HyperQ起始:");
+			this.txtOnset = this.CreateTextBox(inputX, topY + rowHeight * 5);
+			this.lblUnitOnset = this.CreateLabel(unitX, topY + rowHeight * 5, "s");
+			this.lblOffset = this.CreateLabel(labelX, topY + rowHeight * 6, "HyperQ结束:");
+			this.txtOffset = this.CreateTextBox(inputX, topY + rowHeight * 6);
+			this.lblUnitOffset = this.CreateLabel(unitX, topY + rowHeight * 6, "s");
+			this.lblDateFormat = this.CreateLabel(labelX, topY + rowHeight * 7, "日期格式:");
+			this.cbDateFormat = this.CreateComboBox(inputX, topY + rowHeight * 7);
 			this.cbDateFormat.Width = 140;
-			this.lblPowerLine = this.CreateLabel(num, num4 + num5 * 8, "电源滤波器:");
-			this.cbPowerLine = this.CreateComboBox(num2, num4 + num5 * 8);
-			this.lblUnitHz = this.CreateLabel(num3, num4 + num5 * 8, "Hz");
-			this.newCustomLabel = this.CreateLabel(num, num4 + num5 * 9, "运动方案:");
-			this.newCustomTextBox = this.CreateTextBox(num2, num4 + num5 * 9);
+			this.lblPowerLine = this.CreateLabel(labelX, topY + rowHeight * 8, "电源滤波器:");
+			this.cbPowerLine = this.CreateComboBox(inputX, topY + rowHeight * 8);
+			this.lblUnitHz = this.CreateLabel(unitX, topY + rowHeight * 8, "Hz");
+			this.newCustomLabel = this.CreateLabel(labelX, topY + rowHeight * 9, "运动方案:");
+			this.newCustomTextBox = this.CreateTextBox(inputX, topY + rowHeight * 9);
 			this.panelBackButtons = new System.Windows.Forms.Panel();
 			this.panelBackButtons.Location = new System.Drawing.Point(0, 480);
 			this.panelBackButtons.Size = new System.Drawing.Size(450, 60);

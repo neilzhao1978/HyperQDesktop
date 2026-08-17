@@ -11,10 +11,10 @@ namespace Persistence.DataObj.Xml
 		protected override void UpdateParameters()
 		{
 			base.UpdateParameters();
-			DBField item = new DBField("Type", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item);
-			DBField item2 = new DBField("Description", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 128);
-			_parameters.Add(item2);
+			DBField typeField = new DBField("Type", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(typeField);
+			DBField descriptionField = new DBField("Description", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 128);
+			_parameters.Add(descriptionField);
 		}
 	}
 }

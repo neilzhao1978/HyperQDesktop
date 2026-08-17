@@ -183,55 +183,55 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["ECGHFData"];
-			if (obj != DBNull.Value)
+			object ecghfDataValue = _values["ECGHFData"];
+			if (ecghfDataValue != DBNull.Value)
 			{
-				_eCGHFData = (float[])obj;
+				_eCGHFData = (float[])ecghfDataValue;
 			}
-			object obj2 = _values["EnvelopeData"];
-			if (obj2 != DBNull.Value)
+			object envelopeDataValue = _values["EnvelopeData"];
+			if (envelopeDataValue != DBNull.Value)
 			{
-				_envelopeData = (float[])obj2;
+				_envelopeData = (float[])envelopeDataValue;
 			}
-			object obj3 = _values["RAZData"];
-			if (obj3 != DBNull.Value)
+			object razDataValue = _values["RAZData"];
+			if (razDataValue != DBNull.Value)
 			{
-				_rAZData = (float[])obj3;
+				_rAZData = (float[])razDataValue;
 			}
-			object obj4 = _values["NumOfSamples"];
-			if (obj4 != DBNull.Value)
+			object numOfSamplesValue = _values["NumOfSamples"];
+			if (numOfSamplesValue != DBNull.Value)
 			{
-				_numOfSamples = (int)obj4;
+				_numOfSamples = (int)numOfSamplesValue;
 			}
-			object obj5 = _values["ICMIRelData"];
-			if (obj5 != DBNull.Value)
+			object icmiRelDataValue = _values["ICMIRelData"];
+			if (icmiRelDataValue != DBNull.Value)
 			{
-				_iCMIRelData = (float[])obj5;
+				_iCMIRelData = (float[])icmiRelDataValue;
 			}
-			object obj6 = _values["ICMIAbsData"];
-			if (obj6 != DBNull.Value)
+			object icmiAbsDataValue = _values["ICMIAbsData"];
+			if (icmiAbsDataValue != DBNull.Value)
 			{
-				_iCMIAbsData = (float[])obj6;
+				_iCMIAbsData = (float[])icmiAbsDataValue;
 			}
-			object obj7 = _values["ICMINoiseData"];
-			if (obj7 != DBNull.Value)
+			object icmiNoiseDataValue = _values["ICMINoiseData"];
+			if (icmiNoiseDataValue != DBNull.Value)
 			{
-				_iCMINoiseData = (float[])obj7;
+				_iCMINoiseData = (float[])icmiNoiseDataValue;
 			}
-			object obj8 = _values["ICMIMinNoiseIndx"];
-			if (obj8 != DBNull.Value)
+			object icmiMinNoiseIndxValue = _values["ICMIMinNoiseIndx"];
+			if (icmiMinNoiseIndxValue != DBNull.Value)
 			{
-				_iCMIMinNoiseIndx = (int[])obj8;
+				_iCMIMinNoiseIndx = (int[])icmiMinNoiseIndxValue;
 			}
-			object obj9 = _values["ICMIClassType"];
-			if (obj9 != DBNull.Value)
+			object icmiClassTypeValue = _values["ICMIClassType"];
+			if (icmiClassTypeValue != DBNull.Value)
 			{
-				_iCMIClassType = (int[])obj9;
+				_iCMIClassType = (int[])icmiClassTypeValue;
 			}
-			object obj10 = _values["ICMIDiagCode"];
-			if (obj10 != DBNull.Value)
+			object icmiDiagCodeValue = _values["ICMIDiagCode"];
+			if (icmiDiagCodeValue != DBNull.Value)
 			{
-				_iCMIDiagCode = (int)obj10;
+				_iCMIDiagCode = (int)icmiDiagCodeValue;
 			}
 		}
 	}

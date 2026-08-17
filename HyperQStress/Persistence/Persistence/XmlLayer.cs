@@ -34,15 +34,15 @@ namespace Persistence
 
 		private XmlDataObject GetObjectAdapter(string dataTypeName, string dataNamespace)
 		{
-			XmlDataObject xmlDataObject = (XmlDataObject)_xmlObjectAdaptors[dataTypeName];
-			if (xmlDataObject == null)
+			XmlDataObject xmlAdaptor = (XmlDataObject)_xmlObjectAdaptors[dataTypeName];
+			if (xmlAdaptor == null)
 			{
-				string text = dataNamespace + ".Xml";
-				string text2 = "Xml" + dataTypeName;
-				xmlDataObject = (XmlDataObject)Activator.CreateInstance(Type.GetType(text + "." + text2));
-				_xmlObjectAdaptors[dataTypeName] = xmlDataObject;
+				string xmlNamespace = dataNamespace + ".Xml";
+				string xmlClassName = "Xml" + dataTypeName;
+				xmlAdaptor = (XmlDataObject)Activator.CreateInstance(Type.GetType(xmlNamespace + "." + xmlClassName));
+				_xmlObjectAdaptors[dataTypeName] = xmlAdaptor;
 			}
-			return xmlDataObject;
+			return xmlAdaptor;
 		}
 
 		private XmlDataObject GetObjectAdapter(Type dataType)
@@ -64,15 +64,15 @@ namespace Persistence
 				{
 					if (xmlReader.NodeType == XmlNodeType.Element)
 					{
-						string name2 = xmlReader.Name;
-						Hashtable hashtable = new Hashtable();
+						string fieldName = xmlReader.Name;
+						Hashtable attributes = new Hashtable();
 						while (xmlReader.MoveToNextAttribute())
 						{
-							hashtable.Add(xmlReader.Name, xmlReader.Value);
+							attributes.Add(xmlReader.Name, xmlReader.Value);
 						}
-						string type = (string)hashtable["type"];
-						object value2 = ParseString(type, (string)hashtable["val"], (string)hashtable["arrType"]);
-						values[name2] = value2;
+						string type = (string)attributes["type"];
+						object fieldValue = ParseString(type, (string)attributes["val"], (string)attributes["arrType"]);
+						values[fieldName] = fieldValue;
 					}
 				}
 				dataObj.UpdateProperties();
@@ -84,13 +84,13 @@ namespace Persistence
 
 		private BaseDataObject CreateDataObject(string typename)
 		{
-			BaseDataObject baseDataObject = (BaseDataObject)_dataObjectAdaptors[typename];
-			if (baseDataObject == null)
+			BaseDataObject dataObjPrototype = (BaseDataObject)_dataObjectAdaptors[typename];
+			if (dataObjPrototype == null)
 			{
-				baseDataObject = (BaseDataObject)Activator.CreateInstance(Type.GetType(typename));
-				_dataObjectAdaptors[typename] = baseDataObject;
+				dataObjPrototype = (BaseDataObject)Activator.CreateInstance(Type.GetType(typename));
+				_dataObjectAdaptors[typename] = dataObjPrototype;
 			}
-			return baseDataObject.CreateInstance();
+			return dataObjPrototype.CreateInstance();
 		}
 
 		private object ParseString(string type, string value, string arrayType)
@@ -132,58 +132,58 @@ namespace Persistence
 
 		private static object ParseArray(string value, string arrayType)
 		{
-			string[] array = value.Split(' ');
+			string[] tokens = value.Split(' ');
 			switch ((DBField.SaveType)Enum.Parse(typeof(DBField.SaveType), arrayType))
 			{
 			case DBField.SaveType.Double:
 			{
-				double[] array4 = new double[array.Length];
-				for (int k = 0; k < array.Length; k++)
+				double[] doubleValues = new double[tokens.Length];
+				for (int k = 0; k < tokens.Length; k++)
 				{
-					if (array[k].Equals("NaN"))
+					if (tokens[k].Equals("NaN"))
 					{
-						array4[k] = double.NaN;
+						doubleValues[k] = double.NaN;
 					}
 					else
 					{
-						array4[k] = double.Parse(array[k], SaveLocalization.SAVED_CULTURE);
+						doubleValues[k] = double.Parse(tokens[k], SaveLocalization.SAVED_CULTURE);
 					}
 				}
-				return array4;
+				return doubleValues;
 			}
 			case DBField.SaveType.Float:
 			{
-				float[] array3 = new float[array.Length];
-				for (int j = 0; j < array.Length; j++)
+				float[] floatValues = new float[tokens.Length];
+				for (int j = 0; j < tokens.Length; j++)
 				{
-					if (array[j].Equals("NaN"))
+					if (tokens[j].Equals("NaN"))
 					{
-						array3[j] = float.NaN;
+						floatValues[j] = float.NaN;
 					}
 					else
 					{
-						array3[j] = float.Parse(array[j], SaveLocalization.SAVED_CULTURE);
+						floatValues[j] = float.Parse(tokens[j], SaveLocalization.SAVED_CULTURE);
 					}
 				}
-				return array3;
+				return floatValues;
 			}
 			case DBField.SaveType.Int:
 			{
-				int[] array5 = new int[array.Length];
-				for (int l = 0; l < array.Length; l++)
+				int[] intValues = new int[tokens.Length];
+				for (int l = 0; l < tokens.Length; l++)
 				{
-					array5[l] = int.Parse(array[l], SaveLocalization.SAVED_CULTURE);
+					intValues[l] = int.Parse(tokens[l], SaveLocalization.SAVED_CULTURE);
 				}
-				return array5;
+				return intValues;
 			}
 			case DBField.SaveType.Short:
 			{
-				short[] array2 = new short[array.Length];
-				for (int i = 0; i < array.Length; i++)
+				short[] shortValues = new short[tokens.Length];
+				for (int i = 0; i < tokens.Length; i++)
 				{
-					array2[i] = short.Parse(array[i], SaveLocalization.SAVED_CULTURE);
+					shortValues[i] = short.Parse(tokens[i], SaveLocalization.SAVED_CULTURE);
 				}
-				return array2;
+				return shortValues;
 			}
 			default:
 				return null;

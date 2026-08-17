@@ -68,16 +68,16 @@ namespace GUIUtils
 		protected override void OnPaint(PaintEventArgs e)
 		{
 			Graphics graphics = e.Graphics;
-			int num = (int)Math.Ceiling((double)base.Width / 100.0 * (double)Stage);
-			if (num == 0)
+			int fillWidth = (int)Math.Ceiling((double)base.Width / 100.0 * (double)Stage);
+			if (fillWidth == 0)
 			{
-				num = 1;
+				fillWidth = 1;
 			}
-			if (num > base.Width - 4)
+			if (fillWidth > base.Width - 4)
 			{
-				num = base.Width - 4;
+				fillWidth = base.Width - 4;
 			}
-			Rectangle rect = new Rectangle(2, 2, num, base.Height - 4);
+			Rectangle rect = new Rectangle(2, 2, fillWidth, base.Height - 4);
 			LinearGradientBrush brush = new LinearGradientBrush(rect, GradientStartColor, GradientEndColor, GradientFillMode);
 			graphics.FillRectangle(brush, rect);
 			base.OnPaint(e);
@@ -89,12 +89,12 @@ namespace GUIUtils
 			byte r = gradientStartColor.R;
 			byte g = GradientEndColor.G;
 			byte b = GradientEndColor.B;
-			int num = progress / 5;
-			if (gradientStartColor.B > 10 * num)
+			int shadeStep = progress / 5;
+			if (gradientStartColor.B > 10 * shadeStep)
 			{
-				r = (byte)(gradientStartColor.R - 3 * num);
-				g = (byte)(gradientStartColor.G - 3 * num);
-				b = (byte)(gradientStartColor.B - num);
+				r = (byte)(gradientStartColor.R - 3 * shadeStep);
+				g = (byte)(gradientStartColor.G - 3 * shadeStep);
+				b = (byte)(gradientStartColor.B - shadeStep);
 			}
 			else
 			{

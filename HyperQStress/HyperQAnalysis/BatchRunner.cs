@@ -18,23 +18,23 @@ namespace HyperQAnalysis
 		{
 			InitializeComponent();
 			string[] files = Directory.GetFiles(folderName, "*.xml");
-			List<string> list = new List<string>();
-			List<string> list2 = new List<string>();
-			string[] array = files;
-			foreach (string text in array)
+			List<string> dataFiles = new List<string>();
+			List<string> xmlFiles = new List<string>();
+			string[] xmlPaths = files;
+			foreach (string xmlPath in xmlPaths)
 			{
-				string text2 = text.Replace(".xml", "");
-				if (File.Exists(text2))
+				string dataPath = xmlPath.Replace(".xml", "");
+				if (File.Exists(dataPath))
 				{
-					list.Add(text2);
-					list2.Add(text);
+					dataFiles.Add(dataPath);
+					xmlFiles.Add(xmlPath);
 				}
 			}
-			for (int j = 0; j < list.Count; j++)
+			for (int j = 0; j < dataFiles.Count; j++)
 			{
 				Program.MainWinHandle = new HyperQWin(null, null);
 				Program.MainWinHandle.Show();
-				Program.MainWinHandle.OpenFile(list2[j], list[j]);
+				Program.MainWinHandle.OpenFile(xmlFiles[j], dataFiles[j]);
 			}
 			MessageBox.Show("Completed Succesfully.", "Batch Runner", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 			Close();

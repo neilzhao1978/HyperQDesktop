@@ -11,12 +11,12 @@ namespace Persistence.DataObj.Xml
 		protected override void UpdateParameters()
 		{
 			base.UpdateParameters();
-			DBField item = new DBField("ConfigID", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item);
-			DBField item2 = new DBField("OptionName", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 128);
-			_parameters.Add(item2);
-			DBField item3 = new DBField("OptionValue", "FLOAT", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item3);
+			DBField configIDField = new DBField("ConfigID", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(configIDField);
+			DBField optionNameField = new DBField("OptionName", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 128);
+			_parameters.Add(optionNameField);
+			DBField optionValueField = new DBField("OptionValue", "FLOAT", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(optionValueField);
 		}
 	}
 }

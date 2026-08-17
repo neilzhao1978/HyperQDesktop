@@ -10,26 +10,26 @@ namespace Persistence.DataObj.DB
 		protected override void UpdateParameters()
 		{
 			base.UpdateParameters();
-			DBField item = new DBField("ProtocolID", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 36);
-			_parameters.Add(item);
-			DBField item2 = new DBField("StageType", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item2);
-			DBField item3 = new DBField("Number", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item3);
-			DBField item4 = new DBField("Speed", "FLOAT", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item4);
-			DBField item5 = new DBField("Grade", "FLOAT", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item5);
-			DBField item6 = new DBField("Duration", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 16);
-			_parameters.Add(item6);
-			DBField item7 = new DBField("BPMeasure", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 16);
-			_parameters.Add(item7);
-			DBField item8 = new DBField("BPRepeat", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 16);
-			_parameters.Add(item8);
-			DBField item9 = new DBField("PrintFirst", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 16);
-			_parameters.Add(item9);
-			DBField item10 = new DBField("PrintRepeat", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 16);
-			_parameters.Add(item10);
+			DBField protocolIDField = new DBField("ProtocolID", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 36);
+			_parameters.Add(protocolIDField);
+			DBField stageTypeField = new DBField("StageType", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(stageTypeField);
+			DBField numberField = new DBField("Number", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(numberField);
+			DBField speedField = new DBField("Speed", "FLOAT", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(speedField);
+			DBField gradeField = new DBField("Grade", "FLOAT", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(gradeField);
+			DBField durationField = new DBField("Duration", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 16);
+			_parameters.Add(durationField);
+			DBField bpMeasureField = new DBField("BPMeasure", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 16);
+			_parameters.Add(bpMeasureField);
+			DBField bpRepeatField = new DBField("BPRepeat", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 16);
+			_parameters.Add(bpRepeatField);
+			DBField printFirstField = new DBField("PrintFirst", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 16);
+			_parameters.Add(printFirstField);
+			DBField printRepeatField = new DBField("PrintRepeat", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 16);
+			_parameters.Add(printRepeatField);
 		}
 	}
 }

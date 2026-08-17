@@ -36,31 +36,31 @@ namespace Persistence
 		public override object LoadItem(string Reference, DBField.SaveType saveType)
 		{
 			Reference = Reference.Replace("\\", "\\\\");
-			object result = null;
+			object loadedItem = null;
 			try
 			{
-				using (MySqlConnection mySqlConnection = (MySqlConnection)_factory.CreateConnection())
+				using (MySqlConnection connection = (MySqlConnection)_factory.CreateConnection())
 				{
 					try
 					{
-						mySqlConnection.ConnectionString = _factory.ConnectionString;
-						mySqlConnection.Open();
-						MySqlCommand obj = (MySqlCommand)_factory.CreateCommand();
-						obj.CommandText = "select file_to_blob(\"" + Reference + "\")";
-						obj.Connection = mySqlConnection;
-						MySqlDataReader mySqlDataReader = obj.ExecuteReader();
-						if (!mySqlDataReader.HasRows)
+						connection.ConnectionString = _factory.ConnectionString;
+						connection.Open();
+						MySqlCommand command = (MySqlCommand)_factory.CreateCommand();
+						command.CommandText = "select file_to_blob(\"" + Reference + "\")";
+						command.Connection = connection;
+						MySqlDataReader reader = command.ExecuteReader();
+						if (!reader.HasRows)
 						{
 							throw new Exception("");
 						}
-						mySqlDataReader.Read();
-						byte[] buffer = (byte[])mySqlDataReader[0];
+						reader.Read();
+						byte[] buffer = (byte[])reader[0];
 						DecryptBuffer(ref buffer);
-						result = GetDataItem(buffer, saveType);
+						loadedItem = GetDataItem(buffer, saveType);
 					}
 					finally
 					{
-						mySqlConnection.Close();
+						connection.Close();
 					}
 				}
 			}
@@ -68,30 +68,30 @@ namespace Persistence
 			{
 				_log.Error("Error reading data from file " + Reference, exception);
 			}
-			return result;
+			return loadedItem;
 		}
 
 		public override bool UpdateItem(object item, string Reference, DBField.SaveType saveType)
 		{
 			Reference = Reference.Replace("\\", "\\\\");
 			int length = Reference.LastIndexOf("\\") + 1;
-			string text = Reference.Substring(0, length);
+			string dirPath = Reference.Substring(0, length);
 			try
 			{
-				using (MySqlConnection mySqlConnection = new MySqlConnection(_factory.ConnectionString))
+				using (MySqlConnection connection = new MySqlConnection(_factory.ConnectionString))
 				{
-					mySqlConnection.ConnectionString = _factory.ConnectionString;
-					mySqlConnection.Open();
-					MySqlCommand mySqlCommand = new MySqlCommand();
-					mySqlCommand.Connection = mySqlConnection;
+					connection.ConnectionString = _factory.ConnectionString;
+					connection.Open();
+					MySqlCommand command = new MySqlCommand();
+					command.Connection = connection;
 					try
 					{
-						byte[] array = GetArray(item, saveType);
-						if (array != null)
+						byte[] dataBytes = GetArray(item, saveType);
+						if (dataBytes != null)
 						{
-							mySqlCommand.CommandText = "select blob_to_file(\"" + text + "\", \"" + Reference + "\", ?Data)";
-							mySqlCommand.Parameters.Add("?Data", MySqlDbType.Binary).Value = array;
-							if ((long)mySqlCommand.ExecuteScalar() != array.Length)
+							command.CommandText = "select blob_to_file(\"" + dirPath + "\", \"" + Reference + "\", ?Data)";
+							command.Parameters.Add("?Data", MySqlDbType.Binary).Value = dataBytes;
+							if ((long)command.ExecuteScalar() != dataBytes.Length)
 							{
 								_log.Error("Error in saving into file " + Reference);
 							}
@@ -99,7 +99,7 @@ namespace Persistence
 					}
 					finally
 					{
-						mySqlConnection.Close();
+						connection.Close();
 					}
 				}
 			}
@@ -143,55 +143,55 @@ namespace Persistence
 
 		private unsafe byte[] GetArray(object p, DBField.SaveType saveType)
 		{
-			byte[] array = null;
+			byte[] resultBuffer = null;
 			switch (saveType)
 			{
 			case DBField.SaveType.Short:
 			{
-				short[] obj4 = (short[])p;
-				int num = obj4.Length * 2;
-				array = _arrayPool.GetExactArray(num);
-				fixed (short* ptr4 = obj4)
+				short[] shortValues = (short[])p;
+				int byteCount = shortValues.Length * 2;
+				resultBuffer = _arrayPool.GetExactArray(byteCount);
+				fixed (short* shortValuesPtr = shortValues)
 				{
-					Marshal.Copy((IntPtr)ptr4, array, 0, num);
+					Marshal.Copy((IntPtr)shortValuesPtr, resultBuffer, 0, byteCount);
 				}
 				break;
 			}
 			case DBField.SaveType.Int:
 			{
-				int[] obj3 = (int[])p;
-				int num = obj3.Length * 4;
-				array = _arrayPool.GetExactArray(num);
-				fixed (int* ptr3 = obj3)
+				int[] intValues = (int[])p;
+				int byteCount = intValues.Length * 4;
+				resultBuffer = _arrayPool.GetExactArray(byteCount);
+				fixed (int* intValuesPtr = intValues)
 				{
-					Marshal.Copy((IntPtr)ptr3, array, 0, num);
+					Marshal.Copy((IntPtr)intValuesPtr, resultBuffer, 0, byteCount);
 				}
 				break;
 			}
 			case DBField.SaveType.Float:
 			{
-				float[] obj2 = (float[])p;
-				int num = obj2.Length * 4;
-				array = _arrayPool.GetExactArray(num);
-				fixed (float* ptr2 = obj2)
+				float[] floatValues = (float[])p;
+				int byteCount = floatValues.Length * 4;
+				resultBuffer = _arrayPool.GetExactArray(byteCount);
+				fixed (float* floatValuesPtr = floatValues)
 				{
-					Marshal.Copy((IntPtr)ptr2, array, 0, num);
+					Marshal.Copy((IntPtr)floatValuesPtr, resultBuffer, 0, byteCount);
 				}
 				break;
 			}
 			case DBField.SaveType.Double:
 			{
-				double[] obj = (double[])p;
-				int num = obj.Length * 8;
-				array = _arrayPool.GetExactArray(num);
-				fixed (double* ptr = obj)
+				double[] doubleValues = (double[])p;
+				int byteCount = doubleValues.Length * 8;
+				resultBuffer = _arrayPool.GetExactArray(byteCount);
+				fixed (double* doubleValuesPtr = doubleValues)
 				{
-					Marshal.Copy((IntPtr)ptr, array, 0, num);
+					Marshal.Copy((IntPtr)doubleValuesPtr, resultBuffer, 0, byteCount);
 				}
 				break;
 			}
 			}
-			return array;
+			return resultBuffer;
 		}
 
 		private unsafe static object GetDataItem(byte[] array, DBField.SaveType saveType)
@@ -200,39 +200,39 @@ namespace Persistence
 			{
 			case DBField.SaveType.Short:
 			{
-				short[] array5 = new short[array.Length / 2];
-				fixed (byte* ptr4 = array)
+				short[] shortValues = new short[array.Length / 2];
+				fixed (byte* shortBytesPtr = array)
 				{
-					Marshal.Copy((IntPtr)ptr4, array5, 0, array5.Length);
+					Marshal.Copy((IntPtr)shortBytesPtr, shortValues, 0, shortValues.Length);
 				}
-				return array5;
+				return shortValues;
 			}
 			case DBField.SaveType.Int:
 			{
-				int[] array3 = new int[array.Length / 4];
-				fixed (byte* ptr2 = array)
+				int[] intValues = new int[array.Length / 4];
+				fixed (byte* intBytesPtr = array)
 				{
-					Marshal.Copy((IntPtr)ptr2, array3, 0, array3.Length);
+					Marshal.Copy((IntPtr)intBytesPtr, intValues, 0, intValues.Length);
 				}
-				return array3;
+				return intValues;
 			}
 			case DBField.SaveType.Float:
 			{
-				float[] array4 = new float[array.Length / 4];
-				fixed (byte* ptr3 = array)
+				float[] floatValues = new float[array.Length / 4];
+				fixed (byte* floatBytesPtr = array)
 				{
-					Marshal.Copy((IntPtr)ptr3, array4, 0, array4.Length);
+					Marshal.Copy((IntPtr)floatBytesPtr, floatValues, 0, floatValues.Length);
 				}
-				return array4;
+				return floatValues;
 			}
 			case DBField.SaveType.Double:
 			{
-				double[] array2 = new double[array.Length / 8];
-				fixed (byte* ptr = array)
+				double[] doubleValues = new double[array.Length / 8];
+				fixed (byte* doubleBytesPtr = array)
 				{
-					Marshal.Copy((IntPtr)ptr, array2, 0, array2.Length);
+					Marshal.Copy((IntPtr)doubleBytesPtr, doubleValues, 0, doubleValues.Length);
 				}
-				return array2;
+				return doubleValues;
 			}
 			default:
 				return null;
@@ -242,30 +242,30 @@ namespace Persistence
 		[Conditional("ENCRYPT_REFERENCES")]
 		private void EncryptBuffer(ref byte[] buffer)
 		{
-			AesCryptoServiceProvider aesCryptoServiceProvider = new AesCryptoServiceProvider();
-			int arraySize = _signatureOfEncryptedFiles.Length + aesCryptoServiceProvider.BlockSize / 8 + buffer.Length + aesCryptoServiceProvider.BlockSize / 8 - buffer.Length % (aesCryptoServiceProvider.BlockSize / 8);
-			byte[] exactArray = _arrayPool.GetExactArray(arraySize);
+			AesCryptoServiceProvider aes = new AesCryptoServiceProvider();
+			int arraySize = _signatureOfEncryptedFiles.Length + aes.BlockSize / 8 + buffer.Length + aes.BlockSize / 8 - buffer.Length % (aes.BlockSize / 8);
+			byte[] encryptedBuffer = _arrayPool.GetExactArray(arraySize);
 			try
 			{
-				aesCryptoServiceProvider.Key = _key;
-				using (ICryptoTransform transform = aesCryptoServiceProvider.CreateEncryptor())
+				aes.Key = _key;
+				using (ICryptoTransform transform = aes.CreateEncryptor())
 				{
-					using (MemoryStream memoryStream = new MemoryStream(exactArray))
+					using (MemoryStream outputStream = new MemoryStream(encryptedBuffer))
 					{
-						using (CryptoStream cryptoStream = new CryptoStream(memoryStream, transform, CryptoStreamMode.Write))
+						using (CryptoStream encryptStream = new CryptoStream(outputStream, transform, CryptoStreamMode.Write))
 						{
-							memoryStream.Write(_signatureOfEncryptedFiles, 0, _signatureOfEncryptedFiles.Length);
-							memoryStream.Write(aesCryptoServiceProvider.IV, 0, aesCryptoServiceProvider.IV.Length);
-							cryptoStream.Write(buffer, 0, buffer.Length);
+							outputStream.Write(_signatureOfEncryptedFiles, 0, _signatureOfEncryptedFiles.Length);
+							outputStream.Write(aes.IV, 0, aes.IV.Length);
+							encryptStream.Write(buffer, 0, buffer.Length);
 						}
 					}
 				}
 				_arrayPool.ReleaseArray(buffer);
-				buffer = exactArray;
+				buffer = encryptedBuffer;
 			}
 			catch (Exception exception)
 			{
-				_arrayPool.ReleaseArray(exactArray);
+				_arrayPool.ReleaseArray(encryptedBuffer);
 				_log.Error("Cannot encrypt the contents of a reference file.", exception);
 			}
 		}
@@ -274,32 +274,32 @@ namespace Persistence
 		{
 			try
 			{
-				byte[] array;
-				using (MemoryStream memoryStream = new MemoryStream(buffer))
+				byte[] decryptedBuffer;
+				using (MemoryStream inputStream = new MemoryStream(buffer))
 				{
 					for (int i = 0; i < _signatureOfEncryptedFiles.Length; i++)
 					{
-						if (memoryStream.ReadByte() != _signatureOfEncryptedFiles[i])
+						if (inputStream.ReadByte() != _signatureOfEncryptedFiles[i])
 						{
 							return;
 						}
 					}
-					AesCryptoServiceProvider aesCryptoServiceProvider = new AesCryptoServiceProvider();
-					byte[] iV = aesCryptoServiceProvider.IV;
-					memoryStream.Read(iV, 0, iV.Length);
-					aesCryptoServiceProvider.Key = _key;
-					aesCryptoServiceProvider.IV = iV;
-					using (ICryptoTransform transform = aesCryptoServiceProvider.CreateDecryptor())
+					AesCryptoServiceProvider aes = new AesCryptoServiceProvider();
+					byte[] iv = aes.IV;
+					inputStream.Read(iv, 0, iv.Length);
+					aes.Key = _key;
+					aes.IV = iv;
+					using (ICryptoTransform transform = aes.CreateDecryptor())
 					{
-						using (CryptoStream cryptoStream = new CryptoStream(memoryStream, transform, CryptoStreamMode.Read))
+						using (CryptoStream decryptStream = new CryptoStream(inputStream, transform, CryptoStreamMode.Read))
 						{
-							array = new byte[buffer.Length];
-							int newSize = cryptoStream.Read(array, 0, buffer.Length);
-							Array.Resize(ref array, newSize);
+							decryptedBuffer = new byte[buffer.Length];
+							int newSize = decryptStream.Read(decryptedBuffer, 0, buffer.Length);
+							Array.Resize(ref decryptedBuffer, newSize);
 						}
 					}
 				}
-				buffer = array;
+				buffer = decryptedBuffer;
 			}
 			catch (Exception exception)
 			{

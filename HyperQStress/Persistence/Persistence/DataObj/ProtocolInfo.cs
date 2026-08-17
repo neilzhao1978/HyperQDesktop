@@ -55,15 +55,15 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Name"];
-			if (obj != DBNull.Value)
+			object nameValue = _values["Name"];
+			if (nameValue != DBNull.Value)
 			{
-				_name = (string)obj;
+				_name = (string)nameValue;
 			}
-			object obj2 = _values["DeviceType"];
-			if (obj2 != DBNull.Value)
+			object deviceTypeValue = _values["DeviceType"];
+			if (deviceTypeValue != DBNull.Value)
 			{
-				_deviceType = (int)obj2;
+				_deviceType = (int)deviceTypeValue;
 			}
 		}
 	}

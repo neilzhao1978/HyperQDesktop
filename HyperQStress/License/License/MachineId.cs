@@ -22,12 +22,12 @@ namespace License
 
 			public static string ExtractString(string source, int[] structure)
 			{
-				StringBuilder stringBuilder = new StringBuilder();
+				StringBuilder builder = new StringBuilder();
 				for (int i = 0; i < structure.Length; i++)
 				{
-					stringBuilder.Append(source[structure[i]]);
+					builder.Append(source[structure[i]]);
 				}
-				return stringBuilder.ToString();
+				return builder.ToString();
 			}
 
 			public static char ExtractChar(string source, int position)
@@ -59,13 +59,13 @@ namespace License
 			{
 				if (Value.Length >= Structure.ProductVersion.Max())
 				{
-					string text = Characters.SwapStringBack(Structure.ExtractString(Value, Structure.ProductVersion));
-					string text2 = "";
-					for (int i = 0; i < text.Length; i++)
+					string hexDigits = Characters.SwapStringBack(Structure.ExtractString(Value, Structure.ProductVersion));
+					string versionText = "";
+					for (int i = 0; i < hexDigits.Length; i++)
 					{
-						text2 = text2 + Convert.ToInt32(text[i].ToString(), 16) + ".";
+						versionText = versionText + Convert.ToInt32(hexDigits[i].ToString(), 16) + ".";
 					}
-					return new CommonUtils.Version(text2.Trim('.'));
+					return new CommonUtils.Version(versionText.Trim('.'));
 				}
 				return new CommonUtils.Version();
 			}
@@ -112,25 +112,25 @@ namespace License
 
 		public static MachineId GetMachineId(ProductType type, CommonUtils.Version version)
 		{
-			string text = Characters.SwapString(GetNetworkKey());
-			string text2 = Characters.SwapString(RegistryHelper.KeyHistoryCounter(type).ToString("X").PadLeft(2, '0'));
-			string text3 = Characters.SwapString(char.Parse(version.Major.ToString("X")).ToString()) + Characters.SwapString(char.Parse(version.Minor.ToString("X")).ToString()) + Characters.SwapString(char.Parse(version.Build.ToString("X")).ToString());
+			string networkKey = Characters.SwapString(GetNetworkKey());
+			string keyHistoryText = Characters.SwapString(RegistryHelper.KeyHistoryCounter(type).ToString("X").PadLeft(2, '0'));
+			string versionText = Characters.SwapString(char.Parse(version.Major.ToString("X")).ToString()) + Characters.SwapString(char.Parse(version.Minor.ToString("X")).ToString()) + Characters.SwapString(char.Parse(version.Build.ToString("X")).ToString());
 			char characterByProductType = Characters.GetCharacterByProductType(type);
-			StringBuilder stringBuilder = new StringBuilder("".PadLeft(Structure.Length));
+			StringBuilder builder = new StringBuilder("".PadLeft(Structure.Length));
 			for (int i = 0; i < Structure.NetworkCharacters.Length; i++)
 			{
-				stringBuilder[Structure.NetworkCharacters[i]] = text[i];
+				builder[Structure.NetworkCharacters[i]] = networkKey[i];
 			}
 			for (int j = 0; j < Structure.KeyHistory.Length; j++)
 			{
-				stringBuilder[Structure.KeyHistory[j]] = text2[j];
+				builder[Structure.KeyHistory[j]] = keyHistoryText[j];
 			}
-			stringBuilder[Structure.ProductType] = characterByProductType;
+			builder[Structure.ProductType] = characterByProductType;
 			for (int k = 0; k < Structure.ProductVersion.Length; k++)
 			{
-				stringBuilder[Structure.ProductVersion[k]] = text3[k];
+				builder[Structure.ProductVersion[k]] = versionText[k];
 			}
-			return new MachineId(stringBuilder.ToString());
+			return new MachineId(builder.ToString());
 		}
 
 		private static string GetNetworkKey()

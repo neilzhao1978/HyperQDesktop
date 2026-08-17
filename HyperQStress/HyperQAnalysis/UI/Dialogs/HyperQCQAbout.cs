@@ -45,27 +45,27 @@ namespace HyperQAnalysis.UI.Dialogs
 		{
 			InitializeComponent();
 			LoadResources();
-			string text = "";
+			string licenseTypeText = "";
 			long counter;
 			switch (License.Helper.GetLicenseType(ProductType.Stress, out counter, HyperQWin.Version))
 			{
 			case License.Helper.LicenseTypes.UnlimitedDongle:
-				text = Texts.LicenseTypeUnlimitedDongle;
+				licenseTypeText = Texts.LicenseTypeUnlimitedDongle;
 				break;
 			case License.Helper.LicenseTypes.UnlimitedSoftware:
-				text = Texts.LicenseTypeUnlimitedSoftware;
+				licenseTypeText = Texts.LicenseTypeUnlimitedSoftware;
 				break;
 			case License.Helper.LicenseTypes.LimitedDongle:
-				text = string.Format(Texts.LicenseTypeLimitedDongle, counter);
+				licenseTypeText = string.Format(Texts.LicenseTypeLimitedDongle, counter);
 				break;
 			case License.Helper.LicenseTypes.LimitedSoftware:
-				text = string.Format(Texts.LicenseTypeLimitedSoftware, counter);
+				licenseTypeText = string.Format(Texts.LicenseTypeLimitedSoftware, counter);
 				break;
 			default:
-				text = Texts.LicenseTypeNoLicense;
+				licenseTypeText = Texts.LicenseTypeNoLicense;
 				break;
 			}
-			licensetype.Text = text;
+			licensetype.Text = licenseTypeText;
 			labelVersion.Text = Texts.ProductVersionHyperBio;
 		}
 

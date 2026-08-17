@@ -29,12 +29,12 @@ namespace GUIUtils
 
 		public void FillRoundRectangle(Brush brush, int x, int y, int width, int height, int radius)
 		{
-			float x2 = Convert.ToSingle(x);
-			float y2 = Convert.ToSingle(y);
-			float width2 = Convert.ToSingle(width);
-			float height2 = Convert.ToSingle(height);
-			float radius2 = Convert.ToSingle(radius);
-			FillRoundRectangle(brush, x2, y2, width2, height2, radius2);
+			float xF = Convert.ToSingle(x);
+			float yF = Convert.ToSingle(y);
+			float widthF = Convert.ToSingle(width);
+			float heightF = Convert.ToSingle(height);
+			float radiusF = Convert.ToSingle(radius);
+			FillRoundRectangle(brush, xF, yF, widthF, heightF, radiusF);
 		}
 
 		public void FillRoundRectangle(Brush brush, float x, float y, float width, float height, float radius)
@@ -46,12 +46,12 @@ namespace GUIUtils
 
 		public void DrawRoundRectangle(Pen pen, int x, int y, int width, int height, int radius)
 		{
-			float x2 = Convert.ToSingle(x);
-			float y2 = Convert.ToSingle(y);
-			float width2 = Convert.ToSingle(width);
-			float height2 = Convert.ToSingle(height);
-			float radius2 = Convert.ToSingle(radius);
-			DrawRoundRectangle(pen, x2, y2, width2, height2, radius2);
+			float xF = Convert.ToSingle(x);
+			float yF = Convert.ToSingle(y);
+			float widthF = Convert.ToSingle(width);
+			float heightF = Convert.ToSingle(height);
+			float radiusF = Convert.ToSingle(radius);
+			DrawRoundRectangle(pen, xF, yF, widthF, heightF, radiusF);
 		}
 
 		public void DrawRoundRectangle(Pen pen, float x, float y, float width, float height, float radius)
@@ -65,90 +65,90 @@ namespace GUIUtils
 		{
 			if (radius <= 0f)
 			{
-				GraphicsPath graphicsPath = new GraphicsPath();
-				graphicsPath.AddRectangle(baseRect);
-				graphicsPath.CloseFigure();
-				return graphicsPath;
+				GraphicsPath rectPath = new GraphicsPath();
+				rectPath.AddRectangle(baseRect);
+				rectPath.CloseFigure();
+				return rectPath;
 			}
 			if ((double)radius >= (double)Math.Min(baseRect.Width, baseRect.Height) / 2.0)
 			{
 				return GetCapsule(baseRect);
 			}
-			float num = radius * 2f;
-			RectangleF rect = new RectangleF(size: new SizeF(num, num), location: baseRect.Location);
-			GraphicsPath graphicsPath2 = new GraphicsPath();
-			graphicsPath2.AddArc(rect, 180f, 90f);
-			rect.X = baseRect.Right - num;
-			graphicsPath2.AddArc(rect, 270f, 90f);
-			rect.Y = baseRect.Bottom - num;
-			graphicsPath2.AddArc(rect, 0f, 90f);
+			float diameter = radius * 2f;
+			RectangleF rect = new RectangleF(size: new SizeF(diameter, diameter), location: baseRect.Location);
+			GraphicsPath roundedPath = new GraphicsPath();
+			roundedPath.AddArc(rect, 180f, 90f);
+			rect.X = baseRect.Right - diameter;
+			roundedPath.AddArc(rect, 270f, 90f);
+			rect.Y = baseRect.Bottom - diameter;
+			roundedPath.AddArc(rect, 0f, 90f);
 			rect.X = baseRect.Left;
-			graphicsPath2.AddArc(rect, 90f, 90f);
-			graphicsPath2.CloseFigure();
-			return graphicsPath2;
+			roundedPath.AddArc(rect, 90f, 90f);
+			roundedPath.CloseFigure();
+			return roundedPath;
 		}
 
 		private static GraphicsPath GetCapsule(RectangleF baseRect)
 		{
-			GraphicsPath graphicsPath = new GraphicsPath();
+			GraphicsPath capsulePath = new GraphicsPath();
 			try
 			{
 				if (baseRect.Width > baseRect.Height)
 				{
 					float height = baseRect.Height;
 					RectangleF rect = new RectangleF(size: new SizeF(height, height), location: baseRect.Location);
-					graphicsPath.AddArc(rect, 90f, 180f);
+					capsulePath.AddArc(rect, 90f, 180f);
 					rect.X = baseRect.Right - height;
-					graphicsPath.AddArc(rect, 270f, 180f);
+					capsulePath.AddArc(rect, 270f, 180f);
 				}
 				else if (baseRect.Width < baseRect.Height)
 				{
 					float height = baseRect.Width;
 					RectangleF rect = new RectangleF(size: new SizeF(height, height), location: baseRect.Location);
-					graphicsPath.AddArc(rect, 180f, 180f);
+					capsulePath.AddArc(rect, 180f, 180f);
 					rect.Y = baseRect.Bottom - height;
-					graphicsPath.AddArc(rect, 0f, 180f);
+					capsulePath.AddArc(rect, 0f, 180f);
 				}
 				else
 				{
-					graphicsPath.AddEllipse(baseRect);
+					capsulePath.AddEllipse(baseRect);
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				graphicsPath.AddEllipse(baseRect);
-				_log.Error(message);
+				capsulePath.AddEllipse(baseRect);
+				_log.Error(ex);
 			}
 			finally
 			{
-				graphicsPath.CloseFigure();
+				capsulePath.CloseFigure();
 			}
-			return graphicsPath;
+			return capsulePath;
 		}
 
 		private void DrawVerticalLines(int iniX, Pen pen, RectangleF rect, float stepX)
 		{
-			int num = (int)((rect.Width - (float)iniX) / stepX + 1f);
-			PointF[] array = new PointF[2 * num];
-			for (int i = 0; i < array.Length; i++)
+			int lineCount = (int)((rect.Width - (float)iniX) / stepX + 1f);
+			PointF[] points = new PointF[2 * lineCount];
+			for (int i = 0; i < points.Length; i++)
 			{
-				array[i].X = (float)iniX + (float)(i / 2) * stepX;
-				array[i].Y = rect.Height * (float)((i + 1) / 2 % 2);
+				points[i].X = (float)iniX + (float)(i / 2) * stepX;
+				points[i].Y = rect.Height * (float)((i + 1) / 2 % 2);
 			}
-			_graphics.DrawLines(pen, array);
+			_graphics.DrawLines(pen, points);
 		}
 
 		private void DrawHorizontalLines(Pen pen, RectangleF rect, float stepY)
 		{
-			int num = (int)(rect.Height / 2f / stepY) * 2 + 1;
-			PointF[] array = new PointF[2 * num];
-			float num2 = (float)((double)(rect.Height / 2f) - (double)stepY * Math.Truncate(rect.Height / 2f / stepY));
-			for (int i = 0; i < array.Length; i++)
+			int lineCount = (int)(rect.Height / 2f / stepY) * 2 + 1;
+			PointF[] points = new PointF[2 * lineCount];
+			float startY = (float)((double)(rect.Height / 2f) - (double)stepY * Math.Truncate(rect.Height / 2f / stepY));
+			for (int i = 0; i < points.Length; i++)
 			{
-				array[i].X = rect.Width * (float)((i + 1) / 2 % 2);
-				array[i].Y = num2 + (float)(i / 2) * stepY;
+				points[i].X = rect.Width * (float)((i + 1) / 2 % 2);
+				points[i].Y = startY + (float)(i / 2) * stepY;
 			}
-			_graphics.DrawLines(pen, array);
+			_graphics.DrawLines(pen, points);
 		}
 
 		public void DrawRoundedECGGrid(Color backgroudColor, Color borderColor, int borderWidth, Color majorAxisColor, Color minorAxisColor, Rectangle rect, PointF resolution)
@@ -165,9 +165,9 @@ namespace GUIUtils
 			DrawHorizontalLines(new Pen(majorAxisColor, 1f), rect, 5f * resolution.Y);
 			_graphics.ResetClip();
 			_graphics.SmoothingMode = SmoothingMode.AntiAlias;
-			float num = ((float)borderWidth - 1f) / 2f;
-			RectangleF rectangleF = new RectangleF((float)rect.Left + num, (float)rect.Top + num, rect.Width - borderWidth, rect.Height - borderWidth);
-			DrawRoundRectangle(new Pen(borderColor, borderWidth), rectangleF.Left, rectangleF.Top, rectangleF.Width, rectangleF.Height, 8f);
+			float halfBorder = ((float)borderWidth - 1f) / 2f;
+			RectangleF borderRect = new RectangleF((float)rect.Left + halfBorder, (float)rect.Top + halfBorder, rect.Width - borderWidth, rect.Height - borderWidth);
+			DrawRoundRectangle(new Pen(borderColor, borderWidth), borderRect.Left, borderRect.Top, borderRect.Width, borderRect.Height, 8f);
 		}
 
 		public void DrawECGGrid(Color backgroudColor, Color borderColor, int borderWidth, Color majorAxisColor, Color minorAxisColor, Rectangle rect, PointF resolution)

@@ -238,29 +238,29 @@ namespace GUIUtils.BSPChart
 			_controlRectangle.Location = _scaledPos;
 			if (_textCenter)
 			{
-				SizeF sizeF = _parent.CreateGraphics().MeasureString(Text, Font);
-				_scaledPos.X += (int)((double)_controlRectangle.Width / 2.0 - (double)sizeF.Width / 2.0) + 1;
+				SizeF textSize = _parent.CreateGraphics().MeasureString(Text, Font);
+				_scaledPos.X += (int)((double)_controlRectangle.Width / 2.0 - (double)textSize.Width / 2.0) + 1;
 			}
 		}
 
 		public void SetCombinedText(string text1, Image image, string text2)
 		{
-			string text3 = text1;
-			Graphics graphics = _parent.CreateGraphics();
-			SizeF sizeF = graphics.MeasureString(" ", Font);
-			SizeF sizeF2 = graphics.MeasureString(text3, Font);
+			string combinedText = text1;
+			Graphics parentGraphics = _parent.CreateGraphics();
+			SizeF spaceSize = parentGraphics.MeasureString(" ", Font);
+			SizeF text1Size = parentGraphics.MeasureString(combinedText, Font);
 			_image = image;
 			if (image != null)
 			{
-				_imageRect.Location = new Point((int)((float)_scaledPos.X + sizeF2.Width), _scaledPos.Y + 2);
+				_imageRect.Location = new Point((int)((float)_scaledPos.X + text1Size.Width), _scaledPos.Y + 2);
 				_imageRect.Width = _image.Width;
 				_imageRect.Height = _image.Height;
-				for (int i = 0; (double)i < Math.Ceiling((float)image.Width / sizeF.Width); i++)
+				for (int i = 0; (double)i < Math.Ceiling((float)image.Width / spaceSize.Width); i++)
 				{
-					text3 += " ";
+					combinedText += " ";
 				}
 			}
-			Text = text3 + text2;
+			Text = combinedText + text2;
 		}
 	}
 }

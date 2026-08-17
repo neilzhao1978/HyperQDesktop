@@ -87,25 +87,25 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Timestamp"];
-			if (obj != DBNull.Value)
+			object timestampValue = _values["Timestamp"];
+			if (timestampValue != DBNull.Value)
 			{
-				_timestamp = (int)obj;
+				_timestamp = (int)timestampValue;
 			}
-			object obj2 = _values["Type"];
-			if (obj2 != DBNull.Value)
+			object typeValue = _values["Type"];
+			if (typeValue != DBNull.Value)
 			{
-				_type = (string)obj2;
+				_type = (string)typeValue;
 			}
-			object obj3 = _values["Severity"];
-			if (obj3 != DBNull.Value)
+			object severityValue = _values["Severity"];
+			if (severityValue != DBNull.Value)
 			{
-				_severity = (int)obj3;
+				_severity = (int)severityValue;
 			}
-			object obj4 = _values["Text"];
-			if (obj4 != DBNull.Value)
+			object textValue = _values["Text"];
+			if (textValue != DBNull.Value)
 			{
-				_text = (string)obj4;
+				_text = (string)textValue;
 			}
 		}
 	}

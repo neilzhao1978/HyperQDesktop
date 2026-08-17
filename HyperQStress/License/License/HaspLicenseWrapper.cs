@@ -48,34 +48,34 @@ namespace License
 
 		public static bool DecrementCounter()
 		{
-			bool flag = false;
+			bool success = false;
 			try
 			{
 				string info = "";
-				flag = HaspAdaptor.Connect(1, ref info);
+				success = HaspAdaptor.Connect(1, ref info);
 				ParseCounterXML(info);
 				HaspAdaptor.WriteMemory(IntegerToBytesArray(_testCounter, 10), 0, 10);
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
-				flag = false;
+				_log.Error(ex);
+				success = false;
 			}
-			return flag;
+			return success;
 		}
 
 		public static DateTime ExpirationDate()
 		{
 			try
 			{
-				string text = ParseXML(HaspAdaptor.HaspLicenseInfo(), KEY_EXP_DATE);
-				long num = ((text != "") ? Convert.ToInt64(text) : 0);
-				DateTime hASP_BASE_DATE = HaspAdaptor.HASP_BASE_DATE;
-				return hASP_BASE_DATE.AddSeconds(num);
+				string secondsText = ParseXML(HaspAdaptor.HaspLicenseInfo(), KEY_EXP_DATE);
+				long seconds = ((secondsText != "") ? Convert.ToInt64(secondsText) : 0);
+				DateTime baseDate = HaspAdaptor.HASP_BASE_DATE;
+				return baseDate.AddSeconds(seconds);
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 			return HaspAdaptor.HASP_BASE_DATE;
 		}
@@ -86,9 +86,9 @@ namespace License
 			{
 				return HaspAdaptor.GetCurrentTime();
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 			return HaspAdaptor.HASP_BASE_DATE.AddDays(1.0);
 		}
@@ -109,19 +109,19 @@ namespace License
 
 		private static void ParseCounterXML(string info)
 		{
-			string text = ParseXML(info, KEY_MAX_COUNTER);
-			long num = ((text != "") ? Convert.ToInt64(text) : 0);
-			text = ParseXML(info, KEY_CURR_COUNTER);
-			long num2 = ((text != "") ? Convert.ToInt64(text) : 0);
-			_testCounter = num - num2;
+			string valueText = ParseXML(info, KEY_MAX_COUNTER);
+			long maxCounter = ((valueText != "") ? Convert.ToInt64(valueText) : 0);
+			valueText = ParseXML(info, KEY_CURR_COUNTER);
+			long currCounter = ((valueText != "") ? Convert.ToInt64(valueText) : 0);
+			_testCounter = maxCounter - currCounter;
 		}
 
 		private static void ParseKeyInfo(string info)
 		{
-			string text = ParseXML(info, KEY_HASPID);
-			if (text != "")
+			string haspId = ParseXML(info, KEY_HASPID);
+			if (haspId != "")
 			{
-				_haspID = text;
+				_haspID = haspId;
 			}
 			else
 			{
@@ -135,53 +135,53 @@ namespace License
 			{
 				return "";
 			}
-			string text = "";
+			string chars = "";
 			for (int i = 0; i < bytes.Length; i++)
 			{
-				text += Convert.ToChar(bytes[i]);
+				chars += Convert.ToChar(bytes[i]);
 			}
-			return text;
+			return chars;
 		}
 
 		private static long BytesArrayToInteger(byte[] bytes)
 		{
-			long result = 0L;
+			long number = 0L;
 			if (bytes != null)
 			{
 				try
 				{
-					result = Convert.ToInt64(BytesArrayToString(bytes));
+					number = Convert.ToInt64(BytesArrayToString(bytes));
 				}
-				catch (Exception message)
+				catch (Exception ex)
 				{
-					_log.Error(message);
+					_log.Error(ex);
 				}
 			}
-			return result;
+			return number;
 		}
 
 		private static byte[] StringBytesArray(string value, int length)
 		{
-			byte[] array = new byte[length];
-			for (int num = length; num > length - value.Length; num--)
+			byte[] bytes = new byte[length];
+			for (int i = length; i > length - value.Length; i--)
 			{
-				array[num - 1] += Convert.ToByte(value[num - 1]);
+				bytes[i - 1] += Convert.ToByte(value[i - 1]);
 			}
-			return array;
+			return bytes;
 		}
 
 		private static byte[] IntegerToBytesArray(long value, int length)
 		{
-			string text = value.ToString();
-			if (text.Length < length)
+			string digits = value.ToString();
+			if (digits.Length < length)
 			{
-				int num = length - text.Length;
-				for (int i = 0; i < num; i++)
+				int padCount = length - digits.Length;
+				for (int i = 0; i < padCount; i++)
 				{
-					text = "0" + text;
+					digits = "0" + digits;
 				}
 			}
-			return StringBytesArray(text, length);
+			return StringBytesArray(digits, length);
 		}
 
 		private static string ParseXML(string xml, string key)
@@ -196,9 +196,9 @@ namespace License
 				xmlDocument.LoadXml(xml);
 				return xmlDocument.GetElementsByTagName(key).Item(0).InnerText;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return "";
 			}
 		}

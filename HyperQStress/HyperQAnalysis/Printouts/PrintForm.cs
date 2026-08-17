@@ -86,9 +86,9 @@ namespace HyperQAnalysis.Printouts
 		private void PrintDocument_PrintPage(object sender, PrintPageEventArgs e)
 		{
 			Rectangle rectangle = new Rectangle(e.PageBounds.Location, e.PageBounds.Size);
-			Point[] array = GeneratePrintingOffsets(rectangle);
+			Point[] printOffsets = GeneratePrintingOffsets(rectangle);
 			e.Graphics.SetClip(rectangle);
-			Point ptOffset = new Point(-array[0].X, -array[0].Y);
+			Point ptOffset = new Point(-printOffsets[0].X, -printOffsets[0].Y);
 			ptOffset.Offset(rectangle.X, rectangle.Y);
 			switch (_iCurrentPageIndex)
 			{
@@ -109,23 +109,23 @@ namespace HyperQAnalysis.Printouts
 
 		private Point[] GeneratePrintingOffsets(Rectangle rMargins)
 		{
-			int num = (int)Math.Ceiling((double)_frm.Width / (double)rMargins.Width);
-			int num2 = (int)Math.Ceiling((double)_frm.Height / (double)rMargins.Height);
-			Point[] array = new Point[num * num2];
-			for (int i = 0; i < num2; i++)
+			int columnCount = (int)Math.Ceiling((double)_frm.Width / (double)rMargins.Width);
+			int rowCount = (int)Math.Ceiling((double)_frm.Height / (double)rMargins.Height);
+			Point[] offsets = new Point[columnCount * rowCount];
+			for (int i = 0; i < rowCount; i++)
 			{
-				for (int j = 0; j < num; j++)
+				for (int j = 0; j < columnCount; j++)
 				{
-					array[i * num + j] = new Point(j * rMargins.Width, i * rMargins.Height);
+					offsets[i * columnCount + j] = new Point(j * rMargins.Width, i * rMargins.Height);
 				}
 			}
-			return array;
+			return offsets;
 		}
 
 		private void DrawForm_page1(Graphics g, Point ptOffset)
 		{
-			int num = (int)g.MeasureString(_frm.Text, _frm.Font).Height;
-			ptOffset.Offset(0, new Rectangle(ptOffset.X, ptOffset.Y, _frm.Width, num + 2).Height);
+			int titleHeight = (int)g.MeasureString(_frm.Text, _frm.Font).Height;
+			ptOffset.Offset(0, new Rectangle(ptOffset.X, ptOffset.Y, _frm.Width, titleHeight + 2).Height);
 			g.FillRectangle(new SolidBrush(_frm.BackColor), ptOffset.X, ptOffset.Y, _frm.Width, _frm.Height);
 			DrawControl(_frm, ptOffset, g);
 			if (_frm.SupportVerticalLogo() || _shift == 0)
@@ -176,254 +176,254 @@ namespace HyperQAnalysis.Printouts
 			float[] preExerciseEcg = DataManager.GetInstance().ExerciseECG.GetExerciseEcgObj().preExerciseEcg;
 			float[] intraExerciseEcg = DataManager.GetInstance().ExerciseECG.GetExerciseEcgObj().intraExerciseEcg;
 			float[] postExerciseEcg = DataManager.GetInstance().ExerciseECG.GetExerciseEcgObj().postExerciseEcg;
-			int num = x + 175;
-			int num2 = y + (graphheight + 35);
-			int num3 = y + (graphheight + 35) * 2;
+			int graphX = x + 175;
+			int graph2Y = y + (graphheight + 35);
+			int graph3Y = y + (graphheight + 35) * 2;
 			Pen pen = new Pen(new SolidBrush(Color.Black));
-			g.DrawRectangle(pen, num, y, graphwidth, graphheight);
-			g.DrawRectangle(pen, num, num2, graphwidth, graphheight);
-			g.DrawRectangle(pen, num, num3, graphwidth, graphheight);
-			int num4 = 5;
-			_ = (double)TestManager.GetInstance().TestDuration / (double)num4;
-			string text = "";
+			g.DrawRectangle(pen, graphX, y, graphwidth, graphheight);
+			g.DrawRectangle(pen, graphX, graph2Y, graphwidth, graphheight);
+			g.DrawRectangle(pen, graphX, graph3Y, graphwidth, graphheight);
+			int xDivisions = 5;
+			_ = (double)TestManager.GetInstance().TestDuration / (double)xDivisions;
+			string label = "";
 			Font font = new Font(FontFamily.GenericSansSerif, 6f, FontStyle.Regular);
 			SizeF sizeF = default(SizeF);
-			int num5 = 0;
-			for (int i = 0; i <= graphwidth; i += graphwidth / num4)
+			int xTickValue = 0;
+			for (int i = 0; i <= graphwidth; i += graphwidth / xDivisions)
 			{
-				g.DrawLine(pen, num + i, y + graphheight, num + i, y + graphheight - 3);
-				g.DrawLine(pen, num + i, num2 + graphheight, num + i, num2 + graphheight - 3);
-				g.DrawLine(pen, num + i, num3 + graphheight, num + i, num3 + graphheight - 3);
-				text = num5.ToString();
-				sizeF = g.MeasureString(text, font);
-				g.DrawString(text, font, new SolidBrush(Color.Black), (float)(num + i) - sizeF.Width / 2f, y + graphheight + 3);
-				g.DrawString(text, font, new SolidBrush(Color.Black), (float)(num + i) - sizeF.Width / 2f, num2 + graphheight + 3);
-				g.DrawString(text, font, new SolidBrush(Color.Black), (float)(num + i) - sizeF.Width / 2f, num3 + graphheight + 3);
-				num5 += 500 / num4;
+				g.DrawLine(pen, graphX + i, y + graphheight, graphX + i, y + graphheight - 3);
+				g.DrawLine(pen, graphX + i, graph2Y + graphheight, graphX + i, graph2Y + graphheight - 3);
+				g.DrawLine(pen, graphX + i, graph3Y + graphheight, graphX + i, graph3Y + graphheight - 3);
+				label = xTickValue.ToString();
+				sizeF = g.MeasureString(label, font);
+				g.DrawString(label, font, new SolidBrush(Color.Black), (float)(graphX + i) - sizeF.Width / 2f, y + graphheight + 3);
+				g.DrawString(label, font, new SolidBrush(Color.Black), (float)(graphX + i) - sizeF.Width / 2f, graph2Y + graphheight + 3);
+				g.DrawString(label, font, new SolidBrush(Color.Black), (float)(graphX + i) - sizeF.Width / 2f, graph3Y + graphheight + 3);
+				xTickValue += 500 / xDivisions;
 			}
-			text = "(ms)";
-			sizeF = g.MeasureString(text, font);
-			g.DrawString(text, font, new SolidBrush(Color.Black), (float)(num + graphwidth / 2) - sizeF.Width / 2f, y + graphheight + 15);
-			g.DrawString(text, font, new SolidBrush(Color.Black), (float)(num + graphwidth / 2) - sizeF.Width / 2f, num2 + graphheight + 15);
-			g.DrawString(text, font, new SolidBrush(Color.Black), (float)(num + graphwidth / 2) - sizeF.Width / 2f, num3 + graphheight + 15);
-			double num6 = preExerciseEcg.Max() - preExerciseEcg.Min();
-			double num7 = intraExerciseEcg.Max() - intraExerciseEcg.Min();
-			double num8 = postExerciseEcg.Max() - postExerciseEcg.Min();
-			int num9 = 10;
-			double num10 = num6 / (double)(graphheight - num9 * 2);
-			double num11 = num7 / (double)(graphheight - num9 * 2);
-			double num12 = num8 / (double)(graphheight - num9 * 2);
-			int num13 = 0;
-			int num14 = 0;
-			int num15 = 0;
-			int num16 = 0;
-			int num17 = 0;
-			int num18 = 0;
-			double num19 = 0.0;
-			double num20 = 0.0;
-			double num21 = 0.0;
-			double num22 = preExerciseEcg.Min();
-			double num23 = intraExerciseEcg.Min();
-			double num24 = postExerciseEcg.Min();
-			int num25 = num;
+			label = "(ms)";
+			sizeF = g.MeasureString(label, font);
+			g.DrawString(label, font, new SolidBrush(Color.Black), (float)(graphX + graphwidth / 2) - sizeF.Width / 2f, y + graphheight + 15);
+			g.DrawString(label, font, new SolidBrush(Color.Black), (float)(graphX + graphwidth / 2) - sizeF.Width / 2f, graph2Y + graphheight + 15);
+			g.DrawString(label, font, new SolidBrush(Color.Black), (float)(graphX + graphwidth / 2) - sizeF.Width / 2f, graph3Y + graphheight + 15);
+			double preRange = preExerciseEcg.Max() - preExerciseEcg.Min();
+			double intraRange = intraExerciseEcg.Max() - intraExerciseEcg.Min();
+			double postRange = postExerciseEcg.Max() - postExerciseEcg.Min();
+			int verticalMargin = 10;
+			double preScale = preRange / (double)(graphheight - verticalMargin * 2);
+			double intraScale = intraRange / (double)(graphheight - verticalMargin * 2);
+			double postScale = postRange / (double)(graphheight - verticalMargin * 2);
+			int preY = 0;
+			int intraY = 0;
+			int postY = 0;
+			int prevPreY = 0;
+			int prevIntraY = 0;
+			int prevPostY = 0;
+			double preValue = 0.0;
+			double intraValue = 0.0;
+			double postValue = 0.0;
+			double preMin = preExerciseEcg.Min();
+			double intraMin = intraExerciseEcg.Min();
+			double postMin = postExerciseEcg.Min();
+			int currentX = graphX;
 			for (int j = 0; j < 499; j += 2)
 			{
-				num19 = (double)(preExerciseEcg[j] + preExerciseEcg[j + 1]) / 2.0;
-				num20 = (double)(intraExerciseEcg[j] + intraExerciseEcg[j + 1]) / 2.0;
-				num21 = (double)(postExerciseEcg[j] + postExerciseEcg[j + 1]) / 2.0;
-				num13 = y + graphheight - (int)((num19 - num22) / num10);
-				num14 = num2 + graphheight - (int)((num20 - num23) / num11);
-				num15 = num3 + graphheight - (int)((num21 - num24) / num12);
+				preValue = (double)(preExerciseEcg[j] + preExerciseEcg[j + 1]) / 2.0;
+				intraValue = (double)(intraExerciseEcg[j] + intraExerciseEcg[j + 1]) / 2.0;
+				postValue = (double)(postExerciseEcg[j] + postExerciseEcg[j + 1]) / 2.0;
+				preY = y + graphheight - (int)((preValue - preMin) / preScale);
+				intraY = graph2Y + graphheight - (int)((intraValue - intraMin) / intraScale);
+				postY = graph3Y + graphheight - (int)((postValue - postMin) / postScale);
 				if (j > 0)
 				{
-					g.DrawLine(pen, num25 - 1, num16 - num9, num25, num13 - num9);
-					g.DrawLine(pen, num25 - 1, num17 - num9, num25, num14 - num9);
-					g.DrawLine(pen, num25 - 1, num18 - num9, num25, num15 - num9);
+					g.DrawLine(pen, currentX - 1, prevPreY - verticalMargin, currentX, preY - verticalMargin);
+					g.DrawLine(pen, currentX - 1, prevIntraY - verticalMargin, currentX, intraY - verticalMargin);
+					g.DrawLine(pen, currentX - 1, prevPostY - verticalMargin, currentX, postY - verticalMargin);
 				}
-				num16 = num13;
-				num17 = num14;
-				num18 = num15;
-				num25++;
+				prevPreY = preY;
+				prevIntraY = intraY;
+				prevPostY = postY;
+				currentX++;
 			}
-			int num26 = 5;
-			double num27 = num6 / (double)num26;
-			double num28 = num7 / (double)num26;
-			double num29 = num8 / (double)num26;
-			int num30 = (graphheight - num9 * 2) / num26;
+			int yDivisions = 5;
+			double preStep = preRange / (double)yDivisions;
+			double intraStep = intraRange / (double)yDivisions;
+			double postStep = postRange / (double)yDivisions;
+			int rowStep = (graphheight - verticalMargin * 2) / yDivisions;
 			pen = new Pen(new SolidBrush(Color.DarkGray));
-			int num31 = 0;
-			for (int k = 0; k <= graphheight - num9 * 2; k += num30)
+			int yTickIndex = 0;
+			for (int k = 0; k <= graphheight - verticalMargin * 2; k += rowStep)
 			{
-				g.DrawLine(pen, num, y + graphheight - num9 - k, num + graphwidth, y + graphheight - num9 - k);
-				g.DrawLine(pen, num, num2 + graphheight - num9 - k, num + graphwidth, num2 + graphheight - num9 - k);
-				g.DrawLine(pen, num, num3 + graphheight - num9 - k, num + graphwidth, num3 + graphheight - num9 - k);
-				text = Math.Round(num22 + (double)num31 * num27, 1).ToString();
-				sizeF = g.MeasureString(text, font);
-				g.DrawString(text, font, new SolidBrush(Color.Black), (float)num - (sizeF.Width + 2f), (float)(y + graphheight - num9 - k) - sizeF.Height / 2f);
-				text = Math.Round(num23 + (double)num31 * num28, 1).ToString();
-				sizeF = g.MeasureString(text, font);
-				g.DrawString(text, font, new SolidBrush(Color.Black), (float)num - (sizeF.Width + 2f), (float)(num2 + graphheight - num9 - k) - sizeF.Height / 2f);
-				text = Math.Round((num24 + (double)num31 * num29) / 1000.0, 1).ToString();
-				sizeF = g.MeasureString(text, font);
-				g.DrawString(text, font, new SolidBrush(Color.Black), (float)num - (sizeF.Width + 2f), (float)(num3 + graphheight - num9 - k) - sizeF.Height / 2f);
-				num31++;
+				g.DrawLine(pen, graphX, y + graphheight - verticalMargin - k, graphX + graphwidth, y + graphheight - verticalMargin - k);
+				g.DrawLine(pen, graphX, graph2Y + graphheight - verticalMargin - k, graphX + graphwidth, graph2Y + graphheight - verticalMargin - k);
+				g.DrawLine(pen, graphX, graph3Y + graphheight - verticalMargin - k, graphX + graphwidth, graph3Y + graphheight - verticalMargin - k);
+				label = Math.Round(preMin + (double)yTickIndex * preStep, 1).ToString();
+				sizeF = g.MeasureString(label, font);
+				g.DrawString(label, font, new SolidBrush(Color.Black), (float)graphX - (sizeF.Width + 2f), (float)(y + graphheight - verticalMargin - k) - sizeF.Height / 2f);
+				label = Math.Round(intraMin + (double)yTickIndex * intraStep, 1).ToString();
+				sizeF = g.MeasureString(label, font);
+				g.DrawString(label, font, new SolidBrush(Color.Black), (float)graphX - (sizeF.Width + 2f), (float)(graph2Y + graphheight - verticalMargin - k) - sizeF.Height / 2f);
+				label = Math.Round((postMin + (double)yTickIndex * postStep) / 1000.0, 1).ToString();
+				sizeF = g.MeasureString(label, font);
+				g.DrawString(label, font, new SolidBrush(Color.Black), (float)graphX - (sizeF.Width + 2f), (float)(graph3Y + graphheight - verticalMargin - k) - sizeF.Height / 2f);
+				yTickIndex++;
 			}
-			text = "(mV)";
-			sizeF = g.MeasureString(text, font);
-			g.DrawString(text, font, new SolidBrush(Color.Black), num - 45, (float)(y + graphheight / 2) - sizeF.Height / 2f);
-			g.DrawString(text, font, new SolidBrush(Color.Black), num - 45, (float)(num2 + graphheight / 2) - sizeF.Height / 2f);
-			g.DrawString(text, font, new SolidBrush(Color.Black), num - 45, (float)(num3 + graphheight / 2) - sizeF.Height / 2f);
+			label = "(mV)";
+			sizeF = g.MeasureString(label, font);
+			g.DrawString(label, font, new SolidBrush(Color.Black), graphX - 45, (float)(y + graphheight / 2) - sizeF.Height / 2f);
+			g.DrawString(label, font, new SolidBrush(Color.Black), graphX - 45, (float)(graph2Y + graphheight / 2) - sizeF.Height / 2f);
+			g.DrawString(label, font, new SolidBrush(Color.Black), graphX - 45, (float)(graph3Y + graphheight / 2) - sizeF.Height / 2f);
 		}
 
 		private void calculate_voltages(ref float[] initialvoltage, ref float[] averagevoltage, ref float totalaveragevoltage)
 		{
 			int startStress = TestManager.GetInstance().StartStress;
 			int startRecovery = TestManager.GetInstance().StartRecovery;
-			int num = (int)Math.Max(0.0, Math.Round(1.0 * (double)startStress / 10.0));
+			int preStressCount = (int)Math.Max(0.0, Math.Round(1.0 * (double)startStress / 10.0));
 			Math.Max(0.0, Math.Round(1.0 * (double)startRecovery / 10.0));
-			float[] array = new float[12];
+			float[] leadSums = new float[12];
 			for (int i = 0; i < 12; i++)
 			{
-				int num2 = 0;
-				for (int j = 0; j < num; j++)
+				int validSampleCount = 0;
+				for (int j = 0; j < preStressCount; j++)
 				{
 					if (!double.IsNaN(DataManager.GetInstance().HQHandler.GetRMSData(i)[j]))
 					{
-						array[i] += DataManager.GetInstance().HQHandler.GetRMSData(i)[j];
-						num2++;
+						leadSums[i] += DataManager.GetInstance().HQHandler.GetRMSData(i)[j];
+						validSampleCount++;
 					}
 				}
-				if (num2 == 0)
+				if (validSampleCount == 0)
 				{
 					initialvoltage[i] = 0f;
 				}
 				else
 				{
-					initialvoltage[i] = (float)(1.0 * (double)array[i] / (double)num2);
+					initialvoltage[i] = (float)(1.0 * (double)leadSums[i] / (double)validSampleCount);
 				}
 			}
 			for (int k = 0; k < 12; k++)
 			{
-				array[k] = 0f;
+				leadSums[k] = 0f;
 			}
-			float num3 = 0f;
+			float voltageSum = 0f;
 			for (int l = 0; l < 12; l++)
 			{
-				int num4 = 0;
+				int totalValidCount = 0;
 				for (int m = 0; m < DataManager.GetInstance().HQHandler.GetRMSData(0).Length; m++)
 				{
 					if (!double.IsNaN(DataManager.GetInstance().HQHandler.GetRMSData(l)[m]))
 					{
-						array[l] += DataManager.GetInstance().HQHandler.GetRMSData(l)[m];
-						num4++;
+						leadSums[l] += DataManager.GetInstance().HQHandler.GetRMSData(l)[m];
+						totalValidCount++;
 					}
 				}
-				if (num4 == 0)
+				if (totalValidCount == 0)
 				{
 					averagevoltage[l] = 0f;
 				}
 				else
 				{
-					averagevoltage[l] = (float)(1.0 * (double)array[l] / (double)num4);
+					averagevoltage[l] = (float)(1.0 * (double)leadSums[l] / (double)totalValidCount);
 				}
 			}
 			for (int n = 0; n < 12; n++)
 			{
-				num3 += averagevoltage[n];
+				voltageSum += averagevoltage[n];
 			}
-			totalaveragevoltage = (float)(1.0 * (double)num3 / 12.0);
+			totalaveragevoltage = (float)(1.0 * (double)voltageSum / 12.0);
 		}
 
 		private float get_post_peak_heart_rate()
 		{
-			float num = 0f;
+			float defaultRate = 0f;
 			int startRecovery = TestManager.GetInstance().StartRecovery;
-			int num2 = (int)Math.Max(0.0, Math.Round(1.0 * (double)startRecovery / 10.0));
-			int num3 = DataManager.GetInstance().HRHandler.GetHRData().Length;
+			int recoveryStartIndex = (int)Math.Max(0.0, Math.Round(1.0 * (double)startRecovery / 10.0));
+			int hrDataLength = DataManager.GetInstance().HRHandler.GetHRData().Length;
 			float[] hRData = DataManager.GetInstance().HRHandler.GetHRData();
-			int num4 = 0;
-			float num5 = 0f;
-			for (int i = num2; i < num3; i++)
+			int validCount = 0;
+			float hrSum = 0f;
+			for (int i = recoveryStartIndex; i < hrDataLength; i++)
 			{
 				if (!double.IsNaN(hRData[i]) && hRData[i] > 0f)
 				{
-					num5 += hRData[i];
-					num4++;
+					hrSum += hRData[i];
+					validCount++;
 				}
 			}
-			if (num4 == 0)
+			if (validCount == 0)
 			{
 				return 0f;
 			}
-			return (float)(1.0 * (double)num5 / (double)num4);
+			return (float)(1.0 * (double)hrSum / (double)validCount);
 		}
 
 		private void DrawControl(Control ctl, Point ptOffset, Graphics g)
 		{
 			foreach (Control control in ctl.Controls)
 			{
-				int val = control.Left - _shift;
+				int controlLeft = control.Left - _shift;
 				if (!(control is BSPGraph) && !(control is BaseECGChart) && !(control is PictureBox))
 				{
-					val = ((!(control.Parent is GroupBox)) ? Math.Max(val, 20) : Math.Max(val, 5));
+					controlLeft = ((!(control.Parent is GroupBox)) ? Math.Max(controlLeft, 20) : Math.Max(controlLeft, 5));
 				}
 				else
 				{
-					val = Math.Max(val, 10);
-					int num = val + control.Width;
-					if (_maxWidth < num)
+					controlLeft = Math.Max(controlLeft, 10);
+					int controlRight = controlLeft + control.Width;
+					if (_maxWidth < controlRight)
 					{
-						_maxWidth = num;
+						_maxWidth = controlRight;
 					}
 				}
-				Point point = new Point(val, control.Top);
-				point.Offset(ptOffset.X, ptOffset.Y);
+				Point controlPoint = new Point(controlLeft, control.Top);
+				controlPoint.Offset(ptOffset.X, ptOffset.Y);
 				if (control is GroupBox)
 				{
-					DrawGroupBox((GroupBox)control, point, g);
+					DrawGroupBox((GroupBox)control, controlPoint, g);
 				}
 				else if (control is Button)
 				{
-					DrawButton((Button)control, point, g);
+					DrawButton((Button)control, controlPoint, g);
 				}
 				else if (control is TextBox)
 				{
-					DrawTextBox((TextBox)control, point, g);
+					DrawTextBox((TextBox)control, controlPoint, g);
 				}
 				else if (control is CheckBox)
 				{
-					DrawCheckBox((CheckBox)control, point, g);
+					DrawCheckBox((CheckBox)control, controlPoint, g);
 				}
 				else if (control is BSPVerticalLabel)
 				{
-					DrawVerticalLabel((BSPVerticalLabel)control, point, g);
+					DrawVerticalLabel((BSPVerticalLabel)control, controlPoint, g);
 				}
 				else if (control is Label)
 				{
-					DrawLabel((Label)control, point, g);
+					DrawLabel((Label)control, controlPoint, g);
 				}
 				else if (control is ComboBox)
 				{
-					DrawComboBox((ComboBox)control, point, g);
+					DrawComboBox((ComboBox)control, controlPoint, g);
 				}
 				else if (control is RadioButton)
 				{
-					DrawRadioButton((RadioButton)control, point, g);
+					DrawRadioButton((RadioButton)control, controlPoint, g);
 				}
 				else if (control is BSPDataGridView)
 				{
-					DrawDataGrid((BSPDataGridView)control, point, g);
+					DrawDataGrid((BSPDataGridView)control, controlPoint, g);
 				}
 				else
 				{
 					if (control is STGraphControl)
 					{
-						DrawSTGraphControl((STGraphControl)control, point, g);
+						DrawSTGraphControl((STGraphControl)control, controlPoint, g);
 						continue;
 					}
 					if (control is HQGraphControl)
 					{
-						DrawHQGraphControl((HQGraphControl)control, point, g);
+						DrawHQGraphControl((HQGraphControl)control, controlPoint, g);
 						continue;
 					}
 					if (control is HRGraph || control is GraphAxisX)
@@ -432,21 +432,21 @@ namespace HyperQAnalysis.Printouts
 					}
 					if (control is BSPGraph)
 					{
-						DrawChartFX((BSPGraph)(object)control, point, g);
+						DrawChartFX((BSPGraph)(object)control, controlPoint, g);
 						continue;
 					}
 					if (control is BaseChart)
 					{
-						DrawBSPChart((BaseChart)control, point, g);
+						DrawBSPChart((BaseChart)control, controlPoint, g);
 						continue;
 					}
 					if (!(control is PictureBox))
 					{
 						break;
 					}
-					DrawImage(((PictureBox)control).Image, point, g);
+					DrawImage(((PictureBox)control).Image, controlPoint, g);
 				}
-				DrawControl(control, point, g);
+				DrawControl(control, controlPoint, g);
 			}
 		}
 
@@ -462,9 +462,9 @@ namespace HyperQAnalysis.Printouts
 
 		private void DrawSTGraphControl(STGraphControl c, Point p, Graphics g)
 		{
-			STGraphControl c2 = (STGraphControl)_frm.GetGraphControl(c);
+			STGraphControl sourceGraph = (STGraphControl)_frm.GetGraphControl(c);
 			c.ResizeChart(228, 132);
-			c.CopyChart(c2);
+			c.CopyChart(sourceGraph);
 			Rectangle rChart = new Rectangle(p.X, p.Y, c.Width, c.Height);
 			c.Paint(g, rChart);
 		}
@@ -479,9 +479,9 @@ namespace HyperQAnalysis.Printouts
 
 		private void DrawHQGraphControl(HQGraphControl c, Point p, Graphics g)
 		{
-			HQGraphControl c2 = (HQGraphControl)_frm.GetGraphControl(c);
+			HQGraphControl sourceGraph = (HQGraphControl)_frm.GetGraphControl(c);
 			c.ResizeChart(228, 132);
-			c.CopyChart(c2);
+			c.CopyChart(sourceGraph);
 			Rectangle rChart = new Rectangle(p.X, p.Y, c.Width, c.Height);
 			c.Paint(g, rChart);
 		}

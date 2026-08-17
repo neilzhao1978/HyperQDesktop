@@ -80,15 +80,15 @@ namespace HyperQAnalysis.UI.Dialogs
 				DataGridViewRowCollection rows = patientDataGrid.Rows;
 				rows?.Clear();
 				FillTestsList(rows);
-				int num = patientDataGrid.SortedColumnID;
-				if (num < 0)
+				int sortedColumnId = patientDataGrid.SortedColumnID;
+				if (sortedColumnId < 0)
 				{
-					num = 0;
+					sortedColumnId = 0;
 				}
 				DataGridViewColumn dataGridViewColumn = null;
-				if (num > 0)
+				if (sortedColumnId > 0)
 				{
-					dataGridViewColumn = patientDataGrid.Columns[num];
+					dataGridViewColumn = patientDataGrid.Columns[sortedColumnId];
 				}
 				SortOrder saveSortOrder = patientDataGrid.SaveSortOrder;
 				ListSortDirection direction = ListSortDirection.Descending;
@@ -133,20 +133,20 @@ namespace HyperQAnalysis.UI.Dialogs
 		{
 			selectECGFile.InitialDirectory = currentDirectory;
 			OrderedDictionary orderedDictionary = StoreTests.SavedTestsList(currentDirectory);
-			string[] array = new string[8];
+			string[] cellValues = new string[8];
 			IEnumerator enumerator = orderedDictionary.Values.GetEnumerator();
 			while (enumerator.MoveNext())
 			{
-				string[] array2 = ((string)enumerator.Current).Split(',');
-				array[0] = toDateTime(array2[3], array2[6]).ToString(BSPAppSettings.SHORT_DATE_FORMAT);
-				array[1] = array2[0];
-				array[2] = array2[2];
-				array[3] = array2[1];
-				array[4] = array2[4];
-				array[5] = array2[8];
-				array[6] = array2[5];
-				array[7] = "";
-				object[] values = array;
+				string[] fields = ((string)enumerator.Current).Split(',');
+				cellValues[0] = toDateTime(fields[3], fields[6]).ToString(BSPAppSettings.SHORT_DATE_FORMAT);
+				cellValues[1] = fields[0];
+				cellValues[2] = fields[2];
+				cellValues[3] = fields[1];
+				cellValues[4] = fields[4];
+				cellValues[5] = fields[8];
+				cellValues[6] = fields[5];
+				cellValues[7] = "";
+				object[] values = cellValues;
 				rows.Add(values);
 			}
 			OKbutton.Enabled = patientDataGrid.RowCount > 0;
@@ -209,8 +209,8 @@ namespace HyperQAnalysis.UI.Dialogs
 
 		protected bool SelectECGFile()
 		{
-			bool flag = selectECGFile.ShowDialog() == DialogResult.OK;
-			if (flag)
+			bool confirmed = selectECGFile.ShowDialog() == DialogResult.OK;
+			if (confirmed)
 			{
 				IEnumerator enumerator = patientDataGrid.SelectedRows.GetEnumerator();
 				if (enumerator.MoveNext())
@@ -218,8 +218,8 @@ namespace HyperQAnalysis.UI.Dialogs
 					DataGridViewRow dataGridViewRow = (DataGridViewRow)enumerator.Current;
 					if ((string)dataGridViewRow.Cells[6].Value != SelectedFilename)
 					{
-						string text = (string)dataGridViewRow.Cells[4].Value;
-						string path = Path.Combine(Path.GetDirectoryName(text), StoreTests.GetFileName(text));
+						string testFile = (string)dataGridViewRow.Cells[4].Value;
+						string path = Path.Combine(Path.GetDirectoryName(testFile), StoreTests.GetFileName(testFile));
 						if (File.Exists(path))
 						{
 							try
@@ -235,7 +235,7 @@ namespace HyperQAnalysis.UI.Dialogs
 					UpdateEcgFilename(SelectedFilename, dataGridViewRow.Cells[4].Value.ToString());
 				}
 			}
-			return flag;
+			return confirmed;
 		}
 
 		protected void UpdateEcgFilename(string ecgFilename, string infoFilename)
@@ -484,9 +484,9 @@ namespace HyperQAnalysis.UI.Dialogs
 				try
 				{
 					CultureInfo provider = new CultureInfo("en-GB", useUserOverride: false);
-					DateTime dateTime = DateTime.ParseExact(DateUtils.FixDateChars(e.CellValue1.ToString()), BSPAppSettings.SHORT_DATE_FORMAT, provider);
-					DateTime value = DateTime.ParseExact(DateUtils.FixDateChars(e.CellValue2.ToString()), BSPAppSettings.SHORT_DATE_FORMAT, provider);
-					e.SortResult = dateTime.CompareTo(value);
+					DateTime date1 = DateTime.ParseExact(DateUtils.FixDateChars(e.CellValue1.ToString()), BSPAppSettings.SHORT_DATE_FORMAT, provider);
+					DateTime date2 = DateTime.ParseExact(DateUtils.FixDateChars(e.CellValue2.ToString()), BSPAppSettings.SHORT_DATE_FORMAT, provider);
+					e.SortResult = date1.CompareTo(date2);
 				}
 				catch (Exception message)
 				{

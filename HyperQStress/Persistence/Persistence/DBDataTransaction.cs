@@ -36,7 +36,7 @@ namespace Persistence
 
 		public bool Commit()
 		{
-			bool flag = true;
+			bool success = true;
 			IDbConnection conn = PersistenceLayer.GetInstance().CreateConnection();
 			try
 			{
@@ -58,7 +58,7 @@ namespace Persistence
 					}
 					catch (Exception exception)
 					{
-						flag = false;
+						success = false;
 						_log.Error("Error in transaction commit", exception);
 						try
 						{
@@ -80,7 +80,7 @@ namespace Persistence
 						{
 							PersistenceLayer.GetInstance().RefAccess.RemoveReference(s);
 						};
-						if (flag)
+						if (success)
 						{
 							_references.ForEach(action2);
 						}
@@ -88,7 +88,7 @@ namespace Persistence
 					catch (Exception exception3)
 					{
 						_log.Error("Error in transaction reference delete", exception3);
-						flag = false;
+						success = false;
 					}
 				}
 				finally
@@ -111,7 +111,7 @@ namespace Persistence
 				}
 			}
 			_cmds.Clear();
-			return flag;
+			return success;
 		}
 	}
 }

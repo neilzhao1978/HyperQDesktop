@@ -97,9 +97,9 @@ namespace GUIUtils.BSPChart
 
 		public unsafe virtual void SetPointArray(float[] values)
 		{
-			fixed (float* values2 = &values[0])
+			fixed (float* valuesPtr = &values[0])
 			{
-				SetPointArray(values2, values.Length);
+				SetPointArray(valuesPtr, values.Length);
 			}
 		}
 
@@ -158,10 +158,10 @@ namespace GUIUtils.BSPChart
 		{
 			if (_data != null)
 			{
-				int num = Length / 2;
-				if (num != _indexDisplace)
+				int centerIndex = Length / 2;
+				if (centerIndex != _indexDisplace)
 				{
-					_indexDisplace = num;
+					_indexDisplace = centerIndex;
 					Rescale();
 				}
 			}

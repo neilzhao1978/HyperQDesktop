@@ -109,15 +109,15 @@ namespace GUIUtils.BSPChart
 
 		public override void SetAxisSize()
 		{
-			foreach (XAxis item in xAxis)
+			foreach (XAxis xAxisItem in xAxis)
 			{
-				item.ParentSize = base.Width;
-				item.Size = (base.Width - base.Padding.Horizontal) / _graphsDistribution.X;
+				xAxisItem.ParentSize = base.Width;
+				xAxisItem.Size = (base.Width - base.Padding.Horizontal) / _graphsDistribution.X;
 			}
-			foreach (YAxis item2 in yAxis)
+			foreach (YAxis yAxisItem in yAxis)
 			{
-				item2.ParentSize = base.Height;
-				item2.Size = (base.Height - base.Padding.Vertical) / _graphsDistribution.Y;
+				yAxisItem.ParentSize = base.Height;
+				yAxisItem.Size = (base.Height - base.Padding.Vertical) / _graphsDistribution.Y;
 			}
 		}
 
@@ -151,9 +151,9 @@ namespace GUIUtils.BSPChart
 			for (int i = 0; i < xAxis.Count; i++)
 			{
 				xAxis[i].Location = base.Padding.Left + (base.Width - base.Padding.Horizontal) / _graphsDistribution.X * (i / _graphsDistribution.Y);
-				float num = (float)xAxis[i].Size * base.XScaleFactor;
-				xAxis[i].Min = (0f - num) / 2f;
-				xAxis[i].Max = num / 2f;
+				float range = (float)xAxis[i].Size * base.XScaleFactor;
+				xAxis[i].Min = (0f - range) / 2f;
+				xAxis[i].Max = range / 2f;
 			}
 		}
 
@@ -211,35 +211,35 @@ namespace GUIUtils.BSPChart
 
 		private void SetSeries()
 		{
-			int num = _graphsDistribution.X * _graphsDistribution.Y * 3;
-			if (num < Series.Count)
+			int seriesCount = _graphsDistribution.X * _graphsDistribution.Y * 3;
+			if (seriesCount < Series.Count)
 			{
-				Series.RemoveRange(num, Series.Count - num);
+				Series.RemoveRange(seriesCount, Series.Count - seriesCount);
 			}
-			if (num <= Series.Count)
+			if (seriesCount <= Series.Count)
 			{
 				return;
 			}
-			for (int i = Series.Count; i < num; i++)
+			for (int i = Series.Count; i < seriesCount; i++)
 			{
 				switch (i % 3)
 				{
 				case 0:
 				{
-					Signal signal2 = new Signal();
-					signal2.xAxis = xAxis[i / 3];
-					signal2.yAxis = yAxis[i / 3];
-					signal2.Color = REST_COLOR;
-					Series.Add(signal2);
+					Signal restSignal = new Signal();
+					restSignal.xAxis = xAxis[i / 3];
+					restSignal.yAxis = yAxis[i / 3];
+					restSignal.Color = REST_COLOR;
+					Series.Add(restSignal);
 					break;
 				}
 				case 1:
 				{
-					Signal signal = new Signal();
-					signal.xAxis = xAxis[i / 3];
-					signal.yAxis = yAxis[i / 3];
-					signal.Color = SIGNAL_COLOR;
-					Series.Add(signal);
+					Signal currentSignal = new Signal();
+					currentSignal.xAxis = xAxis[i / 3];
+					currentSignal.yAxis = yAxis[i / 3];
+					currentSignal.Color = SIGNAL_COLOR;
+					Series.Add(currentSignal);
 					break;
 				}
 				case 2:
@@ -259,20 +259,20 @@ namespace GUIUtils.BSPChart
 
 		private void SetAxis()
 		{
-			int num = _graphsDistribution.X * _graphsDistribution.Y;
-			if (num < xAxis.Count)
+			int axisCount = _graphsDistribution.X * _graphsDistribution.Y;
+			if (axisCount < xAxis.Count)
 			{
-				xAxis.RemoveRange(num, xAxis.Count - num);
-				yAxis.RemoveRange(num, yAxis.Count - num);
+				xAxis.RemoveRange(axisCount, xAxis.Count - axisCount);
+				yAxis.RemoveRange(axisCount, yAxis.Count - axisCount);
 			}
-			if (num > xAxis.Count)
+			if (axisCount > xAxis.Count)
 			{
-				for (int i = xAxis.Count; i < num; i++)
+				for (int i = xAxis.Count; i < axisCount; i++)
 				{
-					XAxis item = new XAxis(base.Width);
-					xAxis.Add(item);
-					YAxis item2 = new YAxis(base.Height);
-					yAxis.Add(item2);
+					XAxis xAxisItem = new XAxis(base.Width);
+					xAxis.Add(xAxisItem);
+					YAxis yAxisItem = new YAxis(base.Height);
+					yAxis.Add(yAxisItem);
 				}
 			}
 			SetAxisSize();

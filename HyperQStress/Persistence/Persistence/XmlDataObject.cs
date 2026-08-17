@@ -21,12 +21,12 @@ namespace Persistence
 
 		protected virtual void UpdateParameters()
 		{
-			DBField item = new DBField("UniqueId", "String", isReference: false, indexKey: true, primaryKey: true, append: false, DBField.SaveType.None, 36);
-			_parameters.Add(item);
-			DBField item2 = new DBField("Created", "DATETIME", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item2);
-			DBField item3 = new DBField("Modified", "DATETIME", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item3);
+			DBField uniqueIdField = new DBField("UniqueId", "String", isReference: false, indexKey: true, primaryKey: true, append: false, DBField.SaveType.None, 36);
+			_parameters.Add(uniqueIdField);
+			DBField createdField = new DBField("Created", "DATETIME", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(createdField);
+			DBField modifiedField = new DBField("Modified", "DATETIME", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(modifiedField);
 		}
 
 		public bool WriteObject(BaseDataObject dataObj, XmlWriter xmlWriter)
@@ -47,18 +47,18 @@ namespace Persistence
 			IEnumerator enumerator = _parameters.GetEnumerator();
 			while (enumerator.MoveNext())
 			{
-				DBField dBField = (DBField)enumerator.Current;
-				if (dBField.RefSaveType != 0)
+				DBField field = (DBField)enumerator.Current;
+				if (field.RefSaveType != 0)
 				{
-					object obj = values[dBField.FieldName];
-					if (obj != null)
+					object refFieldValue = values[field.FieldName];
+					if (refFieldValue != null)
 					{
-						string arrStr = GetArrStr(obj, dBField.RefSaveType);
+						string arrStr = GetArrStr(refFieldValue, field.RefSaveType);
 						if (arrStr != null)
 						{
-							xmlWriter.WriteStartElement(dBField.FieldName);
+							xmlWriter.WriteStartElement(field.FieldName);
 							xmlWriter.WriteAttributeString("type", "array");
-							xmlWriter.WriteAttributeString("arrType", dBField.RefSaveType.ToString());
+							xmlWriter.WriteAttributeString("arrType", field.RefSaveType.ToString());
 							xmlWriter.WriteAttributeString("val", arrStr.ToString());
 							xmlWriter.WriteEndElement();
 						}
@@ -66,12 +66,12 @@ namespace Persistence
 				}
 				else
 				{
-					object obj2 = values[dBField.FieldName];
-					if (obj2 != null)
+					object fieldValue = values[field.FieldName];
+					if (fieldValue != null)
 					{
-						xmlWriter.WriteStartElement(dBField.FieldName);
-						string value = ((string.Compare(dBField.ValueType, "DATETIME") != 0) ? Convert.ToString(obj2, SaveLocalization.SAVED_CULTURE) : ((DateTime)obj2).ToString("yyyy-MM-dd HH:mm:ss", SaveLocalization.SAVED_CULTURE));
-						xmlWriter.WriteAttributeString("type", dBField.ValueType);
+						xmlWriter.WriteStartElement(field.FieldName);
+						string value = ((string.Compare(field.ValueType, "DATETIME") != 0) ? Convert.ToString(fieldValue, SaveLocalization.SAVED_CULTURE) : ((DateTime)fieldValue).ToString("yyyy-MM-dd HH:mm:ss", SaveLocalization.SAVED_CULTURE));
+						xmlWriter.WriteAttributeString("type", field.ValueType);
 						xmlWriter.WriteAttributeString("val", value);
 						xmlWriter.WriteEndElement();
 					}
@@ -82,63 +82,63 @@ namespace Persistence
 
 		private string GetArrStr(object val, DBField.SaveType saveType)
 		{
-			StringBuilder stringBuilder = new StringBuilder(2000);
+			StringBuilder arrBuilder = new StringBuilder(2000);
 			string format = "{0} ";
 			switch (saveType)
 			{
 			case DBField.SaveType.Int:
 			{
-				int[] array3 = (int[])val;
-				if (array3 != null)
+				int[] intValues = (int[])val;
+				if (intValues != null)
 				{
-					for (int k = 0; k < array3.Length; k++)
+					for (int k = 0; k < intValues.Length; k++)
 					{
-						stringBuilder.AppendFormat(format, array3[k].ToString(SaveLocalization.SAVED_CULTURE));
+						arrBuilder.AppendFormat(format, intValues[k].ToString(SaveLocalization.SAVED_CULTURE));
 					}
 				}
 				break;
 			}
 			case DBField.SaveType.Float:
 			{
-				float[] array2 = (float[])val;
-				if (array2 != null)
+				float[] floatValues = (float[])val;
+				if (floatValues != null)
 				{
-					for (int j = 0; j < array2.Length; j++)
+					for (int j = 0; j < floatValues.Length; j++)
 					{
-						stringBuilder.AppendFormat(format, array2[j].ToString(SaveLocalization.SAVED_CULTURE));
+						arrBuilder.AppendFormat(format, floatValues[j].ToString(SaveLocalization.SAVED_CULTURE));
 					}
 				}
 				break;
 			}
 			case DBField.SaveType.Double:
 			{
-				double[] array4 = (double[])val;
-				if (array4 != null)
+				double[] doubleValues = (double[])val;
+				if (doubleValues != null)
 				{
-					for (int l = 0; l < array4.Length; l++)
+					for (int l = 0; l < doubleValues.Length; l++)
 					{
-						stringBuilder.AppendFormat(format, array4[l].ToString(SaveLocalization.SAVED_CULTURE));
+						arrBuilder.AppendFormat(format, doubleValues[l].ToString(SaveLocalization.SAVED_CULTURE));
 					}
 				}
 				break;
 			}
 			case DBField.SaveType.Short:
 			{
-				short[] array = (short[])val;
-				if (array != null)
+				short[] shortValues = (short[])val;
+				if (shortValues != null)
 				{
-					for (int i = 0; i < array.Length; i++)
+					for (int i = 0; i < shortValues.Length; i++)
 					{
-						stringBuilder.AppendFormat(format, array[i].ToString(SaveLocalization.SAVED_CULTURE));
+						arrBuilder.AppendFormat(format, shortValues[i].ToString(SaveLocalization.SAVED_CULTURE));
 					}
 				}
 				break;
 			}
 			}
-			if (stringBuilder.Length != 0)
+			if (arrBuilder.Length != 0)
 			{
-				stringBuilder.Remove(stringBuilder.Length - 1, 1);
-				return stringBuilder.ToString();
+				arrBuilder.Remove(arrBuilder.Length - 1, 1);
+				return arrBuilder.ToString();
 			}
 			return null;
 		}

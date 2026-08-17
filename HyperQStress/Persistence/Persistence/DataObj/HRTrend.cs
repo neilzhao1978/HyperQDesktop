@@ -71,20 +71,20 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["NumOfSamples"];
-			if (obj != DBNull.Value)
+			object numOfSamplesValue = _values["NumOfSamples"];
+			if (numOfSamplesValue != DBNull.Value)
 			{
-				_numOfSamples = (int)obj;
+				_numOfSamples = (int)numOfSamplesValue;
 			}
-			object obj2 = _values["ValData"];
-			if (obj2 != DBNull.Value)
+			object valDataValue = _values["ValData"];
+			if (valDataValue != DBNull.Value)
 			{
-				_valData = (float[])obj2;
+				_valData = (float[])valDataValue;
 			}
-			object obj3 = _values["NoisyData"];
-			if (obj3 != DBNull.Value)
+			object noisyDataValue = _values["NoisyData"];
+			if (noisyDataValue != DBNull.Value)
 			{
-				_noisyData = (float[])obj3;
+				_noisyData = (float[])noisyDataValue;
 			}
 		}
 	}

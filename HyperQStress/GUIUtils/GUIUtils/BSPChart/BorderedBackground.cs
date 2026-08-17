@@ -139,20 +139,20 @@ namespace GUIUtils.BSPChart
 				_backImage.Dispose();
 			}
 			_backImage = new Bitmap(_size.Width, _size.Height);
-			Graphics graphics = Graphics.FromImage(_backImage);
-			ExtendedGraphics extendedGraphics = new ExtendedGraphics(graphics);
-			Rectangle rect = new Rectangle(0, 0, _size.Width, _size.Height);
-			graphics.FillRectangle(new SolidBrush(Color.Transparent), rect);
-			graphics.SmoothingMode = SmoothingMode.HighQuality;
+			Graphics imageGraphics = Graphics.FromImage(_backImage);
+			ExtendedGraphics extendedGraphics = new ExtendedGraphics(imageGraphics);
+			Rectangle imageRect = new Rectangle(0, 0, _size.Width, _size.Height);
+			imageGraphics.FillRectangle(new SolidBrush(Color.Transparent), imageRect);
+			imageGraphics.SmoothingMode = SmoothingMode.HighQuality;
 			if (_borderRounded)
 			{
-				float num = ((float)_borderWidth - 1f) / 2f;
-				RectangleF rectangleF = new RectangleF((float)rect.Left + num, (float)rect.Top + num, rect.Width - _borderWidth, rect.Height - _borderWidth);
-				extendedGraphics.DrawRoundRectangle(new Pen(_borderColor, _borderWidth), rectangleF.Left, rectangleF.Top, rectangleF.Width, rectangleF.Height, 8f);
+				float borderOffset = ((float)_borderWidth - 1f) / 2f;
+				RectangleF borderRect = new RectangleF((float)imageRect.Left + borderOffset, (float)imageRect.Top + borderOffset, imageRect.Width - _borderWidth, imageRect.Height - _borderWidth);
+				extendedGraphics.DrawRoundRectangle(new Pen(_borderColor, _borderWidth), borderRect.Left, borderRect.Top, borderRect.Width, borderRect.Height, 8f);
 			}
 			else
 			{
-				graphics.DrawRectangle(new Pen(_borderColor, _borderWidth), 0, 0, rect.Width - 1, rect.Height - 1);
+				imageGraphics.DrawRectangle(new Pen(_borderColor, _borderWidth), 0, 0, imageRect.Width - 1, imageRect.Height - 1);
 			}
 			_redrawImage = false;
 		}

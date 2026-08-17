@@ -18,8 +18,8 @@ namespace GUIUtils
 
 		public static void DrawRoundedRectangle(Graphics graphics, Rectangle bounds, int cornerRadius, Pen drawPen, Color fillColor)
 		{
-			int num = Convert.ToInt32(Math.Ceiling(drawPen.Width));
-			bounds = Rectangle.Inflate(bounds, -num, -num);
+			int penInset = Convert.ToInt32(Math.Ceiling(drawPen.Width));
+			bounds = Rectangle.Inflate(bounds, -penInset, -penInset);
 			LineCap endCap = (drawPen.StartCap = LineCap.Round);
 			drawPen.EndCap = endCap;
 			GraphicsPath graphicsPath = new GraphicsPath();

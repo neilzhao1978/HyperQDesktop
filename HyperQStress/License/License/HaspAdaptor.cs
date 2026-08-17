@@ -16,20 +16,20 @@ namespace License
 		{
 			try
 			{
-				FeatureOptions add = FeatureOptions.NotRemote;
-				feature.SetOptions(add, FeatureOptions.Default);
+				FeatureOptions options = FeatureOptions.NotRemote;
+				feature.SetOptions(options, FeatureOptions.Default);
 				Hasp hasp = new Hasp(feature);
 				HaspStatus haspStatus = hasp.Login("4PMFPiEsTVOCinNUgvrwrgbWHhAlmTa5Jf/wH1BMesccD7Bn0KEFNSWBY8lGQfEmqa7fc+8Ufe5YCSRodvMF64CMaMj8AcxhlBQaIq/v/putCwEEb39d6mk+EkBy/OxHMBoBnuTZD+iCSSOjhJ9OcMpj2ZONMuuW64RgBWPZTY9HSG56P+Ow/bQxyvPi0z6WhPD8nVyVTlxQx2j9V+8H3pLVIqT2Qrnbx7dNU4nNgpxVdP8oOWtTw/Kcz5RvspUTVXSWSJ08DeucRVjGpdC5Yx+bIDrNLAKlGjbL1D4EEaqqftn8RCeswW+Qu4VaU8JWXRIuT8OLHrbGYp7EK6LGykFsX1R3yQrDklYrxzpqV67Fk6Ya9XUQJJ5d1g2lIfo+4EqM5PehagpnQPTgYSSlG1VoKvyWTY7xz0At/v30F6ytnp5aSZ0C1BgwZPY4ImYwlFtbPyTItwLQVasQfn3YzsZSWkSy3p5BL28s8y+B+KNHVG6NRDGDpZiiv0yoMspj68/THGDu9UdaHHgex0lDz63E8XKrieU/FjSk3duNpFD7Kf6lxYZz5NgFBS/8lf0USeNnmIWuofMSXo/wPx+jTDLqJm8HMJ6RhYlZ8fxNYsNGTujBMSKfcN1Rp3VabwGd1tZHTZ+psMO7WxQ7OCBdYhSRIPtgeswTFOcVOOng0jwa63ArxVn/EGV8QGlOWhegxNhV/O05jHgLazdKV133nA0DwHENpl3w0vrZR7grNRLnpUovOI5BuLtl1HIACnMIcI699EWw6614ftnWQNEi7pQXZU0Pqru2bRzHVweMUcG7IC2Okq3lskVatCgfot4Own7Ce6hjW5zrp92SSPwOOQDC2iBTpOykPh9zSj4Ad+dY7tCbfCERrSGqGWC8Mhe2ok4BKCUF72bzKJ0DuZobumCSXAPZykGtBCcN0kZS3zU=");
-				bool num = hasp.IsLoggedIn();
-				if (!num)
+				bool loggedIn = hasp.IsLoggedIn();
+				if (!loggedIn)
 				{
 					_log.Error("Hasp not connected: " + haspStatus);
 				}
-				return num ? hasp : null;
+				return loggedIn ? hasp : null;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return null;
 			}
 		}
@@ -45,16 +45,16 @@ namespace License
 			try
 			{
 				Hasp hasp = Connect(HaspFeature.FromFeature(program));
-				bool num = hasp != null;
-				if (num)
+				bool connected = hasp != null;
+				if (connected)
 				{
 					Disconnect(hasp);
 				}
-				return num;
+				return connected;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return false;
 			}
 		}
@@ -64,14 +64,14 @@ namespace License
 			try
 			{
 				Hasp hasp = Connect(HaspFeature.FromFeature(program));
-				bool result = hasp.IsLoggedIn();
+				bool loggedIn = hasp.IsLoggedIn();
 				hasp.GetSessionInfo(Hasp.SessionInfo, ref info);
 				Disconnect(hasp);
-				return result;
+				return loggedIn;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return false;
 			}
 		}
@@ -90,9 +90,9 @@ namespace License
 				Disconnect(hasp);
 				return info;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return "";
 			}
 		}
@@ -106,9 +106,9 @@ namespace License
 				Hasp.GetInfo("<?xml version=\"1.0\" encoding=\"UTF-8\" ?><haspscope/>", format, "4PMFPiEsTVOCinNUgvrwrgbWHhAlmTa5Jf/wH1BMesccD7Bn0KEFNSWBY8lGQfEmqa7fc+8Ufe5YCSRodvMF64CMaMj8AcxhlBQaIq/v/putCwEEb39d6mk+EkBy/OxHMBoBnuTZD+iCSSOjhJ9OcMpj2ZONMuuW64RgBWPZTY9HSG56P+Ow/bQxyvPi0z6WhPD8nVyVTlxQx2j9V+8H3pLVIqT2Qrnbx7dNU4nNgpxVdP8oOWtTw/Kcz5RvspUTVXSWSJ08DeucRVjGpdC5Yx+bIDrNLAKlGjbL1D4EEaqqftn8RCeswW+Qu4VaU8JWXRIuT8OLHrbGYp7EK6LGykFsX1R3yQrDklYrxzpqV67Fk6Ya9XUQJJ5d1g2lIfo+4EqM5PehagpnQPTgYSSlG1VoKvyWTY7xz0At/v30F6ytnp5aSZ0C1BgwZPY4ImYwlFtbPyTItwLQVasQfn3YzsZSWkSy3p5BL28s8y+B+KNHVG6NRDGDpZiiv0yoMspj68/THGDu9UdaHHgex0lDz63E8XKrieU/FjSk3duNpFD7Kf6lxYZz5NgFBS/8lf0USeNnmIWuofMSXo/wPx+jTDLqJm8HMJ6RhYlZ8fxNYsNGTujBMSKfcN1Rp3VabwGd1tZHTZ+psMO7WxQ7OCBdYhSRIPtgeswTFOcVOOng0jwa63ArxVn/EGV8QGlOWhegxNhV/O05jHgLazdKV133nA0DwHENpl3w0vrZR7grNRLnpUovOI5BuLtl1HIACnMIcI699EWw6614ftnWQNEi7pQXZU0Pqru2bRzHVweMUcG7IC2Okq3lskVatCgfot4Own7Ce6hjW5zrp92SSPwOOQDC2iBTpOykPh9zSj4Ad+dY7tCbfCERrSGqGWC8Mhe2ok4BKCUF72bzKJ0DuZobumCSXAPZykGtBCcN0kZS3zU=", ref info);
 				return info;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return "";
 			}
 		}
@@ -127,9 +127,9 @@ namespace License
 				Disconnect(hasp);
 				return rtc;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return rtc;
 			}
 		}
@@ -153,20 +153,20 @@ namespace License
 				{
 					return null;
 				}
-				byte[] array = new byte[size];
-				HaspStatus haspStatus = file.Read(array, 0, offset + length);
-				byte[] array2 = new byte[length];
-				Array.Copy(array, offset, array2, 0, length);
+				byte[] buffer = new byte[size];
+				HaspStatus haspStatus = file.Read(buffer, 0, offset + length);
+				byte[] data = new byte[length];
+				Array.Copy(buffer, offset, data, 0, length);
 				if (haspStatus != 0)
 				{
 					return null;
 				}
 				Disconnect(hasp);
-				return array2;
+				return data;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return null;
 			}
 		}
@@ -197,9 +197,9 @@ namespace License
 				Disconnect(hasp);
 				return true;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return false;
 			}
 		}
@@ -222,9 +222,9 @@ namespace License
 				Disconnect(hasp);
 				return true;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return false;
 			}
 		}
@@ -239,9 +239,9 @@ namespace License
 					return false;
 				}
 				StreamReader streamReader = new StreamReader(file);
-				char[] array = new char[(int)file.Length];
-				streamReader.Read(array, 0, array.Length);
-				string updateXml = new string(array);
+				char[] buffer = new char[(int)file.Length];
+				streamReader.Read(buffer, 0, buffer.Length);
+				string updateXml = new string(buffer);
 				streamReader.Close();
 				file.Close();
 				string acknowledgeXml = null;
@@ -252,9 +252,9 @@ namespace License
 				Disconnect(hasp);
 				return true;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return false;
 			}
 		}
@@ -277,9 +277,9 @@ namespace License
 				Disconnect(hasp);
 				return text;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return "";
 			}
 		}
@@ -306,9 +306,9 @@ namespace License
 				Disconnect(hasp);
 				return text;
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return "";
 			}
 		}
@@ -324,12 +324,12 @@ namespace License
 			{
 				return "";
 			}
-			string text = str;
-			while (text.Length > 1 && text[0] == '0')
+			string trimmed = str;
+			while (trimmed.Length > 1 && trimmed[0] == '0')
 			{
-				text = text.Remove(0, 1);
+				trimmed = trimmed.Remove(0, 1);
 			}
-			return text;
+			return trimmed;
 		}
 	}
 }

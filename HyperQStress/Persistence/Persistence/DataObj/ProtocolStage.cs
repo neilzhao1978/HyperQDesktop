@@ -183,55 +183,55 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["ProtocolID"];
-			if (obj != DBNull.Value)
+			object protocolIDValue = _values["ProtocolID"];
+			if (protocolIDValue != DBNull.Value)
 			{
-				_protocolID = (string)obj;
+				_protocolID = (string)protocolIDValue;
 			}
-			object obj2 = _values["StageType"];
-			if (obj2 != DBNull.Value)
+			object stageTypeValue = _values["StageType"];
+			if (stageTypeValue != DBNull.Value)
 			{
-				_stageType = (int)obj2;
+				_stageType = (int)stageTypeValue;
 			}
-			object obj3 = _values["Number"];
-			if (obj3 != DBNull.Value)
+			object numberValue = _values["Number"];
+			if (numberValue != DBNull.Value)
 			{
-				_number = (int)obj3;
+				_number = (int)numberValue;
 			}
-			object obj4 = _values["Speed"];
-			if (obj4 != DBNull.Value)
+			object speedValue = _values["Speed"];
+			if (speedValue != DBNull.Value)
 			{
-				_speed = (float)obj4;
+				_speed = (float)speedValue;
 			}
-			object obj5 = _values["Grade"];
-			if (obj5 != DBNull.Value)
+			object gradeValue = _values["Grade"];
+			if (gradeValue != DBNull.Value)
 			{
-				_grade = (float)obj5;
+				_grade = (float)gradeValue;
 			}
-			object obj6 = _values["Duration"];
-			if (obj6 != DBNull.Value)
+			object durationValue = _values["Duration"];
+			if (durationValue != DBNull.Value)
 			{
-				_duration = (string)obj6;
+				_duration = (string)durationValue;
 			}
-			object obj7 = _values["BPMeasure"];
-			if (obj7 != DBNull.Value)
+			object bpMeasureValue = _values["BPMeasure"];
+			if (bpMeasureValue != DBNull.Value)
 			{
-				_bPMeasure = (string)obj7;
+				_bPMeasure = (string)bpMeasureValue;
 			}
-			object obj8 = _values["BPRepeat"];
-			if (obj8 != DBNull.Value)
+			object bpRepeatValue = _values["BPRepeat"];
+			if (bpRepeatValue != DBNull.Value)
 			{
-				_bPRepeat = (string)obj8;
+				_bPRepeat = (string)bpRepeatValue;
 			}
-			object obj9 = _values["PrintFirst"];
-			if (obj9 != DBNull.Value)
+			object printFirstValue = _values["PrintFirst"];
+			if (printFirstValue != DBNull.Value)
 			{
-				_printFirst = (string)obj9;
+				_printFirst = (string)printFirstValue;
 			}
-			object obj10 = _values["PrintRepeat"];
-			if (obj10 != DBNull.Value)
+			object printRepeatValue = _values["PrintRepeat"];
+			if (printRepeatValue != DBNull.Value)
 			{
-				_printRepeat = (string)obj10;
+				_printRepeat = (string)printRepeatValue;
 			}
 		}
 	}

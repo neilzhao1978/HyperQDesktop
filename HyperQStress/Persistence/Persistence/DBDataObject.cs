@@ -35,12 +35,12 @@ namespace Persistence
 
 		protected virtual void UpdateParameters()
 		{
-			DBField item = new DBField("UniqueId", "String", isReference: false, indexKey: true, primaryKey: true, append: false, DBField.SaveType.None, 36);
-			_parameters.Add(item);
-			DBField item2 = new DBField("Created", "DATETIME", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item2);
-			DBField item3 = new DBField("Modified", "DATETIME", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item3);
+			DBField uniqueIdField = new DBField("UniqueId", "String", isReference: false, indexKey: true, primaryKey: true, append: false, DBField.SaveType.None, 36);
+			_parameters.Add(uniqueIdField);
+			DBField createdField = new DBField("Created", "DATETIME", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(createdField);
+			DBField modifiedField = new DBField("Modified", "DATETIME", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(modifiedField);
 		}
 
 		public bool Update(BaseDataObject dataObj)
@@ -73,7 +73,7 @@ namespace Persistence
 
 		public bool Update(BaseDataObject dataObj, DBDataTransaction transaction)
 		{
-			List<string> list = new List<string>();
+			List<string> refList = new List<string>();
 			Hashtable values = dataObj.GetValues();
 			IEnumerator enumerator = _parameters.GetEnumerator();
 			while (enumerator.MoveNext())
@@ -81,14 +81,14 @@ namespace Persistence
 				DBField dBField = (DBField)enumerator.Current;
 				if (dBField.IsReference)
 				{
-					list.Add((string)values[dBField.FieldName + "_ref"]);
+					refList.Add((string)values[dBField.FieldName + "_ref"]);
 				}
 			}
 			if (!CreateUpdateCommand(dataObj, out var cmd, deleteRef: false))
 			{
 				return false;
 			}
-			transaction.AddCommand(cmd, list);
+			transaction.AddCommand(cmd, refList);
 			return true;
 		}
 
@@ -105,12 +105,12 @@ namespace Persistence
 				cmd.Connection = dbConnection;
 				try
 				{
-					int num = cmd.ExecuteNonQuery();
-					if (num != -1)
+					int rowsAffected = cmd.ExecuteNonQuery();
+					if (rowsAffected != -1)
 					{
 						dataObj.IsNew = false;
 					}
-					return num != -1;
+					return rowsAffected != -1;
 				}
 				catch (Exception message)
 				{
@@ -147,15 +147,15 @@ namespace Persistence
 				{
 					if (dbCommand.ExecuteNonQuery() == -1)
 					{
-						bool result = true;
+						bool success = true;
 						for (int i = 0; i < refList.Count; i++)
 						{
 							if (!_factory.RefAccess.RemoveReference(refList[i]))
 							{
-								result = false;
+								success = false;
 							}
 						}
-						return result;
+						return success;
 					}
 					return false;
 				}
@@ -196,13 +196,13 @@ namespace Persistence
 		public bool Select(SelectCriteria criteria, BaseDataObject dataObj, out ArrayList itemList, bool withReferences)
 		{
 			itemList = new ArrayList();
-			bool result = true;
-			Hashtable hashtable = new Hashtable();
+			bool success = true;
+			Hashtable refSaveTypes = new Hashtable();
 			for (int i = 0; i < _parameters.Count; i++)
 			{
 				if (_parameters[i].IsReference)
 				{
-					hashtable.Add(_parameters[i].FieldName, _parameters[i].RefSaveType);
+					refSaveTypes.Add(_parameters[i].FieldName, _parameters[i].RefSaveType);
 				}
 			}
 			using (IDbConnection dbConnection = _factory.CreateConnection())
@@ -225,23 +225,23 @@ namespace Persistence
 							{
 								try
 								{
-									if (hashtable[enumerator.Current] != null)
+									if (refSaveTypes[enumerator.Current] != null)
 									{
-										object obj = dataReader[(string)enumerator.Current];
-										if (obj == DBNull.Value)
+										object rawValue = dataReader[(string)enumerator.Current];
+										if (rawValue == DBNull.Value)
 										{
 											continue;
 										}
-										string text = (string)obj;
-										values[(string)enumerator.Current + "_ref"] = text;
+										string refId = (string)rawValue;
+										values[(string)enumerator.Current + "_ref"] = refId;
 										if (withReferences)
 										{
-											object obj2 = _factory.RefAccess.LoadItem(text, (DBField.SaveType)hashtable[enumerator.Current]);
-											if (obj2 == null)
+											object loadedItem = _factory.RefAccess.LoadItem(refId, (DBField.SaveType)refSaveTypes[enumerator.Current]);
+											if (loadedItem == null)
 											{
 												return false;
 											}
-											values[enumerator.Current] = obj2;
+											values[enumerator.Current] = loadedItem;
 										}
 										continue;
 									}
@@ -251,7 +251,7 @@ namespace Persistence
 								{
 									_log.Error(message);
 									values[enumerator.Current] = null;
-									result = false;
+									success = false;
 								}
 							}
 							baseDataObject.UpdateProperties();
@@ -263,14 +263,14 @@ namespace Persistence
 				catch (Exception message2)
 				{
 					_log.Error(message2);
-					result = false;
+					success = false;
 				}
 				finally
 				{
 					dbConnection.Close();
 				}
 			}
-			return result;
+			return success;
 		}
 
 		public bool SelectVal(SelectCriteria criteria, SelectFunc func, out ArrayList itemList)
@@ -315,87 +315,87 @@ namespace Persistence
 			{
 				return null;
 			}
-			DBField[] array = new DBField[count];
+			DBField[] fields = new DBField[count];
 			for (int i = 0; i < _parameters.Count; i++)
 			{
-				array[i] = _parameters[i];
+				fields[i] = _parameters[i];
 			}
-			return array;
+			return fields;
 		}
 
 		protected bool CreateInsertCommand(BaseDataObject dataObject, out IDbCommand cmd)
 		{
 			cmd = _factory.CreateCommand();
 			Hashtable values = dataObject.GetValues();
-			StringBuilder stringBuilder = new StringBuilder("Insert into " + TableName + " (");
+			StringBuilder sql = new StringBuilder("Insert into " + TableName + " (");
 			IEnumerator enumerator = _parameters.GetEnumerator();
 			while (enumerator.MoveNext())
 			{
 				DBField dBField = (DBField)enumerator.Current;
-				stringBuilder.Append(dBField.FieldName);
-				stringBuilder.Append(",");
+				sql.Append(dBField.FieldName);
+				sql.Append(",");
 			}
-			stringBuilder.Remove(stringBuilder.Length - 1, 1);
-			stringBuilder.Append(") values (");
+			sql.Remove(sql.Length - 1, 1);
+			sql.Append(") values (");
 			IEnumerator enumerator2 = _parameters.GetEnumerator();
 			while (enumerator2.MoveNext())
 			{
 				DBField dBField2 = (DBField)enumerator2.Current;
 				if (!dBField2.IsReference)
 				{
-					object obj = values[dBField2.FieldName];
-					if (obj == null)
+					object fieldValue = values[dBField2.FieldName];
+					if (fieldValue == null)
 					{
-						stringBuilder.Append("null");
+						sql.Append("null");
 					}
 					else if (dBField2.ValueType.Equals("String"))
 					{
-						stringBuilder.Append("'");
-						string text = ((string)obj).Replace("\\", "\\\\");
-						text = text.Replace("'", "\\'");
-						stringBuilder.Append(text.ToString());
-						stringBuilder.Append("'");
+						sql.Append("'");
+						string escaped = ((string)fieldValue).Replace("\\", "\\\\");
+						escaped = escaped.Replace("'", "\\'");
+						sql.Append(escaped.ToString());
+						sql.Append("'");
 					}
 					else if (dBField2.ValueType.Equals("DATETIME"))
 					{
-						stringBuilder.Append("'");
-						stringBuilder.AppendFormat(SaveLocalization.SAVED_CULTURE, "{0:yyyy-MM-dd HH:mm:ss}", new object[1] { obj });
-						stringBuilder.Append("'");
+						sql.Append("'");
+						sql.AppendFormat(SaveLocalization.SAVED_CULTURE, "{0:yyyy-MM-dd HH:mm:ss}", new object[1] { fieldValue });
+						sql.Append("'");
 					}
 					else
 					{
-						stringBuilder.AppendFormat(SaveLocalization.SAVED_CULTURE, "{0}", new object[1] { obj });
+						sql.AppendFormat(SaveLocalization.SAVED_CULTURE, "{0}", new object[1] { fieldValue });
 					}
 				}
 				else
 				{
-					string text2 = _factory.RefAccess.SaveItem(TableName, dBField2.FieldName, values[dBField2.FieldName], dBField2.RefSaveType, null);
-					if (text2 == null)
+					string refId = _factory.RefAccess.SaveItem(TableName, dBField2.FieldName, values[dBField2.FieldName], dBField2.RefSaveType, null);
+					if (refId == null)
 					{
-						stringBuilder.Append("null");
+						sql.Append("null");
 					}
 					else
 					{
-						stringBuilder.Append("'");
-						string text3 = text2.Replace("\\", "\\\\");
-						stringBuilder.Append(text3.ToString());
-						stringBuilder.Append("'");
+						sql.Append("'");
+						string escapedRef = refId.Replace("\\", "\\\\");
+						sql.Append(escapedRef.ToString());
+						sql.Append("'");
 						string key = dBField2.FieldName + "_ref";
 						if (values[key] == null)
 						{
-							values.Add(key, text2);
+							values.Add(key, refId);
 						}
 						else
 						{
-							values[key] = text2;
+							values[key] = refId;
 						}
 					}
 				}
-				stringBuilder.Append(",");
+				sql.Append(",");
 			}
-			stringBuilder.Remove(stringBuilder.Length - 1, 1);
-			stringBuilder.Append(")");
-			cmd.CommandText = stringBuilder.ToString();
+			sql.Remove(sql.Length - 1, 1);
+			sql.Append(")");
+			cmd.CommandText = sql.ToString();
 			return true;
 		}
 
@@ -403,7 +403,7 @@ namespace Persistence
 		{
 			cmd = _factory.CreateCommand();
 			Hashtable values = dataObject.GetValues();
-			StringBuilder stringBuilder = new StringBuilder("Update " + TableName + " set ");
+			StringBuilder sql = new StringBuilder("Update " + TableName + " set ");
 			IEnumerator enumerator = _parameters.GetEnumerator();
 			while (enumerator.MoveNext())
 			{
@@ -412,56 +412,56 @@ namespace Persistence
 				{
 					continue;
 				}
-				stringBuilder.Append(dBField.FieldName);
-				stringBuilder.Append(" = ");
+				sql.Append(dBField.FieldName);
+				sql.Append(" = ");
 				if (!dBField.IsReference)
 				{
-					object obj = values[dBField.FieldName];
-					if (obj == null)
+					object fieldValue = values[dBField.FieldName];
+					if (fieldValue == null)
 					{
-						stringBuilder.Append("null");
+						sql.Append("null");
 					}
 					else if (dBField.ValueType.Equals("String"))
 					{
-						stringBuilder.Append("'");
-						string text = ((string)obj).Replace("\\", "\\\\");
-						text = text.Replace("'", "\\'");
-						stringBuilder.Append(text.ToString());
-						stringBuilder.Append("'");
+						sql.Append("'");
+						string escaped = ((string)fieldValue).Replace("\\", "\\\\");
+						escaped = escaped.Replace("'", "\\'");
+						sql.Append(escaped.ToString());
+						sql.Append("'");
 					}
 					else if (dBField.ValueType.Equals("DATETIME"))
 					{
-						stringBuilder.Append("'");
-						stringBuilder.AppendFormat(SaveLocalization.SAVED_CULTURE, "{0:yyyy-MM-dd HH:mm:ss}", new object[1] { obj });
-						stringBuilder.Append("'");
+						sql.Append("'");
+						sql.AppendFormat(SaveLocalization.SAVED_CULTURE, "{0:yyyy-MM-dd HH:mm:ss}", new object[1] { fieldValue });
+						sql.Append("'");
 					}
 					else
 					{
-						stringBuilder.AppendFormat(SaveLocalization.SAVED_CULTURE, "{0}", new object[1] { obj });
+						sql.AppendFormat(SaveLocalization.SAVED_CULTURE, "{0}", new object[1] { fieldValue });
 					}
 				}
 				else
 				{
 					string fileName = (string)values[dBField.FieldName + "_ref"];
-					string text2 = _factory.RefAccess.SaveItem(TableName, dBField.FieldName, values[dBField.FieldName], dBField.RefSaveType, fileName);
-					if (text2 == null)
+					string refId = _factory.RefAccess.SaveItem(TableName, dBField.FieldName, values[dBField.FieldName], dBField.RefSaveType, fileName);
+					if (refId == null)
 					{
-						stringBuilder.Append("null");
+						sql.Append("null");
 					}
 					else
 					{
-						values[dBField.FieldName + "_ref"] = text2;
-						stringBuilder.Append("'");
-						string text3 = text2.Replace("\\", "\\\\");
-						stringBuilder.Append(text3.ToString());
-						stringBuilder.Append("'");
+						values[dBField.FieldName + "_ref"] = refId;
+						sql.Append("'");
+						string escapedRef = refId.Replace("\\", "\\\\");
+						sql.Append(escapedRef.ToString());
+						sql.Append("'");
 					}
 				}
-				stringBuilder.Append(",");
+				sql.Append(",");
 			}
-			stringBuilder.Remove(stringBuilder.Length - 1, 1);
-			stringBuilder.AppendFormat(" where UniqueId = '{0}'", values["UniqueId"].ToString());
-			cmd.CommandText = stringBuilder.ToString();
+			sql.Remove(sql.Length - 1, 1);
+			sql.AppendFormat(" where UniqueId = '{0}'", values["UniqueId"].ToString());
+			cmd.CommandText = sql.ToString();
 			return true;
 		}
 
@@ -473,24 +473,24 @@ namespace Persistence
 		protected IDbCommand CreateSelectCommand(SelectCriteria criteria)
 		{
 			IDbCommand dbCommand = _factory.CreateCommand();
-			StringBuilder stringBuilder = new StringBuilder("Select * from " + TableName);
+			StringBuilder sql = new StringBuilder("Select * from " + TableName);
 			if (criteria != null && criteria.ToString().Length > 0)
 			{
-				stringBuilder.AppendFormat(criteria.ToString());
+				sql.AppendFormat(criteria.ToString());
 			}
-			dbCommand.CommandText = stringBuilder.ToString();
+			dbCommand.CommandText = sql.ToString();
 			return dbCommand;
 		}
 
 		protected IDbCommand CreateSelectCommand(SelectCriteria criteria, SelectFunc func)
 		{
 			IDbCommand dbCommand = _factory.CreateCommand();
-			StringBuilder stringBuilder = new StringBuilder("Select " + func.GetClause() + " from " + TableName);
+			StringBuilder sql = new StringBuilder("Select " + func.GetClause() + " from " + TableName);
 			if (criteria != null && criteria.ToString().Length > 0)
 			{
-				stringBuilder.AppendFormat(criteria.ToString());
+				sql.AppendFormat(criteria.ToString());
 			}
-			dbCommand.CommandText = stringBuilder.ToString();
+			dbCommand.CommandText = sql.ToString();
 			return dbCommand;
 		}
 
@@ -503,14 +503,14 @@ namespace Persistence
 				DBField dBField = (DBField)enumerator.Current;
 				if (dBField.IsReference)
 				{
-					string item = (string)values[dBField.FieldName + "_ref"];
-					refList.Add(item);
+					string refId = (string)values[dBField.FieldName + "_ref"];
+					refList.Add(refId);
 				}
 			}
 			IDbCommand dbCommand = _factory.CreateCommand();
-			StringBuilder stringBuilder = new StringBuilder("Delete from " + TableName + " where ");
-			stringBuilder.AppendFormat("UniqueId = '{0}'", dataObject.GetValues()["UniqueId"].ToString());
-			dbCommand.CommandText = stringBuilder.ToString();
+			StringBuilder sql = new StringBuilder("Delete from " + TableName + " where ");
+			sql.AppendFormat("UniqueId = '{0}'", dataObject.GetValues()["UniqueId"].ToString());
+			dbCommand.CommandText = sql.ToString();
 			return dbCommand;
 		}
 	}

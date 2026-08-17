@@ -13,30 +13,30 @@ namespace BSPResources
 
 		public static string Encrypt(string plainText, string passPhrase)
 		{
-			byte[] array = Generate256BitsOfRandomEntropy();
-			byte[] array2 = Generate256BitsOfRandomEntropy();
-			byte[] bytes = Encoding.UTF8.GetBytes(plainText);
-			using (Rfc2898DeriveBytes rfc2898DeriveBytes = new Rfc2898DeriveBytes(passPhrase, array, 1000))
+			byte[] saltBytes = Generate256BitsOfRandomEntropy();
+			byte[] ivBytes = Generate256BitsOfRandomEntropy();
+			byte[] plainTextBytes = Encoding.UTF8.GetBytes(plainText);
+			using (Rfc2898DeriveBytes keyDerivation = new Rfc2898DeriveBytes(passPhrase, saltBytes, 1000))
 			{
-				byte[] bytes2 = rfc2898DeriveBytes.GetBytes(32);
-				using (RijndaelManaged rijndaelManaged = new RijndaelManaged())
+				byte[] keyBytes = keyDerivation.GetBytes(32);
+				using (RijndaelManaged rijndaelCipher = new RijndaelManaged())
 				{
-					rijndaelManaged.BlockSize = 256;
-					rijndaelManaged.Mode = CipherMode.CBC;
-					rijndaelManaged.Padding = PaddingMode.PKCS7;
-					using (ICryptoTransform transform = rijndaelManaged.CreateEncryptor(bytes2, array2))
+					rijndaelCipher.BlockSize = 256;
+					rijndaelCipher.Mode = CipherMode.CBC;
+					rijndaelCipher.Padding = PaddingMode.PKCS7;
+					using (ICryptoTransform encryptor = rijndaelCipher.CreateEncryptor(keyBytes, ivBytes))
 					{
-						using (MemoryStream memoryStream = new MemoryStream())
+						using (MemoryStream encryptedStream = new MemoryStream())
 						{
-							using (CryptoStream cryptoStream = new CryptoStream(memoryStream, transform, CryptoStreamMode.Write))
+							using (CryptoStream cryptoStream = new CryptoStream(encryptedStream, encryptor, CryptoStreamMode.Write))
 							{
-								cryptoStream.Write(bytes, 0, bytes.Length);
+								cryptoStream.Write(plainTextBytes, 0, plainTextBytes.Length);
 								cryptoStream.FlushFinalBlock();
-								byte[] inArray = array.Concat(array2).ToArray().Concat(memoryStream.ToArray())
+								byte[] cipherTextBytes = saltBytes.Concat(ivBytes).ToArray().Concat(encryptedStream.ToArray())
 									.ToArray();
-								memoryStream.Close();
+								encryptedStream.Close();
 								cryptoStream.Close();
-								return Convert.ToBase64String(inArray);
+								return Convert.ToBase64String(cipherTextBytes);
 							}
 						}
 					}
@@ -46,29 +46,29 @@ namespace BSPResources
 
 		public static string Decrypt(string cipherText, string passPhrase)
 		{
-			byte[] array = Convert.FromBase64String(cipherText);
-			byte[] salt = array.Take(32).ToArray();
-			byte[] rgbIV = array.Skip(32).Take(32).ToArray();
-			byte[] array2 = array.Skip(64).Take(array.Length - 64).ToArray();
-			using (Rfc2898DeriveBytes rfc2898DeriveBytes = new Rfc2898DeriveBytes(passPhrase, salt, 1000))
+			byte[] cipherTextWithSaltAndIv = Convert.FromBase64String(cipherText);
+			byte[] salt = cipherTextWithSaltAndIv.Take(32).ToArray();
+			byte[] ivBytes = cipherTextWithSaltAndIv.Skip(32).Take(32).ToArray();
+			byte[] cipherTextBytes = cipherTextWithSaltAndIv.Skip(64).Take(cipherTextWithSaltAndIv.Length - 64).ToArray();
+			using (Rfc2898DeriveBytes keyDerivation = new Rfc2898DeriveBytes(passPhrase, salt, 1000))
 			{
-				byte[] bytes = rfc2898DeriveBytes.GetBytes(32);
-				using (RijndaelManaged rijndaelManaged = new RijndaelManaged())
+				byte[] keyBytes = keyDerivation.GetBytes(32);
+				using (RijndaelManaged rijndaelCipher = new RijndaelManaged())
 				{
-					rijndaelManaged.BlockSize = 256;
-					rijndaelManaged.Mode = CipherMode.CBC;
-					rijndaelManaged.Padding = PaddingMode.PKCS7;
-					using (ICryptoTransform transform = rijndaelManaged.CreateDecryptor(bytes, rgbIV))
+					rijndaelCipher.BlockSize = 256;
+					rijndaelCipher.Mode = CipherMode.CBC;
+					rijndaelCipher.Padding = PaddingMode.PKCS7;
+					using (ICryptoTransform decryptor = rijndaelCipher.CreateDecryptor(keyBytes, ivBytes))
 					{
-						using (MemoryStream memoryStream = new MemoryStream(array2))
+						using (MemoryStream cipherMemoryStream = new MemoryStream(cipherTextBytes))
 						{
-							using (CryptoStream cryptoStream = new CryptoStream(memoryStream, transform, CryptoStreamMode.Read))
+							using (CryptoStream cryptoStream = new CryptoStream(cipherMemoryStream, decryptor, CryptoStreamMode.Read))
 							{
-								byte[] array3 = new byte[array2.Length];
-								int count = cryptoStream.Read(array3, 0, array3.Length);
-								memoryStream.Close();
+								byte[] plainTextBytes = new byte[cipherTextBytes.Length];
+								int decryptedByteCount = cryptoStream.Read(plainTextBytes, 0, plainTextBytes.Length);
+								cipherMemoryStream.Close();
 								cryptoStream.Close();
-								return Encoding.UTF8.GetString(array3, 0, count);
+								return Encoding.UTF8.GetString(plainTextBytes, 0, decryptedByteCount);
 							}
 						}
 					}
@@ -78,11 +78,11 @@ namespace BSPResources
 
 		private static byte[] Generate256BitsOfRandomEntropy()
 		{
-			byte[] array = new byte[32];
-			using (RNGCryptoServiceProvider rNGCryptoServiceProvider = new RNGCryptoServiceProvider())
+			byte[] randomBytes = new byte[32];
+			using (RNGCryptoServiceProvider rngProvider = new RNGCryptoServiceProvider())
 			{
-				rNGCryptoServiceProvider.GetBytes(array);
-				return array;
+				rngProvider.GetBytes(randomBytes);
+				return randomBytes;
 			}
 		}
 	}

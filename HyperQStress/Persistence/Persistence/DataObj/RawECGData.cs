@@ -119,35 +119,35 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Data"];
-			if (obj != DBNull.Value)
+			object dataValue = _values["Data"];
+			if (dataValue != DBNull.Value)
 			{
-				_data = (float[])obj;
+				_data = (float[])dataValue;
 			}
-			object obj2 = _values["PacemakerIndicator"];
-			if (obj2 != DBNull.Value)
+			object pacemakerIndicatorValue = _values["PacemakerIndicator"];
+			if (pacemakerIndicatorValue != DBNull.Value)
 			{
-				_pacemakerIndicator = (short[])obj2;
+				_pacemakerIndicator = (short[])pacemakerIndicatorValue;
 			}
-			object obj3 = _values["Segment"];
-			if (obj3 != DBNull.Value)
+			object segmentValue = _values["Segment"];
+			if (segmentValue != DBNull.Value)
 			{
-				_segment = (int)obj3;
+				_segment = (int)segmentValue;
 			}
-			object obj4 = _values["StartTime"];
-			if (obj4 != DBNull.Value)
+			object startTimeValue = _values["StartTime"];
+			if (startTimeValue != DBNull.Value)
 			{
-				_startTime = (int)obj4;
+				_startTime = (int)startTimeValue;
 			}
-			object obj5 = _values["EndTime"];
-			if (obj5 != DBNull.Value)
+			object endTimeValue = _values["EndTime"];
+			if (endTimeValue != DBNull.Value)
 			{
-				_endTime = (int)obj5;
+				_endTime = (int)endTimeValue;
 			}
-			object obj6 = _values["NumOfSamples"];
-			if (obj6 != DBNull.Value)
+			object numOfSamplesValue = _values["NumOfSamples"];
+			if (numOfSamplesValue != DBNull.Value)
 			{
-				_numOfSamples = (int)obj6;
+				_numOfSamples = (int)numOfSamplesValue;
 			}
 		}
 	}

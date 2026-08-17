@@ -58,7 +58,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 		{
 			_textReader = new XmlTextReader(base.MetaDataFilename);
 			_textReader.WhitespaceHandling = WhitespaceHandling.None;
-			bool result = true;
+			bool parseSucceeded = true;
 			try
 			{
 				_textReader.Read();
@@ -88,10 +88,10 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					}
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
-				result = false;
+				_log.Error(ex);
+				parseSucceeded = false;
 			}
 			finally
 			{
@@ -100,7 +100,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					_textReader.Close();
 				}
 			}
-			return result;
+			return parseSucceeded;
 		}
 
 		private void ParsePatientInfo()
@@ -133,11 +133,11 @@ namespace HyperQAnalysis.TestMetaDataParsers
 				{
 					_textReader.Read();
 					_ = string.Empty;
-					string empty = string.Empty;
-					DateTime dateTime = ParseDateTime(_textReader.Value, empty);
-					if (dateTime != DateTime.MinValue)
+					string emptyTimeText = string.Empty;
+					DateTime birthDate = ParseDateTime(_textReader.Value, emptyTimeText);
+					if (birthDate != DateTime.MinValue)
 					{
-						_patientInfo.BirthDate = dateTime;
+						_patientInfo.BirthDate = birthDate;
 					}
 				}
 				if (_textReader.Name.ToUpper().Equals(GENDER))
@@ -162,7 +162,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					if (_textReader.Name.ToUpper().Equals(VALUE))
 					{
 						_textReader.Read();
-						string value = _textReader.Value;
+						string weightText = _textReader.Value;
 						string unit = string.Empty;
 						while (!_textReader.Name.ToUpper().Equals(WEIGHT) && !_textReader.Name.ToUpper().Equals(UNIT))
 						{
@@ -173,7 +173,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 							_textReader.Read();
 							unit = _textReader.Value;
 						}
-						_patientInfo.Weight = GetWeight(value, unit);
+						_patientInfo.Weight = GetWeight(weightText, unit);
 					}
 				}
 				if (!_textReader.Name.ToUpper().Equals(HEIGHT))
@@ -188,8 +188,8 @@ namespace HyperQAnalysis.TestMetaDataParsers
 				if (_textReader.Name.ToUpper().Equals(VALUE))
 				{
 					_textReader.Read();
-					string value2 = _textReader.Value;
-					string unit2 = string.Empty;
+					string heightText = _textReader.Value;
+					string heightUnit = string.Empty;
 					while (!_textReader.Name.ToUpper().Equals(HEIGHT) && !_textReader.Name.ToUpper().Equals(UNIT))
 					{
 						_textReader.Read();
@@ -197,9 +197,9 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					if (_textReader.Name.ToUpper().Equals(UNIT))
 					{
 						_textReader.Read();
-						unit2 = _textReader.Value;
+						heightUnit = _textReader.Value;
 					}
-					_patientInfo.Height = GetHeight(value2, unit2);
+					_patientInfo.Height = GetHeight(heightText, heightUnit);
 				}
 				else
 				{
@@ -210,7 +210,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 
 		private void ParseTestInfo()
 		{
-			string empty = string.Empty;
+			string dateText = string.Empty;
 			string time = string.Empty;
 			_testInfo.TestType = "Rest";
 			_textReader.Read();
@@ -222,7 +222,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			if (_textReader.Name.ToUpper().Equals(DATE) && nodeType != XmlNodeType.EndElement)
 			{
 				_textReader.Read();
-				empty = _textReader.Value;
+				dateText = _textReader.Value;
 				_textReader.Read();
 				nodeType = _textReader.NodeType;
 				while ((!_textReader.Name.ToUpper().Equals(TIME) || nodeType == XmlNodeType.EndElement) && (!_textReader.Name.ToUpper().Equals(STARTDATETIME) || nodeType != XmlNodeType.EndElement) && (!_textReader.Name.ToUpper().Equals(EXAM_DESCRIPTION) || nodeType != XmlNodeType.EndElement) && !_textReader.EOF)
@@ -236,11 +236,11 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					nodeType = _textReader.NodeType;
 					time = _textReader.Value;
 				}
-				DateTime dateTime = ParseDateTime(empty, time);
-				if (dateTime != DateTime.MinValue)
+				DateTime startDateTime = ParseDateTime(dateText, time);
+				if (startDateTime != DateTime.MinValue)
 				{
-					_testInfo.Created = dateTime;
-					_testInfo.StartTime = dateTime;
+					_testInfo.Created = startDateTime;
+					_testInfo.StartTime = startDateTime;
 				}
 			}
 			while ((!_textReader.Name.ToUpper().Equals(LOCATION) || nodeType == XmlNodeType.EndElement) && !_textReader.EOF && (!_textReader.Name.ToUpper().Equals(IDU) || nodeType == XmlNodeType.EndElement) && (!_textReader.Name.ToUpper().Equals(EXAM_DESCRIPTION) || nodeType != XmlNodeType.EndElement))
@@ -334,23 +334,23 @@ namespace HyperQAnalysis.TestMetaDataParsers
 
 		private void ParseTestData()
 		{
-			List<EventData> list = new List<EventData>();
+			List<EventData> eventList = new List<EventData>();
 			XmlNodeType nodeType = _textReader.NodeType;
 			while (!_textReader.EOF && (!_textReader.Name.ToUpper().Equals(EVENT_DATA) || nodeType != XmlNodeType.EndElement))
 			{
 				EventData eventData = new EventData();
-				bool flag = true;
+				bool eventFound = true;
 				while (!_textReader.Name.ToUpper().Equals(EVENT) || nodeType == XmlNodeType.EndElement)
 				{
 					_textReader.Read();
 					nodeType = _textReader.NodeType;
 					if (_textReader.Name.ToUpper().Equals(EVENT_DATA) && nodeType == XmlNodeType.EndElement)
 					{
-						flag = false;
+						eventFound = false;
 						break;
 					}
 				}
-				if (!flag)
+				if (!eventFound)
 				{
 					continue;
 				}
@@ -359,11 +359,11 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					if (nodeType != XmlNodeType.EndElement && _textReader.Name.ToUpper().Equals(OFFSET))
 					{
 						_textReader.Read();
-						if (int.TryParse(_textReader.Value, out var result))
+						if (int.TryParse(_textReader.Value, out var offsetSec))
 						{
-							result /= 1000;
+							offsetSec /= 1000;
 						}
-						eventData._offset = result;
+						eventData._offset = offsetSec;
 					}
 					if (nodeType != XmlNodeType.EndElement && _textReader.Name.ToUpper().Equals(REASON))
 					{
@@ -373,9 +373,9 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					if (nodeType != XmlNodeType.EndElement && _textReader.Name.ToUpper().Equals(STEP))
 					{
 						_textReader.Read();
-						if (int.TryParse(_textReader.Value, out var result2))
+						if (int.TryParse(_textReader.Value, out var stepNumber))
 						{
-							eventData._step = result2;
+							eventData._step = stepNumber;
 						}
 					}
 					if (nodeType != XmlNodeType.EndElement && _textReader.Name.ToUpper().Equals(WAVEDATA))
@@ -441,44 +441,44 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					_textReader.Read();
 					nodeType = _textReader.NodeType;
 				}
-				list.Add(eventData);
+				eventList.Add(eventData);
 			}
-			bool flag2 = false;
-			bool flag3 = false;
-			for (int i = 0; i < list.Count; i++)
+			bool stressFound = false;
+			bool recoveryFound = false;
+			for (int i = 0; i < eventList.Count; i++)
 			{
-				EventData eventData2 = list[i];
-				if (!flag2 && eventData2._stepType.ToUpper().Equals(STRESS))
+				EventData currentEvent = eventList[i];
+				if (!stressFound && currentEvent._stepType.ToUpper().Equals(STRESS))
 				{
-					_testInfo.StartStress = eventData2._offset;
-					flag2 = true;
+					_testInfo.StartStress = currentEvent._offset;
+					stressFound = true;
 				}
-				if (!flag3 && eventData2._stepType.ToUpper().Equals(RECOVERY))
+				if (!recoveryFound && currentEvent._stepType.ToUpper().Equals(RECOVERY))
 				{
-					_testInfo.StartRecovery = eventData2._offset;
-					flag3 = true;
+					_testInfo.StartRecovery = currentEvent._offset;
+					recoveryFound = true;
 				}
 			}
 			base.StartTimeInFile = _testInfo.StartStress - REST_TIME;
 			base.StartTimeInFile = Math.Max(0, base.StartTimeInFile);
 			_testInfo.StartTime = _testInfo.StartTime.AddSeconds(base.StartTimeInFile);
-			_testInfo.EndTime = _testInfo.StartTime.AddSeconds(list.Last()._offset - base.StartTimeInFile);
+			_testInfo.EndTime = _testInfo.StartTime.AddSeconds(eventList.Last()._offset - base.StartTimeInFile);
 			_testInfo.StartStress -= base.StartTimeInFile;
 			_testInfo.StartRecovery -= base.StartTimeInFile;
 		}
 
 		private static DateTime ParseDateTime(string date, string time)
 		{
-			DateTime result = DateTime.MinValue;
-			bool flag = false;
-			bool flag2 = false;
+			DateTime parsedDateTime = DateTime.MinValue;
+			bool minutesParsed = false;
+			bool secondsParsed = false;
 			if (date != string.Empty)
 			{
-				CultureInfo provider = new CultureInfo("en-ZA");
-				DateTime result2 = default(DateTime);
-				if (DateTime.TryParseExact(date, "yyyyMMdd", provider, DateTimeStyles.None, out result2))
+				CultureInfo culture = new CultureInfo("en-ZA");
+				DateTime parsedDate = default(DateTime);
+				if (DateTime.TryParseExact(date, "yyyyMMdd", culture, DateTimeStyles.None, out parsedDate))
 				{
-					result = result2;
+					parsedDateTime = parsedDate;
 				}
 				else
 				{
@@ -487,56 +487,56 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			}
 			if (time != string.Empty)
 			{
-				int result3;
-				bool num = int.TryParse(time.Substring(0, 2), out result3);
-				flag = int.TryParse(time.Substring(2, 2), out var result4);
-				flag2 = int.TryParse(time.Substring(4, 2), out var result5);
-				if (num && flag && flag2)
+				int hours;
+				bool hoursParsed = int.TryParse(time.Substring(0, 2), out hours);
+				minutesParsed = int.TryParse(time.Substring(2, 2), out var minutes);
+				secondsParsed = int.TryParse(time.Substring(4, 2), out var seconds);
+				if (hoursParsed && minutesParsed && secondsParsed)
 				{
-					result = result.AddHours(result3).AddMinutes(result4).AddSeconds(result5);
+					parsedDateTime = parsedDateTime.AddHours(hours).AddMinutes(minutes).AddSeconds(seconds);
 				}
 				else
 				{
 					_log.Error("Problem in time format, cannot convert to time");
 				}
 			}
-			return result;
+			return parsedDateTime;
 		}
 
 		private static float GetWeight(string val, string unit)
 		{
-			float result = 0f;
-			if (float.TryParse(val, out var result2))
+			float weightKg = 0f;
+			if (float.TryParse(val, out var parsedWeight))
 			{
 				if (unit.ToUpper().Equals("KG"))
 				{
-					result = result2;
+					weightKg = parsedWeight;
 				}
 				else
 				{
-					result = result2 / 2.2046225f;
+					weightKg = parsedWeight / 2.2046225f;
 					Localization.WEIGHT_UNIT_KG = false;
 				}
 			}
-			return result;
+			return weightKg;
 		}
 
 		private static float GetHeight(string val, string unit)
 		{
-			float result = 0f;
-			if (float.TryParse(val, out var result2))
+			float heightCm = 0f;
+			if (float.TryParse(val, out var parsedHeight))
 			{
 				if (unit.ToUpper().Equals("CM"))
 				{
-					result = result2;
+					heightCm = parsedHeight;
 				}
 				else
 				{
-					result = (float)((double)(result2 * 100f) / 3.28084);
+					heightCm = (float)((double)(parsedHeight * 100f) / 3.28084);
 					Localization.HEIGHT_UNIT_CM = false;
 				}
 			}
-			return result;
+			return heightCm;
 		}
 	}
 }

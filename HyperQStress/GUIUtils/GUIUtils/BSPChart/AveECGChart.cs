@@ -28,26 +28,26 @@ namespace GUIUtils.BSPChart
 
 		public AveECGChart()
 		{
-			XAxis item = new XAxis(base.Width);
-			xAxis.Add(item);
-			YAxis item2 = new YAxis(base.Height);
-			yAxis.Add(item2);
+			XAxis chartXAxis = new XAxis(base.Width);
+			xAxis.Add(chartXAxis);
+			YAxis chartYAxis = new YAxis(base.Height);
+			yAxis.Add(chartYAxis);
 			CaptionsCount(1);
-			base.Captions[0].xAxis = item;
-			base.Captions[0].yAxis = item2;
-			Signal item3 = new Signal
+			base.Captions[0].xAxis = chartXAxis;
+			base.Captions[0].yAxis = chartYAxis;
+			Signal restSignal = new Signal
 			{
-				xAxis = item,
-				yAxis = item2,
+				xAxis = chartXAxis,
+				yAxis = chartYAxis,
 				Color = REST_COLOR
 			};
-			Series.Add(item3);
-			Signal item4 = new Signal
+			Series.Add(restSignal);
+			Signal currentSignal = new Signal
 			{
-				xAxis = item,
-				yAxis = item2
+				xAxis = chartXAxis,
+				yAxis = chartYAxis
 			};
-			Series.Add(item4);
+			Series.Add(currentSignal);
 		}
 
 		public override void RedrawChart(Graphics g, Rectangle r)
@@ -60,17 +60,17 @@ namespace GUIUtils.BSPChart
 					Series[CURRENT].Draw(g, r);
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 
 		protected override void CalculateAxisXLimits()
 		{
-			float num = (float)xAxis[0].Size * base.XScaleFactor;
-			xAxis[0].Min = (0f - num) / 3f;
-			xAxis[0].Max = 2f * num / 3f;
+			float xRange = (float)xAxis[0].Size * base.XScaleFactor;
+			xAxis[0].Min = (0f - xRange) / 3f;
+			xAxis[0].Max = 2f * xRange / 3f;
 		}
 
 		protected override void CalculateAxisYLimits()

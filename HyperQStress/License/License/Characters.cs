@@ -84,22 +84,22 @@ namespace License
 
 		public static string SwapString(string letters)
 		{
-			StringBuilder stringBuilder = new StringBuilder();
-			foreach (char key in letters)
+			StringBuilder builder = new StringBuilder();
+			foreach (char letter in letters)
 			{
-				stringBuilder.Append(swapLetters[key]);
+				builder.Append(swapLetters[letter]);
 			}
-			return stringBuilder.ToString();
+			return builder.ToString();
 		}
 
 		public static string SwapStringBack(string swappedString)
 		{
-			StringBuilder stringBuilder = new StringBuilder();
+			StringBuilder builder = new StringBuilder();
 			foreach (char letter in swappedString)
 			{
-				stringBuilder.Append(swapLetters.FirstOrDefault((KeyValuePair<char, char> x) => x.Value == letter).Key);
+				builder.Append(swapLetters.FirstOrDefault((KeyValuePair<char, char> x) => x.Value == letter).Key);
 			}
-			return stringBuilder.ToString();
+			return builder.ToString();
 		}
 
 		public static char GetCharFromRandomizedNumber(char randNum)
@@ -124,44 +124,44 @@ namespace License
 
 		public static string RandomizeHexString(string hexString)
 		{
-			string text = "";
+			string randomized = "";
 			for (int i = 0; i < hexString.Length; i++)
 			{
-				text += RandomGenerator.GetRandomChar(hexCharacters[hexString[i]]);
+				randomized += RandomGenerator.GetRandomChar(hexCharacters[hexString[i]]);
 			}
-			return text;
+			return randomized;
 		}
 
 		public static string RandomizeNumberString(string numString)
 		{
-			string text = "";
+			string randomized = "";
 			for (int i = 0; i < numString.Length; i++)
 			{
-				text += RandomGenerator.GetRandomChar(numberCharacters[numString[i]]);
+				randomized += RandomGenerator.GetRandomChar(numberCharacters[numString[i]]);
 			}
-			return text;
+			return randomized;
 		}
 
 		public static string GetStringFromRandomizedHexString(string hexString)
 		{
-			string text = "";
+			string decoded = "";
 			for (int i = 0; i < hexString.Length; i++)
 			{
-				text += GetCharFromRandomizedHex(hexString[i]);
+				decoded += GetCharFromRandomizedHex(hexString[i]);
 			}
-			return text;
+			return decoded;
 		}
 
 		public static int GetNumberFromRandomizedNumberString(string numString)
 		{
-			string text = "";
+			string decoded = "";
 			for (int i = 0; i < numString.Length; i++)
 			{
-				text += GetCharFromRandomizedNumber(numString[i]);
+				decoded += GetCharFromRandomizedNumber(numString[i]);
 			}
-			if (!(text == "----"))
+			if (!(decoded == "----"))
 			{
-				return int.Parse(text);
+				return int.Parse(decoded);
 			}
 			return -1;
 		}

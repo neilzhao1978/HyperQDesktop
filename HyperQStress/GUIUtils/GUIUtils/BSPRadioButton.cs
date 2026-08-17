@@ -241,13 +241,13 @@ namespace GUIUtils
 				base.OnPaintBackground(e);
 				Rectangle clientRectangle = base.ClientRectangle;
 				Graphics graphics = e.Graphics;
-				int num = SystemInformation.MenuCheckSize.Width;
-				clientRectangle = ((base.CheckAlign != ContentAlignment.MiddleLeft) ? Rectangle.FromLTRB(clientRectangle.Right - num - 1, (clientRectangle.Height - num) / 2, clientRectangle.Right, (clientRectangle.Height + num) / 2) : Rectangle.FromLTRB(0, (clientRectangle.Height - num) / 2, num, (clientRectangle.Height + num) / 2));
+				int checkSize = SystemInformation.MenuCheckSize.Width;
+				clientRectangle = ((base.CheckAlign != ContentAlignment.MiddleLeft) ? Rectangle.FromLTRB(clientRectangle.Right - checkSize - 1, (clientRectangle.Height - checkSize) / 2, clientRectangle.Right, (clientRectangle.Height + checkSize) / 2) : Rectangle.FromLTRB(0, (clientRectangle.Height - checkSize) / 2, checkSize, (clientRectangle.Height + checkSize) / 2));
 				graphics.DrawImage(currentImage, clientRectangle);
 				PointF pos = new PointF(0f, 0f);
-				SizeF sizeF = e.Graphics.MeasureString(Text, Font);
+				SizeF textSize = e.Graphics.MeasureString(Text, Font);
 				pos.X = currentImage.Width + 5;
-				pos.Y = ((float)base.Height - sizeF.Height) / 2f;
+				pos.Y = ((float)base.Height - textSize.Height) / 2f;
 				PaintText(graphics, pos);
 			}
 		}
@@ -264,30 +264,30 @@ namespace GUIUtils
 
 		private Image GetCurrentImage()
 		{
-			int num = (base.Checked ? 1 : 0);
-			Image image = _imageNormal[num];
+			int checkedIndex = (base.Checked ? 1 : 0);
+			Image image = _imageNormal[checkedIndex];
 			switch (state)
 			{
 			case CompState.MouseOver:
 				if (_imageMouseOver != null)
 				{
-					image = _imageMouseOver[num];
+					image = _imageMouseOver[checkedIndex];
 				}
 				break;
 			case CompState.Pushed:
 				if (_imagePressed != null)
 				{
-					image = _imagePressed[num];
+					image = _imagePressed[checkedIndex];
 				}
 				break;
 			case CompState.Inactive:
 				if (_imageInactive != null)
 				{
-					image = _imageInactive[num];
+					image = _imageInactive[checkedIndex];
 				}
 				else if (image != null)
 				{
-					_imageInactive[num] = BSPControlFunctions.ConvertToGrayscale(new Bitmap(_imageNormal[num]));
+					_imageInactive[checkedIndex] = BSPControlFunctions.ConvertToGrayscale(new Bitmap(_imageNormal[checkedIndex]));
 				}
 				break;
 			}

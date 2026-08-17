@@ -30,30 +30,30 @@ namespace HyperQAnalysis.Printouts
 		{
 			base.PopulateControls(parent, appWin);
 			PatientInfo patientInfo = TestManager.GetInstance().PatientInfo;
-			string text = string.Empty;
-			string text2 = string.Empty;
+			string patientText = string.Empty;
+			string startTimeText = string.Empty;
 			if (TestManager.GetInstance().AnalysisTestInfo != null)
 			{
 				if (patientInfo.Id != null)
 				{
-					text = patientInfo.Id;
+					patientText = patientInfo.Id;
 				}
 				if (patientInfo.FirstName != null)
 				{
-					text = text + "     " + patientInfo.FirstName + " ";
+					patientText = patientText + "     " + patientInfo.FirstName + " ";
 				}
 				if (patientInfo.LastName != null)
 				{
-					text += patientInfo.LastName;
+					patientText += patientInfo.LastName;
 				}
-				DateTime dateTime = TestManager.GetInstance().AnalysisTestInfo.StartTime;
-				if (dateTime.Year == 1)
+				DateTime startTime = TestManager.GetInstance().AnalysisTestInfo.StartTime;
+				if (startTime.Year == 1)
 				{
-					dateTime = DateTime.Now;
+					startTime = DateTime.Now;
 				}
-				text2 = dateTime.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm");
+				startTimeText = startTime.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm");
 			}
-			labelName.Text = text.Trim() + "      " + text2;
+			labelName.Text = patientText.Trim() + "      " + startTimeText;
 		}
 
 		protected override void Dispose(bool disposing)
@@ -67,24 +67,24 @@ namespace HyperQAnalysis.Printouts
 
 		private void InitializeComponent()
 		{
-			System.ComponentModel.ComponentResourceManager componentResourceManager = new System.ComponentModel.ComponentResourceManager(typeof(HyperQAnalysis.Printouts.PageHeaderForm));
+			System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(HyperQAnalysis.Printouts.PageHeaderForm));
 			this.labelHeader = new System.Windows.Forms.Label();
 			this.labelName = new System.Windows.Forms.Label();
 			this.clinic = new HyperQAnalysis.Printouts.Controls.Clinic();
 			this.clinicAddr1 = new HyperQAnalysis.Printouts.Controls.ClinicAddr();
 			base.SuspendLayout();
-			componentResourceManager.ApplyResources(this.labelHeader, "labelHeader");
+			resources.ApplyResources(this.labelHeader, "labelHeader");
 			this.labelHeader.Name = "labelHeader";
-			componentResourceManager.ApplyResources(this.labelName, "labelName");
+			resources.ApplyResources(this.labelName, "labelName");
 			this.labelName.BackColor = System.Drawing.Color.Transparent;
 			this.labelName.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
 			this.labelName.ForeColor = System.Drawing.SystemColors.ControlText;
 			this.labelName.Name = "labelName";
-			componentResourceManager.ApplyResources(this.clinic, "clinic");
+			resources.ApplyResources(this.clinic, "clinic");
 			this.clinic.Name = "clinic";
-			componentResourceManager.ApplyResources(this.clinicAddr1, "clinicAddr1");
+			resources.ApplyResources(this.clinicAddr1, "clinicAddr1");
 			this.clinicAddr1.Name = "clinicAddr1";
-			componentResourceManager.ApplyResources(this, "$this");
+			resources.ApplyResources(this, "$this");
 			base.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			base.Controls.Add(this.clinicAddr1);
 			base.Controls.Add(this.clinic);

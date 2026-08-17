@@ -33,8 +33,8 @@ namespace GUIUtils
 		public override void UpdateSTLabels(double st, double slope, bool abs, bool positive)
 		{
 			base.UpdateSTLabels(st, slope, abs, positive);
-			AnnotationText obj = (AnnotationText)_stAnnotsLabel.List[0];
-			obj.Font = new Font(obj.Font.Name, 8f);
+			AnnotationText labelAnnotation = (AnnotationText)_stAnnotsLabel.List[0];
+			labelAnnotation.Font = new Font(labelAnnotation.Font.Name, 8f);
 		}
 
 		public override void SetBackground(GRAPH_LOCATION loc)

@@ -41,19 +41,19 @@ namespace GUIUtils.BSPChart
 
 		public ECGChart()
 		{
-			XAxis item = new XAxis(base.Width);
-			xAxis.Add(item);
-			YAxis item2 = new YAxis(base.Height);
-			yAxis.Add(item2);
+			XAxis chartXAxis = new XAxis(base.Width);
+			xAxis.Add(chartXAxis);
+			YAxis chartYAxis = new YAxis(base.Height);
+			yAxis.Add(chartYAxis);
 			CaptionsCount(1);
-			base.Captions[0].xAxis = item;
-			base.Captions[0].yAxis = item2;
-			LoopSignal item3 = new LoopSignal
+			base.Captions[0].xAxis = chartXAxis;
+			base.Captions[0].yAxis = chartYAxis;
+			LoopSignal loopSignal = new LoopSignal
 			{
-				xAxis = item,
-				yAxis = item2
+				xAxis = chartXAxis,
+				yAxis = chartYAxis
 			};
-			Series.Add(item3);
+			Series.Add(loopSignal);
 		}
 
 		public override void Clear()
@@ -86,13 +86,13 @@ namespace GUIUtils.BSPChart
 				}
 				else
 				{
-					Rectangle viewRect2 = new Rectangle(0, 0, base.Width, base.Height);
-					Series[0].Draw(g, viewRect2);
+					Rectangle fullRect = new Rectangle(0, 0, base.Width, base.Height);
+					Series[0].Draw(g, fullRect);
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 
@@ -145,9 +145,9 @@ namespace GUIUtils.BSPChart
 				_tmpRect.Height = base.Height;
 				RefreshCaptions(_graphic, _tmpRect);
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 
@@ -161,9 +161,9 @@ namespace GUIUtils.BSPChart
 					Series[0].Draw(e, sigRect);
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 

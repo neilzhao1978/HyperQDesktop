@@ -39,55 +39,55 @@ namespace CommonUtils
 
 		public bool ZipFiles(string inputFolderPath, string outputPathAndFile, string password)
 		{
-			DateTime now = DateTime.Now;
+			DateTime startTime = DateTime.Now;
 			lock (this)
 			{
 				_actionCanceled = false;
 				_filesCompleted = 0;
-				ArrayList arrayList = GenerateFileList(inputFolderPath);
-				_totalFiles = arrayList.Count;
-				int length = inputFolderPath.Length;
-				length++;
-				ZipOutputStream zipOutputStream = new ZipOutputStream(File.Create(outputPathAndFile));
+				ArrayList fileList = GenerateFileList(inputFolderPath);
+				_totalFiles = fileList.Count;
+				int folderPathLength = inputFolderPath.Length;
+				folderPathLength++;
+				ZipOutputStream zipStream = new ZipOutputStream(File.Create(outputPathAndFile));
 				if (password != null && password != string.Empty)
 				{
-					zipOutputStream.Password = password;
+					zipStream.Password = password;
 				}
-				zipOutputStream.SetLevel(4);
-				byte[] array = new byte[16777216];
-				foreach (string item in arrayList)
+				zipStream.SetLevel(4);
+				byte[] buffer = new byte[16777216];
+				foreach (string filePath in fileList)
 				{
-					ZipEntry entry = new ZipEntry(item.Substring(length));
-					zipOutputStream.PutNextEntry(entry);
-					if (!item.EndsWith("/"))
+					ZipEntry entry = new ZipEntry(filePath.Substring(folderPathLength));
+					zipStream.PutNextEntry(entry);
+					if (!filePath.EndsWith("/"))
 					{
-						FileStream fileStream = File.OpenRead(item);
-						int num;
+						FileStream inputStream = File.OpenRead(filePath);
+						int bytesRead;
 						do
 						{
-							num = fileStream.Read(array, 0, array.Length);
-							if (num > 0)
+							bytesRead = inputStream.Read(buffer, 0, buffer.Length);
+							if (bytesRead > 0)
 							{
-								zipOutputStream.Write(array, 0, num);
+								zipStream.Write(buffer, 0, bytesRead);
 							}
 						}
-						while (num > 0);
-						fileStream.Close();
+						while (bytesRead > 0);
+						inputStream.Close();
 						_filesCompleted++;
 					}
 					if (_actionCanceled)
 					{
-						zipOutputStream.Finish();
-						zipOutputStream.Close();
+						zipStream.Finish();
+						zipStream.Close();
 						File.Delete(outputPathAndFile);
 						return false;
 					}
 				}
-				zipOutputStream.Finish();
-				zipOutputStream.Close();
+				zipStream.Finish();
+				zipStream.Close();
 			}
-			DateTime now2 = DateTime.Now;
-			now.Subtract(now2);
+			DateTime endTime = DateTime.Now;
+			startTime.Subtract(endTime);
 			return true;
 		}
 
@@ -98,14 +98,14 @@ namespace CommonUtils
 				_actionCanceled = false;
 				_filesCompleted = 0;
 				_totalFiles = GetNumEntries(zipPathAndFile, password);
-				ZipInputStream zipInputStream = new ZipInputStream(File.OpenRead(zipPathAndFile));
+				ZipInputStream zipStream = new ZipInputStream(File.OpenRead(zipPathAndFile));
 				if (password != null && password != string.Empty)
 				{
-					zipInputStream.Password = password;
+					zipStream.Password = password;
 				}
 				_ = string.Empty;
 				ZipEntry nextEntry;
-				while ((nextEntry = zipInputStream.GetNextEntry()) != null)
+				while ((nextEntry = zipStream.GetNextEntry()) != null)
 				{
 					string fileName = Path.GetFileName(nextEntry.Name);
 					if (outputFolder != "")
@@ -114,34 +114,34 @@ namespace CommonUtils
 					}
 					if (fileName != string.Empty && nextEntry.Name.IndexOf(".ini") < 0)
 					{
-						string path = (outputFolder + "\\" + nextEntry.Name).Replace("\\ ", "\\");
-						string directoryName = Path.GetDirectoryName(path);
+						string outputFilePath = (outputFolder + "\\" + nextEntry.Name).Replace("\\ ", "\\");
+						string directoryName = Path.GetDirectoryName(outputFilePath);
 						if (!Directory.Exists(directoryName))
 						{
 							Directory.CreateDirectory(directoryName);
 						}
-						FileStream fileStream = File.Create(path);
-						int num = 2048;
-						byte[] array = new byte[2048];
+						FileStream outputStream = File.Create(outputFilePath);
+						int bytesRead = 2048;
+						byte[] buffer = new byte[2048];
 						while (true)
 						{
-							num = zipInputStream.Read(array, 0, array.Length);
-							if (num <= 0)
+							bytesRead = zipStream.Read(buffer, 0, buffer.Length);
+							if (bytesRead <= 0)
 							{
 								break;
 							}
-							fileStream.Write(array, 0, num);
+							outputStream.Write(buffer, 0, bytesRead);
 						}
-						fileStream.Close();
+						outputStream.Close();
 					}
 					if (_actionCanceled)
 					{
-						zipInputStream.Close();
+						zipStream.Close();
 						return false;
 					}
 					_filesCompleted++;
 				}
-				zipInputStream.Close();
+				zipStream.Close();
 				if (deleteZipFile)
 				{
 					File.Delete(zipPathAndFile);
@@ -157,44 +157,44 @@ namespace CommonUtils
 
 		private int GetNumEntries(string zipPathAndFile, string password)
 		{
-			ZipInputStream zipInputStream = new ZipInputStream(File.OpenRead(zipPathAndFile));
+			ZipInputStream zipStream = new ZipInputStream(File.OpenRead(zipPathAndFile));
 			if (password != null && password != string.Empty)
 			{
-				zipInputStream.Password = password;
+				zipStream.Password = password;
 			}
-			int num = 0;
-			while (zipInputStream.GetNextEntry() != null)
+			int entryCount = 0;
+			while (zipStream.GetNextEntry() != null)
 			{
-				num++;
+				entryCount++;
 			}
-			zipInputStream.Close();
-			return num;
+			zipStream.Close();
+			return entryCount;
 		}
 
 		private ArrayList GenerateFileList(string dir)
 		{
-			ArrayList arrayList = new ArrayList();
-			bool flag = true;
+			ArrayList fileList = new ArrayList();
+			bool isEmpty = true;
 			FileInfo[] files = new DirectoryInfo(dir).GetFiles();
 			for (int i = 0; i < files.Length; i++)
 			{
 				string fullName = files[i].FullName;
-				arrayList.Add(fullName);
-				flag = false;
+				fileList.Add(fullName);
+				isEmpty = false;
 			}
-			if (flag && Directory.GetDirectories(dir).Length == 0)
+			if (isEmpty && Directory.GetDirectories(dir).Length == 0)
 			{
-				arrayList.Add(dir + "/");
+				fileList.Add(dir + "/");
 			}
 			string[] directories = Directory.GetDirectories(dir);
-			foreach (string dir2 in directories)
+			foreach (string subDir in directories)
 			{
-				foreach (object item in GenerateFileList(dir2))
+				foreach (object subDirEntry in GenerateFileList(subDir))
 				{
-					arrayList.Add(item);
+					fileList.Add(subDirEntry);
 				}
 			}
-			return arrayList;
+			return fileList;
 		}
 	}
 }

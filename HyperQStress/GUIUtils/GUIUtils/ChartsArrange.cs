@@ -13,37 +13,37 @@ namespace GUIUtils
 			}
 			for (int i = 0; i < chartShowed.Length; i++)
 			{
-				Control obj = charts[i];
-				obj.Visible &= chartShowed[i];
+				Control chart = charts[i];
+				chart.Visible &= chartShowed[i];
 			}
-			int num = 0;
+			int index = 0;
 			for (int j = 0; j < chartShowed.Length; j++)
 			{
 				if (chartShowed[j])
 				{
-					num++;
+					index++;
 				}
 			}
-			if (num != distr.X * distr.Y)
+			if (index != distr.X * distr.Y)
 			{
 				return;
 			}
-			int num2 = (backSpace.Width - margin.Left - margin.Right - interSpace.Width * (distr.X - 1)) / distr.X;
-			int num3 = (backSpace.Height - margin.Top - margin.Bottom - interSpace.Height * (distr.Y - 1 + (showLong ? 1 : 0))) / (distr.Y + (showLong ? 1 : 0));
-			num = 0;
+			int chartWidth = (backSpace.Width - margin.Left - margin.Right - interSpace.Width * (distr.X - 1)) / distr.X;
+			int chartHeight = (backSpace.Height - margin.Top - margin.Bottom - interSpace.Height * (distr.Y - 1 + (showLong ? 1 : 0))) / (distr.Y + (showLong ? 1 : 0));
+			index = 0;
 			for (int k = 0; k < distr.X; k++)
 			{
-				int left = margin.Left + (interSpace.Width + num2) * k;
+				int left = margin.Left + (interSpace.Width + chartWidth) * k;
 				for (int l = 0; l < distr.Y; l++)
 				{
-					int top = margin.Top + (interSpace.Height + num3) * l;
-					for (; !chartShowed[num]; num++)
+					int top = margin.Top + (interSpace.Height + chartHeight) * l;
+					for (; !chartShowed[index]; index++)
 					{
 					}
-					charts[num].Left = left;
-					charts[num].Top = top;
-					charts[num].Size = new Size(num2, num3);
-					num++;
+					charts[index].Left = left;
+					charts[index].Top = top;
+					charts[index].Size = new Size(chartWidth, chartHeight);
+					index++;
 				}
 			}
 			if (charts.Length > chartShowed.Length)
@@ -52,8 +52,8 @@ namespace GUIUtils
 				if (showLong)
 				{
 					charts[charts.Length - 1].Left = margin.Left;
-					charts[charts.Length - 1].Top = margin.Top + (interSpace.Height + num3) * distr.Y;
-					charts[charts.Length - 1].Size = new Size(backSpace.Width - margin.Left - margin.Right, num3);
+					charts[charts.Length - 1].Top = margin.Top + (interSpace.Height + chartHeight) * distr.Y;
+					charts[charts.Length - 1].Size = new Size(backSpace.Width - margin.Left - margin.Right, chartHeight);
 				}
 			}
 			for (int m = 0; m < chartShowed.Length; m++)

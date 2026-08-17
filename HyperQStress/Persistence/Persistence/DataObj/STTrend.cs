@@ -119,35 +119,35 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["ValData"];
-			if (obj != DBNull.Value)
+			object valDataValue = _values["ValData"];
+			if (valDataValue != DBNull.Value)
 			{
-				_valData = (float[])obj;
+				_valData = (float[])valDataValue;
 			}
-			object obj2 = _values["SlopeData"];
-			if (obj2 != DBNull.Value)
+			object slopeDataValue = _values["SlopeData"];
+			if (slopeDataValue != DBNull.Value)
 			{
-				_slopeData = (float[])obj2;
+				_slopeData = (float[])slopeDataValue;
 			}
-			object obj3 = _values["StdData"];
-			if (obj3 != DBNull.Value)
+			object stdDataValue = _values["StdData"];
+			if (stdDataValue != DBNull.Value)
 			{
-				_stdData = (float[])obj3;
+				_stdData = (float[])stdDataValue;
 			}
-			object obj4 = _values["TWave"];
-			if (obj4 != DBNull.Value)
+			object tWaveValue = _values["TWave"];
+			if (tWaveValue != DBNull.Value)
 			{
-				_tWave = (short[])obj4;
+				_tWave = (short[])tWaveValue;
 			}
-			object obj5 = _values["NumOfSamples"];
-			if (obj5 != DBNull.Value)
+			object numOfSamplesValue = _values["NumOfSamples"];
+			if (numOfSamplesValue != DBNull.Value)
 			{
-				_numOfSamples = (int)obj5;
+				_numOfSamples = (int)numOfSamplesValue;
 			}
-			object obj6 = _values["JMeasure"];
-			if (obj6 != DBNull.Value)
+			object jMeasureValue = _values["JMeasure"];
+			if (jMeasureValue != DBNull.Value)
 			{
-				_jMeasure = (int)obj6;
+				_jMeasure = (int)jMeasureValue;
 			}
 		}
 	}

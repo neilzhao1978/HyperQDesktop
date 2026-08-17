@@ -103,30 +103,30 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Index"];
-			if (obj != DBNull.Value)
+			object indexValue = _values["Index"];
+			if (indexValue != DBNull.Value)
 			{
-				_index = (int)obj;
+				_index = (int)indexValue;
 			}
-			object obj2 = _values["RazThreshlod"];
-			if (obj2 != DBNull.Value)
+			object razThreshlodValue = _values["RazThreshlod"];
+			if (razThreshlodValue != DBNull.Value)
 			{
-				_razThreshlod = (float)obj2;
+				_razThreshlod = (float)razThreshlodValue;
 			}
-			object obj3 = _values["minPositiveLeads"];
-			if (obj3 != DBNull.Value)
+			object minPositiveLeadsValue = _values["minPositiveLeads"];
+			if (minPositiveLeadsValue != DBNull.Value)
 			{
-				_minPositiveLeads = (int)obj3;
+				_minPositiveLeads = (int)minPositiveLeadsValue;
 			}
-			object obj4 = _values["maxQRS"];
-			if (obj4 != DBNull.Value)
+			object maxQRSValue = _values["maxQRS"];
+			if (maxQRSValue != DBNull.Value)
 			{
-				_maxQRS = (int)obj4;
+				_maxQRS = (int)maxQRSValue;
 			}
-			object obj5 = _values["PowerLine"];
-			if (obj5 != DBNull.Value)
+			object powerLineValue = _values["PowerLine"];
+			if (powerLineValue != DBNull.Value)
 			{
-				_powerLine = (int)obj5;
+				_powerLine = (int)powerLineValue;
 			}
 		}
 	}

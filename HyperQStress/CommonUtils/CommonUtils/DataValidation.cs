@@ -16,7 +16,7 @@ namespace CommonUtils
 
 		public static bool IsValidValue(object value, string validation, string type, CultureInfo culture)
 		{
-			bool flag = true;
+			bool isValid = true;
 			if (!IsValidType(value, type, culture))
 			{
 				return false;
@@ -27,25 +27,25 @@ namespace CommonUtils
 			}
 			if (type.Equals("int") || type.Equals("double") || type.Equals("float"))
 			{
-				flag = IsDoubleValid(value, validation, culture);
+				isValid = IsDoubleValid(value, validation, culture);
 			}
 			if (type.Equals("time"))
 			{
-				flag = IsTimeValid(value, Convert.ToInt32(validation, _defaultCulture), culture);
+				isValid = IsTimeValid(value, Convert.ToInt32(validation, _defaultCulture), culture);
 			}
 			if (type.Equals("double_array") && !value.ToString().Equals(string.Empty))
 			{
-				string[] array = value.ToString().Split(',');
-				foreach (string value2 in array)
+				string[] valueParts = value.ToString().Split(',');
+				foreach (string valuePart in valueParts)
 				{
-					flag &= IsDoubleValid(value2, validation, culture);
-					if (!flag)
+					isValid &= IsDoubleValid(valuePart, validation, culture);
+					if (!isValid)
 					{
 						break;
 					}
 				}
 			}
-			return flag;
+			return isValid;
 		}
 
 		public static bool IsValidType(object value, string type)
@@ -56,7 +56,7 @@ namespace CommonUtils
 
 		public static bool IsValidType(object value, string type, CultureInfo culture)
 		{
-			bool result = true;
+			bool isValid = true;
 			try
 			{
 				if (type.Equals("int"))
@@ -71,50 +71,50 @@ namespace CommonUtils
 				{
 					if (!value.ToString().Equals(string.Empty))
 					{
-						string[] array = value.ToString().Split(',');
-						for (int i = 0; i < array.Length; i++)
+						string[] valueParts = value.ToString().Split(',');
+						for (int i = 0; i < valueParts.Length; i++)
 						{
-							Convert.ToDouble(array[i], culture);
+							Convert.ToDouble(valueParts[i], culture);
 						}
 					}
 				}
 				else if (type.Equals("time"))
 				{
-					result = IsTime(value, culture);
+					isValid = IsTime(value, culture);
 				}
 			}
 			catch (Exception)
 			{
-				result = false;
+				isValid = false;
 			}
-			return result;
+			return isValid;
 		}
 
 		private static bool IsDoubleValid(object value, string validation, CultureInfo culture)
 		{
-			Regex regex = new Regex("\\d+-{1,2}\\d+");
+			Regex rangeRegex = new Regex("\\d+-{1,2}\\d+");
 			try
 			{
-				double num = Convert.ToDouble(value, culture);
-				string[] array = validation.Split(',');
-				foreach (string text in array)
+				double doubleValue = Convert.ToDouble(value, culture);
+				string[] validationParts = validation.Split(',');
+				foreach (string validationPart in validationParts)
 				{
-					if (text.Trim() == "")
+					if (validationPart.Trim() == "")
 					{
 						break;
 					}
-					if (regex.IsMatch(text))
+					if (rangeRegex.IsMatch(validationPart))
 					{
-						Regex regex2 = new Regex("-{0,1}\\d*\\.{0,1}\\d+");
-						Match match = regex2.Match(text);
-						double num2 = Convert.ToDouble(match.Value, _defaultCulture);
-						double num3 = Convert.ToDouble(regex2.Match(text, match.Length + 1).Value, _defaultCulture);
-						if (num2 <= num && num3 >= num)
+						Regex numberRegex = new Regex("-{0,1}\\d*\\.{0,1}\\d+");
+						Match minMatch = numberRegex.Match(validationPart);
+						double rangeMin = Convert.ToDouble(minMatch.Value, _defaultCulture);
+						double rangeMax = Convert.ToDouble(numberRegex.Match(validationPart, minMatch.Length + 1).Value, _defaultCulture);
+						if (rangeMin <= doubleValue && rangeMax >= doubleValue)
 						{
 							return true;
 						}
 					}
-					else if (Convert.ToDouble(text, _defaultCulture) == num)
+					else if (Convert.ToDouble(validationPart, _defaultCulture) == doubleValue)
 					{
 						return true;
 					}
@@ -131,12 +131,12 @@ namespace CommonUtils
 		{
 			try
 			{
-				string text = value.ToString();
-				if (text.Trim() == "")
+				string timeString = value.ToString();
+				if (timeString.Trim() == "")
 				{
 					return false;
 				}
-				return new Regex("^[0-9]{0,2}:[0-9]{1,2}$").IsMatch(text);
+				return new Regex("^[0-9]{0,2}:[0-9]{1,2}$").IsMatch(timeString);
 			}
 			catch (Exception)
 			{
@@ -148,9 +148,9 @@ namespace CommonUtils
 		{
 			try
 			{
-				string[] array = value.ToString().Split(':');
-				int num = Convert.ToInt32(array[0]) * 60 + Convert.ToInt32(array[1]);
-				return validation <= num;
+				string[] timeParts = value.ToString().Split(':');
+				int totalMinutes = Convert.ToInt32(timeParts[0]) * 60 + Convert.ToInt32(timeParts[1]);
+				return validation <= totalMinutes;
 			}
 			catch (Exception)
 			{

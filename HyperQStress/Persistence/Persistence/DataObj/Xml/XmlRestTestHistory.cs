@@ -11,16 +11,16 @@ namespace Persistence.DataObj.Xml
 		protected override void UpdateParameters()
 		{
 			base.UpdateParameters();
-			DBField item = new DBField("Index", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item);
-			DBField item2 = new DBField("RazThreshlod", "FLOAT", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 128);
-			_parameters.Add(item2);
-			DBField item3 = new DBField("minPositiveLeads", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item3);
-			DBField item4 = new DBField("maxQRS", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item4);
-			DBField item5 = new DBField("PowerLine", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
-			_parameters.Add(item5);
+			DBField indexField = new DBField("Index", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(indexField);
+			DBField razThreshlodField = new DBField("RazThreshlod", "FLOAT", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 128);
+			_parameters.Add(razThreshlodField);
+			DBField minPositiveLeadsField = new DBField("minPositiveLeads", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(minPositiveLeadsField);
+			DBField maxQRSField = new DBField("maxQRS", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(maxQRSField);
+			DBField powerLineField = new DBField("PowerLine", "INTEGER", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None);
+			_parameters.Add(powerLineField);
 		}
 	}
 }

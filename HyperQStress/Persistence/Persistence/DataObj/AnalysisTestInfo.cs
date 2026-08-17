@@ -167,50 +167,50 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Protocol"];
-			if (obj != DBNull.Value)
+			object protocolValue = _values["Protocol"];
+			if (protocolValue != DBNull.Value)
 			{
-				_protocol = (string)obj;
+				_protocol = (string)protocolValue;
 			}
-			object obj2 = _values["StartTime"];
-			if (obj2 != DBNull.Value)
+			object startTimeValue = _values["StartTime"];
+			if (startTimeValue != DBNull.Value)
 			{
-				_startTime = (DateTime)obj2;
+				_startTime = (DateTime)startTimeValue;
 			}
-			object obj3 = _values["EndTime"];
-			if (obj3 != DBNull.Value)
+			object endTimeValue = _values["EndTime"];
+			if (endTimeValue != DBNull.Value)
 			{
-				_endTime = (DateTime)obj3;
+				_endTime = (DateTime)endTimeValue;
 			}
-			object obj4 = _values["StartStress"];
-			if (obj4 != DBNull.Value)
+			object startStressValue = _values["StartStress"];
+			if (startStressValue != DBNull.Value)
 			{
-				_startStress = (int)obj4;
+				_startStress = (int)startStressValue;
 			}
-			object obj5 = _values["StartRecovery"];
-			if (obj5 != DBNull.Value)
+			object startRecoveryValue = _values["StartRecovery"];
+			if (startRecoveryValue != DBNull.Value)
 			{
-				_startRecovery = (int)obj5;
+				_startRecovery = (int)startRecoveryValue;
 			}
-			object obj6 = _values["QRSPos1"];
-			if (obj6 != DBNull.Value)
+			object qrsPos1Value = _values["QRSPos1"];
+			if (qrsPos1Value != DBNull.Value)
 			{
-				_qRSPos1 = (int)obj6;
+				_qRSPos1 = (int)qrsPos1Value;
 			}
-			object obj7 = _values["QRSPos2"];
-			if (obj7 != DBNull.Value)
+			object qrsPos2Value = _values["QRSPos2"];
+			if (qrsPos2Value != DBNull.Value)
 			{
-				_qRSPos2 = (int)obj7;
+				_qRSPos2 = (int)qrsPos2Value;
 			}
-			object obj8 = _values["TestType"];
-			if (obj8 != DBNull.Value)
+			object testTypeValue = _values["TestType"];
+			if (testTypeValue != DBNull.Value)
 			{
-				_testType = (string)obj8;
+				_testType = (string)testTypeValue;
 			}
-			object obj9 = _values["TestDevice"];
-			if (obj9 != DBNull.Value)
+			object testDeviceValue = _values["TestDevice"];
+			if (testDeviceValue != DBNull.Value)
 			{
-				_testDevice = (string)obj9;
+				_testDevice = (string)testDeviceValue;
 			}
 		}
 	}

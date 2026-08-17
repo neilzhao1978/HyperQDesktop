@@ -10,8 +10,8 @@ namespace Persistence.DataObj.DB
 		protected override void UpdateParameters()
 		{
 			base.UpdateParameters();
-			DBField item = new DBField("Name", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 32);
-			_parameters.Add(item);
+			DBField nameField = new DBField("Name", "String", isReference: false, indexKey: false, primaryKey: false, append: false, DBField.SaveType.None, 32);
+			_parameters.Add(nameField);
 		}
 	}
 }

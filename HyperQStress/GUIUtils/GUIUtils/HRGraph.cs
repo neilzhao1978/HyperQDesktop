@@ -125,29 +125,29 @@ namespace GUIUtils
 			_bp.Color = color;
 			_bp.AlternateColor = alternateColor;
 			_targetHR = new SeriesAttributes();
-			Color color2 = Color.FromArgb(16, 123, 255);
-			_targetHR.Color = color2;
+			Color targetHrColor = Color.FromArgb(16, 123, 255);
+			_targetHR.Color = targetHrColor;
 			_targetHR.Gallery = Gallery.Lines;
 			_targetHR.Line.Width = 1;
 			_targetHR.MarkerSize = 0;
 			_targetHR.MarkerShape = MarkerShape.None;
-			Color color3 = Color.FromArgb(196, 196, 196);
-			_axisY80.Color = color3;
+			Color axisLineColor = Color.FromArgb(196, 196, 196);
+			_axisY80.Color = axisLineColor;
 			_axisY80.Gallery = Gallery.Lines;
 			_axisY80.MarkerSize = 0;
 			_axisY80.MarkerShape = MarkerShape.None;
 			_axisY80.Line.Width = 1;
-			_axisY120.Color = color3;
+			_axisY120.Color = axisLineColor;
 			_axisY120.Gallery = Gallery.Lines;
 			_axisY120.MarkerSize = 0;
 			_axisY120.MarkerShape = MarkerShape.None;
 			_axisY120.Line.Width = 1;
-			_axisY160.Color = color3;
+			_axisY160.Color = axisLineColor;
 			_axisY160.Gallery = Gallery.Lines;
 			_axisY160.MarkerSize = 0;
 			_axisY160.MarkerShape = MarkerShape.None;
 			_axisY160.Line.Width = 1;
-			_axisY200.Color = color3;
+			_axisY200.Color = axisLineColor;
 			_axisY200.Gallery = Gallery.Lines;
 			_axisY200.MarkerSize = 0;
 			_axisY200.MarkerShape = MarkerShape.None;
@@ -184,8 +184,8 @@ namespace GUIUtils
 		public override void InitDummy(int size)
 		{
 			base.InitDummy(size);
-			double num = base.Data.Y[_targetHR.OriginalPosition, 0];
-			UpdateMaxHR((int)num);
+			double targetHrValue = base.Data.Y[_targetHR.OriginalPosition, 0];
+			UpdateMaxHR((int)targetHrValue);
 			for (int i = 0; i < (int)base.AxisX.Max; i++)
 			{
 				UpdateAxisY(i);
@@ -248,59 +248,59 @@ namespace GUIUtils
 
 		public float LoadGraph(float[] data, bool[] isNoisy, int size)
 		{
-			float num = 0f;
+			float maxHR = 0f;
 			for (int i = 0; i < size; i++)
 			{
-				bool num2 = isNoisy[i];
+				bool isNoisyPoint = isNoisy[i];
 				DATA_STATUS status = DATA_STATUS.Negative;
-				if (num2)
+				if (isNoisyPoint)
 				{
 					status = DATA_STATUS.Noisy;
 				}
-				float num3 = data[i];
-				if (num3 > num)
+				float hrValue = data[i];
+				if (hrValue > maxHR)
 				{
-					num = num3;
+					maxHR = hrValue;
 				}
-				AddHRData(i, num3, status);
+				AddHRData(i, hrValue, status);
 			}
 			Refresh();
-			return num;
+			return maxHR;
 		}
 
 		public int AddHRData(int pos, float val, DATA_STATUS status)
 		{
-			int num = pos * HR_DATA_STEP;
+			int graphIndex = pos * HR_DATA_STEP;
 			if (!float.IsNaN(val))
 			{
-				AddPoint(_hrData.OriginalPosition, num, val);
-				if ((double)num > base.AxisX.Max)
+				AddPoint(_hrData.OriginalPosition, graphIndex, val);
+				if ((double)graphIndex > base.AxisX.Max)
 				{
-					UpdateAxisY(num);
-					double value = base.Data.Y[_targetHR.OriginalPosition, 0];
-					base.Data.Y[_targetHR.OriginalPosition, num] = value;
+					UpdateAxisY(graphIndex);
+					double targetHrValue = base.Data.Y[_targetHR.OriginalPosition, 0];
+					base.Data.Y[_targetHR.OriginalPosition, graphIndex] = targetHrValue;
 				}
 				if (status == DATA_STATUS.Noisy)
 				{
-					int num2 = num;
+					int pointIndex = graphIndex;
 					for (int i = 0; i < HR_DATA_STEP; i++)
 					{
-						base.Points[_hrData.OriginalPosition, num2].Color = BSPGraph.NOISY_COLOR;
-						num2--;
+						base.Points[_hrData.OriginalPosition, pointIndex].Color = BSPGraph.NOISY_COLOR;
+						pointIndex--;
 					}
 				}
 			}
-			return num;
+			return graphIndex;
 		}
 
 		public void AddBPData(int pos, int systolic, int diastolic)
 		{
 			float data = (systolic + diastolic) / 2;
-			int num = systolic - diastolic;
+			int pulsePressure = systolic - diastolic;
 			if (!float.IsNaN(data))
 			{
 				AddPoint(_bp.OriginalPosition, pos, data);
-				base.Points[_bp.OriginalPosition, pos].MarkerSize = (short)(num / _graphStepMarker);
+				base.Points[_bp.OriginalPosition, pos].MarkerSize = (short)(pulsePressure / _graphStepMarker);
 				base.Points[_bp.OriginalPosition, pos].Text = systolic + " / " + diastolic;
 			}
 		}
@@ -328,9 +328,9 @@ namespace GUIUtils
 
 		public void AddStage(Point point, bool changeColor)
 		{
-			int num = point.X;
-			int num2 = point.Y;
-			AxisSection axisSection = new AxisSection(num, num2, _currentStageColor);
+			int from = point.X;
+			int to = point.Y;
+			AxisSection axisSection = new AxisSection(from, to, _currentStageColor);
 			byte red = _currentStageColor.R;
 			byte green = _currentStageColor.G;
 			byte blue = _currentStageColor.B;
@@ -349,10 +349,10 @@ namespace GUIUtils
 
 		public void SetToStage(int numSeconds)
 		{
-			int num = base.AxisX.Sections.Count - 1;
-			if (num >= 0)
+			int lastIndex = base.AxisX.Sections.Count - 1;
+			if (lastIndex >= 0)
 			{
-				base.AxisX.Sections[num].To = numSeconds;
+				base.AxisX.Sections[lastIndex].To = numSeconds;
 			}
 		}
 

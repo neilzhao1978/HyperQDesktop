@@ -30,16 +30,16 @@ namespace GUIUtils
 			if (rowCount != _numRow)
 			{
 				_numRow = rowCount;
-				int num = base.ColumnHeadersHeight;
-				int num2 = base.Height - num;
-				int num3 = base.RowTemplate.Height;
-				int num4 = num3 * rowCount;
-				if (num4 > num2)
+				int headerHeight = base.ColumnHeadersHeight;
+				int visibleHeight = base.Height - headerHeight;
+				int rowHeight = base.RowTemplate.Height;
+				int contentHeight = rowHeight * rowCount;
+				if (contentHeight > visibleHeight)
 				{
 					bspvScrollbar.UpdateDataGrid(this);
-					int num5 = num4 - num2;
-					int unVisibleRows = (int)Math.Ceiling((double)num5 / (double)num3);
-					bspvScrollbar.UpdateSize(base.Height - BSPVScrollbar.BUTTON_MIN_SIZE, num5, unVisibleRows, rowCount);
+					int hiddenHeight = contentHeight - visibleHeight;
+					int unVisibleRows = (int)Math.Ceiling((double)hiddenHeight / (double)rowHeight);
+					bspvScrollbar.UpdateSize(base.Height - BSPVScrollbar.BUTTON_MIN_SIZE, hiddenHeight, unVisibleRows, rowCount);
 					bspvScrollbar.Location = new Point(base.Width - bspvScrollbar.Width - 2, 2);
 					bspvScrollbar.Visible = true;
 					bspvScrollbar.BringToFront();
@@ -72,13 +72,13 @@ namespace GUIUtils
 
 		public new virtual void Paint(Graphics g, Point rec)
 		{
-			int num = 0;
-			int num2 = 0;
-			int num3 = 0;
-			ArrayList arrayList = new ArrayList();
-			ArrayList arrayList2 = new ArrayList();
-			ArrayList arrayList3 = new ArrayList();
-			int num4 = rec.X;
+			int totalWidth = 0;
+			int totalHeight = 0;
+			int headerRowHeight = 0;
+			ArrayList columnXs = new ArrayList();
+			ArrayList columnWidths = new ArrayList();
+			ArrayList columnTypes = new ArrayList();
+			int xPos = rec.X;
 			StringFormat stringFormat = new StringFormat();
 			stringFormat.Alignment = StringAlignment.Near;
 			stringFormat.LineAlignment = StringAlignment.Center;
@@ -87,69 +87,69 @@ namespace GUIUtils
 			{
 				foreach (DataGridViewColumn column in base.Columns)
 				{
-					int num5 = column.Width;
-					num3 = (int)g.MeasureString(column.HeaderText, column.InheritedStyle.Font, num5).Height + 11;
-					arrayList.Add(num4);
-					arrayList2.Add(num5);
-					arrayList3.Add(column.GetType());
-					num4 += num5;
-					num += num5;
+					int columnWidth = column.Width;
+					headerRowHeight = (int)g.MeasureString(column.HeaderText, column.InheritedStyle.Font, columnWidth).Height + 11;
+					columnXs.Add(xPos);
+					columnWidths.Add(columnWidth);
+					columnTypes.Add(column.GetType());
+					xPos += columnWidth;
+					totalWidth += columnWidth;
 				}
-				int num6 = 0;
-				int num7 = rec.Y;
-				int num8 = 0;
-				int num9 = base.Rows[num6].Height;
-				bool flag = false;
+				int rowIndex = 0;
+				int yPos = rec.Y;
+				int colIndex = 0;
+				int rowHeight = base.Rows[rowIndex].Height;
+				bool alternate = false;
 				if (base.ColumnHeadersVisible)
 				{
 					foreach (DataGridViewColumn column2 in base.Columns)
 					{
-						g.FillRectangle(new SolidBrush(Color.LightGray), new Rectangle((int)arrayList[num8], num7, (int)arrayList2[num8], num3));
-						g.DrawString(column2.HeaderText, column2.InheritedStyle.Font, new SolidBrush(column2.InheritedStyle.ForeColor), new RectangleF((int)arrayList[num8], num7, (int)arrayList2[num8], num3), stringFormat);
-						num8++;
+						g.FillRectangle(new SolidBrush(Color.LightGray), new Rectangle((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], headerRowHeight));
+						g.DrawString(column2.HeaderText, column2.InheritedStyle.Font, new SolidBrush(column2.InheritedStyle.ForeColor), new RectangleF((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], headerRowHeight), stringFormat);
+						colIndex++;
 					}
-					num7 += num3;
-					num2 += num3;
+					yPos += headerRowHeight;
+					totalHeight += headerRowHeight;
 				}
-				while (num6 < base.Rows.Count - 1)
+				while (rowIndex < base.Rows.Count - 1)
 				{
-					DataGridViewRow dataGridViewRow = base.Rows[num6];
-					num9 = dataGridViewRow.Height;
-					num8 = 0;
+					DataGridViewRow dataGridViewRow = base.Rows[rowIndex];
+					rowHeight = dataGridViewRow.Height;
+					colIndex = 0;
 					foreach (DataGridViewCell cell in dataGridViewRow.Cells)
 					{
-						Color color = LIGHT_GRAY;
-						if (flag)
+						Color rowColor = LIGHT_GRAY;
+						if (alternate)
 						{
-							color = DARK_GRAY;
+							rowColor = DARK_GRAY;
 						}
-						g.FillRectangle(new SolidBrush(color), new Rectangle((int)arrayList[num8], num7, (int)arrayList2[num8], num9));
-						if (((Type)arrayList3[num8]).Name == "DataGridViewTextBoxColumn" || ((Type)arrayList3[num8]).Name == "DataGridViewLinkColumn")
+						g.FillRectangle(new SolidBrush(rowColor), new Rectangle((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], rowHeight));
+						if (((Type)columnTypes[colIndex]).Name == "DataGridViewTextBoxColumn" || ((Type)columnTypes[colIndex]).Name == "DataGridViewLinkColumn")
 						{
 							if (cell.InheritedStyle.Alignment == DataGridViewContentAlignment.MiddleCenter)
 							{
-								SizeF sizeF = g.MeasureString(cell.Value.ToString(), cell.InheritedStyle.Font);
-								int num10 = ((int)arrayList2[num8] - (int)sizeF.Width) / 2;
-								g.DrawString(cell.Value.ToString(), cell.InheritedStyle.Font, new SolidBrush(cell.InheritedStyle.ForeColor), new RectangleF((int)arrayList[num8] + num10, num7, (int)arrayList2[num8], num9), stringFormat);
+								SizeF textSize = g.MeasureString(cell.Value.ToString(), cell.InheritedStyle.Font);
+								int centerOffset = ((int)columnWidths[colIndex] - (int)textSize.Width) / 2;
+								g.DrawString(cell.Value.ToString(), cell.InheritedStyle.Font, new SolidBrush(cell.InheritedStyle.ForeColor), new RectangleF((int)columnXs[colIndex] + centerOffset, yPos, (int)columnWidths[colIndex], rowHeight), stringFormat);
 							}
 							else
 							{
-								g.DrawString(cell.Value.ToString(), cell.InheritedStyle.Font, new SolidBrush(cell.InheritedStyle.ForeColor), new RectangleF((int)arrayList[num8], num7, (int)arrayList2[num8], num9), stringFormat);
+								g.DrawString(cell.Value.ToString(), cell.InheritedStyle.Font, new SolidBrush(cell.InheritedStyle.ForeColor), new RectangleF((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], rowHeight), stringFormat);
 							}
 						}
-						else if (((Type)arrayList3[num8]).Name == "DataGridViewImageColumn")
+						else if (((Type)columnTypes[colIndex]).Name == "DataGridViewImageColumn")
 						{
-							Rectangle rectangle = new Rectangle((int)arrayList[num8], num7, (int)arrayList2[num8], num9);
+							Rectangle rectangle = new Rectangle((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], rowHeight);
 							Size size = ((Image)cell.FormattedValue).Size;
-							g.DrawImage((Image)cell.FormattedValue, new Rectangle((int)arrayList[num8] + (rectangle.Width - size.Width) / 2, num7 + (rectangle.Height - size.Height) / 2, ((Image)cell.FormattedValue).Width, ((Image)cell.FormattedValue).Height));
+							g.DrawImage((Image)cell.FormattedValue, new Rectangle((int)columnXs[colIndex] + (rectangle.Width - size.Width) / 2, yPos + (rectangle.Height - size.Height) / 2, ((Image)cell.FormattedValue).Width, ((Image)cell.FormattedValue).Height));
 						}
-						num8++;
+						colIndex++;
 					}
-					num7 += num9;
-					num6++;
-					flag = !flag;
+					yPos += rowHeight;
+					rowIndex++;
+					alternate = !alternate;
 				}
-				g.DrawRectangle(Pens.Gray, new Rectangle(rec.X, rec.Y, num, num7 - rec.Y));
+				g.DrawRectangle(Pens.Gray, new Rectangle(rec.X, rec.Y, totalWidth, yPos - rec.Y));
 			}
 			catch (Exception ex)
 			{
@@ -159,11 +159,11 @@ namespace GUIUtils
 
 		public void PaintSimple(Graphics g, Point rec)
 		{
-			int num = 0;
-			ArrayList arrayList = new ArrayList();
-			ArrayList arrayList2 = new ArrayList();
-			ArrayList arrayList3 = new ArrayList();
-			int num2 = rec.X;
+			int headerRowHeight = 0;
+			ArrayList columnXs = new ArrayList();
+			ArrayList columnWidths = new ArrayList();
+			ArrayList columnTypes = new ArrayList();
+			int xPos = rec.X;
 			StringFormat stringFormat = new StringFormat();
 			stringFormat.Alignment = StringAlignment.Near;
 			stringFormat.LineAlignment = StringAlignment.Center;
@@ -172,52 +172,52 @@ namespace GUIUtils
 			{
 				foreach (DataGridViewColumn column in base.Columns)
 				{
-					int num3 = column.Width;
-					num = (int)g.MeasureString(column.HeaderText, column.InheritedStyle.Font, num3).Height + 11;
-					arrayList.Add(num2);
-					arrayList2.Add(num3);
-					arrayList3.Add(column.GetType());
-					num2 += num3;
+					int columnWidth = column.Width;
+					headerRowHeight = (int)g.MeasureString(column.HeaderText, column.InheritedStyle.Font, columnWidth).Height + 11;
+					columnXs.Add(xPos);
+					columnWidths.Add(columnWidth);
+					columnTypes.Add(column.GetType());
+					xPos += columnWidth;
 				}
-				int num4 = 0;
-				int num5 = rec.Y;
-				int num6 = 0;
-				int num7 = base.Rows[num4].Height;
-				bool flag = false;
+				int rowIndex = 0;
+				int yPos = rec.Y;
+				int colIndex = 0;
+				int rowHeight = base.Rows[rowIndex].Height;
+				bool alternate = false;
 				if (base.ColumnHeadersVisible)
 				{
 					foreach (DataGridViewColumn column2 in base.Columns)
 					{
-						g.FillRectangle(new SolidBrush(Color.LightGray), new Rectangle((int)arrayList[num6], num5, (int)arrayList2[num6], num));
-						g.DrawRectangle(Pens.Black, new Rectangle((int)arrayList[num6], num5, (int)arrayList2[num6], num));
-						g.DrawString(column2.HeaderText, column2.InheritedStyle.Font, new SolidBrush(column2.InheritedStyle.ForeColor), new RectangleF((int)arrayList[num6], num5, (int)arrayList2[num6], num), stringFormat);
-						num6++;
+						g.FillRectangle(new SolidBrush(Color.LightGray), new Rectangle((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], headerRowHeight));
+						g.DrawRectangle(Pens.Black, new Rectangle((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], headerRowHeight));
+						g.DrawString(column2.HeaderText, column2.InheritedStyle.Font, new SolidBrush(column2.InheritedStyle.ForeColor), new RectangleF((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], headerRowHeight), stringFormat);
+						colIndex++;
 					}
-					num5 += num;
+					yPos += headerRowHeight;
 				}
-				while (num4 < base.Rows.Count - 1)
+				while (rowIndex < base.Rows.Count - 1)
 				{
-					DataGridViewRow dataGridViewRow = base.Rows[num4];
-					num7 = dataGridViewRow.Height;
-					num6 = 0;
+					DataGridViewRow dataGridViewRow = base.Rows[rowIndex];
+					rowHeight = dataGridViewRow.Height;
+					colIndex = 0;
 					foreach (DataGridViewCell cell in dataGridViewRow.Cells)
 					{
-						if (((Type)arrayList3[num6]).Name == "DataGridViewTextBoxColumn" || ((Type)arrayList3[num6]).Name == "DataGridViewLinkColumn")
+						if (((Type)columnTypes[colIndex]).Name == "DataGridViewTextBoxColumn" || ((Type)columnTypes[colIndex]).Name == "DataGridViewLinkColumn")
 						{
-							g.DrawString(cell.Value.ToString(), cell.InheritedStyle.Font, new SolidBrush(cell.InheritedStyle.ForeColor), new RectangleF((int)arrayList[num6], num5, (int)arrayList2[num6], num7), stringFormat);
+							g.DrawString(cell.Value.ToString(), cell.InheritedStyle.Font, new SolidBrush(cell.InheritedStyle.ForeColor), new RectangleF((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], rowHeight), stringFormat);
 						}
-						else if (((Type)arrayList3[num6]).Name == "DataGridViewImageColumn")
+						else if (((Type)columnTypes[colIndex]).Name == "DataGridViewImageColumn")
 						{
-							Rectangle rectangle = new Rectangle((int)arrayList[num6], num5, (int)arrayList2[num6], num7);
+							Rectangle rectangle = new Rectangle((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], rowHeight);
 							Size size = ((Image)cell.FormattedValue).Size;
-							g.DrawImage((Image)cell.FormattedValue, new Rectangle((int)arrayList[num6] + (rectangle.Width - size.Width) / 2, num5 + (rectangle.Height - size.Height) / 2, ((Image)cell.FormattedValue).Width, ((Image)cell.FormattedValue).Height));
+							g.DrawImage((Image)cell.FormattedValue, new Rectangle((int)columnXs[colIndex] + (rectangle.Width - size.Width) / 2, yPos + (rectangle.Height - size.Height) / 2, ((Image)cell.FormattedValue).Width, ((Image)cell.FormattedValue).Height));
 						}
-						g.DrawRectangle(Pens.Black, new Rectangle((int)arrayList[num6], num5, (int)arrayList2[num6], num7));
-						num6++;
+						g.DrawRectangle(Pens.Black, new Rectangle((int)columnXs[colIndex], yPos, (int)columnWidths[colIndex], rowHeight));
+						colIndex++;
 					}
-					num5 += num7;
-					num4++;
-					flag = !flag;
+					yPos += rowHeight;
+					rowIndex++;
+					alternate = !alternate;
 				}
 			}
 			catch (Exception ex)

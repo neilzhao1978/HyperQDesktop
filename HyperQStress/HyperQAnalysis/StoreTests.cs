@@ -23,7 +23,7 @@ namespace HyperQAnalysis
 
 		public static bool Save(ref AnalysisTestInfo testInfo, ref PatientInfo patientInfo, ref ClinicInfo clinicInfo, ref HQTrend hqTrend, ref HRTrend hrTrend, string patientMetaFile, List<StressTestHistory> stressTestHistorys, LongAveECGData longAveECGData, ExerciseEcg exerciseECG, List<LeadResult> leadResults, out string bspFile)
 		{
-			bool result = true;
+			bool success = true;
 			bspFile = string.Empty;
 			try
 			{
@@ -86,9 +86,9 @@ namespace HyperQAnalysis
 			catch (Exception exception)
 			{
 				_log.Error("Error in exporting tests", exception);
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public static void AddHQData(string filename, string xmlData)
@@ -112,7 +112,7 @@ namespace HyperQAnalysis
 
 		public static bool Load(string filename, out AnalysisTestInfo testInfo, out PatientInfo patientInfo, out ClinicInfo clinicInfo, out HQTrend hqTrend, out HRTrend hrTrend, out LongAveECGData longAveECGData, out List<StressTestHistory> stressTestHistorys, out ExerciseEcg exerciseEcg, out List<LeadResult> leadResults)
 		{
-			bool result = true;
+			bool success = true;
 			testInfo = null;
 			hqTrend = null;
 			hrTrend = null;
@@ -185,26 +185,26 @@ namespace HyperQAnalysis
 			catch (Exception exception)
 			{
 				_log.Error("Error in importing file " + filename, exception);
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public static string GetFulFile(string xmlFile)
 		{
-			string[] array = Regex.Split(File.ReadAllText(xmlFile), ".ful<");
-			if (array.Length != 0)
+			string[] segments = Regex.Split(File.ReadAllText(xmlFile), ".ful<");
+			if (segments.Length != 0)
 			{
-				string[] array2 = array[0].Split('>');
-				string[] array3 = xmlFile.Split('\\');
-				return xmlFile.Replace(array3[array3.Length - 1], array2[array2.Length - 1] + ".ful");
+				string[] nameParts = segments[0].Split('>');
+				string[] pathParts = xmlFile.Split('\\');
+				return xmlFile.Replace(pathParts[pathParts.Length - 1], nameParts[nameParts.Length - 1] + ".ful");
 			}
 			return "";
 		}
 
 		public static bool LoadStressTestHistorys(string filename, out List<StressTestHistory> stressTestHistorys)
 		{
-			bool result = true;
+			bool success = true;
 			stressTestHistorys = new List<StressTestHistory>();
 			XmlReaderSettings xmlReaderSettings = new XmlReaderSettings();
 			xmlReaderSettings.ConformanceLevel = ConformanceLevel.Fragment;
@@ -234,9 +234,9 @@ namespace HyperQAnalysis
 			catch (Exception exception)
 			{
 				_log.Error("Error in importing file " + filename, exception);
-				result = false;
+				success = false;
 			}
-			return result;
+			return success;
 		}
 
 		public static string GetFileName(string file)

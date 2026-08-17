@@ -60,7 +60,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			_testInfo.TestDevice = base.Type.ToString();
 			DateTime creationTime = File.GetCreationTime(base.MetaDataFilename);
 			_testInfo.StartTime = creationTime;
-			bool result = true;
+			bool parseSucceeded = true;
 			try
 			{
 				using (StreamReader streamReader = new StreamReader(File.Open(base.MetaDataFilename, FileMode.Open)))
@@ -90,12 +90,12 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					_patientInfo.BirthDate = DateTime.Now.AddYears(-1 * MetaData.Age - 1);
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
-				result = false;
+				_log.Error(ex);
+				parseSucceeded = false;
 			}
-			return result;
+			return parseSucceeded;
 		}
 	}
 }

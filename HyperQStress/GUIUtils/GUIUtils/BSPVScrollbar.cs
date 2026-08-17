@@ -36,22 +36,22 @@ namespace GUIUtils
 			base.Height = height;
 			panelbar.Height = base.Size.Height - buttonScrollDown.Height - buttonScrollUp.Height;
 			buttonScrollDown.Top = height - buttonScrollDown.Height;
-			int num = panelbar.Height - rowdeltaPixels;
-			if (num < BUTTON_MIN_SIZE)
+			int barHeight = panelbar.Height - rowdeltaPixels;
+			if (barHeight < BUTTON_MIN_SIZE)
 			{
-				num = BUTTON_MIN_SIZE;
+				barHeight = BUTTON_MIN_SIZE;
 			}
-			_stepPixels = (double)(panelbar.Height - num) / (double)unVisibleRows;
-			buttonScroll.Height = num;
+			_stepPixels = (double)(panelbar.Height - barHeight) / (double)unVisibleRows;
+			buttonScroll.Height = barHeight;
 			buttonScroll.Top = 0;
 		}
 
 		public void UpdateSelectedRow(int rowIndex)
 		{
-			int val = (int)((double)rowIndex * _stepPixels);
-			val = Math.Max(val, 0);
-			val = Math.Min(val, panelbar.Height - buttonScroll.Height);
-			buttonScroll.Top = val;
+			int top = (int)((double)rowIndex * _stepPixels);
+			top = Math.Max(top, 0);
+			top = Math.Min(top, panelbar.Height - buttonScroll.Height);
+			buttonScroll.Top = top;
 			panelbar.Refresh();
 		}
 
@@ -78,40 +78,40 @@ namespace GUIUtils
 		{
 			if (_isDragging)
 			{
-				int num = e.Y + buttonScroll.Top - _clickOffsetY;
-				if (num < 0)
+				int top = e.Y + buttonScroll.Top - _clickOffsetY;
+				if (top < 0)
 				{
-					num = 0;
+					top = 0;
 				}
-				else if (num > panelbar.Height - buttonScroll.Height)
+				else if (top > panelbar.Height - buttonScroll.Height)
 				{
-					num = panelbar.Height - buttonScroll.Height;
+					top = panelbar.Height - buttonScroll.Height;
 				}
-				int val = (int)Math.Ceiling((double)num / _stepPixels);
-				val = Math.Min(val, _numRows - 1);
-				if (val >= 0)
+				int rowIndex = (int)Math.Ceiling((double)top / _stepPixels);
+				rowIndex = Math.Min(rowIndex, _numRows - 1);
+				if (rowIndex >= 0)
 				{
-					_dataGrid.FirstDisplayedScrollingRowIndex = val;
+					_dataGrid.FirstDisplayedScrollingRowIndex = rowIndex;
 				}
 			}
 		}
 
 		private void panelbar_MouseClick(object sender, MouseEventArgs e)
 		{
-			int num = buttonScroll.Height / 2;
-			int num2 = e.Y - num;
-			if (num2 < 0)
+			int halfHeight = buttonScroll.Height / 2;
+			int top = e.Y - halfHeight;
+			if (top < 0)
 			{
-				num2 = 0;
+				top = 0;
 			}
-			else if (num2 > panelbar.Height - buttonScroll.Height)
+			else if (top > panelbar.Height - buttonScroll.Height)
 			{
-				num2 = panelbar.Height - buttonScroll.Height;
+				top = panelbar.Height - buttonScroll.Height;
 			}
-			int val = (int)((double)num2 / _stepPixels);
-			val = Math.Min(val, _numRows - 1);
-			_dataGrid.FirstDisplayedScrollingRowIndex = val;
-			buttonScroll.Top = num2;
+			int rowIndex = (int)((double)top / _stepPixels);
+			rowIndex = Math.Min(rowIndex, _numRows - 1);
+			_dataGrid.FirstDisplayedScrollingRowIndex = rowIndex;
+			buttonScroll.Top = top;
 			buttonScroll.Refresh();
 		}
 

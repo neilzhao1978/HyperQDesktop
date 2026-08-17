@@ -194,36 +194,36 @@ namespace GUIUtils
 
 		private bool CheckResize(string txtMessage)
 		{
-			bool result = false;
+			bool resized = false;
 			Size size = _newMessageBox.MeasureString(txtMessage, 900, _newMessageBox.lblMessage.Font);
-			int num = size.Width - (base.Width - 240);
-			if (num > 0)
+			int extraWidth = size.Width - (base.Width - 240);
+			if (extraWidth > 0)
 			{
-				result = true;
-				base.Width += num;
-				panelButtons.Left += num / 2;
-				buttonClose.Left += (int)(0.98 * (double)num);
-				labelTitle.Left += (int)(0.02 * (double)num);
+				resized = true;
+				base.Width += extraWidth;
+				panelButtons.Left += extraWidth / 2;
+				buttonClose.Left += (int)(0.98 * (double)extraWidth);
+				labelTitle.Left += (int)(0.02 * (double)extraWidth);
 			}
-			Size size2 = _newMessageBox.MeasureString("A", 10, _newMessageBox.lblMessage.Font);
-			int num2 = size.Height - size2.Height;
-			if (num2 > 0)
+			Size minLineSize = _newMessageBox.MeasureString("A", 10, _newMessageBox.lblMessage.Font);
+			int extraHeight = size.Height - minLineSize.Height;
+			if (extraHeight > 0)
 			{
-				result = true;
-				base.Height += num2;
-				buttonClose.Top += (int)(0.05 * (double)num2);
-				labelTitle.Top += (int)(0.05 * (double)num2);
-				panelButtons.Top += (int)(0.9 * (double)num2);
+				resized = true;
+				base.Height += extraHeight;
+				buttonClose.Top += (int)(0.05 * (double)extraHeight);
+				labelTitle.Top += (int)(0.05 * (double)extraHeight);
+				panelButtons.Top += (int)(0.9 * (double)extraHeight);
 			}
-			return result;
+			return resized;
 		}
 
 		private Size MeasureString(string str, int maxWidth, Font font)
 		{
 			Graphics graphics = CreateGraphics();
-			SizeF sizeF = graphics.MeasureString(str, font, maxWidth);
+			SizeF textSize = graphics.MeasureString(str, font, maxWidth);
 			graphics.Dispose();
-			return new Size((int)Math.Ceiling(sizeF.Width), (int)Math.Ceiling(sizeF.Height));
+			return new Size((int)Math.Ceiling(textSize.Width), (int)Math.Ceiling(textSize.Height));
 		}
 
 		protected override void BSPBaseForm_MouseDown(object sender, MouseEventArgs e)

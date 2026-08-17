@@ -11,7 +11,7 @@ namespace CommonUtils
 
 		public static int GetFreeSpace(string drive)
 		{
-			int result = 10000;
+			int freeSpaceMB = 10000;
 			try
 			{
 				if (drive.Length > 2)
@@ -24,19 +24,19 @@ namespace CommonUtils
 				}
 				if (drive != null)
 				{
-					ManagementObject managementObject = new ManagementObject($"Win32_LogicalDisk.DeviceID=\"{drive}\"");
-					managementObject.Get();
-					if (managementObject["FreeSpace"] != null)
+					ManagementObject logicalDisk = new ManagementObject($"Win32_LogicalDisk.DeviceID=\"{drive}\"");
+					logicalDisk.Get();
+					if (logicalDisk["FreeSpace"] != null)
 					{
-						result = (int)(Convert.ToInt64(managementObject["FreeSpace"]) / 1024 / 1024);
+						freeSpaceMB = (int)(Convert.ToInt64(logicalDisk["FreeSpace"]) / 1024 / 1024);
 					}
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
-			return result;
+			return freeSpaceMB;
 		}
 
 		public static int GetAvailableRAM()

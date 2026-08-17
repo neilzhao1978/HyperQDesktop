@@ -84,31 +84,31 @@ namespace HyperQAnalysis.UI.Dialogs
 
 		public bool Init(int[] qrs, LongAveECGData longAveECGData)
 		{
-			bool result = true;
+			bool initSucceeded = true;
 			try
 			{
 				_qrsPos = new float[2];
 				_qrsPos[0] = (float)qrs[0] / 4f;
 				_qrsPos[1] = (float)qrs[1] / 4f;
-				float num = 1f;
-				float num2 = 4f;
-				_inc = num / num2;
-				int num3 = 0;
+				float incNumerator = 1f;
+				float incDenominator = 4f;
+				_inc = incNumerator / incDenominator;
+				int dataIndex = 0;
 				for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 				{
 					_longAveECGData[i] = new float[BSPAppSettings.LONG_AVE_LEN];
 					for (int j = 0; j < BSPAppSettings.LONG_AVE_LEN; j++)
 					{
-						_longAveECGData[i][j] = longAveECGData.Data[num3];
-						num3++;
+						_longAveECGData[i][j] = longAveECGData.Data[dataIndex];
+						dataIndex++;
 					}
 				}
 			}
 			catch
 			{
-				result = false;
+				initSucceeded = false;
 			}
-			return result;
+			return initSucceeded;
 		}
 
 		private void OnDragQRSMarker(object sender, EventArgs e)
@@ -143,10 +143,10 @@ namespace HyperQAnalysis.UI.Dialogs
 			temp++;
 			_ = aveSingleChart.Markers.GetPosition(0).X;
 			_ = aveSingleChart.Markers.GetPosition(1).X;
-			int num = TestManager.GetInstance().GetQRSDuration() % 4;
-			int num2 = (int)(aveSingleChart.Markers.GetPosition(1).X - aveSingleChart.Markers.GetPosition(0).X) * 4 + TestManager.GetInstance().GetQRSDuration() % 4;
+			int qrsDurationRemainder = TestManager.GetInstance().GetQRSDuration() % 4;
+			int qrsDurationMs = (int)(aveSingleChart.Markers.GetPosition(1).X - aveSingleChart.Markers.GetPosition(0).X) * 4 + TestManager.GetInstance().GetQRSDuration() % 4;
 			_ = (int)(aveSingleChart.Markers.GetPosition(1).X - aveSingleChart.Markers.GetPosition(0).X) * 4;
-			aveSingleChart.Note(1).Text = Texts.QRSDuration + num2 + $" {Texts.Milliseconds}";
+			aveSingleChart.Note(1).Text = Texts.QRSDuration + qrsDurationMs + $" {Texts.Milliseconds}";
 		}
 
 		protected virtual void buttonCancel_Click(object sender, EventArgs e)
@@ -201,13 +201,13 @@ namespace HyperQAnalysis.UI.Dialogs
 		{
 			try
 			{
-				int num = (int)(60000f / (heartRate * 4f));
-				int num2 = 125 - num / 3;
-				if (num2 < 0 || num2 >= restAveData.Length || lead != aveSingleChart.Lead)
+				int samplesPerBeat = (int)(60000f / (heartRate * 4f));
+				int startIndex = 125 - samplesPerBeat / 3;
+				if (startIndex < 0 || startIndex >= restAveData.Length || lead != aveSingleChart.Lead)
 				{
 					return;
 				}
-				fixed (float* values = &restAveData[num2])
+				fixed (float* values = &restAveData[startIndex])
 				{
 					if (float.IsNaN(restAveData[0]))
 					{
@@ -215,15 +215,15 @@ namespace HyperQAnalysis.UI.Dialogs
 					}
 					else
 					{
-						aveSingleChart.Signal.IndexDisplacement = num / 3;
-						aveSingleChart.Signal.SetPointArray(values, num);
+						aveSingleChart.Signal.IndexDisplacement = samplesPerBeat / 3;
+						aveSingleChart.Signal.SetPointArray(values, samplesPerBeat);
 					}
 				}
 				aveSingleChart.Invalidate();
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 
@@ -239,7 +239,7 @@ namespace HyperQAnalysis.UI.Dialogs
 		private void InitializeComponent()
 		{
 			this.components = new System.ComponentModel.Container();
-			System.ComponentModel.ComponentResourceManager componentResourceManager = new System.ComponentModel.ComponentResourceManager(typeof(HyperQAnalysis.UI.Dialogs.QRSEditWin));
+			System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(HyperQAnalysis.UI.Dialogs.QRSEditWin));
 			this.panelBackButtons = new System.Windows.Forms.Panel();
 			this.OKbutton = new GUIUtils.BSPImageButton();
 			this.buttonCancel = new GUIUtils.BSPImageButton();
@@ -252,15 +252,15 @@ namespace HyperQAnalysis.UI.Dialogs
 			base.pictureBackground.SuspendLayout();
 			this.panelBackButtons.SuspendLayout();
 			base.SuspendLayout();
-			componentResourceManager.ApplyResources(base.labelTitle, "labelTitle");
-			componentResourceManager.ApplyResources(base.pictureBackground, "pictureBackground");
+			resources.ApplyResources(base.labelTitle, "labelTitle");
+			resources.ApplyResources(base.pictureBackground, "pictureBackground");
 			base.buttonClose.FlatAppearance.BorderSize = 0;
-			componentResourceManager.ApplyResources(base.buttonClose, "buttonClose");
-			componentResourceManager.ApplyResources(this.panelBackButtons, "panelBackButtons");
+			resources.ApplyResources(base.buttonClose, "buttonClose");
+			resources.ApplyResources(this.panelBackButtons, "panelBackButtons");
 			this.panelBackButtons.Controls.Add(this.OKbutton);
 			this.panelBackButtons.Controls.Add(this.buttonCancel);
 			this.panelBackButtons.Name = "panelBackButtons";
-			componentResourceManager.ApplyResources(this.OKbutton, "OKbutton");
+			resources.ApplyResources(this.OKbutton, "OKbutton");
 			this.OKbutton.BackColor = System.Drawing.Color.Transparent;
 			this.OKbutton.BackgroundImage = HyperQAnalysis.Properties.Resources._902_btn_opencancel;
 			this.OKbutton.Down = false;
@@ -288,7 +288,7 @@ namespace HyperQAnalysis.UI.Dialogs
 			this.OKbutton.Click += new System.EventHandler(OKbutton_Click);
 			this.buttonCancel.BackColor = System.Drawing.Color.Transparent;
 			this.buttonCancel.BackgroundImage = HyperQAnalysis.Properties.Resources._902_btn_opencancel;
-			componentResourceManager.ApplyResources(this.buttonCancel, "buttonCancel");
+			resources.ApplyResources(this.buttonCancel, "buttonCancel");
 			this.buttonCancel.Down = false;
 			this.buttonCancel.FlatAppearance.BorderSize = 0;
 			this.buttonCancel.FontColorInactive = System.Drawing.Color.FromArgb(80, 80, 80);
@@ -313,13 +313,13 @@ namespace HyperQAnalysis.UI.Dialogs
 			this.buttonCancel.UseVisualStyleBackColor = false;
 			this.buttonCancel.Click += new System.EventHandler(buttonCancel_Click);
 			this.label12.BackColor = System.Drawing.Color.Transparent;
-			componentResourceManager.ApplyResources(this.label12, "label12");
+			resources.ApplyResources(this.label12, "label12");
 			this.label12.ForeColor = System.Drawing.Color.FromArgb(62, 101, 129);
 			this.label12.Name = "label12";
 			this.aveSingleChart.BackColor = System.Drawing.Color.SteelBlue;
 			this.aveSingleChart.DragMarkerEnabled = true;
 			this.aveSingleChart.Lead = 0;
-			componentResourceManager.ApplyResources(this.aveSingleChart, "aveSingleChart");
+			resources.ApplyResources(this.aveSingleChart, "aveSingleChart");
 			this.aveSingleChart.MarkerDraged = false;
 			this.aveSingleChart.Name = "aveSingleChart";
 			this.aveSingleChart.NotesCount = 5;
@@ -329,19 +329,19 @@ namespace HyperQAnalysis.UI.Dialogs
 			this.aveSingleChart.ShowZoomCursor = false;
 			this.aveSingleChart.XScale = 8f;
 			this.aveSingleChart.YScale = 8f;
-			componentResourceManager.ApplyResources(this.comboBoxSelectMiddleLead, "comboBoxSelectMiddleLead");
+			resources.ApplyResources(this.comboBoxSelectMiddleLead, "comboBoxSelectMiddleLead");
 			this.comboBoxSelectMiddleLead.LeadSelected = 0;
 			this.comboBoxSelectMiddleLead.Name = "comboBoxSelectMiddleLead";
 			this.comboBoxSelectMiddleLead.OnClickControl += new GUIUtils.BSPLeadComboBox.ClickControl(comboBoxSelectMiddleLead_OnClickControl);
 			this.panelSelectMiddleLead.BackColor = System.Drawing.Color.Transparent;
-			componentResourceManager.ApplyResources(this.panelSelectMiddleLead, "panelSelectMiddleLead");
+			resources.ApplyResources(this.panelSelectMiddleLead, "panelSelectMiddleLead");
 			this.panelSelectMiddleLead.LeadSelected = 0;
 			this.panelSelectMiddleLead.LeadSelectedColor = System.Drawing.Color.FromArgb(166, 190, 209);
 			this.panelSelectMiddleLead.Name = "panelSelectMiddleLead";
 			this.panelSelectMiddleLead.OnChangeLead += new GUIUtils.BSPLeadPanel.ChangeLead(panelSelectMiddleLead_OnChangeLead);
 			this.panelSelectMiddleLead.Click += new System.EventHandler(panelSelectMiddleLead_Click);
 			base.AcceptButton = this.OKbutton;
-			componentResourceManager.ApplyResources(this, "$this");
+			resources.ApplyResources(this, "$this");
 			base.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			this.BackColor = System.Drawing.Color.FromArgb(255, 255, 254);
 			base.Controls.Add(this.panelSelectMiddleLead);

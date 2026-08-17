@@ -95,27 +95,27 @@ namespace GUIUtils.BSPChart
 			}
 			try
 			{
-				int num = (int)base.xAxis.InvertScale(ViewRect.Left);
-				num = ((num > 6) ? (num - 6) : 0);
-				int num2 = (int)base.xAxis.InvertScale(ViewRect.Right - 1);
+				int startIndex = (int)base.xAxis.InvertScale(ViewRect.Left);
+				startIndex = ((startIndex > 6) ? (startIndex - 6) : 0);
+				int endIndex = (int)base.xAxis.InvertScale(ViewRect.Right - 1);
 				lock (_lock)
 				{
-					if (num < num2 && num < _scaledData.Count)
+					if (startIndex < endIndex && startIndex < _scaledData.Count)
 					{
-						if (_scaledData.Count > num2)
+						if (_scaledData.Count > endIndex)
 						{
-							g.DrawLines(base.Pen, _scaledData.GetRange(num, num2));
+							g.DrawLines(base.Pen, _scaledData.GetRange(startIndex, endIndex));
 						}
 						else
 						{
-							g.DrawLines(base.Pen, _scaledData.GetRange(num, _scaledData.Count - 1));
+							g.DrawLines(base.Pen, _scaledData.GetRange(startIndex, _scaledData.Count - 1));
 						}
 					}
 				}
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 			}
 		}
 

@@ -10,16 +10,16 @@ namespace HyperQAnalysis.Utils
 		public static T Clone<T>(this T controlToClone) where T : Control
 		{
 			PropertyInfo[] properties = typeof(T).GetProperties(BindingFlags.Instance | BindingFlags.Public);
-			T val = Activator.CreateInstance<T>();
-			PropertyInfo[] array = properties;
-			foreach (PropertyInfo propertyInfo in array)
+			T clone = Activator.CreateInstance<T>();
+			PropertyInfo[] props = properties;
+			foreach (PropertyInfo propertyInfo in props)
 			{
 				if (propertyInfo.CanWrite && propertyInfo.Name != "WindowTarget")
 				{
-					propertyInfo.SetValue(val, propertyInfo.GetValue(controlToClone, null), null);
+					propertyInfo.SetValue(clone, propertyInfo.GetValue(controlToClone, null), null);
 				}
 			}
-			return val;
+			return clone;
 		}
 
 		public static Label CopyLabel(this Label label)

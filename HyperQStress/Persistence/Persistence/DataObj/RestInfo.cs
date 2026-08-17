@@ -231,70 +231,70 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["TechID"];
-			if (obj != DBNull.Value)
+			object techIDValue = _values["TechID"];
+			if (techIDValue != DBNull.Value)
 			{
-				_techID = (string)obj;
+				_techID = (string)techIDValue;
 			}
-			object obj2 = _values["PhysicianID"];
-			if (obj2 != DBNull.Value)
+			object physicianIDValue = _values["PhysicianID"];
+			if (physicianIDValue != DBNull.Value)
 			{
-				_physicianID = (string)obj2;
+				_physicianID = (string)physicianIDValue;
 			}
-			object obj3 = _values["PatientID"];
-			if (obj3 != DBNull.Value)
+			object patientIDValue = _values["PatientID"];
+			if (patientIDValue != DBNull.Value)
 			{
-				_patientID = (string)obj3;
+				_patientID = (string)patientIDValue;
 			}
-			object obj4 = _values["Reason"];
-			if (obj4 != DBNull.Value)
+			object reasonValue = _values["Reason"];
+			if (reasonValue != DBNull.Value)
 			{
-				_reason = (string)obj4;
+				_reason = (string)reasonValue;
 			}
-			object obj5 = _values["Medications"];
-			if (obj5 != DBNull.Value)
+			object medicationsValue = _values["Medications"];
+			if (medicationsValue != DBNull.Value)
 			{
-				_medications = (string)obj5;
+				_medications = (string)medicationsValue;
 			}
-			object obj6 = _values["ReasonForEnding"];
-			if (obj6 != DBNull.Value)
+			object reasonForEndingValue = _values["ReasonForEnding"];
+			if (reasonForEndingValue != DBNull.Value)
 			{
-				_reasonForEnding = (string)obj6;
+				_reasonForEnding = (string)reasonForEndingValue;
 			}
-			object obj7 = _values["Interpretation"];
-			if (obj7 != DBNull.Value)
+			object interpretationValue = _values["Interpretation"];
+			if (interpretationValue != DBNull.Value)
 			{
-				_interpretation = (string)obj7;
+				_interpretation = (string)interpretationValue;
 			}
-			object obj8 = _values["StartTime"];
-			if (obj8 != DBNull.Value)
+			object startTimeValue = _values["StartTime"];
+			if (startTimeValue != DBNull.Value)
 			{
-				_startTime = (DateTime)obj8;
+				_startTime = (DateTime)startTimeValue;
 			}
-			object obj9 = _values["EndTime"];
-			if (obj9 != DBNull.Value)
+			object endTimeValue = _values["EndTime"];
+			if (endTimeValue != DBNull.Value)
 			{
-				_endTime = (DateTime)obj9;
+				_endTime = (DateTime)endTimeValue;
 			}
-			object obj10 = _values["SoftwareVersion"];
-			if (obj10 != DBNull.Value)
+			object softwareVersionValue = _values["SoftwareVersion"];
+			if (softwareVersionValue != DBNull.Value)
 			{
-				_softwareVersion = (string)obj10;
+				_softwareVersion = (string)softwareVersionValue;
 			}
-			object obj11 = _values["DAQDeviceType"];
-			if (obj11 != DBNull.Value)
+			object daqDeviceTypeValue = _values["DAQDeviceType"];
+			if (daqDeviceTypeValue != DBNull.Value)
 			{
-				_dAQDeviceType = (int)obj11;
+				_dAQDeviceType = (int)daqDeviceTypeValue;
 			}
-			object obj12 = _values["EngineConfigID"];
-			if (obj12 != DBNull.Value)
+			object engineConfigIDValue = _values["EngineConfigID"];
+			if (engineConfigIDValue != DBNull.Value)
 			{
-				_engineConfigID = (int)obj12;
+				_engineConfigID = (int)engineConfigIDValue;
 			}
-			object obj13 = _values["SiteID"];
-			if (obj13 != DBNull.Value)
+			object siteIDValue = _values["SiteID"];
+			if (siteIDValue != DBNull.Value)
 			{
-				_siteID = (string)obj13;
+				_siteID = (string)siteIDValue;
 			}
 		}
 	}

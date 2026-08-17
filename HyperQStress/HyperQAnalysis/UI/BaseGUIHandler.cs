@@ -59,9 +59,9 @@ namespace HyperQAnalysis.UI
 			{
 				return _displayedLeadsIndex[index];
 			}
-			catch (Exception message)
+			catch (Exception ex)
 			{
-				_log.Error(message);
+				_log.Error(ex);
 				return 0;
 			}
 		}

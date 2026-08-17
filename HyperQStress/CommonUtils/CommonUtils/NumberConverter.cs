@@ -32,35 +32,35 @@ namespace CommonUtils
 
 		public static string Display(double val, int digits, bool round)
 		{
-			string text = "--";
+			string displayText = "--";
 			if (!double.IsNaN(val))
 			{
 				if (round)
 				{
-					double num = 5.0 / Math.Pow(10.0, digits + 1);
+					double roundingOffset = 5.0 / Math.Pow(10.0, digits + 1);
 					if (val > 0.0)
 					{
-						val += num;
+						val += roundingOffset;
 					}
 					else if (val < 0.0)
 					{
-						val -= num;
+						val -= roundingOffset;
 					}
 				}
-				text = Convert.ToString(val);
-				NumberFormatInfo currentInfo = NumberFormatInfo.CurrentInfo;
-				int num2 = currentInfo.NumberDecimalSeparator.Length;
+				displayText = Convert.ToString(val);
+				NumberFormatInfo numberFormat = NumberFormatInfo.CurrentInfo;
+				int separatorLength = numberFormat.NumberDecimalSeparator.Length;
 				if (digits == 0)
 				{
-					num2 = 0;
+					separatorLength = 0;
 				}
-				int num3 = text.IndexOf(currentInfo.NumberDecimalSeparator);
-				if (num3 > 0)
+				int separatorIndex = displayText.IndexOf(numberFormat.NumberDecimalSeparator);
+				if (separatorIndex > 0)
 				{
-					text = text.Substring(0, num3 + digits + num2);
+					displayText = displayText.Substring(0, separatorIndex + digits + separatorLength);
 				}
 			}
-			return text;
+			return displayText;
 		}
 	}
 }

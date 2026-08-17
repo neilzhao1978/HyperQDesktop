@@ -71,20 +71,20 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Systolic"];
-			if (obj != DBNull.Value)
+			object systolicValue = _values["Systolic"];
+			if (systolicValue != DBNull.Value)
 			{
-				_systolic = (int)obj;
+				_systolic = (int)systolicValue;
 			}
-			object obj2 = _values["Diastolic"];
-			if (obj2 != DBNull.Value)
+			object diastolicValue = _values["Diastolic"];
+			if (diastolicValue != DBNull.Value)
 			{
-				_diastolic = (int)obj2;
+				_diastolic = (int)diastolicValue;
 			}
-			object obj3 = _values["Timestamp"];
-			if (obj3 != DBNull.Value)
+			object timestampValue = _values["Timestamp"];
+			if (timestampValue != DBNull.Value)
 			{
-				_timestamp = (int)obj3;
+				_timestamp = (int)timestampValue;
 			}
 		}
 	}

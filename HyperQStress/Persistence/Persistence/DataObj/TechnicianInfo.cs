@@ -55,15 +55,15 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["Id"];
-			if (obj != DBNull.Value)
+			object idValue = _values["Id"];
+			if (idValue != DBNull.Value)
 			{
-				_id = (string)obj;
+				_id = (string)idValue;
 			}
-			object obj2 = _values["Name"];
-			if (obj2 != DBNull.Value)
+			object nameValue = _values["Name"];
+			if (nameValue != DBNull.Value)
 			{
-				_name = (string)obj2;
+				_name = (string)nameValue;
 			}
 		}
 	}

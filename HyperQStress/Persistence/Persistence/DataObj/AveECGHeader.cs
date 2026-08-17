@@ -151,45 +151,45 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["SingleSamplesPerBlock"];
-			if (obj != DBNull.Value)
+			object singleSamplesValue = _values["SingleSamplesPerBlock"];
+			if (singleSamplesValue != DBNull.Value)
 			{
-				_singleSamplesPerBlock = (int)obj;
+				_singleSamplesPerBlock = (int)singleSamplesValue;
 			}
-			object obj2 = _values["SinglePeakLocation"];
-			if (obj2 != DBNull.Value)
+			object singlePeakValue = _values["SinglePeakLocation"];
+			if (singlePeakValue != DBNull.Value)
 			{
-				_singlePeakLocation = (int)obj2;
+				_singlePeakLocation = (int)singlePeakValue;
 			}
-			object obj3 = _values["LongPeakLocation"];
-			if (obj3 != DBNull.Value)
+			object longPeakValue = _values["LongPeakLocation"];
+			if (longPeakValue != DBNull.Value)
 			{
-				_longPeakLocation = (int)obj3;
+				_longPeakLocation = (int)longPeakValue;
 			}
-			object obj4 = _values["LongSamplesPerBlock"];
-			if (obj4 != DBNull.Value)
+			object longSamplesValue = _values["LongSamplesPerBlock"];
+			if (longSamplesValue != DBNull.Value)
 			{
-				_longSamplesPerBlock = (int)obj4;
+				_longSamplesPerBlock = (int)longSamplesValue;
 			}
-			object obj5 = _values["ROIPos1"];
-			if (obj5 != DBNull.Value)
+			object roiPos1Value = _values["ROIPos1"];
+			if (roiPos1Value != DBNull.Value)
 			{
-				_rOIPos1 = (int)obj5;
+				_rOIPos1 = (int)roiPos1Value;
 			}
-			object obj6 = _values["ROIPos2"];
-			if (obj6 != DBNull.Value)
+			object roiPos2Value = _values["ROIPos2"];
+			if (roiPos2Value != DBNull.Value)
 			{
-				_rOIPos2 = (int)obj6;
+				_rOIPos2 = (int)roiPos2Value;
 			}
-			object obj7 = _values["RestData"];
-			if (obj7 != DBNull.Value)
+			object restDataValue = _values["RestData"];
+			if (restDataValue != DBNull.Value)
 			{
-				_restData = (float[])obj7;
+				_restData = (float[])restDataValue;
 			}
-			object obj8 = _values["RestIndex"];
-			if (obj8 != DBNull.Value)
+			object restIndexValue = _values["RestIndex"];
+			if (restIndexValue != DBNull.Value)
 			{
-				_restIndex = (int[])obj8;
+				_restIndex = (int[])restIndexValue;
 			}
 		}
 	}

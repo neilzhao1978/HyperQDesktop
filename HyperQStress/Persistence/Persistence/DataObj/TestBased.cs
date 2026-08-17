@@ -39,10 +39,10 @@ namespace Persistence.DataObj
 		public override void UpdateProperties()
 		{
 			base.UpdateProperties();
-			object obj = _values["TestID"];
-			if (obj != DBNull.Value)
+			object testIDValue = _values["TestID"];
+			if (testIDValue != DBNull.Value)
 			{
-				_testID = (string)obj;
+				_testID = (string)testIDValue;
 			}
 		}
 	}

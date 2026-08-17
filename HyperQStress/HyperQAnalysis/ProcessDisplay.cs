@@ -13,12 +13,12 @@ namespace HyperQAnalysis
 
 		public static bool ProcessExists(string procName)
 		{
-			bool result = false;
+			bool exists = false;
 			if (Process.GetProcessesByName(procName).Length != 0)
 			{
-				result = true;
+				exists = true;
 			}
-			return result;
+			return exists;
 		}
 
 		[DllImport("user32.dll")]
@@ -30,7 +30,7 @@ namespace HyperQAnalysis
 		public static bool SingleAppRunning()
 		{
 			Console.WriteLine("SingleAppRunning test");
-			bool result = false;
+			bool isRunning = false;
 			Process[] processesByName = Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName);
 			if (processesByName.Length > 1)
 			{
@@ -41,16 +41,16 @@ namespace HyperQAnalysis
 						ShowWindow(FindBSPWin(), SW_SHOWNORMAL);
 					}
 				}
-				result = true;
+				isRunning = true;
 			}
-			return result;
+			return isRunning;
 		}
 
 		private static IntPtr FindBSPWin()
 		{
-			IntPtr result = FindWindow(null, BSP_WindowName);
-			_log.Debug("FindBSPWin to mainWin: " + result);
-			return result;
+			IntPtr hWnd = FindWindow(null, BSP_WindowName);
+			_log.Debug("FindBSPWin to mainWin: " + hWnd);
+			return hWnd;
 		}
 	}
 }
