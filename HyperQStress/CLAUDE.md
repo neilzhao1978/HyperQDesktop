@@ -24,6 +24,8 @@ msbuild HyperQAnalysis.sln -restore -p:Configuration=Debug -p:Platform=x86
 
 MSBuild lives at `C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe` on this machine. Output goes to the shared repo-root `bin\x86\Debug\net48\` (`BaseOutputPath=..\bin\`).
 
+**Every solution platform (Any CPU / x64 / x86) maps to the projects' x86 configuration** in the .sln. The app is inherently x86 (native engine), and only `bin\x86\...` is seeded with runtime data — an Any CPU build once produced a bare `bin\Debug\net48\` tree whose exe started and exited silently (missing `Resources\`). Keep any new project's solution mappings pointed at x86, and never launch an exe from a `bin\` path other than `bin\x86\...`.
+
 ## Run (runtime data requirements)
 
 The app dies silently at startup (no window, quick exit) if its runtime data is missing — `Program.Main` probes `<exeDir>\Resources\*.lang` first thing, and any exception is swallowed by the outer catch into `EventLog` before a window exists. Two layers of runtime data are required:
