@@ -24,7 +24,7 @@ msbuild HyperQAnalysis.sln -restore -p:Configuration=Debug -p:Platform=x86
 
 MSBuild lives at `C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe` on this machine. Output goes to the shared repo-root `bin\x86\Debug\net48\` (`BaseOutputPath=..\bin\`).
 
-**Every solution platform (Any CPU / x64 / x86) maps to the projects' x86 configuration** in the .sln. The app is inherently x86 (native engine), and only `bin\x86\...` is seeded with runtime data — an Any CPU build once produced a bare `bin\Debug\net48\` tree whose exe started and exited silently (missing `Resources\`). Keep any new project's solution mappings pointed at x86, and never launch an exe from a `bin\` path other than `bin\x86\...`.
+**Every solution platform (Any CPU / x64 / x86) maps to the projects' x86 configuration** in the .sln. The app is inherently x86 (native engine), and only `bin\x86\...` is seeded with runtime data — an Any CPU build once produced a bare `bin\Debug\net48\` tree whose exe started and exited silently (missing `Resources\`). Keep any new project's solution mappings pointed at x86, and never launch an exe from a `bin\` path other than `bin\x86\...`. (Sole exception: `PrintPlugin` maps to `Any CPU` — it defines no x86 platform, and its post-build event pins the DLL into `bin\x86\...` regardless; see Solution Projects.)
 
 ## Run (runtime data requirements)
 
@@ -39,7 +39,7 @@ SDK-style project (`Microsoft.NET.Sdk.WindowsDesktop`), `net48`, `WinExe`, `Plat
 
 ## Solution Projects
 
-The solution contains **six decompiled projects** (all ilspycmd 8.2, `-lv CSharp7_3`, from the same deployment bin):
+The solution contains **six decompiled projects** (all ilspycmd 8.2, `-lv CSharp7_3`, from the same deployment bin) plus one original-source project (`PrintPlugin`):
 
 | Project | TFM | Purpose |
 |---|---|---|
@@ -49,14 +49,18 @@ The solution contains **six decompiled projects** (all ilspycmd 8.2, `-lv CSharp
 | `License` | net40 | HASP dongle + soft-license |
 | `GUIUtils` | net40 | Custom WinForms controls (graphs, panels, base forms) |
 | `BSPResources` | net40 | `ResourceManager` (`.lang` files, `ProductType.Stress`), `ButtonImages`, `ScreenManager` — no embedded resources, images/lang load from disk |
+| `PrintPlugin` | net48 | **Original source, not decompiled** — print/Excel-report plugin (`MedicalAnalysisForm`, exporters, `PostgreSQLReader`), loaded reflectively by `PrintManager` (`Assembly.LoadFrom("PrintPlugin.dll")` → `PrintPlugin.Plugin.Show/AutoPrint`) |
 
 Dependency wiring is by **ProjectReference**: the exe references all four libraries; `Persistence`, `License`, and `GUIUtils` each reference `CommonUtils`. The library projects keep ILSpy's layout (empty `<RootNamespace />`, nested namespace folders); `GUIUtils`' 13 `.resx` files sit next to their forms with explicit `DependentUpon` + `LogicalName` entries (designer-ready, manifest names pinned). The rebuilt DLLs land in the shared `bin\...\net48\` via the exe build, overwriting the seeded deployment copies.
 
-**Remaining binary references are vendored in repo-root `libs\`** — HintPaths resolve to `..\libs\`, originally sourced from `E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\`. No NuGet packages; no test projects.
+**PrintPlugin specifics**: imported (2026-08) from its own repo (`C:\Users\Administrator\source\repos\PrintPlugin`, branch `stressMaster`) with full git history grafted under `PrintPlugin/` via `git filter-repo --to-subdirectory-filter` + `merge --allow-unrelated-histories`. It is the solution's only **old-style (non-SDK) csproj** and the only project using **NuGet PackageReference** (GemBox.Spreadsheet, Npgsql, SkiaSharp, Newtonsoft.Json, BouncyCastle, ... — versions pinned to match the seeded runtime DLLs; `msbuild -restore` handles them). It ProjectReferences the exe plus `Persistence`/`CommonUtils`/`License`/`GUIUtils`. No project references it back — the exe loads it at runtime, so its post-build event copies `PrintPlugin.dll`/`.pdb` into the shared `bin\x86\$(Configuration)\net48\` (its NuGet dependency DLLs are deliberately NOT copied there; the seeded bin already carries working versions). It only defines an `AnyCPU` platform, so it is the one project whose solution mappings point at `Any CPU` instead of x86 — harmless because the AnyCPU DLL loads into the x86 process and the post-build copy pins the output location.
+
+**Remaining binary references are vendored in repo-root `libs\`** — HintPaths resolve to `..\libs\`, originally sourced from `E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\`. No NuGet packages outside PrintPlugin; no test projects.
 
 | Assembly | Referenced by | Purpose |
 |---|---|---|
-| `AlgorithmInterface` | exe | Native C++ engine wrapper (`HyperQEngineAdaptor`) — mixed-mode, cannot be decompiled to C# |
+| `AlgorithmInterface` | exe, PrintPlugin | Native C++ engine wrapper (`HyperQEngineAdaptor`) — mixed-mode, cannot be decompiled to C# |
+| `HyperQAnalysisRest.exe` | PrintPlugin | The **Rest** analyzer exe (from `Analyzer Rest\bin`) — PrintPlugin's Rest-flavored forms/exporters compile against it |
 | `DAQInterface` | exe | ECG device file readers |
 | `ChartFX.WinForms` + `.Base`/`.Adornments`/`.Annotation` | exe, GUIUtils | Third-party charting |
 | `Newtonsoft.Json` | exe | JSON metadata parsing (Beecardia, CLI JSON input) |

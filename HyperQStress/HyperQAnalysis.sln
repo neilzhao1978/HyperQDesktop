@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GUIUtils", "GUIUtils\GUIUti
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BSPResources", "BSPResources\BSPResources.csproj", "{A299F829-51A4-44DD-9DEA-E83DE4C5EEDE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PrintPlugin", "PrintPlugin\PrintPlugin.csproj", "{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +99,18 @@ Global
 		{A299F829-51A4-44DD-9DEA-E83DE4C5EEDE}.Release|x64.Build.0 = Release|x86
 		{A299F829-51A4-44DD-9DEA-E83DE4C5EEDE}.Release|x86.ActiveCfg = Release|x86
 		{A299F829-51A4-44DD-9DEA-E83DE4C5EEDE}.Release|x86.Build.0 = Release|x86
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Debug|x64.Build.0 = Debug|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Debug|x86.Build.0 = Debug|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Release|x64.ActiveCfg = Release|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Release|x64.Build.0 = Release|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Release|x86.ActiveCfg = Release|Any CPU
+		{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
