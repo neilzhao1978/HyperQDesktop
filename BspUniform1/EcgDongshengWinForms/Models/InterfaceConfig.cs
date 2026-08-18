@@ -46,6 +46,21 @@ public class InterfaceConfig
         File.WriteAllText(fileName, json);
     }
 
+    public List<string> GetDeviceTypes()
+    {
+        return ParseDeviceTypes(DeviceType);
+    }
+
+    public static List<string> ParseDeviceTypes(string deviceTypeText)
+    {
+        return deviceTypeText
+            .Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(type => type.Trim())
+            .Where(type => type.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     public string GetResolvedSqlServerConnectionString()
     {
         return string.IsNullOrWhiteSpace(SqlServerConnectionString)

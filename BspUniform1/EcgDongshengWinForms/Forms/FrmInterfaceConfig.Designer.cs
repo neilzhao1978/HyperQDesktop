@@ -171,7 +171,7 @@ partial class FrmInterfaceConfig
             this.lblDeviceType.Name = "lblDeviceType";
             this.lblDeviceType.Size = new System.Drawing.Size(123, 33);
             this.lblDeviceType.TabIndex = 1;
-            this.lblDeviceType.Text = "设备类型dysb：";
+            this.lblDeviceType.Text = "设备类型dysb(;分隔)：";
             this.lblDeviceType.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // txtDeviceType

@@ -42,10 +42,10 @@ namespace BspUniform1
         private void ApplyUiType()
         {
             bool xiangxiUi = Program.IsXiangxiUi();
-            this.checkBoxRest.Checked = xiangxiUi;
-            this.checkBoxRest.Enabled = xiangxiUi;
-            this.checkBoxStress.Checked = !xiangxiUi;
-            this.checkBoxStress.Enabled = !xiangxiUi;
+            this.checkBoxRest.Checked = true;
+            this.checkBoxRest.Enabled = true;
+            this.checkBoxStress.Checked = true;
+            this.checkBoxStress.Enabled = true;
         }
 
         private IList<XmlFileInfo> olderFileInfo = new List<XmlFileInfo>();

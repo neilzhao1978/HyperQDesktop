@@ -27,12 +27,12 @@ public class InterfaceSyncService
 
     public Task<int> CountPendingAppliesAsync(bool filterSentApplies, int? recentDays)
     {
-        return _repository.CountPendingAppliesAsync(_config.DeviceType, filterSentApplies, recentDays);
+        return _repository.CountPendingAppliesAsync(_config.GetDeviceTypes(), filterSentApplies, recentDays);
     }
 
     public Task<List<PacsApply>> GetPendingAppliesAsync(int pageNumber, int pageSize, bool filterSentApplies, int? recentDays)
     {
-        return _repository.QueryPendingAppliesAsync(_config.DeviceType, pageNumber, pageSize, filterSentApplies, recentDays);
+        return _repository.QueryPendingAppliesAsync(_config.GetDeviceTypes(), pageNumber, pageSize, filterSentApplies, recentDays);
     }
 
     public Task<bool> RegisterPatientAsync(PacsApply apply)

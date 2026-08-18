@@ -12,13 +12,18 @@ public class SqlServerPacsRepository : IPacsRepository
         _connectionString = connectionString;
     }
 
-    public async Task<int> CountPendingAppliesAsync(string deviceType, bool filterSentApplies, int? recentDays)
+    public async Task<int> CountPendingAppliesAsync(IReadOnlyList<string> deviceTypes, bool filterSentApplies, int? recentDays)
     {
-        var sql = @"
+        if (deviceTypes.Count == 0)
+        {
+            return 0;
+        }
+
+        var sql = $@"
 select count(1)
 from view_pacsapply_temp a
 where a.zfbz = '0'
-  and a.dysb = @DeviceType";
+  and a.dysb in ({BuildDeviceTypeParameterNames(deviceTypes)})";
         if (recentDays.HasValue)
         {
             sql += @"
@@ -39,7 +44,7 @@ where a.zfbz = '0'
 
         using var conn = new SqlConnection(_connectionString);
         using var cmd = new SqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@DeviceType", deviceType);
+        AddDeviceTypeParameters(cmd, deviceTypes);
         if (recentDays.HasValue)
         {
             AddRecentTimeParameters(cmd, recentDays.Value);
@@ -49,9 +54,14 @@ where a.zfbz = '0'
         return Convert.ToInt32(await cmd.ExecuteScalarAsync());
     }
 
-    public async Task<List<PacsApply>> QueryPendingAppliesAsync(string deviceType, int pageNumber, int pageSize, bool filterSentApplies, int? recentDays)
+    public async Task<List<PacsApply>> QueryPendingAppliesAsync(IReadOnlyList<string> deviceTypes, int pageNumber, int pageSize, bool filterSentApplies, int? recentDays)
     {
-        var sql = @"
+        if (deviceTypes.Count == 0)
+        {
+            return new List<PacsApply>();
+        }
+
+        var sql = $@"
 select djlsh,lsh,xm,xb,nl,csrq,sfzh,lxdh,dysb,bw,lisbm,lismc,djzt,xgdate,reportfile
 from (
     select a.djlsh,a.lsh,a.xm,a.xb,a.nl,a.csrq,a.sfzh,a.lxdh,a.dysb,a.bw,a.lisbm,a.lismc,a.djzt,a.xgdate,
@@ -65,7 +75,7 @@ from (
            row_number() over (order by a.xgdate desc, a.lsh desc) as RowNo
     from view_pacsapply_temp a
     where a.zfbz = '0'
-      and a.dysb = @DeviceType";
+      and a.dysb in ({BuildDeviceTypeParameterNames(deviceTypes)})";
         if (recentDays.HasValue)
         {
             sql += @"
@@ -96,7 +106,7 @@ order by RowNo";
         var list = new List<PacsApply>();
         using var conn = new SqlConnection(_connectionString);
         using var cmd = new SqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("@DeviceType", deviceType);
+        AddDeviceTypeParameters(cmd, deviceTypes);
         cmd.Parameters.AddWithValue("@StartRow", startRow);
         cmd.Parameters.AddWithValue("@EndRow", endRow);
         if (recentDays.HasValue)
@@ -201,13 +211,35 @@ values
         const string existsSql = @"
 select count(1)
 from view_pacsresult
-where p0 = @PhysicalExamNo and p1 = @ApplyNo and pacsid = @ReportId";
+where p0 = @PhysicalExamNo and p1 = @ApplyNo";
 
         const string insertSql = @"
 insert into view_pacsresult
 (p0,p1,p3,p4,nl,p5,p6,p7,p8,p9,p10,jcysbm,p11,shysbm,p12,p14,p15,p16,p17,pacsid)
 values
 (@p0,@p1,@p3,@p4,@nl,@p5,@p6,@p7,@p8,@p9,@p10,@jcysbm,@p11,@shysbm,@p12,@p14,@p15,@p16,@p17,@pacsid)";
+
+        const string updateSql = @"
+update view_pacsresult
+set p3 = @p3,
+    p4 = @p4,
+    nl = @nl,
+    p5 = @p5,
+    p6 = @p6,
+    p7 = @p7,
+    p8 = @p8,
+    p9 = @p9,
+    p10 = @p10,
+    jcysbm = @jcysbm,
+    p11 = @p11,
+    shysbm = @shysbm,
+    p12 = @p12,
+    p14 = @p14,
+    p15 = @p15,
+    p16 = @p16,
+    p17 = @p17,
+    pacsid = @pacsid
+where p0 = @p0 and p1 = @p1";
 
         const string updateApplySql = @"
 update view_pacsapply_temp
@@ -224,18 +256,14 @@ where lsh = @ApplyNo";
             using var existsCmd = new SqlCommand(existsSql, conn, transaction);
             existsCmd.Parameters.AddWithValue("@PhysicalExamNo", result.PhysicalExamNo);
             existsCmd.Parameters.AddWithValue("@ApplyNo", result.ApplyNo);
-            existsCmd.Parameters.AddWithValue("@ReportId", result.ReportId);
             var exists = Convert.ToInt32(await existsCmd.ExecuteScalarAsync()) > 0;
 
-            if (!exists)
+            using var saveCmd = new SqlCommand(exists ? updateSql : insertSql, conn, transaction);
+            AddPacsResultParameters(saveCmd, result);
+            if (await saveCmd.ExecuteNonQueryAsync() <= 0)
             {
-                using var insertCmd = new SqlCommand(insertSql, conn, transaction);
-                AddPacsResultParameters(insertCmd, result);
-                if (await insertCmd.ExecuteNonQueryAsync() <= 0)
-                {
-                    transaction.Rollback();
-                    return false;
-                }
+                transaction.Rollback();
+                return false;
             }
 
             using var updateApplyCmd = new SqlCommand(updateApplySql, conn, transaction);
@@ -278,6 +306,19 @@ where lsh = @ApplyNo";
         cmd.Parameters.AddWithValue("@p16", result.ReportUrl);
         cmd.Parameters.AddWithValue("@p17", result.PositiveFlag);
         cmd.Parameters.AddWithValue("@pacsid", result.ReportId);
+    }
+
+    private static string BuildDeviceTypeParameterNames(IReadOnlyList<string> deviceTypes)
+    {
+        return string.Join(", ", Enumerable.Range(0, deviceTypes.Count).Select(i => "@DeviceType" + i));
+    }
+
+    private static void AddDeviceTypeParameters(SqlCommand cmd, IReadOnlyList<string> deviceTypes)
+    {
+        for (var i = 0; i < deviceTypes.Count; i++)
+        {
+            cmd.Parameters.AddWithValue("@DeviceType" + i, deviceTypes[i]);
+        }
     }
 
     private static void AddRecentTimeParameters(SqlCommand cmd, int recentDays)

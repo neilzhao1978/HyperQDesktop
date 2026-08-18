@@ -46,8 +46,15 @@ public partial class FrmInterfaceConfig : Form
 
     private void SaveConfig()
     {
+        var deviceTypes = InterfaceConfig.ParseDeviceTypes(txtDeviceType.Text);
+        if (deviceTypes.Count == 0)
+        {
+            MessageBox.Show("设备类型不能为空，多个设备类型之间用\";\"分隔。", "提示");
+            return;
+        }
+
         _config.SqlServerConnectionString = txtConnectionString.Text.Trim();
-        _config.DeviceType = txtDeviceType.Text.Trim();
+        _config.DeviceType = string.Join(";", deviceTypes);
         _config.RegisterStatusApiUrl = txtRegisterApiUrl.Text.Trim();
         _config.ReportPhysicalPath = txtReportPhysicalPath.Text.Trim();
         _config.ReportUrlPrefix = txtReportUrlPrefix.Text.Trim();
