@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using CommonUtils;
+using HyperQAnalysis;
+using HyperQAnalysis.Settings;
+using License;
+using Persistence.DataObj;
+using log4net;
+
+namespace HyperQAnalysisCli
+{
+	// One-file analysis pipeline. Mirrors the GUI flow
+	// HyperQWin.CalcAnalysisWork -> CalcAnalysis -> TestManager.Run followed by
+	// the post-save HQ summary append (HyperQWin.cs:452), minus every WinForms
+	// dependency. Uses the synchronous engine path (RunECGAnalysisSync), which
+	// is the same loop without the ProgressWin/BackgroundWorker plumbing.
+	internal static class AnalysisRunner
+	{
+		public const int EXIT_OK = 0;
+		public const int EXIT_FILE_ERROR = 2;
+		public const int EXIT_LICENSE = 3;
+		public const int EXIT_ANALYSIS_FAILED = 4;
+
+		// Serializes the registry read-decrement-write in RegistryHelper.UseTest
+		// across concurrent CLI processes (the GUI app never runs analyses in
+		// parallel, so the License project itself has no such guard).
+		private const string LICENSE_MUTEX_NAME = "BSP.HyperQ.Stress.LicenseCounter";
+
+		private static readonly ILog _log = LogManager.GetLogger(typeof(AnalysisRunner));
+
+		public static int RunOne(string metaFile, bool force)
+		{
+			Stopwatch stopwatch = Stopwatch.StartNew();
+			metaFile = Path.GetFullPath(metaFile);
+			if (!File.Exists(metaFile))
+			{
+				Console.WriteLine("ERROR: file not found: " + metaFile);
+				return EXIT_FILE_ERROR;
+			}
+			string bspFile = Path.Combine(Path.GetDirectoryName(metaFile), StoreTests.GetFileName(metaFile));
+			if (File.Exists(bspFile) && !force)
+			{
+				Console.WriteLine("SKIP (cached): " + bspFile);
+				return EXIT_OK;
+			}
+			TestManager testManager = TestManager.GetInstance();
+			TestManager.ParseStatus parseStatus = testManager.PrepareMetaData(metaFile);
+			if (parseStatus == TestManager.ParseStatus.FileTooLong)
+			{
+				Console.WriteLine("ERROR: " + string.Format(BSPResources.Texts.TestExceedsLimit, 60) + ": " + metaFile);
+				return EXIT_FILE_ERROR;
+			}
+			if (parseStatus != TestManager.ParseStatus.Success)
+			{
+				Console.WriteLine("ERROR: cannot parse metadata: " + metaFile);
+				return EXIT_FILE_ERROR;
+			}
+			TestMetaData metadata = testManager.Metadata;
+			testManager.DeviceType = metadata.DeviceType;
+			if (!ConsumeLicenseTest())
+			{
+				return EXIT_LICENSE;
+			}
+			DataManager dataManager = DataManager.GetInstance();
+			dataManager.Init(metadata.DeviceType);
+			string ecgFile = string.IsNullOrEmpty(metadata.EcgDataFile) ? metaFile : metadata.EcgDataFile;
+			// RunECGAnalysis (the GUI path) always configures the engine with the
+			// device's energy factor; TestMetaData.EnergyFactor is only real for
+			// Beecardia and returns 1.0 for everything else, which silently
+			// breaks the analysis.
+			bool succeeded = dataManager.RunECGAnalysisSync(metaFile, ecgFile, metadata.StartTimeInFile, dataManager.EcgDevice.EnergyFactor);
+			if (!succeeded || dataManager.InitFailed)
+			{
+				Console.WriteLine("ERROR: analysis failed for " + metaFile);
+				return EXIT_ANALYSIS_FAILED;
+			}
+			HQTrend hqTrend = dataManager.HQHandler.HQTrend;
+			HRTrend hrTrend = dataManager.HRHandler.HRTrend;
+			dataManager.HQHandler.SaveLongAveECGData();
+			dataManager.ExerciseECG.calculate_excercise_ecg_parameters();
+			dataManager.LeadResults.update_lead_results();
+			List<StressTestHistory> stressTestHistorys = new List<StressTestHistory> { BSPAppSettings.GetCurrHistorySetting(0) };
+			AnalysisTestInfo testInfo = testManager.AnalysisTestInfo;
+			PatientInfo patientInfo = testManager.PatientInfo;
+			ClinicInfo clinicInfo = testManager.ClinicInfo;
+			succeeded = StoreTests.Save(ref testInfo, ref patientInfo, ref clinicInfo, ref hqTrend, ref hrTrend, metaFile, stressTestHistorys, dataManager.HQHandler.LongAveECGDataObj, dataManager.ExerciseECG.GetExerciseEcgObj(), dataManager.LeadResults.GetLeadResultObj(), out bspFile);
+			if (!succeeded)
+			{
+				Console.WriteLine("ERROR: analysis completed but saving results failed for " + metaFile);
+				return EXIT_ANALYSIS_FAILED;
+			}
+			string resultText;
+			string hqSummary = HQSummaryBuilder.Build(dataManager.HQHandler, out resultText);
+			StoreTests.AddHQData(bspFile, hqSummary);
+			_log.Info("Headless analysis completed, results saved to " + bspFile);
+			Console.WriteLine(string.Format("OK ({0:0.0}s): {1}  [{2}]", stopwatch.Elapsed.TotalSeconds, bspFile, resultText));
+			return EXIT_OK;
+		}
+
+		// Mirrors HyperQWin.CalcAnalysis: a connected HASP dongle bypasses the
+		// registry counter (kept for compile compat -- IsHaspConnected always
+		// returns false since dongle support was removed); otherwise one test is
+		// consumed from the registry soft license. The GUI's fallback is an
+		// interactive LicenseWin dialog, which a console tool cannot show.
+		private static bool ConsumeLicenseTest()
+		{
+			if (BSPLicense.IsHaspConnected() && BSPLicense.CanDoTest())
+			{
+				return true;
+			}
+			CommonUtils.Version version = new CommonUtils.Version(BSPResources.Texts.ProductVersion);
+			using (Mutex mutex = new Mutex(false, LICENSE_MUTEX_NAME))
+			{
+				bool acquired = false;
+				try
+				{
+					try
+					{
+						acquired = mutex.WaitOne(TimeSpan.FromSeconds(30));
+					}
+					catch (AbandonedMutexException)
+					{
+						acquired = true;
+					}
+					int numberOfTests;
+					if (!RegistryHelper.UseTest(ProductType.Stress, version, out numberOfTests))
+					{
+						Console.WriteLine("ERROR: no license tests remaining (run the HyperQAnalysis GUI to enter a new license key)");
+						return false;
+					}
+					return true;
+				}
+				finally
+				{
+					if (acquired)
+					{
+						mutex.ReleaseMutex();
+					}
+				}
+			}
+		}
+	}
+}

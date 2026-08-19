@@ -42,6 +42,7 @@ namespace HyperQAnalysis
 
 		public PatientInfo PatientInfo => _patientInfo;
 		public AnalysisTestInfo AnalysisTestInfo => _testInfo;
+		public TestMetaData Metadata => metadata;
 
 		public int StartStress
 		{

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <AssemblyName>HyperQAnalysisCli</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <!-- Console exe: same analysis pipeline as HyperQAnalysis.exe but no WinForms
+         window, no message loop, no GUI handlers. UseWindowsForms is only needed
+         so types from the referenced GUI assemblies resolve at compile time. -->
+    <OutputType>Exe</OutputType>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>AnyCPU;x86</Platforms>
+    <BaseOutputPath>..\bin\</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>7.3</LangVersion>
+    <RootNamespace>HyperQAnalysisCli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="log4net">
+      <HintPath>..\libs\log4net.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HyperQAnalysis\HyperQAnalysis.csproj" />
+    <ProjectReference Include="..\Persistence\Persistence.csproj" />
+    <ProjectReference Include="..\License\License.csproj" />
+    <ProjectReference Include="..\CommonUtils\CommonUtils.csproj" />
+    <ProjectReference Include="..\BSPResources\BSPResources.csproj" />
+    <ProjectReference Include="..\DAQInterface\DAQInterface.csproj" />
+  </ItemGroup>
+</Project>

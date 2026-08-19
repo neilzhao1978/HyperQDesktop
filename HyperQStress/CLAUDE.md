@@ -39,7 +39,7 @@ SDK-style project (`Microsoft.NET.Sdk.WindowsDesktop`), `net48`, `WinExe`, `Plat
 
 ## Solution Projects
 
-The solution contains **seven decompiled projects** (all ilspycmd 8.2, `-lv CSharp7_3`, from the same deployment bin) plus one original-source project (`PrintPlugin`):
+The solution contains **seven decompiled projects** (all ilspycmd 8.2, `-lv CSharp7_3`, from the same deployment bin) plus two original-source projects (`PrintPlugin`, `HyperQAnalysisCli`):
 
 | Project | TFM | Purpose |
 |---|---|---|
@@ -51,6 +51,7 @@ The solution contains **seven decompiled projects** (all ilspycmd 8.2, `-lv CSha
 | `BSPResources` | net40 | `ResourceManager` (`.lang` files, `ProductType.Stress`), `ButtonImages`, `ScreenManager` — no embedded resources, images/lang load from disk. Local names refreshed 2026-08 from the deployment `BSPResources.pdb` |
 | `DAQInterface` | net40 | ECG device/file readers (per-vendor `*ECGInterface` + `*DataTransform`: Schiller, GE, Norav, Edan, Beecardia, Biomedical, LandCom, Mortara, HAD, Simulator). Decompiled 2026-08 **with the deployment `DAQInterface.pdb`** (`ilspycmd -usepdb`), so locals carry original names, unlike the older projects. One embedded resource (`DAQInterface.Norav.Resource.resources`, pinned via `LogicalName`) |
 | `PrintPlugin` | net48 | **Original source, not decompiled** — print/Excel-report plugin (`MedicalAnalysisForm`, exporters, `PostgreSQLReader`), loaded reflectively by `PrintManager` (`Assembly.LoadFrom("PrintPlugin.dll")` → `PrintPlugin.Plugin.Show/AutoPrint`) |
+| `HyperQAnalysisCli` | net48 | **Original source (2026-08), not decompiled** — headless console analyzer: `HyperQAnalysisCli.exe [-force] [-parallel N] [-lang en\|cn] <file.xml\|folder>...` runs the exact GUI `-edan -h` analysis pipeline (metadata parse → registry license consumption → `RunECGAnalysisSync` → `StoreTests.Save` → ported `<HQSummary/>` append) with no WinForms window; output `_bsp` is value-identical to the GUI's. Skips inputs with an existing `_bsp` unless `-force`. Multiple files run one **child process per file** (the native engine is a stateful per-process singleton — process isolation is the only way analyses use multiple cores); a named mutex serializes `RegistryHelper.UseTest` so parallel runs don't race the license counter. Language defaults to the `language` key in the sibling `HyperQAnalysis.exe.config` so localized `_bsp` texts match the GUI |
 
 Dependency wiring is by **ProjectReference**: the exe references all the library projects; `Persistence`, `License`, `GUIUtils`, and `DAQInterface` each reference `CommonUtils`. The library projects keep ILSpy's layout (empty `<RootNamespace />`, nested namespace folders); `GUIUtils`' 13 `.resx` files sit next to their forms with explicit `DependentUpon` + `LogicalName` entries (designer-ready, manifest names pinned). The rebuilt DLLs land in the shared `bin\...\net48\` via the exe build, overwriting the seeded deployment copies.
 

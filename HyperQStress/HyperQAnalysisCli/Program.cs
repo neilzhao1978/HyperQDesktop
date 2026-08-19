@@ -1,0 +1,300 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Threading.Tasks;
+using System.Xml;
+using HyperQAnalysis.Settings;
+using log4net.Config;
+
+namespace HyperQAnalysisCli
+{
+	// Headless (no WinForms) analyzer front end. Runs the exact analysis
+	// pipeline of HyperQAnalysis.exe -edan -h and writes the same _bsp result
+	// file (including the GUI-appended <HQSummary .../> element), without
+	// creating a window or a message loop.
+	//
+	// Usage:
+	//   HyperQAnalysisCli [-force] [-parallel N] [-lang en|cn] <file.xml|folder> ...
+	//
+	// A single input file runs in-process. Multiple files (or a folder) run one
+	// child process per file -- the native engine is a per-process singleton, so
+	// process isolation both guarantees a clean engine state per test and is the
+	// only way the analysis can use more than one CPU core (-parallel N).
+	internal static class Program
+	{
+		[STAThread]
+		private static int Main(string[] args)
+		{
+			try
+			{
+				Console.OutputEncoding = Encoding.UTF8;
+			}
+			catch
+			{
+			}
+			bool force = false;
+			int parallel = 1;
+			string language = null;
+			List<string> inputs = new List<string>();
+			for (int i = 0; i < args.Length; i++)
+			{
+				string arg = args[i];
+				if (arg == "-force")
+				{
+					force = true;
+				}
+				else if (arg == "-parallel" && i + 1 < args.Length && int.TryParse(args[i + 1], out parallel))
+				{
+					i++;
+				}
+				else if (arg == "-lang" && i + 1 < args.Length)
+				{
+					language = args[++i];
+				}
+				else if (arg == "-h" || arg == "-help" || arg == "--help" || arg == "/?")
+				{
+					PrintUsage();
+					return 0;
+				}
+				else
+				{
+					inputs.Add(arg);
+				}
+			}
+			if (inputs.Count == 0)
+			{
+				PrintUsage();
+				return 1;
+			}
+			List<string> files = ExpandInputs(inputs);
+			if (files.Count == 0)
+			{
+				Console.WriteLine("ERROR: no .xml input files found");
+				return AnalysisRunner.EXIT_FILE_ERROR;
+			}
+			// Report cached results up front (no engine, no license, no log4net):
+			// analyzing the same file again is a fast no-op unless -force is given.
+			if (!force)
+			{
+				List<string> pending = new List<string>();
+				foreach (string file in files)
+				{
+					string bspFile = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file)), HyperQAnalysis.StoreTests.GetFileName(file));
+					if (File.Exists(bspFile))
+					{
+						Console.WriteLine("SKIP (cached): " + bspFile);
+					}
+					else
+					{
+						pending.Add(file);
+					}
+				}
+				files = pending;
+				if (files.Count == 0)
+				{
+					return 0;
+				}
+			}
+			if (files.Count == 1)
+			{
+				InitEnvironment(language);
+				return AnalysisRunner.RunOne(files[0], force);
+			}
+			return RunBatch(files, force, Math.Max(1, parallel), language);
+		}
+
+		// Same pre-window initialization as Program.Main in the GUI exe:
+		// .lang resources, bsp.properties, log4net. The language defaults to the
+		// GUI exe's own config so localized texts (and the HQSummary title
+		// written into the _bsp) match what the GUI would produce.
+		private static void InitEnvironment(string language)
+		{
+			string runDir = Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
+			string resourcesDir = Path.Combine(runDir, "Resources\\");
+			if (language == null)
+			{
+				language = ReadGuiExeLanguage(runDir);
+			}
+			if (!string.IsNullOrEmpty(language))
+			{
+				BSPResources.ResourceManager.LoadResource(resourcesDir, string.Format("Resources.{0}.lang", language), BSPResources.ResourceManager.ProductType.Stress);
+			}
+			else
+			{
+				BSPResources.ResourceManager.LoadDefault(resourcesDir, BSPResources.ResourceManager.ProductType.Stress);
+			}
+			BSPAppSettings.InitSettings();
+			// Logging is best-effort: with -parallel several processes race to open
+			// the GUI config's exclusively-locked log file, and both Configure and
+			// the relock below can fail on the losers. Analysis must not care.
+			try
+			{
+				string logConfig = Path.Combine(runDir, "HyperQAnalysis.exe.config");
+				if (File.Exists(logConfig))
+				{
+					XmlConfigurator.Configure(new FileInfo(logConfig));
+					// Switch FileAppenders to a minimal (per-write) lock so all
+					// concurrent CLI processes can share the log file.
+					foreach (log4net.Appender.IAppender appender in log4net.LogManager.GetRepository().GetAppenders())
+					{
+						log4net.Appender.FileAppender fileAppender = appender as log4net.Appender.FileAppender;
+						if (fileAppender != null)
+						{
+							try
+							{
+								fileAppender.LockingModel = new log4net.Appender.FileAppender.MinimalLock();
+								fileAppender.ActivateOptions();
+							}
+							catch
+							{
+							}
+						}
+					}
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		private static string ReadGuiExeLanguage(string runDir)
+		{
+			try
+			{
+				string configFile = Path.Combine(runDir, "HyperQAnalysis.exe.config");
+				if (File.Exists(configFile))
+				{
+					XmlDocument doc = new XmlDocument();
+					doc.Load(configFile);
+					XmlNode node = doc.SelectSingleNode("//appSettings/add[@key='language']");
+					if (node != null && node.Attributes["value"] != null)
+					{
+						return node.Attributes["value"].Value;
+					}
+				}
+			}
+			catch
+			{
+			}
+			return null;
+		}
+
+		private static List<string> ExpandInputs(List<string> inputs)
+		{
+			List<string> files = new List<string>();
+			foreach (string input in inputs)
+			{
+				if (Directory.Exists(input))
+				{
+					files.AddRange(from f in Directory.GetFiles(input, "*.xml")
+						where string.Equals(Path.GetExtension(f), ".xml", StringComparison.OrdinalIgnoreCase)
+						orderby f
+						select f);
+				}
+				else
+				{
+					files.Add(input);
+				}
+			}
+			return files.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+		}
+
+		// One child process per file: the engine (HyperQEngineAdaptor over the
+		// native BSP_Engine_Algorithm.dll) is a stateful per-process singleton,
+		// so this is what makes -parallel actually scale across CPU cores.
+		// Child output is buffered and printed per file to keep it readable.
+		private static int RunBatch(List<string> files, bool force, int parallel, string language)
+		{
+			string selfExe = Assembly.GetEntryAssembly().Location;
+			Stopwatch stopwatch = Stopwatch.StartNew();
+			int worstExitCode = 0;
+			int okCount = 0;
+			int failCount = 0;
+			object consoleLock = new object();
+			using (System.Threading.SemaphoreSlim slots = new System.Threading.SemaphoreSlim(parallel))
+			{
+				List<Task> tasks = new List<Task>();
+				foreach (string file in files)
+				{
+					string captured = file;
+					slots.Wait();
+					tasks.Add(Task.Run(delegate
+					{
+						try
+						{
+							StringBuilder childArgs = new StringBuilder();
+							if (force)
+							{
+								childArgs.Append("-force ");
+							}
+							if (language != null)
+							{
+								childArgs.Append("-lang ").Append(language).Append(' ');
+							}
+							childArgs.Append('"').Append(captured).Append('"');
+							ProcessStartInfo startInfo = new ProcessStartInfo(selfExe, childArgs.ToString())
+							{
+								UseShellExecute = false,
+								CreateNoWindow = true,
+								RedirectStandardOutput = true,
+								RedirectStandardError = true,
+								StandardOutputEncoding = Encoding.UTF8,
+								StandardErrorEncoding = Encoding.UTF8,
+								WorkingDirectory = Path.GetDirectoryName(selfExe)
+							};
+							using (Process child = Process.Start(startInfo))
+							{
+								string output = child.StandardOutput.ReadToEnd();
+								string errors = child.StandardError.ReadToEnd();
+								child.WaitForExit();
+								lock (consoleLock)
+								{
+									Console.Write(output);
+									if (errors.Length > 0)
+									{
+										Console.Write(errors);
+									}
+									if (child.ExitCode == 0)
+									{
+										okCount++;
+									}
+									else
+									{
+										failCount++;
+										worstExitCode = Math.Max(worstExitCode, child.ExitCode);
+									}
+								}
+							}
+						}
+						finally
+						{
+							slots.Release();
+						}
+					}));
+				}
+				Task.WaitAll(tasks.ToArray());
+			}
+			Console.WriteLine(string.Format("Batch done in {0:0.0}s: {1} succeeded, {2} failed ({3} file(s), {4} parallel)", stopwatch.Elapsed.TotalSeconds, okCount, failCount, files.Count, parallel));
+			return worstExitCode;
+		}
+
+		private static void PrintUsage()
+		{
+			Console.WriteLine("HyperQAnalysisCli - headless HyperQ stress analysis (no GUI)");
+			Console.WriteLine();
+			Console.WriteLine("Usage: HyperQAnalysisCli [-force] [-parallel N] [-lang en|cn] <file.xml|folder> ...");
+			Console.WriteLine();
+			Console.WriteLine("  <file.xml>    test file (device format auto-detected, e.g. Edan FDA-XML);");
+			Console.WriteLine("                the <name>_bsp result is written next to it");
+			Console.WriteLine("  <folder>      analyze every .xml file in the folder");
+			Console.WriteLine("  -force        re-analyze even if a _bsp result already exists");
+			Console.WriteLine("  -parallel N   with multiple files: run N analyses concurrently");
+			Console.WriteLine("                (one process per file; each consumes one license test)");
+			Console.WriteLine("  -lang en|cn   result language (default: the GUI exe's config setting)");
+		}
+	}
+}
