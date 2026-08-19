@@ -4,6 +4,7 @@ using System.Collections.Specialized;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Xml;
 using CommonUtils;
 using Persistence;
@@ -25,6 +26,7 @@ namespace HyperQAnalysis
 		{
 			bool success = true;
 			bspFile = string.Empty;
+			string tempFile = null;
 			try
 			{
 				XmlWriterSettings xmlWriterSettings = new XmlWriterSettings();
@@ -37,7 +39,13 @@ namespace HyperQAnalysis
 				{
 					string directoryName = Path.GetDirectoryName(patientMetaFile);
 					bspFile = Path.Combine(directoryName, GetFileName(patientMetaFile));
-					using (XmlWriter xmlWriter = XmlWriter.Create(bspFile, xmlWriterSettings))
+					// Write to a temp file and swap it in afterwards: creating the
+					// _bsp directly would make it visible (empty, then partial) for
+					// the whole multi-second export, and anything keying on the
+					// file's existence (CalcAnalysisWork's cache check, external
+					// watchers) could pick up an incomplete file.
+					tempFile = bspFile + ".tmp";
+					using (XmlWriter xmlWriter = XmlWriter.Create(tempFile, xmlWriterSettings))
 					{
 						xmlWriter.WriteStartElement(TEST_TAG);
 						xmlWriter.WriteStartElement(typeof(AnalysisTestInfo).Name + "s");
@@ -81,14 +89,62 @@ namespace HyperQAnalysis
 						}
 						xmlWriter.Close();
 					}
+					ReplaceFile(tempFile, bspFile);
 				}
 			}
 			catch (Exception exception)
 			{
 				_log.Error("Error in exporting tests", exception);
 				success = false;
+				DeleteQuietly(tempFile);
 			}
 			return success;
+		}
+
+		// Moves a fully written temp file over the target, retrying while the
+		// target is locked by a concurrent reader. The target either keeps its
+		// previous content or is the complete new file -- never a partial one.
+		private static void ReplaceFile(string tempFile, string targetFile)
+		{
+			int attempt = 0;
+			while (true)
+			{
+				try
+				{
+					if (File.Exists(targetFile))
+					{
+						File.Replace(tempFile, targetFile, null);
+					}
+					else
+					{
+						File.Move(tempFile, targetFile);
+					}
+					return;
+				}
+				catch (IOException)
+				{
+					attempt++;
+					if (attempt > 10)
+					{
+						throw;
+					}
+					Thread.Sleep(500);
+				}
+			}
+		}
+
+		private static void DeleteQuietly(string file)
+		{
+			try
+			{
+				if (file != null && File.Exists(file))
+				{
+					File.Delete(file);
+				}
+			}
+			catch (Exception)
+			{
+			}
 		}
 
 		public static void AddHQData(string filename, string xmlData)
@@ -101,7 +157,19 @@ namespace HyperQAnalysis
 				if (xmlNodeList != null && xmlNodeList.Count > 0)
 				{
 					xmlNodeList[xmlNodeList.Count - 1].AppendChild(xmlDocument.ImportNode(XmlHelper.GetElement(xmlData), deep: true));
-					xmlDocument.Save(filename);
+					// Same temp-then-swap as Save: an in-place rewrite would leave
+					// the _bsp truncated/partial while XmlDocument streams it out.
+					string tempFile = filename + ".tmp";
+					try
+					{
+						xmlDocument.Save(tempFile);
+						ReplaceFile(tempFile, filename);
+					}
+					catch (Exception)
+					{
+						DeleteQuietly(tempFile);
+						throw;
+					}
 				}
 			}
 			catch (Exception ex)
