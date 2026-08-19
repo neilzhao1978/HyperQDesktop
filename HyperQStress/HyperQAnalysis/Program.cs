@@ -93,7 +93,8 @@ namespace HyperQAnalysis
 					return;
 				}
 				XmlConfigurator.Configure(new FileInfo(Path.Combine(BSPAppSettings.GetRunDir(), "HyperQAnalysis.exe.config")));
-				LogManager.GetLogger(typeof(Program));
+				ILog log = LogManager.GetLogger(typeof(Program));
+				log.Info($"HyperQAnalysis starting, args: [{string.Join(" ", args ?? new string[0])}]");
 				_ = string.Empty;
 				string ecgFilename = string.Empty;
 				if (args != null && args.Length > 1)
@@ -102,6 +103,7 @@ namespace HyperQAnalysis
 					bool hiddenMode = args.Any((string a) => a == "-h");
 					if (args[0] == "-b")
 					{
+						log.Info("Startup mode: batch runner, list file " + args[1]);
 						Application.EnableVisualStyles();
 						Application.SetCompatibleTextRenderingDefault(defaultValue: false);
 						Application.Run(new BatchRunner(args[1]));
@@ -134,6 +136,7 @@ namespace HyperQAnalysis
 							EventLog.WriteLogErrorEntry("Cannot parse metadata from argument ! Exception: " + metaDataEx.Message);
 							return;
 						}
+						log.Info($"Startup mode: JSON signal analysis, input {inputFilename}, output {outputFilename}");
 						Application.EnableVisualStyles();
 						Application.SetCompatibleTextRenderingDefault(defaultValue: false);
 						MainWinHandle = new HyperQWin(null, null, skipLicenseValidation: true);
@@ -145,6 +148,7 @@ namespace HyperQAnalysis
 					}
 					else if (args.Length >= 2 && args[0] == "-bio")
 					{
+						log.Info($"Startup mode: Biomedical file {args.Last()}, autoPrint: {autoPrintMode}, hidden: {hiddenMode}");
 						TestManager.GetInstance().DeviceType = DeviceType.Biomedical;
 						MainWinHandle = new HyperQWin(args.Last(), args.Last(), skipLicenseValidation: false, autoPrintMode, hiddenMode);
 						if (hiddenMode)
@@ -157,6 +161,7 @@ namespace HyperQAnalysis
 					}
 					else if (args.Length >= 2 && args[0] == "-edan")
 					{
+						log.Info($"Startup mode: Edan file {args.Last()}, autoPrint: {autoPrintMode}, hidden: {hiddenMode}");
 						TestManager.GetInstance().DeviceType = DeviceType.Edan;
 						MainWinHandle = new HyperQWin(args.Last(), args.Last(), skipLicenseValidation: false, autoPrintMode, hiddenMode);
 						if (hiddenMode)
@@ -171,6 +176,7 @@ namespace HyperQAnalysis
 					{
 						string patientMetaFile = args.Where((string a) => a.Contains(".xml")).FirstOrDefault();
 						ecgFilename = args.Where((string a) => a.Contains(".ful")).FirstOrDefault();
+						log.Info($"Startup mode: meta file {patientMetaFile}, ecg file {ecgFilename}, autoPrint: {autoPrintMode}, hidden: {hiddenMode}");
 						MainWinHandle = new HyperQWin(patientMetaFile, ecgFilename, skipLicenseValidation: false, autoPrintMode, hiddenMode);
 						if (hiddenMode)
 						{
@@ -189,6 +195,13 @@ namespace HyperQAnalysis
 			}
 			catch (Exception fatalEx)
 			{
+				try
+				{
+					LogManager.GetLogger(typeof(Program)).Fatal("Unhandled exception in Main", fatalEx);
+				}
+				catch
+				{
+				}
 				EventLog.WriteLogErrorEntry($"{fatalEx.Message}\r\nSOURCE: {fatalEx.Source}\r\nINNER EXCEPTION: {fatalEx.InnerException}");
 			}
 		}

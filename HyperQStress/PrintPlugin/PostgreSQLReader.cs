@@ -6,6 +6,8 @@ namespace PgReader
 {
     public class PostgreSQLReader
     {
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(PostgreSQLReader));
+
         private readonly string _connectionString = "Host=localhost;Port=5432;Username=postgres;Password=edanedan;Database=ENS";
 
         public PostgreSQLReader()
@@ -46,9 +48,9 @@ namespace PgReader
                     }
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Handle exceptions (e.g., log them)
+                _log.Error($"Failed to read latest diag result for patient '{patientName}' from PostgreSQL", ex);
                 diagResult = string.Empty;
             }
 
@@ -124,9 +126,9 @@ namespace PgReader
                 }
 
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Handle exceptions (e.g., log them)
+                _log.Error($"Failed to read latest exercise ECG result for patient '{patientName}' from PostgreSQL", ex);
                 resultSentence = string.Empty;
             }
 

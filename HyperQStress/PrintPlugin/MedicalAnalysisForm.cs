@@ -28,6 +28,8 @@ namespace PrintPlugin
 {
     public partial class MedicalAnalysisForm : Form
     {
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(MedicalAnalysisForm));
+
         // Form controls (as before)
         private TextBox txtName;
         private TextBox txtAge;
@@ -897,7 +899,9 @@ namespace PrintPlugin
 
         public void AutoPrint()
         {
-            // Manually trigger the load logic to populate _data and dataSource 
+            _log.Info("AutoPrint started");
+
+            // Manually trigger the load logic to populate _data and dataSource
             // because ShowDialog() isn't being called.
             MedicalAnalysisForm_Load(this, EventArgs.Empty);
 
@@ -934,7 +938,7 @@ namespace PrintPlugin
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"无法删除已存在的报告文件 (Failed to delete existing report): {ex.Message}");
+                        _log.Error($"无法删除已存在的报告文件 (Failed to delete existing report): {outputPath}", ex);
                         return; // Abort printing
                     }
                 }
@@ -954,7 +958,7 @@ namespace PrintPlugin
                 {
                     // Fall through with a null document so at least the host
                     // form page still prints.
-                    Console.WriteLine($"Report render failed (Excel report pages skipped): {renderEx.Message}");
+                    _log.Error("Report render failed (Excel report pages skipped)", renderEx);
                 }
 
                 using (reportDocument)
@@ -968,11 +972,12 @@ namespace PrintPlugin
                         reportDocument.Print(); // no host job to chain into
                     }
                 }
+                _log.Info($"AutoPrint finished, report: {outputPath}");
             }
             catch (Exception ex)
             {
                 // Log the error silently instead of blocking the thread with a MessageBox
-                Console.WriteLine($"AutoPrint failed: {ex.Message}");
+                _log.Error("AutoPrint failed", ex);
             }
         }
 
@@ -1632,6 +1637,7 @@ namespace PrintPlugin
             string excelFile = GetReportOutputPath(testManager);
             if (File.Exists(excelFile)) // try to load existing report data
             {
+                _log.Info($"Loading form data from existing report {excelFile}");
                 StressExcelReportImporter stressExcelReportImporter = new StressExcelReportImporter();
                 StressImportResult stressImportResult = stressExcelReportImporter.ImportFromExcel(excelFile);
                 if (stressImportResult != null && stressImportResult.PatientData != null)
@@ -1887,10 +1893,12 @@ namespace PrintPlugin
                                                                        dataSource);
                 exporter.OutputPath = GetReportOutputPath(testManager);  // <-- set the output path explicitly
                 exporter.ExportToExcel();                  // export to file only
+                _log.Info($"Report saved to {exporter.OutputPath}");
                 MessageBox.Show("暂存成功。");
             }
             catch (Exception ex)
             {
+                _log.Error("Report export (暂存) failed", ex);
                 MessageBox.Show($"导出报告时出错:\n{ex.Message}",
                                 "错误",
                                 MessageBoxButtons.OK,
@@ -1900,6 +1908,7 @@ namespace PrintPlugin
 
         private async Task BtnPrint_ClickAsync(object sender, EventArgs e)
         {
+            _log.Info("Print requested");
             var btn = sender as Button;
             if (btn != null)
             {
@@ -1969,9 +1978,11 @@ namespace PrintPlugin
                 {
                     this._hostPrintForm.Execute(reportDocument);
                 }
+                _log.Info($"Print finished, report: {outputPath}");
             }
             catch (Exception ex)
             {
+                _log.Error("Print failed", ex);
                 MessageBox.Show($"导出/打印报告时出错:\n{ex.Message}",
                                 "错误",
                                 MessageBoxButtons.OK,

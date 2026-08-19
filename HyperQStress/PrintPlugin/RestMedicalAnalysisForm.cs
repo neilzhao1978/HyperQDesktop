@@ -22,6 +22,8 @@ namespace PrintPlugin
 {
     public partial class RestMedicalAnalysisForm : Form
     {
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(RestMedicalAnalysisForm));
+
         // Form controls
         private TextBox txtName;
         private TextBox txtAge;
@@ -858,6 +860,7 @@ namespace PrintPlugin
             }
             catch (Exception ex)
             {
+                _log.Error("Rest report export/print failed", ex);
                 MessageBox.Show($"导出/打印报告时出错:\n{ex.Message}", "错误",
                                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             }

@@ -11,6 +11,8 @@ namespace PrintPlugin
 {
     public class ExcelReportExporter
     {
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(ExcelReportExporter));
+
         /* ====================================================== */
         /*  Worksheet address constants (adjusted to new template)*/
         /* ====================================================== */
@@ -95,10 +97,12 @@ namespace PrintPlugin
                 WriteAnalysisResults(ws);
 
                 wb.Save(_outputPath);
+                _log.Info($"Excel report exported to {_outputPath}");
                 return _outputPath;
             }
             catch (Exception ex)
             {
+                _log.Error($"Excel export to {_outputPath} failed", ex);
                 throw new Exception("Failed to export to Excel: " + ex.Message, ex);
             }
         }
@@ -128,6 +132,7 @@ namespace PrintPlugin
             }
             PrintOptions printOptions = new PrintOptions();
             printOptions.DocumentName = string.IsNullOrEmpty(documentName) ? "Spreadsheet" : documentName;
+            _log.Info($"Printing report '{printOptions.DocumentName}' to printer '{targetPrinter ?? "(default)"}'");
             wb.Print(targetPrinter, printOptions);             // specific printer
         }
 
@@ -181,6 +186,7 @@ namespace PrintPlugin
                 }
             }
 
+            _log.Info($"Rendered {pages.Count} report page(s) from {filePath}");
             return pages;
         }
 

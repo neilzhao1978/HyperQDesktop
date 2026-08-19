@@ -96,8 +96,13 @@ namespace HyperQAnalysis
 			}
 			if (parseStatus)
 			{
+				_log.Info($"Starting ECG analysis, meta: {patientMetaFile}, device: {metadata.DeviceType}");
 				DataManager.GetInstance().Init(metadata.DeviceType);
 				bool analysisSucceeded = DataManager.GetInstance().RunECGAnalysis(patientMetaFile, ecgFile, metadata.StartTimeInFile, numberOfTestsLeft);
+				if (!analysisSucceeded)
+				{
+					_log.Error("ECG analysis failed for " + patientMetaFile);
+				}
 				if (analysisSucceeded)
 				{
 					HQTrend hqTrend = DataManager.GetInstance().HQHandler.HQTrend;
@@ -112,6 +117,7 @@ namespace HyperQAnalysis
 					stressTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(0));
 					analysisSucceeded = StoreTests.Save(ref _testInfo, ref _patientInfo, ref _clinicInfo, ref hqTrend, ref hrTrend, patientMetaFile, stressTestHistorys, DataManager.GetInstance().HQHandler.LongAveECGDataObj, DataManager.GetInstance().ExerciseECG.GetExerciseEcgObj(), DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
 					BSPLicense.TestPerformed();
+					_log.Info(analysisSucceeded ? ("Analysis completed, results saved to " + bspFile) : "Analysis completed but saving results failed");
 				}
 				return analysisSucceeded;
 			}

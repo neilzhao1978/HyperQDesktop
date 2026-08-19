@@ -66,6 +66,7 @@ namespace HyperQAnalysis.Printouts
 				_paperWidth = printDocument.DefaultPageSettings.Bounds.Width;
 				_paperHeight = printDocument.DefaultPageSettings.Bounds.Height;
 				_formPageCount = 1;
+				_log.Info($"Printing document '{documentName}' to '{printDocument.PrinterSettings.PrinterName}'" + ((_continuation != null) ? " with chained report pages" : ""));
 				printDocument.DocumentName = documentName;
 				printDocument.BeginPrint += PrintDocument_BeginPrint;
 				printDocument.QueryPageSettings += PrintDocument_QueryPageSettings;

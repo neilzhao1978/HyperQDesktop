@@ -1,9 +1,12 @@
 using CommonUtils;
+using log4net;
 
 namespace License
 {
 	public class RegistryHelper
 	{
+		private static readonly ILog _log = LogManager.GetLogger(typeof(RegistryHelper));
+
 		public class Keys
 		{
 			public const string STRESS_TEST_COUNTER_PATH = "Software\\BSP\\HyperQ Stress-emu";
@@ -113,10 +116,13 @@ namespace License
 				{
 					SetTestCounter(productType, version, testCounter - 1);
 					numberOfTests = testCounter - 1;
+					_log.Info($"Registry license test consumed ({productType} v{version}), {numberOfTests} remaining");
 					return true;
 				}
+				_log.Warn($"Registry license counter for {productType} v{version} could not be read");
 				return false;
 			}
+			_log.Warn($"No registry license tests available for {productType} v{version}");
 			return false;
 		}
 
@@ -244,8 +250,9 @@ namespace License
 				Values.SetEncryptedValue("Software\\WNP Config\\Outlets Diffs", GetNextAvailableProductKeyIndex().ToString(), productKey.Value);
 				return true;
 			}
-			catch
+			catch (System.Exception ex)
 			{
+				_log.Error("Failed to store product key in registry", ex);
 				return false;
 			}
 		}
@@ -255,10 +262,12 @@ namespace License
 			MachineId machineId = MachineId.GetMachineId(productType, productVersion);
 			if (!ProductKey.Validate(productKey, machineId))
 			{
+				_log.Warn($"Product key rejected: invalid for this machine ({productType} v{productVersion})");
 				return ApplyKeyResult.InvalidKey;
 			}
 			if (HasProductKey(productKey))
 			{
+				_log.Warn($"Product key rejected: already applied ({productType} v{productVersion})");
 				return ApplyKeyResult.KeyAlreadyExists;
 			}
 			if (!HasUnlimitedTests(productType, productVersion))
@@ -280,6 +289,7 @@ namespace License
 			}
 			if (AddProductKey(productKey))
 			{
+				_log.Info($"Product key applied ({productType} v{productVersion}, unlimited: {productKey.IsUnlimitedTests})");
 				return ApplyKeyResult.OK;
 			}
 			return ApplyKeyResult.RegistryFailure;

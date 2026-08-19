@@ -106,7 +106,7 @@ namespace HyperQAnalysis
 			}
 			catch (Exception ex)
 			{
-				Console.WriteLine(ex.Message);
+				_log.Error("Failed to append HQ data to " + filename, ex);
 			}
 		}
 

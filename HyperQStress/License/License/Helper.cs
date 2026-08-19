@@ -1,11 +1,14 @@
 using System;
 using System.Text.RegularExpressions;
 using CommonUtils;
+using log4net;
 
 namespace License
 {
 	public class Helper
 	{
+		private static readonly ILog _log = LogManager.GetLogger(typeof(Helper));
+
 		public enum LicenseTypes
 		{
 			NoLicense,
@@ -84,19 +87,23 @@ namespace License
 			}
 			if (RegistryHelper.HasUnlimitedTests(productType, productVersion))
 			{
+				_log.Info($"License resolved from registry: UnlimitedSoftware ({productType} v{productVersion})");
 				return LicenseTypes.UnlimitedSoftware;
 			}
 			bool success;
 			int testCounter = RegistryHelper.GetTestCounter(productType, productVersion, out success);
 			if (!success)
 			{
+				_log.Warn($"No registry license found for {productType} v{productVersion}");
 				return LicenseTypes.NoLicense;
 			}
 			if (testCounter > 0)
 			{
 				counter = testCounter;
+				_log.Info($"License resolved from registry: LimitedSoftware, {testCounter} test(s) remaining ({productType} v{productVersion})");
 				return LicenseTypes.LimitedSoftware;
 			}
+			_log.Warn($"Registry license for {productType} v{productVersion} has no tests remaining");
 			return LicenseTypes.NoLicense;
 		}
 	}
