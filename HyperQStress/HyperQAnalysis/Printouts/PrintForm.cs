@@ -25,6 +25,8 @@ namespace HyperQAnalysis.Printouts
 		private int _iCurrentPageIndex;
 		private int _maxWidth;
 		private PrintController _controller;
+		private ContinuationPrintDocument _continuation;
+		private int _formPageCount;
 		private const int SEGMENT_DURATION_IN_SEC = 10;
 		private const int NUMBER_OF_LEADS = 12;
 		private const int TEMPLATE_LENGTH = 500;
@@ -42,6 +44,12 @@ namespace HyperQAnalysis.Printouts
 
 		public void Execute()
 		{
+			Execute(null);
+		}
+
+		public void Execute(ContinuationPrintDocument continuation)
+		{
+			_continuation = continuation;
 			if (_frm != null && _frm.Initialized)
 			{
 				TestManager instance = TestManager.GetInstance();
@@ -57,8 +65,10 @@ namespace HyperQAnalysis.Printouts
 				}
 				_paperWidth = printDocument.DefaultPageSettings.Bounds.Width;
 				_paperHeight = printDocument.DefaultPageSettings.Bounds.Height;
+				_formPageCount = 1;
 				printDocument.DocumentName = documentName;
 				printDocument.BeginPrint += PrintDocument_BeginPrint;
+				printDocument.QueryPageSettings += PrintDocument_QueryPageSettings;
 				printDocument.PrintPage += PrintDocument_PrintPage;
 				ThreadPoolPrintCallback(printDocument);
 			}
@@ -67,6 +77,18 @@ namespace HyperQAnalysis.Printouts
 		private void PrintDocument_BeginPrint(object sender, PrintEventArgs e)
 		{
 			_iCurrentPageIndex = 0;
+			if (_continuation != null)
+			{
+				_continuation.RaiseBeginPrint(e);
+			}
+		}
+
+		private void PrintDocument_QueryPageSettings(object sender, QueryPageSettingsEventArgs e)
+		{
+			if (_continuation != null && _iCurrentPageIndex >= _formPageCount)
+			{
+				_continuation.RaiseQueryPageSettings(e);
+			}
 		}
 
 		public void ThreadPoolPrintCallback(object printDocObj)
@@ -85,6 +107,12 @@ namespace HyperQAnalysis.Printouts
 
 		private void PrintDocument_PrintPage(object sender, PrintPageEventArgs e)
 		{
+			if (_continuation != null && _iCurrentPageIndex >= _formPageCount)
+			{
+				_continuation.RaisePrintPage(e);
+				_iCurrentPageIndex++;
+				return;
+			}
 			Rectangle rectangle = new Rectangle(e.PageBounds.Location, e.PageBounds.Size);
 			Point[] printOffsets = GeneratePrintingOffsets(rectangle);
 			e.Graphics.SetClip(rectangle);
@@ -93,15 +121,15 @@ namespace HyperQAnalysis.Printouts
 			switch (_iCurrentPageIndex)
 			{
 			default:
-				e.HasMorePages = false;
+				e.HasMorePages = _continuation != null;
 				break;
 			case 1:
 				DrawForm_page2(e.Graphics, ptOffset);
-				e.HasMorePages = false;
+				e.HasMorePages = _continuation != null;
 				break;
 			case 0:
 				DrawForm_page1(e.Graphics, ptOffset);
-				e.HasMorePages = false;
+				e.HasMorePages = _continuation != null;
 				break;
 			}
 			_iCurrentPageIndex++;
@@ -574,6 +602,24 @@ namespace HyperQAnalysis.Printouts
 			PAGE_FONT = new Font("Microsoft Sans Serif", 7.25f);
 			_log = LogManager.GetLogger(typeof(PrintForm));
 			LETTER_SHIFT = 20;
+		}
+	}
+
+	public class ContinuationPrintDocument : PrintDocument
+	{
+		public void RaiseBeginPrint(PrintEventArgs e)
+		{
+			OnBeginPrint(e);
+		}
+
+		public void RaiseQueryPageSettings(QueryPageSettingsEventArgs e)
+		{
+			OnQueryPageSettings(e);
+		}
+
+		public void RaisePrintPage(PrintPageEventArgs e)
+		{
+			OnPrintPage(e);
 		}
 	}
 }

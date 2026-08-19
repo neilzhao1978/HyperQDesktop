@@ -939,13 +939,35 @@ namespace PrintPlugin
                     }
                 }
 
-                // 5. Execute host print logic and print silently (bypassing the MessageBox)
-                if (this._hostPrintForm != null)
+                // 5. Export the report and render its pages to images, then chain
+                // them into the host print job (same single-job flow as the 打印
+                // button). Rendering to images also avoids GemBox's direct print
+                // path, which fails on machines whose system fonts it cannot
+                // parse (e.g. calibrib.ttf).
+                ExcelReportPrintDocument reportDocument = null;
+                try
                 {
-                    this._hostPrintForm.Execute();
+                    exporter.ExportToExcel();
+                    reportDocument = exporter.CreatePrintDocument(outputPath);
+                }
+                catch (Exception renderEx)
+                {
+                    // Fall through with a null document so at least the host
+                    // form page still prints.
+                    Console.WriteLine($"Report render failed (Excel report pages skipped): {renderEx.Message}");
                 }
 
-                exporter.Print(outputPath); // Silent print to default printer
+                using (reportDocument)
+                {
+                    if (this._hostPrintForm != null)
+                    {
+                        this._hostPrintForm.Execute(reportDocument);
+                    }
+                    else if (reportDocument != null)
+                    {
+                        reportDocument.Print(); // no host job to chain into
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -1878,6 +1900,12 @@ namespace PrintPlugin
 
         private async Task BtnPrint_ClickAsync(object sender, EventArgs e)
         {
+            var btn = sender as Button;
+            if (btn != null)
+            {
+                btn.Enabled = false;
+            }
+
             try
             {
                 // (1) Excel template under “Templates” in the EXE folder
@@ -1926,14 +1954,21 @@ namespace PrintPlugin
                     }
                 }
 
-                this._hostPrintForm.Execute();
-
-                await Task.Run(() =>
+                // Build the Excel report and prepare its PrintDocument in the
+                // background to keep the UI responsive.
+                ExcelReportPrintDocument reportDocument = await Task.Run(() =>
                 {
                     exporter.ExportToExcel();
-                    exporter.Print(outputPath, safeFileName);
+                    return exporter.CreatePrintDocument(outputPath);
                 });
 
+                // Pass the report's PrintDocument to the host print form, which
+                // chains its pages into the same print job — a PDF printer then
+                // produces one file instead of two.
+                using (reportDocument)
+                {
+                    this._hostPrintForm.Execute(reportDocument);
+                }
             }
             catch (Exception ex)
             {
@@ -1941,6 +1976,13 @@ namespace PrintPlugin
                                 "错误",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (btn != null)
+                {
+                    btn.Enabled = true;
+                }
             }
         }
 
