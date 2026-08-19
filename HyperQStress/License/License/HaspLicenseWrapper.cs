@@ -35,14 +35,13 @@ namespace License
 				{
 					_licenseMode = (short)BytesArrayToInteger(HaspAdaptor.ReadMemory(10, 2));
 				}
-				try
+				if (_licenseMode < 0)
 				{
-					return _licenseMode;
-				}
-				catch (Exception)
-				{
+					// No dongle: the registry soft license has no mode bits, so
+					// report Enterprise (all standard features enabled).
 					return LicenseTypes.Enterprise;
 				}
+				return _licenseMode;
 			}
 		}
 
@@ -95,7 +94,8 @@ namespace License
 
 		public static bool IsHaspConnected()
 		{
-			return HaspAdaptor.Connect(0);
+			// Dongle support removed — licensing is registry-only (RegistryHelper).
+			return false;
 		}
 
 		public static string HaspNumber()

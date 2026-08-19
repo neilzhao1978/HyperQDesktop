@@ -56,15 +56,11 @@ namespace License
 
 		public static bool TestPerformed()
 		{
-			bool success = true;
-			if (RemainedTestNumber != UNLIMETED_TEST_COUNT)
-			{
-				success = HaspLicenseWrapper.DecrementCounter();
-			}
-			RegistryLicenseWrapper.HaspNumber = HaspLicenseWrapper.HaspNumber();
-			RegistryLicenseWrapper.LicenseMode = HaspLicenseWrapper.LicenseMode;
-			RegistryLicenseWrapper.TestCounter = HaspLicenseWrapper.TestCounter;
-			return success;
+			// Dongle support removed: the registry soft-license counter is
+			// decremented by RegistryHelper.UseTest in the application's
+			// license check, so there is no dongle counter to decrement and
+			// no dongle state to mirror into the registry here.
+			return true;
 		}
 
 		public static bool CanDoTest()

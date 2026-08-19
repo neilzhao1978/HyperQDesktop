@@ -16,9 +16,6 @@
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
-    <Reference Include="hasp_net_windows">
-      <HintPath>..\libs\hasp_net_windows.dll</HintPath>
-    </Reference>
     <Reference Include="System.Core" />
     <Reference Include="Microsoft.VisualC" />
     <Reference Include="System.Xml" />
