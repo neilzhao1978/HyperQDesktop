@@ -41,6 +41,7 @@ namespace HyperQAnalysis.Printouts
 
 		private static readonly ILog _log;
 		private static PrintControllerHolder _printControllerHolder;
+		private static IPrintPlugin _plugin;
 		protected BasePrintForm _printForm;
 
 		public static bool DefaultPrinterOffline
@@ -95,19 +96,22 @@ namespace HyperQAnalysis.Printouts
 			}
 			try
 			{
-				Type pluginType = Assembly.LoadFrom(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PrintPlugin.dll")).GetType("PrintPlugin.Plugin");
-				string methodName = ((Array.IndexOf(Environment.GetCommandLineArgs(), "-p") >= 0) ? "AutoPrint" : "Show");
-				MethodInfo printMethod = ((pluginType != null) ? pluginType.GetMethod(methodName, BindingFlags.Static | BindingFlags.Public, null, new Type[1] { typeof(PrintForm) }, null) : null);
-				if (printMethod != null)
+				IPrintPlugin plugin = LoadPlugin();
+				if (plugin != null)
 				{
-					printMethod.Invoke(null, new object[1]
+					PrintForm pluginPrintForm = new PrintForm(printForm, landscape, pageCount, totalNumReport, controller);
+					if (Array.IndexOf(Environment.GetCommandLineArgs(), "-p") >= 0)
 					{
-						new PrintForm(printForm, landscape, pageCount, totalNumReport, controller)
-					});
+						plugin.AutoPrint(pluginPrintForm);
+					}
+					else
+					{
+						plugin.Show(pluginPrintForm);
+					}
 				}
-				else if (pluginType != null)
+				else
 				{
-					MessageBox.Show("Plugin load failed: Method '" + methodName + "' not found.");
+					MessageBox.Show("Plugin load failed: no IPrintPlugin implementation found in PrintPlugin.dll.");
 				}
 			}
 			catch (Exception ex)
@@ -115,6 +119,23 @@ namespace HyperQAnalysis.Printouts
 				MessageBox.Show("Plugin load failed: " + ex.Message);
 			}
 			return 1;
+		}
+
+		private static IPrintPlugin LoadPlugin()
+		{
+			if (_plugin == null)
+			{
+				Assembly pluginAssembly = Assembly.LoadFrom(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PrintPlugin.dll"));
+				foreach (Type exportedType in pluginAssembly.GetExportedTypes())
+				{
+					if (typeof(IPrintPlugin).IsAssignableFrom(exportedType) && exportedType.IsClass && !exportedType.IsAbstract)
+					{
+						_plugin = (IPrintPlugin)Activator.CreateInstance(exportedType);
+						break;
+					}
+				}
+			}
+			return _plugin;
 		}
 
 		public PrintForm GetPrintForm(BasePrintForm printForm, bool landscape, int pageCount, int totalNumReport, HyperQWin appWin, PrintController controller)

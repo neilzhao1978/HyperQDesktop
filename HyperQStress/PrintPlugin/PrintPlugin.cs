@@ -23,4 +23,20 @@ namespace PrintPlugin
                 f.ShowDialog();
         }
     }
+
+    // Typed entry point discovered by the host's PrintManager via its IPrintPlugin
+    // type scan. The static Plugin methods above are kept for the dnSpy-patched
+    // deployment exes that still invoke them by reflection.
+    public sealed class PluginEntry : IPrintPlugin
+    {
+        public void Show(PrintForm hostPrintForm)
+        {
+            Plugin.Show(hostPrintForm);
+        }
+
+        public void AutoPrint(PrintForm hostPrintForm)
+        {
+            Plugin.AutoPrint(hostPrintForm);
+        }
+    }
 }
