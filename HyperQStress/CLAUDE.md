@@ -48,7 +48,7 @@ The solution contains **seven decompiled projects** (all ilspycmd 8.2, `-lv CSha
 | `CommonUtils` | net40 | `BSPMessageBox`, `FileCommands`, `EventLog`, localized `Texts` |
 | `License` | net40 | Registry soft-license (`RegistryHelper`/`ProductKey`; HASP dongle support removed 2026-08) |
 | `GUIUtils` | net40 | Custom WinForms controls (graphs, panels, base forms) |
-| `BSPResources` | net40 | `ResourceManager` (`.lang` files, `ProductType.Stress`), `ButtonImages`, `ScreenManager` — no embedded resources, images/lang load from disk |
+| `BSPResources` | net40 | `ResourceManager` (`.lang` files, `ProductType.Stress`), `ButtonImages`, `ScreenManager` — no embedded resources, images/lang load from disk. Local names refreshed 2026-08 from the deployment `BSPResources.pdb` |
 | `DAQInterface` | net40 | ECG device/file readers (per-vendor `*ECGInterface` + `*DataTransform`: Schiller, GE, Norav, Edan, Beecardia, Biomedical, LandCom, Mortara, HAD, Simulator). Decompiled 2026-08 **with the deployment `DAQInterface.pdb`** (`ilspycmd -usepdb`), so locals carry original names, unlike the older projects. One embedded resource (`DAQInterface.Norav.Resource.resources`, pinned via `LogicalName`) |
 | `PrintPlugin` | net48 | **Original source, not decompiled** — print/Excel-report plugin (`MedicalAnalysisForm`, exporters, `PostgreSQLReader`), loaded reflectively by `PrintManager` (`Assembly.LoadFrom("PrintPlugin.dll")` → `PrintPlugin.Plugin.Show/AutoPrint`) |
 
@@ -63,7 +63,7 @@ Dependency wiring is by **ProjectReference**: the exe references all the library
 | `AlgorithmInterface` | exe, PrintPlugin | Native C++ engine wrapper (`HyperQEngineAdaptor`) — mixed-mode C++/CLI, cannot be rebuilt from decompiled source (embedded native x86 code calling `BSP_Engine_Algorithm.dll`). ILSpy output is vendored as browsable reference in `AlgorithmInterface.Decompiled\` (also a non-building solution folder in the .sln); see its README |
 | `HyperQAnalysisRest.exe` | PrintPlugin | The **Rest** analyzer exe (from `Analyzer Rest\bin`) — PrintPlugin's Rest-flavored forms/exporters compile against it |
 | `ChartFX.WinForms` + `.Base`/`.Adornments`/`.Annotation` | exe, GUIUtils | Third-party charting |
-| `MortaraAccess`, `BSPAccess` | DAQInterface | Mortara/BSP device access layers |
+| `MortaraAccess`, `BSPAccess` | DAQInterface | Mortara/BSP device access layers. `BSPAccess` is mixed-mode C++/CLI (FTDI/HAD hardware I/O, cannot be rebuilt) — PDB-assisted ILSpy output vendored as browsable reference in `BSPAccess.Decompiled\` (non-building solution folder in the .sln); `MortaraAccess` (2009) ships without a PDB |
 | `Newtonsoft.Json` | exe, DAQInterface | JSON metadata parsing (Beecardia, CLI JSON input) |
 | `PdfSharp` | exe | PDF report output |
 | `log4net` | all | Logging |

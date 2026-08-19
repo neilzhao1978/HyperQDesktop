@@ -43,6 +43,24 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AlgorithmInterface (decompi
 		AlgorithmInterface.Decompiled\-Module-.cs = AlgorithmInterface.Decompiled\-Module-.cs
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BSPAccess (decompiled, reference only)", "BSPAccess (decompiled, reference only)", "{A8D25F16-4E93-47C1-B5A2-D07E9C63B8F4}"
+	ProjectSection(SolutionItems) = preProject
+		BSPAccess.Decompiled\README.md = BSPAccess.Decompiled\README.md
+		BSPAccess.Decompiled\BSPAccess\Driver.cs = BSPAccess.Decompiled\BSPAccess\Driver.cs
+		BSPAccess.Decompiled\BSPAccess\DeviceSetup.cs = BSPAccess.Decompiled\BSPAccess\DeviceSetup.cs
+		BSPAccess.Decompiled\BSPAccess\DeviceRevision.cs = BSPAccess.Decompiled\BSPAccess\DeviceRevision.cs
+		BSPAccess.Decompiled\BSPAccess\Status.cs = BSPAccess.Decompiled\BSPAccess\Status.cs
+		BSPAccess.Decompiled\BSPAccess\SampleStatus.cs = BSPAccess.Decompiled\BSPAccess\SampleStatus.cs
+		BSPAccess.Decompiled\BSPAccess\FtdiModemStatusWord.cs = BSPAccess.Decompiled\BSPAccess\FtdiModemStatusWord.cs
+		BSPAccess.Decompiled\BSPAccess\FtdiVersionNumbers.cs = BSPAccess.Decompiled\BSPAccess\FtdiVersionNumbers.cs
+		BSPAccess.Decompiled\BSPAccess\ImErrorCode.cs = BSPAccess.Decompiled\BSPAccess\ImErrorCode.cs
+		BSPAccess.Decompiled\BSPAccess\SamErrorCode.cs = BSPAccess.Decompiled\BSPAccess\SamErrorCode.cs
+		BSPAccess.Decompiled\DeviceErrorCodes.cs = BSPAccess.Decompiled\DeviceErrorCodes.cs
+		BSPAccess.Decompiled\ETaskType.cs = BSPAccess.Decompiled\ETaskType.cs
+		BSPAccess.Decompiled\FtdiStatus.cs = BSPAccess.Decompiled\FtdiStatus.cs
+		BSPAccess.Decompiled\-Module-.cs = BSPAccess.Decompiled\-Module-.cs
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU

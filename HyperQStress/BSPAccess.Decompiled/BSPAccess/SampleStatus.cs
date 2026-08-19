@@ -1,0 +1,43 @@
+namespace BSPAccess
+{
+	public enum SampleStatus : byte
+	{
+		Success = 0,
+		Pacemaker = 1,
+		LeadLAOk = 16,
+		LeadLAError = 17,
+		LeadRAOk = 32,
+		LeadRAError = 33,
+		LeadLLOk = 48,
+		LeadLLError = 49,
+		LeadV1Ok = 64,
+		LeadV1Error = 65,
+		LeadV2Ok = 80,
+		LeadV2Error = 81,
+		LeadV3Ok = 96,
+		LeadV3Error = 97,
+		LeadV4Ok = 112,
+		LeadV4Error = 113,
+		LeadV5Ok = 128,
+		LeadV5Error = 129,
+		LeadV6Ok = 144,
+		LeadV6Error = 145,
+		LeadRLOk = 160,
+		LeadRLError = 161,
+		SamErrorAdcFault = 209,
+		SamErrorAdcBufferOverflow = 210,
+		SamErrorImReceiveBufferOverflow = 211,
+		SamErrorLeadCheckFault = 212,
+		SamErrorPacemakerFault = 213,
+		ImErrorNoImSamCommunication = 225,
+		ImErrorImWatchdogExpired = 226,
+		ImErrorPcReceiveBufferOverflow = 227,
+		ImErrorSamReceiveBufferOverflow = 228,
+		ImErrorEcgReceiveBufferOverflow = 229,
+		ImErrorEcgPacketSynchronizationError = 230,
+		ImErrorEcgRxTxCounterMismatch = 231,
+		ImErrorSamResponseTimeout = 232,
+		ErrorMissingSample = 240,
+		ErrorDisconnected = 250
+	}
+}
