@@ -29,9 +29,6 @@
     <Reference Include="AlgorithmInterface">
       <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
     </Reference>
-    <Reference Include="DAQInterface">
-      <HintPath>..\libs\DAQInterface.dll</HintPath>
-    </Reference>
     <Reference Include="System.Xml" />
     <Reference Include="Newtonsoft.Json">
       <HintPath>..\libs\Newtonsoft.Json.dll</HintPath>
@@ -81,5 +78,6 @@
     <ProjectReference Include="..\CommonUtils\CommonUtils.csproj" />
     <ProjectReference Include="..\GUIUtils\GUIUtils.csproj" />
     <ProjectReference Include="..\BSPResources\BSPResources.csproj" />
+    <ProjectReference Include="..\DAQInterface\DAQInterface.csproj" />
   </ItemGroup>
 </Project>

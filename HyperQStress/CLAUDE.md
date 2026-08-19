@@ -39,19 +39,20 @@ SDK-style project (`Microsoft.NET.Sdk.WindowsDesktop`), `net48`, `WinExe`, `Plat
 
 ## Solution Projects
 
-The solution contains **six decompiled projects** (all ilspycmd 8.2, `-lv CSharp7_3`, from the same deployment bin) plus one original-source project (`PrintPlugin`):
+The solution contains **seven decompiled projects** (all ilspycmd 8.2, `-lv CSharp7_3`, from the same deployment bin) plus one original-source project (`PrintPlugin`):
 
 | Project | TFM | Purpose |
 |---|---|---|
 | `HyperQAnalysis` (WinExe) | net48 | The Stress analyzer application |
 | `Persistence` | net40 | Data objects (patient/test/HQ data), XML/DB layers |
 | `CommonUtils` | net40 | `BSPMessageBox`, `FileCommands`, `EventLog`, localized `Texts` |
-| `License` | net40 | HASP dongle + soft-license |
+| `License` | net40 | Registry soft-license (`RegistryHelper`/`ProductKey`; HASP dongle support removed 2026-08) |
 | `GUIUtils` | net40 | Custom WinForms controls (graphs, panels, base forms) |
 | `BSPResources` | net40 | `ResourceManager` (`.lang` files, `ProductType.Stress`), `ButtonImages`, `ScreenManager` — no embedded resources, images/lang load from disk |
+| `DAQInterface` | net40 | ECG device/file readers (per-vendor `*ECGInterface` + `*DataTransform`: Schiller, GE, Norav, Edan, Beecardia, Biomedical, LandCom, Mortara, HAD, Simulator). Decompiled 2026-08 **with the deployment `DAQInterface.pdb`** (`ilspycmd -usepdb`), so locals carry original names, unlike the older projects. One embedded resource (`DAQInterface.Norav.Resource.resources`, pinned via `LogicalName`) |
 | `PrintPlugin` | net48 | **Original source, not decompiled** — print/Excel-report plugin (`MedicalAnalysisForm`, exporters, `PostgreSQLReader`), loaded reflectively by `PrintManager` (`Assembly.LoadFrom("PrintPlugin.dll")` → `PrintPlugin.Plugin.Show/AutoPrint`) |
 
-Dependency wiring is by **ProjectReference**: the exe references all four libraries; `Persistence`, `License`, and `GUIUtils` each reference `CommonUtils`. The library projects keep ILSpy's layout (empty `<RootNamespace />`, nested namespace folders); `GUIUtils`' 13 `.resx` files sit next to their forms with explicit `DependentUpon` + `LogicalName` entries (designer-ready, manifest names pinned). The rebuilt DLLs land in the shared `bin\...\net48\` via the exe build, overwriting the seeded deployment copies.
+Dependency wiring is by **ProjectReference**: the exe references all the library projects; `Persistence`, `License`, `GUIUtils`, and `DAQInterface` each reference `CommonUtils`. The library projects keep ILSpy's layout (empty `<RootNamespace />`, nested namespace folders); `GUIUtils`' 13 `.resx` files sit next to their forms with explicit `DependentUpon` + `LogicalName` entries (designer-ready, manifest names pinned). The rebuilt DLLs land in the shared `bin\...\net48\` via the exe build, overwriting the seeded deployment copies.
 
 **PrintPlugin specifics**: imported (2026-08) from its own repo (`C:\Users\Administrator\source\repos\PrintPlugin`, branch `stressMaster`) with full git history grafted under `PrintPlugin/` via `git filter-repo --to-subdirectory-filter` + `merge --allow-unrelated-histories`. It is the solution's only **old-style (non-SDK) csproj** and the only project using **NuGet PackageReference** (GemBox.Spreadsheet, Npgsql, SkiaSharp, Newtonsoft.Json, BouncyCastle, ... — versions pinned to match the seeded runtime DLLs; `msbuild -restore` handles them). It ProjectReferences the exe plus `Persistence`/`CommonUtils`/`License`/`GUIUtils`. No project references it back — the exe loads it at runtime, so its post-build event copies `PrintPlugin.dll`/`.pdb` into the shared `bin\x86\$(Configuration)\net48\` (its NuGet dependency DLLs are deliberately NOT copied there; the seeded bin already carries working versions). It only defines an `AnyCPU` platform, so it is the one project whose solution mappings point at `Any CPU` instead of x86 — harmless because the AnyCPU DLL loads into the x86 process and the post-build copy pins the output location.
 
@@ -61,16 +62,16 @@ Dependency wiring is by **ProjectReference**: the exe references all four librar
 |---|---|---|
 | `AlgorithmInterface` | exe, PrintPlugin | Native C++ engine wrapper (`HyperQEngineAdaptor`) — mixed-mode C++/CLI, cannot be rebuilt from decompiled source (embedded native x86 code calling `BSP_Engine_Algorithm.dll`). ILSpy output is vendored as browsable reference in `AlgorithmInterface.Decompiled\` (also a non-building solution folder in the .sln); see its README |
 | `HyperQAnalysisRest.exe` | PrintPlugin | The **Rest** analyzer exe (from `Analyzer Rest\bin`) — PrintPlugin's Rest-flavored forms/exporters compile against it |
-| `DAQInterface` | exe | ECG device file readers |
 | `ChartFX.WinForms` + `.Base`/`.Adornments`/`.Annotation` | exe, GUIUtils | Third-party charting |
-| `Newtonsoft.Json` | exe | JSON metadata parsing (Beecardia, CLI JSON input) |
+| `MortaraAccess`, `BSPAccess` | DAQInterface | Mortara/BSP device access layers |
+| `Newtonsoft.Json` | exe, DAQInterface | JSON metadata parsing (Beecardia, CLI JSON input) |
 | `PdfSharp` | exe | PDF report output |
 | `log4net` | all | Logging |
 | `MySql.Data` | Persistence | MySQL access |
 | `ICSharpCode.SharpZipLib` | CommonUtils | Zip archives |
-| `hasp_net_windows` | License | HASP dongle interop |
+| `hasp_net_windows` | (none) | HASP dongle interop — unreferenced since dongle support was removed (2026-08); kept for diffing |
 
-`libs\` also still holds the **original** `Persistence/License/CommonUtils/GUIUtils/BSPResources` DLLs — no longer referenced by any project, kept as reference binaries for diffing rebuilt output against the shipped versions. None of the B.S.P. assemblies are strong-named, so the prebuilt DLLs in bin (DAQInterface etc.) bind to the rebuilt versions without issue.
+`libs\` also still holds the **original** `Persistence/License/CommonUtils/GUIUtils/BSPResources/DAQInterface` DLLs — no longer referenced by any project, kept as reference binaries for diffing rebuilt output against the shipped versions. None of the B.S.P. assemblies are strong-named, so the prebuilt DLLs in bin bind to the rebuilt versions without issue.
 
 GAC references: `System.Xml`, `System.Core`, `System.Configuration`, `System.Printing`, `System.Data`, `System.Management`, `Microsoft.VisualC`.
 

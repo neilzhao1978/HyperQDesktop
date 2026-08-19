@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+<resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>1.3</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader><data name="StartingAcquisition" xml:space="preserve"><value>Starting acquisition. Firmware revision number is {0}.</value></data>
+  <data name="ErrorConnectingToUsb" xml:space="preserve"><value>Failed connecting to USB port</value></data>
+  <data name="ErrorStopping" xml:space="preserve"><value>Failed stopping device</value></data>
+  <data name="ErrorTwoDevices" xml:space="preserve"><value>More than one device is connected. Driver can function with only one device.</value></data>
+  <data name="ErrorStarting" xml:space="preserve"><value>Failed starting device</value></data>
+  <data name="ErrorAllOK" xml:space="preserve"><value>No error</value></data>
+  <data name="ErrorInvalidData" xml:space="preserve"><value>Error in incoming ECG packet</value></data>
+  <data name="ErrorMemory" xml:space="preserve"><value>Failed allocating memory for buffer</value></data>
+  <data name="ErrorOpen" xml:space="preserve"><value>An Open() call needs to be made prior to this operation</value></data>
+  <data name="ErrorInitializationParameters" xml:space="preserve"><value>Invalid initialization parameters</value></data>
+  <data name="ErrorSending" xml:space="preserve"><value>Failed sending data</value></data>
+  <data name="ErrorNotConnected" xml:space="preserve"><value>Device is not connected or switched off</value></data>
+  <data name="ErrorReading" xml:space="preserve"><value>Failed reading data from device</value></data>
+  <data name="ErrorSettingsBNC" xml:space="preserve"><value>Invalid settings for BNC output</value></data>
+  </root>
