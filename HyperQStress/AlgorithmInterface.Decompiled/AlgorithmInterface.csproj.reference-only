@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <AssemblyName>AlgorithmInterface</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>net40</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>7.3</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <Reference Include="BSP_Engine_Algorithm">
+      <HintPath>E:\git\StressILSpy\bin\x86\Debug\net48\BSP_Engine_Algorithm.dll</HintPath>
+    </Reference>
+    <Reference Include="CommonUtils">
+      <HintPath>E:\git\StressILSpy\bin\x86\Debug\net48\CommonUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="log4net">
+      <HintPath>E:\git\StressILSpy\bin\x86\Debug\net48\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Data" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+</Project>

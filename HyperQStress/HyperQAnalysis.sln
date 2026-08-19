@@ -17,6 +17,30 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BSPResources", "BSPResource
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PrintPlugin", "PrintPlugin\PrintPlugin.csproj", "{8B665E0D-165D-4BDB-9B69-B440E5ADEDBA}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AlgorithmInterface (decompiled, reference only)", "AlgorithmInterface (decompiled, reference only)", "{7C4E1B2A-9D3F-4A85-B1E6-52D0C8F4A917}"
+	ProjectSection(SolutionItems) = preProject
+		AlgorithmInterface.Decompiled\README.md = AlgorithmInterface.Decompiled\README.md
+		AlgorithmInterface.Decompiled\AlgorithmInterface\HyperQEngineAdaptor.cs = AlgorithmInterface.Decompiled\AlgorithmInterface\HyperQEngineAdaptor.cs
+		AlgorithmInterface.Decompiled\AlgorithmInterface\ECGData.cs = AlgorithmInterface.Decompiled\AlgorithmInterface\ECGData.cs
+		AlgorithmInterface.Decompiled\AlgorithmInterface\EngineSettings.cs = AlgorithmInterface.Decompiled\AlgorithmInterface\EngineSettings.cs
+		AlgorithmInterface.Decompiled\AlgorithmInterface\ICMIData.cs = AlgorithmInterface.Decompiled\AlgorithmInterface\ICMIData.cs
+		AlgorithmInterface.Decompiled\AlgorithmInterface\RCQAvgECG.cs = AlgorithmInterface.Decompiled\AlgorithmInterface\RCQAvgECG.cs
+		AlgorithmInterface.Decompiled\AlgorithmInterface\RCQData.cs = AlgorithmInterface.Decompiled\AlgorithmInterface\RCQData.cs
+		AlgorithmInterface.Decompiled\AlgorithmInterface\STData.cs = AlgorithmInterface.Decompiled\AlgorithmInterface\STData.cs
+		AlgorithmInterface.Decompiled\AlgorithmInterface\SegmentData.cs = AlgorithmInterface.Decompiled\AlgorithmInterface\SegmentData.cs
+		AlgorithmInterface.Decompiled\BspAlgorithm.cs = AlgorithmInterface.Decompiled\BspAlgorithm.cs
+		AlgorithmInterface.Decompiled\SegmentDataStruct.cs = AlgorithmInterface.Decompiled\SegmentDataStruct.cs
+		AlgorithmInterface.Decompiled\RCQSummary.cs = AlgorithmInterface.Decompiled\RCQSummary.cs
+		AlgorithmInterface.Decompiled\STSummary.cs = AlgorithmInterface.Decompiled\STSummary.cs
+		AlgorithmInterface.Decompiled\STParams.cs = AlgorithmInterface.Decompiled\STParams.cs
+		AlgorithmInterface.Decompiled\CAvgEcg.cs = AlgorithmInterface.Decompiled\CAvgEcg.cs
+		AlgorithmInterface.Decompiled\ICMILead.cs = AlgorithmInterface.Decompiled\ICMILead.cs
+		AlgorithmInterface.Decompiled\ICMISummary.cs = AlgorithmInterface.Decompiled\ICMISummary.cs
+		AlgorithmInterface.Decompiled\TestInfo.cs = AlgorithmInterface.Decompiled\TestInfo.cs
+		AlgorithmInterface.Decompiled\Arrhythmia.cs = AlgorithmInterface.Decompiled\Arrhythmia.cs
+		AlgorithmInterface.Decompiled\-Module-.cs = AlgorithmInterface.Decompiled\-Module-.cs
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU

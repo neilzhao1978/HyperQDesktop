@@ -59,7 +59,7 @@ Dependency wiring is by **ProjectReference**: the exe references all four librar
 
 | Assembly | Referenced by | Purpose |
 |---|---|---|
-| `AlgorithmInterface` | exe, PrintPlugin | Native C++ engine wrapper (`HyperQEngineAdaptor`) — mixed-mode, cannot be decompiled to C# |
+| `AlgorithmInterface` | exe, PrintPlugin | Native C++ engine wrapper (`HyperQEngineAdaptor`) — mixed-mode C++/CLI, cannot be rebuilt from decompiled source (embedded native x86 code calling `BSP_Engine_Algorithm.dll`). ILSpy output is vendored as browsable reference in `AlgorithmInterface.Decompiled\` (also a non-building solution folder in the .sln); see its README |
 | `HyperQAnalysisRest.exe` | PrintPlugin | The **Rest** analyzer exe (from `Analyzer Rest\bin`) — PrintPlugin's Rest-flavored forms/exporters compile against it |
 | `DAQInterface` | exe | ECG device file readers |
 | `ChartFX.WinForms` + `.Base`/`.Adornments`/`.Annotation` | exe, GUIUtils | Third-party charting |
