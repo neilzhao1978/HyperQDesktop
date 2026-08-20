@@ -50,9 +50,6 @@
       <Private>False</Private>
     </Reference>
     <Reference Include="System.Xml" />
-    <Reference Include="DAQInterface">
-      <HintPath>..\libs\DAQInterface.dll</HintPath>
-    </Reference>
     <Reference Include="License">
       <HintPath>..\libs\License.dll</HintPath>
     </Reference>
@@ -77,6 +74,14 @@
       <HintPath>..\libs\ChartFX.WinForms.Annotation.dll</HintPath>
     </Reference>
     <Reference Include="System.Printing" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- DAQInterface comes from the in-solution decompiled project (not the
+         libs\ binary): the Edan reader added 2026-08 only exists in the
+         rebuilt assembly, and the exe compiles against DEVICE_TYPES.Edan.
+         The rebuilt DLL is copied into the shared bin, replacing the seeded
+         2014 deployment copy. -->
+    <ProjectReference Include="..\DAQInterface\DAQInterface.csproj" />
   </ItemGroup>
   <!--
     The app reads runtime data as siblings of the exe's parent: ../config

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>DAQInterface</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <TargetFramework>net40</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>AnyCPU;x86</Platforms>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>7.3</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <RootNamespace />
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="DAQInterface\Norav\Resource.resx">
+      <DependentUpon>Resource.cs</DependentUpon>
+      <LogicalName>DAQInterface.Norav.Resource.resources</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="log4net">
+      <HintPath>..\libs\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="AlgorithmInterface">
+      <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="CommonUtils">
+      <HintPath>..\libs\CommonUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="BSPAccess">
+      <HintPath>..\libs\BSPAccess.dll</HintPath>
+    </Reference>
+    <Reference Include="MortaraAccess">
+      <HintPath>..\libs\MortaraAccess.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

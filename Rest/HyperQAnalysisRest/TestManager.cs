@@ -58,6 +58,10 @@ namespace HyperQAnalysisRest
 			_testInfo = new AnalysisTestInfo();
 			_patientInfo = new PatientInfo();
 			_clinicInfo = new ClinicInfo();
+			if (EdanMetaData.IsEdanFile(patientMetaFile))
+			{
+				return new EdanMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo).Parse();
+			}
 			return new TestMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo).Parse(bSavedTest: false);
 		}
 
@@ -67,12 +71,28 @@ namespace HyperQAnalysisRest
 			_testInfo = new AnalysisTestInfo();
 			_patientInfo = new PatientInfo();
 			_clinicInfo = new ClinicInfo();
-			TestMetaData testMetaData = new TestMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo);
-			bool succeeded = testMetaData.Parse(bSavedTest: false);
+			bool isEdan = EdanMetaData.IsEdanFile(patientMetaFile);
+			bool succeeded;
+			int startTimeInFile;
+			if (isEdan)
+			{
+				// Edan FDA-XML: one file carries both metadata and waveform data.
+				EdanMetaData edanMetaData = new EdanMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo);
+				succeeded = edanMetaData.Parse();
+				startTimeInFile = edanMetaData.StartTimeInFile;
+				ecgFile = patientMetaFile;
+			}
+			else
+			{
+				TestMetaData testMetaData = new TestMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo);
+				succeeded = testMetaData.Parse(bSavedTest: false);
+				startTimeInFile = testMetaData.StartTimeInFile;
+			}
 			if (succeeded)
 			{
+				DataManager.GetInstance().SetDevice(isEdan ? DAQInterface.DAQDevice.DEVICE_TYPES.Edan : DAQInterface.DAQDevice.DEVICE_TYPES.Schiller);
 				DataManager.GetInstance().Init();
-				succeeded = DataManager.GetInstance().RunECGAnalysis(patientMetaFile, ecgFile, testMetaData.StartTimeInFile, numberOfTestsLeft);
+				succeeded = DataManager.GetInstance().RunECGAnalysis(patientMetaFile, ecgFile, startTimeInFile, numberOfTestsLeft);
 				if (succeeded)
 				{
 					HQHandler hQHandler = DataManager.GetInstance().HQHandler;
@@ -110,7 +130,8 @@ namespace HyperQAnalysisRest
 			AnalysisTestInfo testInfo = new AnalysisTestInfo();
 			PatientInfo patientInfo = new PatientInfo();
 			ClinicInfo clinicInfo = new ClinicInfo();
-			if (new TestMetaData(filePath, ref testInfo, ref patientInfo, ref clinicInfo).Parse(bSavedTest: false))
+			bool parsed = ((!EdanMetaData.IsEdanFile(filePath)) ? new TestMetaData(filePath, ref testInfo, ref patientInfo, ref clinicInfo).Parse(bSavedTest: false) : new EdanMetaData(filePath, ref testInfo, ref patientInfo, ref clinicInfo).Parse());
+			if (parsed)
 			{
 				StoreTests.Load(patientDatFile, out _testInfo, out _patientInfo, out var restHQData, out var longAveECGData, out var restTestHistorys, out var leadResults);
 				_patientInfo.FirstName = patientInfo.FirstName;

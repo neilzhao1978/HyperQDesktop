@@ -63,6 +63,12 @@ namespace HyperQAnalysisRest
 				fillArgs(args, parsedArgs);
 				patientFile = parsedArgs[0];
 				ecgFile = parsedArgs[1];
+				if (string.IsNullOrEmpty(ecgFile) && !string.IsNullOrEmpty(patientFile) && File.Exists(patientFile) && EdanMetaData.IsEdanFile(patientFile))
+				{
+					// Edan FDA-XML carries the waveform data inside the same file,
+					// so no separate .ful argument is expected.
+					ecgFile = patientFile;
+				}
 			}
 			Application.EnableVisualStyles();
 			Application.SetCompatibleTextRenderingDefault(defaultValue: false);

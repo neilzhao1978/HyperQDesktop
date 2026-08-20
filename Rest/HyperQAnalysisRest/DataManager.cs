@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using AlgorithmInterface;
 using BSPResources;
 using DAQInterface;
+using DAQInterface.Edan;
 using DAQInterface.Schiller;
 using HyperQAnalysisRest.Events;
 using HyperQAnalysisRest.Settings;
@@ -75,6 +76,15 @@ namespace HyperQAnalysisRest
 			_cancelAnalysis = false;
 		}
 
+		public void SetDevice(DAQDevice.DEVICE_TYPES deviceType)
+		{
+			if (_ecgDevice == null || _ecgDevice.GetDeviceType() != deviceType)
+			{
+				SetECGDevice(deviceType);
+				_ecgData = new ECGData(_ecgDevice.SamplingRate * EngineSettings.ES_ANALYSIS_SEGMENT_DURATION);
+			}
+		}
+
 		public bool RunECGAnalysis(string patientFile, string ecgFile, int startTime, int numberOfTestsLeft)
 		{
 			bool success = true;
@@ -85,8 +95,16 @@ namespace HyperQAnalysisRest
 				_hyperQEngine.SetParam(EngineSettings.ES_DO_CALC_ICMI, 1f);
 				_hyperQEngine.StartTest(isSuppressingPacemakerDetection: false);
 				_hyperQEngine.SetOnlineDisplay(value: false);
-				((SchillerECGInterface)_ecgDevice).FileName = ecgFile;
-				((SchillerECGInterface)_ecgDevice).StartTime = startTime;
+				if (_ecgDevice.GetDeviceType() == DAQDevice.DEVICE_TYPES.Schiller)
+				{
+					((SchillerECGInterface)_ecgDevice).FileName = ecgFile;
+					((SchillerECGInterface)_ecgDevice).StartTime = startTime;
+				}
+				if (_ecgDevice.GetDeviceType() == DAQDevice.DEVICE_TYPES.Edan)
+				{
+					((EdanECGInterface)_ecgDevice).FileName = ecgFile;
+					((EdanECGInterface)_ecgDevice).StartTime = startTime;
+				}
 				success = _ecgDevice.StartDevice();
 				Thread thread = new Thread(AnalysisWork);
 				thread.Start();

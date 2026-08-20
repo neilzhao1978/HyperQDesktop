@@ -43,7 +43,14 @@ namespace HyperQAnalysisRest
 									continue;
 								}
 								string[] fields = line.Split(',');
-								if (fields.Length == 8)
+								// Legacy 8-field rows predate the device column; they
+								// were always Schiller (.ful data files).
+								if (fields.Length == 8 && fields[5].ToLower().EndsWith(".ful"))
+								{
+									line = line + "," + "Schiller";
+									fields = line.Split(',');
+								}
+								if (fields.Length == 9)
 								{
 									string id = fields[0];
 									string metaFilePath = fields[4];
@@ -53,7 +60,10 @@ namespace HyperQAnalysisRest
 									{
 										_strNameToData.Add(metaFilePath, line);
 										GenerateKey(id, date);
-										matchedEcgFiles.Add(ecgFilePath, ecgFilePath);
+										if (!matchedEcgFiles.ContainsKey(ecgFilePath))
+										{
+											matchedEcgFiles.Add(ecgFilePath, ecgFilePath);
+										}
 									}
 								}
 								else
@@ -119,9 +129,21 @@ namespace HyperQAnalysisRest
 			AnalysisTestInfo testInfo = new AnalysisTestInfo();
 			PatientInfo patientInfo = new PatientInfo();
 			ClinicInfo clinicInfo = new ClinicInfo();
-			TestMetaData testMetaData = new TestMetaData(parientFilename, ref testInfo, ref patientInfo, ref clinicInfo);
-			bool parsed = testMetaData.Parse(bSavedTest: true);
-			string ecgFilePath = new FileInfo(parientFilename).DirectoryName + Path.DirectorySeparatorChar + testMetaData.EcgDataFile;
+			bool isEdan = EdanMetaData.IsEdanFile(parientFilename);
+			bool parsed;
+			string ecgFilePath;
+			if (isEdan)
+			{
+				// Edan FDA-XML: the metadata file carries the waveform data too.
+				parsed = new EdanMetaData(parientFilename, ref testInfo, ref patientInfo, ref clinicInfo).Parse();
+				ecgFilePath = parientFilename;
+			}
+			else
+			{
+				TestMetaData testMetaData = new TestMetaData(parientFilename, ref testInfo, ref patientInfo, ref clinicInfo);
+				parsed = testMetaData.Parse(bSavedTest: true);
+				ecgFilePath = new FileInfo(parientFilename).DirectoryName + Path.DirectorySeparatorChar + testMetaData.EcgDataFile;
+			}
 			if (parsed)
 			{
 				startTime = testInfo.StartTime.ToString(dateFormatPattern);
@@ -150,6 +172,8 @@ namespace HyperQAnalysisRest
 			record.Append(dateFormat);
 			record.Append(",");
 			record.Append(testType);
+			record.Append(",");
+			record.Append(isEdan ? "Edan" : "Schiller");
 			GenerateKey(patientId, startTime);
 			return record;
 		}
@@ -178,7 +202,8 @@ namespace HyperQAnalysisRest
 			{
 				return false;
 			}
-			if (fields[fields.Length - 1] != "Rest")
+			// Records now end with <testType>,<device>; legacy rows end with <testType>.
+			if (fields[fields.Length - 2] != "Rest" && fields[fields.Length - 1] != "Rest")
 			{
 				return false;
 			}

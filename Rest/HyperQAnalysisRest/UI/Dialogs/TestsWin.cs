@@ -32,6 +32,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		private DataGridViewTextBoxColumn lNameCol;
 		private DataGridViewTextBoxColumn TestFile;
 		private DataGridViewTextBoxColumn ECGFile;
+		private DataGridViewTextBoxColumn Device;
 
 		public TestsWin()
 		{
@@ -49,6 +50,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			patientDataGrid.Columns[1].HeaderText = Texts.ID;
 			patientDataGrid.Columns[2].HeaderText = Texts.LastName;
 			patientDataGrid.Columns[3].HeaderText = Texts.FirstName;
+			patientDataGrid.Columns[6].HeaderText = Texts.Device;
 		}
 
 		public string TruncateAtWord(string input, int length)
@@ -125,7 +127,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		protected void FillTestsList(DataGridViewRowCollection rows)
 		{
 			Hashtable savedTests = StoreTests.SavedTestsList(_pathDir);
-			string[] rowValues = new string[6];
+			string[] rowValues = new string[7];
 			IEnumerator enumerator = savedTests.Values.GetEnumerator();
 			while (enumerator.MoveNext())
 			{
@@ -136,6 +138,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 				rowValues[3] = fields[1];
 				rowValues[4] = fields[4];
 				rowValues[5] = fields[5];
+				rowValues[6] = ((fields.Length > 8) ? fields[8] : "Schiller");
 				object[] values = rowValues;
 				rows.Add(values);
 			}
@@ -196,6 +199,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			this.lNameCol = new System.Windows.Forms.DataGridViewTextBoxColumn();
 			this.TestFile = new System.Windows.Forms.DataGridViewTextBoxColumn();
 			this.ECGFile = new System.Windows.Forms.DataGridViewTextBoxColumn();
+			this.Device = new System.Windows.Forms.DataGridViewTextBoxColumn();
 			this.panelBackButtons = new System.Windows.Forms.Panel();
 			this.OKbutton = new GUIUtils.BSPImageButton();
 			this.buttonCancel = new GUIUtils.BSPImageButton();
@@ -226,7 +230,10 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			headerCellStyle.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
 			headerCellStyle.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
 			this.patientDataGrid.ColumnHeadersDefaultCellStyle = headerCellStyle;
-			this.patientDataGrid.Columns.AddRange(this.DataCol, this.IDCol, this.fNameCol, this.lNameCol, this.TestFile, this.ECGFile);
+			// Device is appended after the hidden file columns so the existing
+			// Cells[4]/Cells[5] (TestFile/ECGFile) indexes stay valid; hidden
+			// columns take no space, so it displays right after the name column.
+			this.patientDataGrid.Columns.AddRange(this.DataCol, this.IDCol, this.fNameCol, this.lNameCol, this.TestFile, this.ECGFile, this.Device);
 			defaultCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
 			defaultCellStyle.BackColor = System.Drawing.SystemColors.Window;
 			defaultCellStyle.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 177);
@@ -275,6 +282,10 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			this.TestFile.Name = "TestFile";
 			resources.ApplyResources(this.ECGFile, "ECGFile");
 			this.ECGFile.Name = "ECGFile";
+			this.Device.Name = "Device";
+			this.Device.ReadOnly = true;
+			this.Device.Resizable = System.Windows.Forms.DataGridViewTriState.False;
+			this.Device.Width = 80;
 			resources.ApplyResources(this.panelBackButtons, "panelBackButtons");
 			this.panelBackButtons.Controls.Add(this.OKbutton);
 			this.panelBackButtons.Controls.Add(this.buttonCancel);
