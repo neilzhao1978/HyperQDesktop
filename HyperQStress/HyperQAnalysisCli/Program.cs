@@ -108,14 +108,19 @@ namespace HyperQAnalysisCli
 		}
 
 		// Same pre-window initialization as Program.Main in the GUI exe:
-		// .lang resources, bsp.properties, log4net. The language defaults to the
-		// GUI exe's own config so localized texts (and the HQSummary title
-		// written into the _bsp) match what the GUI would produce.
+		// .lang resources, bsp.properties, log4net. The language comes from
+		// -lang, else this exe's own config, else a sibling GUI exe config, so
+		// localized texts (and the HQSummary title written into the _bsp)
+		// match what the GUI would produce next to it.
 		private static void InitEnvironment(string language)
 		{
 			string runDir = Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
 			string resourcesDir = Path.Combine(runDir, "Resources\\");
-			if (language == null)
+			if (string.IsNullOrEmpty(language))
+			{
+				language = System.Configuration.ConfigurationManager.AppSettings["language"];
+			}
+			if (string.IsNullOrEmpty(language))
 			{
 				language = ReadGuiExeLanguage(runDir);
 			}
@@ -129,14 +134,26 @@ namespace HyperQAnalysisCli
 			}
 			BSPAppSettings.InitSettings();
 			// Logging is best-effort: with -parallel several processes race to open
-			// the GUI config's exclusively-locked log file, and both Configure and
-			// the relock below can fail on the losers. Analysis must not care.
+			// the log file, and both Configure and the relock below can fail on
+			// the losers. Analysis must not care.
 			try
 			{
-				string logConfig = Path.Combine(runDir, "HyperQAnalysis.exe.config");
-				if (File.Exists(logConfig))
+				// This exe's own config carries a log4net section (own log file,
+				// minimal lock); fall back to a sibling GUI exe config without one.
+				string ownConfig = Assembly.GetEntryAssembly().Location + ".config";
+				if (File.Exists(ownConfig))
 				{
-					XmlConfigurator.Configure(new FileInfo(logConfig));
+					XmlConfigurator.Configure(new FileInfo(ownConfig));
+				}
+				if (log4net.LogManager.GetRepository().GetAppenders().Length == 0)
+				{
+					string logConfig = Path.Combine(runDir, "HyperQAnalysis.exe.config");
+					if (File.Exists(logConfig))
+					{
+						XmlConfigurator.Configure(new FileInfo(logConfig));
+					}
+				}
+				{
 					// Switch FileAppenders to a minimal (per-write) lock so all
 					// concurrent CLI processes can share the log file.
 					foreach (log4net.Appender.IAppender appender in log4net.LogManager.GetRepository().GetAppenders())

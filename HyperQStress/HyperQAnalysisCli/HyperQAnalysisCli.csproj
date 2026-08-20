@@ -14,15 +14,49 @@
   </PropertyGroup>
   <PropertyGroup>
     <LangVersion>7.3</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
     <RootNamespace>HyperQAnalysisCli</RootNamespace>
+    <!-- The analysis-pipeline sources below are compiled from the GUI exe
+         project as shared links, so the CLI does not depend on
+         HyperQAnalysis.exe at runtime. HEADLESS strips DataManager's
+         GUI-only members (RunECGAnalysis/ProgressWin plumbing). -->
+    <DefineConstants>$(DefineConstants);HEADLESS</DefineConstants>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\HyperQAnalysis\TestManager.cs" Link="Core\TestManager.cs" />
+    <Compile Include="..\HyperQAnalysis\DataManager.cs" Link="Core\DataManager.cs" />
+    <Compile Include="..\HyperQAnalysis\StoreTests.cs" Link="Core\StoreTests.cs" />
+    <Compile Include="..\HyperQAnalysis\TestMetaData.cs" Link="Core\TestMetaData.cs" />
+    <Compile Include="..\HyperQAnalysis\MatchFiles.cs" Link="Core\MatchFiles.cs" />
+    <Compile Include="..\HyperQAnalysis\EventData.cs" Link="Core\EventData.cs" />
+    <Compile Include="..\HyperQAnalysis\BaseDataHandler.cs" Link="Core\BaseDataHandler.cs" />
+    <Compile Include="..\HyperQAnalysis\IDataHandler.cs" Link="Core\IDataHandler.cs" />
+    <Compile Include="..\HyperQAnalysis\HQHandler.cs" Link="Core\HQHandler.cs" />
+    <Compile Include="..\HyperQAnalysis\HRHandler.cs" Link="Core\HRHandler.cs" />
+    <Compile Include="..\HyperQAnalysis\AveECGHandler.cs" Link="Core\AveECGHandler.cs" />
+    <Compile Include="..\HyperQAnalysis\ExerciseEcgHandler.cs" Link="Core\ExerciseEcgHandler.cs" />
+    <Compile Include="..\HyperQAnalysis\LeadResultHandler.cs" Link="Core\LeadResultHandler.cs" />
+    <Compile Include="..\HyperQAnalysis\Events\*.cs" Link="Core\Events\%(Filename)%(Extension)" />
+    <Compile Include="..\HyperQAnalysis\Settings\BSPAppSettings.cs" Link="Core\Settings\BSPAppSettings.cs" />
+    <Compile Include="..\HyperQAnalysis\Settings\Localization.cs" Link="Core\Settings\Localization.cs" />
+    <Compile Include="..\HyperQAnalysis\Helper\XmlHelper.cs" Link="Core\Helper\XmlHelper.cs" />
+    <Compile Include="..\HyperQAnalysis\Utils\Encryption.cs" Link="Core\Utils\Encryption.cs" />
+    <Compile Include="..\HyperQAnalysis\Utils\TextUtils.cs" Link="Core\Utils\TextUtils.cs" />
+    <Compile Include="..\HyperQAnalysis\TestMetaDataParsers\*.cs" Link="Core\TestMetaDataParsers\%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
+    <Reference Include="AlgorithmInterface">
+      <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>..\libs\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Configuration" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\HyperQAnalysis\HyperQAnalysis.csproj" />
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\License\License.csproj" />
     <ProjectReference Include="..\CommonUtils\CommonUtils.csproj" />

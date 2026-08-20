@@ -88,6 +88,7 @@ namespace HyperQAnalysis
 			return ParseStatus.ParseError;
 		}
 
+#if !HEADLESS
 		public bool Run(string patientMetaFile, string ecgFile, List<StressTestHistory> stressTestHistorys, int numberOfTestsLeft, out string bspFile)
 		{
 			bspFile = string.Empty;
@@ -125,6 +126,7 @@ namespace HyperQAnalysis
 			_log.Error("Failed to parse the meta data file");
 			return false;
 		}
+#endif
 
 		public bool RunSync(string patientMetaFile, string ecgFile, MetaData metaData, out string bspFile)
 		{

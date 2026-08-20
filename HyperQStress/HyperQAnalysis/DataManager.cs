@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+#if !HEADLESS
 using System.ComponentModel;
+#endif
 using System.Threading;
+#if !HEADLESS
 using System.Windows.Forms;
+#endif
 using AlgorithmInterface;
 using BSPResources;
 using CommonUtils;
@@ -16,7 +20,9 @@ using DAQInterface.NoravReader;
 using DAQInterface.Schiller;
 using HyperQAnalysis.Events;
 using HyperQAnalysis.Settings;
+#if !HEADLESS
 using HyperQAnalysis.UI.Dialogs;
+#endif
 using Persistence.DataObj;
 using log4net;
 
@@ -99,6 +105,7 @@ namespace HyperQAnalysis
 			return _segmentData.GetLongAveECGData(lead);
 		}
 
+#if !HEADLESS
 		public bool RunECGAnalysis(string patientFile, string ecgFile, int startTime, int numberOfTestsLeft)
 		{
 			InitFailed = false;
@@ -175,6 +182,7 @@ namespace HyperQAnalysis
 			}
 			return analysisSucceeded;
 		}
+#endif
 
 		public bool RunECGAnalysisSync(string patientFile, string ecgFile, int startTime, float energyFactor)
 		{
@@ -266,6 +274,7 @@ namespace HyperQAnalysis
 			_hqHandler.RecalculateData();
 		}
 
+#if !HEADLESS
 		private void SetProgressWin(int numberOfTestsLeft)
 		{
 			Program.MainWinHandle.Invoke((MethodInvoker)delegate
@@ -305,6 +314,7 @@ namespace HyperQAnalysis
 				Thread.Sleep(1000);
 			}
 		}
+#endif
 
 		private void AnalysisWork()
 		{
