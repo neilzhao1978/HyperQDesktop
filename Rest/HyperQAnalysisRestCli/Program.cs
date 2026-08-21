@@ -27,6 +27,12 @@ namespace HyperQAnalysisRestCli
 	// only way the analysis can use more than one CPU core (-parallel N).
 	internal static class Program
 	{
+		// Internal switch: run the analysis without consuming (or requiring) a
+		// license test. Deliberately absent from PrintUsage -- it exists for
+		// in-house testing and support, not for customers. Change this one
+		// literal to rename it.
+		private const string SKIP_LICENSE_SWITCH = "-hqlab";
+
 		[STAThread]
 		private static int Main(string[] args)
 		{
@@ -41,6 +47,7 @@ namespace HyperQAnalysisRestCli
 			{
 			}
 			bool force = false;
+			bool skipLicense = false;
 			int parallel = 1;
 			string language = null;
 			List<string> inputs = new List<string>();
@@ -65,6 +72,10 @@ namespace HyperQAnalysisRestCli
 				else if (arg == "-lang" && i + 1 < args.Length)
 				{
 					language = args[++i];
+				}
+				else if (string.Equals(arg, SKIP_LICENSE_SWITCH, StringComparison.OrdinalIgnoreCase))
+				{
+					skipLicense = true;
 				}
 				else if (arg == "-h" || arg == "-help" || arg == "--help" || arg == "/?")
 				{
@@ -115,9 +126,9 @@ namespace HyperQAnalysisRestCli
 				InitEnvironment(language);
 				// An explicit .ful only pairs unambiguously with a single .xml;
 				// in a batch every file resolves its own.
-				return AnalysisRunner.RunOne(files[0], (ecgFiles.Count == 1) ? ecgFiles[0] : null, force);
+				return AnalysisRunner.RunOne(files[0], (ecgFiles.Count == 1) ? ecgFiles[0] : null, force, skipLicense);
 			}
-			return RunBatch(files, force, Math.Max(1, parallel), language);
+			return RunBatch(files, force, Math.Max(1, parallel), language, skipLicense);
 		}
 
 		// Same pre-window initialization as Program.Main in the GUI exe:
@@ -236,7 +247,7 @@ namespace HyperQAnalysisRestCli
 		// native BSP_Engine_Algorithm.dll) is a stateful per-process singleton,
 		// so this is what makes -parallel actually scale across CPU cores.
 		// Child output is buffered and printed per file to keep it readable.
-		private static int RunBatch(List<string> files, bool force, int parallel, string language)
+		private static int RunBatch(List<string> files, bool force, int parallel, string language, bool skipLicense)
 		{
 			string selfExe = Assembly.GetEntryAssembly().Location;
 			Stopwatch stopwatch = Stopwatch.StartNew();
@@ -263,6 +274,10 @@ namespace HyperQAnalysisRestCli
 							if (language != null)
 							{
 								childArgs.Append("-lang ").Append(language).Append(' ');
+							}
+							if (skipLicense)
+							{
+								childArgs.Append(SKIP_LICENSE_SWITCH).Append(' ');
 							}
 							childArgs.Append('"').Append(captured).Append('"');
 							ProcessStartInfo startInfo = new ProcessStartInfo(selfExe, childArgs.ToString())

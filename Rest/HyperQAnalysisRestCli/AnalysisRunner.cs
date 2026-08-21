@@ -33,7 +33,9 @@ namespace HyperQAnalysisRestCli
 			return RunOne(metaFile, null, force);
 		}
 
-		public static int RunOne(string metaFile, string ecgFileOverride, bool force)
+		// skipLicense comes from the internal switch in Program: no test is
+		// consumed and an empty license does not stop the analysis.
+		public static int RunOne(string metaFile, string ecgFileOverride, bool force, bool skipLicense = false)
 		{
 			Stopwatch stopwatch = Stopwatch.StartNew();
 			metaFile = Path.GetFullPath(metaFile);
@@ -61,7 +63,7 @@ namespace HyperQAnalysisRestCli
 					return EXIT_FILE_ERROR;
 				}
 			}
-			if (!ConsumeLicenseTest())
+			if (!ConsumeLicenseTest(skipLicense))
 			{
 				return EXIT_LICENSE;
 			}
@@ -139,8 +141,15 @@ namespace HyperQAnalysisRestCli
 		// registry counter; otherwise one test is consumed from the registry
 		// soft license. The GUI's fallback is an interactive LicenseWin dialog,
 		// which a console tool cannot show.
-		private static bool ConsumeLicenseTest()
+		private static bool ConsumeLicenseTest(bool skipLicense)
 		{
+			if (skipLicense)
+			{
+				// Registry counter untouched (and no dongle probe): neither read
+				// nor decremented.
+				_log.Info("License check skipped (internal switch)");
+				return true;
+			}
 			if (IsHaspLicensed())
 			{
 				return true;
