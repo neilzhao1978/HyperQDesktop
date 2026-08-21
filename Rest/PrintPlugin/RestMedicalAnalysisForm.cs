@@ -1747,15 +1747,33 @@ namespace PrintPlugin
                     }
                 }
 
-                exporter.ExportToExcel(templatePath, outputPath);
-
-                // 5. Execute host print logic and print silently (bypassing the MessageBox)
-                if (this._hostPrintForm != null)
+                // 5. Export the report and render its pages to images, then chain
+                // them into the host print job (same single-job flow as the 打印
+                // button), so a PDF printer produces one file instead of two.
+                ExcelReportPrintDocument reportDocument = null;
+                try
                 {
-                    this._hostPrintForm.Execute();
+                    exporter.ExportToExcel(templatePath, outputPath);
+                    reportDocument = exporter.CreatePrintDocument(outputPath);
+                }
+                catch (Exception renderEx)
+                {
+                    // Fall through with a null document so at least the host
+                    // form page still prints.
+                    Console.WriteLine($"Report render failed (Excel report pages skipped): {renderEx.Message}");
                 }
 
-                exporter.Print(outputPath); // Silent print to default printer
+                using (reportDocument)
+                {
+                    if (this._hostPrintForm != null)
+                    {
+                        this._hostPrintForm.Execute(reportDocument); // Silent print to default printer
+                    }
+                    else if (reportDocument != null)
+                    {
+                        reportDocument.Print(); // no host job to chain into
+                    }
+                }
             }
             catch (Exception ex)
             {
