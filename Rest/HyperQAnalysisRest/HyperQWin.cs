@@ -768,7 +768,11 @@ namespace HyperQAnalysisRest
 		{
 			if (!string.IsNullOrEmpty(patientfilename))
 			{
-				return patientfilename.Substring(0, patientfilename.LastIndexOf(".xml")) + "_vis.xml";
+				// Case-insensitive: a plain LastIndexOf(".xml") returns -1 for an
+				// upper-case .XML input, which made Substring throw and no
+				// _vis.xml get written.
+				int num = patientfilename.LastIndexOf(".xml", StringComparison.OrdinalIgnoreCase);
+				return ((num < 0) ? patientfilename : patientfilename.Substring(0, num)) + "_vis.xml";
 			}
 			return "";
 		}

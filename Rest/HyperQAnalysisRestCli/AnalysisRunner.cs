@@ -1,0 +1,180 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using HyperQAnalysisRest;
+using License;
+using log4net;
+
+namespace HyperQAnalysisRestCli
+{
+	// One-file analysis pipeline. Mirrors the GUI flow
+	// HyperQWin.CalcAnalysisWork -> CalcAnalysis -> TestManager.Run followed by
+	// UpdateHQSummary and CreateVisualizationFile (HyperQWin.cs:387), minus
+	// every WinForms dependency. Uses the synchronous engine path
+	// (RunECGAnalysisSync), which is the same loop without the
+	// ProgressWin/BackgroundWorker plumbing.
+	internal static class AnalysisRunner
+	{
+		public const int EXIT_OK = 0;
+		public const int EXIT_FILE_ERROR = 2;
+		public const int EXIT_LICENSE = 3;
+		public const int EXIT_ANALYSIS_FAILED = 4;
+
+		// Serializes the registry read-decrement-write in RegistryHelper.UseTest
+		// across concurrent CLI processes (the GUI app never runs analyses in
+		// parallel, so the License project itself has no such guard).
+		private const string LICENSE_MUTEX_NAME = "BSP.HyperQ.Rest.LicenseCounter";
+
+		private static readonly ILog _log = LogManager.GetLogger(typeof(AnalysisRunner));
+
+		public static int RunOne(string metaFile, bool force)
+		{
+			return RunOne(metaFile, null, force);
+		}
+
+		public static int RunOne(string metaFile, string ecgFileOverride, bool force)
+		{
+			Stopwatch stopwatch = Stopwatch.StartNew();
+			metaFile = Path.GetFullPath(metaFile);
+			if (!File.Exists(metaFile))
+			{
+				Console.WriteLine("ERROR: file not found: " + metaFile);
+				return EXIT_FILE_ERROR;
+			}
+			string bspFile = Path.Combine(Path.GetDirectoryName(metaFile), StoreTests.GetFileName(metaFile));
+			if (File.Exists(bspFile) && !force)
+			{
+				Console.WriteLine("SKIP (cached): " + bspFile);
+				return EXIT_OK;
+			}
+			// Edan FDA-XML holds metadata and waveform in one file; a Schiller
+			// .xml is paired with a separate .ful (the GUI always gets that path
+			// as a command-line argument or from the file browser).
+			string ecgFile = metaFile;
+			if (!EdanMetaData.IsEdanFile(metaFile))
+			{
+				ecgFile = ResolveFulFile(metaFile, ecgFileOverride);
+				if (string.IsNullOrEmpty(ecgFile))
+				{
+					Console.WriteLine("ERROR: ECG data file (.ful) not found for " + metaFile);
+					return EXIT_FILE_ERROR;
+				}
+			}
+			if (!ConsumeLicenseTest())
+			{
+				return EXIT_LICENSE;
+			}
+			TestManager testManager = TestManager.GetInstance();
+			if (!testManager.RunSync(metaFile, ecgFile, null, out bspFile))
+			{
+				Console.WriteLine("ERROR: analysis failed for " + metaFile);
+				return EXIT_ANALYSIS_FAILED;
+			}
+			ResultSummary summary = ResultSummary.Build(DataManager.GetInstance().HQHandler, testManager.GetQRSDuration());
+			summary.WriteVisualizationFile(metaFile, bspFile);
+			_log.Info("Headless analysis completed, results saved to " + bspFile);
+			Console.WriteLine(string.Format("OK ({0:0.0}s): {1}  [{2}]", stopwatch.Elapsed.TotalSeconds, bspFile, summary.HQResult));
+			return EXIT_OK;
+		}
+
+		// The dongle probe goes through the mixed-mode HASP interop in
+		// License.dll, which throws outright on a machine without the driver;
+		// no dongle simply means the registry soft license decides.
+		private static bool IsHaspLicensed()
+		{
+			try
+			{
+				return BSPLicense.IsHaspConnected() && BSPLicense.CanDoTest();
+			}
+			catch (Exception ex)
+			{
+				_log.Warn("HASP probe failed, falling back to the registry license: " + ex.Message);
+				return false;
+			}
+		}
+
+		// Finds the waveform file belonging to a Schiller metadata .xml. Returns
+		// "" when there is none.
+		//   1. an explicit .ful given on the command line (what the GUI's
+		//      fillArgs does with its second argument),
+		//   2. the sibling file with the same base name -- how the acquisition
+		//      software writes the pair, and what MatchFiles pairs up,
+		//   3. the name written inside the .xml (StoreTests.GetFulFile). This is
+		//      last because it reads the raw file text: a name containing
+		//      non-ASCII characters comes back XML-escaped (&#23447;) and never
+		//      resolves.
+		private static string ResolveFulFile(string metaFile, string ecgFileOverride)
+		{
+			if (!string.IsNullOrEmpty(ecgFileOverride))
+			{
+				string fullOverride = Path.GetFullPath(ecgFileOverride);
+				if (File.Exists(fullOverride))
+				{
+					return fullOverride;
+				}
+				_log.Warn("ECG data file not found: " + fullOverride);
+			}
+			string sibling = Path.ChangeExtension(metaFile, ".ful");
+			if (File.Exists(sibling))
+			{
+				return sibling;
+			}
+			try
+			{
+				string namedInXml = StoreTests.GetFulFile(metaFile);
+				if (!string.IsNullOrEmpty(namedInXml) && File.Exists(namedInXml))
+				{
+					return namedInXml;
+				}
+			}
+			catch (Exception ex)
+			{
+				_log.Error(ex);
+			}
+			return "";
+		}
+
+		// Mirrors HyperQWin.CalcAnalysis: a connected HASP dongle bypasses the
+		// registry counter; otherwise one test is consumed from the registry
+		// soft license. The GUI's fallback is an interactive LicenseWin dialog,
+		// which a console tool cannot show.
+		private static bool ConsumeLicenseTest()
+		{
+			if (IsHaspLicensed())
+			{
+				return true;
+			}
+			CommonUtils.Version version = new CommonUtils.Version(BSPResources.Texts.ProductVersion);
+			using (Mutex mutex = new Mutex(false, LICENSE_MUTEX_NAME))
+			{
+				bool acquired = false;
+				try
+				{
+					try
+					{
+						acquired = mutex.WaitOne(TimeSpan.FromSeconds(30));
+					}
+					catch (AbandonedMutexException)
+					{
+						acquired = true;
+					}
+					int numberOfTests;
+					if (!RegistryHelper.UseTest(ProductType.Rest, version, out numberOfTests))
+					{
+						Console.WriteLine("ERROR: no license tests remaining (run the HyperQAnalysisRest GUI to enter a new license key)");
+						return false;
+					}
+					return true;
+				}
+				finally
+				{
+					if (acquired)
+					{
+						mutex.ReleaseMutex();
+					}
+				}
+			}
+		}
+	}
+}

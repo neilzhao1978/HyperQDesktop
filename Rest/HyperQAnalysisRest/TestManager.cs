@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+#if !HEADLESS
 using System.Windows.Forms;
+#endif
 using CommonUtils;
 using HyperQAnalysisRest.Settings;
 using License;
@@ -65,6 +67,7 @@ namespace HyperQAnalysisRest
 			return new TestMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo).Parse(bSavedTest: false);
 		}
 
+#if !HEADLESS
 		public bool Run(string patientMetaFile, string ecgFile, List<RestTestHistory> restTestHistorys, int numberOfTestsLeft, out string bspFile)
 		{
 			bspFile = string.Empty;
@@ -115,6 +118,69 @@ namespace HyperQAnalysisRest
 						BSPLicense.TestPerformed();
 					}
 					Cursor.Current = previousCursor;
+				}
+			}
+			else
+			{
+				_log.Error("Failed to parse the meta data file");
+			}
+			return succeeded;
+		}
+#endif
+
+		// Headless twin of Run, used by HyperQAnalysisRestCli: same parse ->
+		// analyze -> save pipeline over the synchronous engine path (no
+		// ProgressWin, no WaitCursor). The dongle bookkeeping of Run is dropped
+		// -- BSPLicense.IsHaspConnected() is always false since dongle support
+		// was removed, and the registry counter is consumed by the caller.
+		public bool RunSync(string patientMetaFile, string ecgFile, List<RestTestHistory> restTestHistorys, out string bspFile)
+		{
+			bspFile = string.Empty;
+			_testInfo = new AnalysisTestInfo();
+			_patientInfo = new PatientInfo();
+			_clinicInfo = new ClinicInfo();
+			bool isEdan = EdanMetaData.IsEdanFile(patientMetaFile);
+			bool succeeded;
+			int startTimeInFile;
+			if (isEdan)
+			{
+				// Edan FDA-XML: one file carries both metadata and waveform data.
+				EdanMetaData edanMetaData = new EdanMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo);
+				succeeded = edanMetaData.Parse();
+				startTimeInFile = edanMetaData.StartTimeInFile;
+				ecgFile = patientMetaFile;
+			}
+			else
+			{
+				TestMetaData testMetaData = new TestMetaData(patientMetaFile, ref _testInfo, ref _patientInfo, ref _clinicInfo);
+				succeeded = testMetaData.Parse(bSavedTest: false);
+				startTimeInFile = testMetaData.StartTimeInFile;
+			}
+			if (succeeded)
+			{
+				_log.Info("Starting ECG analysis, meta: " + patientMetaFile + ", ecg: " + ecgFile);
+				DataManager.GetInstance().SetDevice(isEdan ? DAQInterface.DAQDevice.DEVICE_TYPES.Edan : DAQInterface.DAQDevice.DEVICE_TYPES.Schiller);
+				DataManager.GetInstance().Init();
+				succeeded = DataManager.GetInstance().RunECGAnalysisSync(patientMetaFile, ecgFile, startTimeInFile, DataManager.GetInstance().EcgDevice.EnergyFactor);
+				if (succeeded)
+				{
+					HQHandler hQHandler = DataManager.GetInstance().HQHandler;
+					hQHandler.Save();
+					hQHandler.SaveLongAveECGData();
+					DataManager.GetInstance().LeadResults.update_lead_results();
+					int[] relQRSPos = hQHandler.RelQRSPos;
+					_testInfo.QRSPos1 = relQRSPos[0];
+					_testInfo.QRSPos2 = relQRSPos[1];
+					if (restTestHistorys == null)
+					{
+						restTestHistorys = new List<RestTestHistory>();
+						restTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(0));
+					}
+					StoreTests.Save(_testInfo, _patientInfo, hQHandler.RestHQDataObj, hQHandler.LongAveECGDataObj, patientMetaFile, restTestHistorys, DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
+				}
+				else
+				{
+					_log.Error("ECG analysis failed for " + patientMetaFile);
 				}
 			}
 			else

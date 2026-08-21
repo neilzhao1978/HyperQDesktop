@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <AssemblyName>HyperQAnalysisRestCli</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <!-- Console exe: same analysis pipeline as HyperQAnalysisRest.exe but no
+         WinForms window, no message loop, no GUI handlers. UseWindowsForms is
+         only needed so types from the referenced GUI assemblies resolve at
+         compile time. -->
+    <OutputType>Exe</OutputType>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>net40</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>AnyCPU;x86</Platforms>
+    <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net40 -->
+    <BaseOutputPath>..\bin\</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>7.3</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
+    <RootNamespace>HyperQAnalysisRestCli</RootNamespace>
+    <!-- The analysis-pipeline sources below are compiled from the GUI exe
+         project as shared links, so the CLI does not depend on
+         HyperQAnalysisRest.exe at runtime. HEADLESS strips the GUI-only
+         members (DataManager.RunECGAnalysis/ProgressWin plumbing and
+         TestManager.Run). -->
+    <DefineConstants>$(DefineConstants);HEADLESS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\HyperQAnalysisRest\TestManager.cs" Link="Core\TestManager.cs" />
+    <Compile Include="..\HyperQAnalysisRest\DataManager.cs" Link="Core\DataManager.cs" />
+    <Compile Include="..\HyperQAnalysisRest\StoreTests.cs" Link="Core\StoreTests.cs" />
+    <Compile Include="..\HyperQAnalysisRest\TestMetaData.cs" Link="Core\TestMetaData.cs" />
+    <Compile Include="..\HyperQAnalysisRest\EdanMetaData.cs" Link="Core\EdanMetaData.cs" />
+    <Compile Include="..\HyperQAnalysisRest\MatchFiles.cs" Link="Core\MatchFiles.cs" />
+    <Compile Include="..\HyperQAnalysisRest\EventData.cs" Link="Core\EventData.cs" />
+    <Compile Include="..\HyperQAnalysisRest\BaseDataHandler.cs" Link="Core\BaseDataHandler.cs" />
+    <Compile Include="..\HyperQAnalysisRest\IDataHandler.cs" Link="Core\IDataHandler.cs" />
+    <Compile Include="..\HyperQAnalysisRest\HQHandler.cs" Link="Core\HQHandler.cs" />
+    <Compile Include="..\HyperQAnalysisRest\HRHandler.cs" Link="Core\HRHandler.cs" />
+    <Compile Include="..\HyperQAnalysisRest\AveECGHandler.cs" Link="Core\AveECGHandler.cs" />
+    <Compile Include="..\HyperQAnalysisRest\LeadResultHandler.cs" Link="Core\LeadResultHandler.cs" />
+    <Compile Include="..\HyperQAnalysisRest\Lead.cs" Link="Core\Lead.cs" />
+    <Compile Include="..\HyperQAnalysisRest\SuspectedRegions.cs" Link="Core\SuspectedRegions.cs" />
+    <Compile Include="..\HyperQAnalysisRest\SelfDevIndex.cs" Link="Core\SelfDevIndex.cs" />
+    <Compile Include="..\HyperQAnalysisRest\Events\*.cs" Link="Core\Events\%(Filename)%(Extension)" />
+    <Compile Include="..\HyperQAnalysisRest\Settings\BSPAppSettings.cs" Link="Core\Settings\BSPAppSettings.cs" />
+    <Compile Include="..\HyperQAnalysisRest\Settings\Localization.cs" Link="Core\Settings\Localization.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="log4net">
+      <HintPath>..\libs\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="AlgorithmInterface">
+      <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="Persistence">
+      <HintPath>..\libs\Persistence.dll</HintPath>
+    </Reference>
+    <Reference Include="License">
+      <HintPath>..\libs\License.dll</HintPath>
+    </Reference>
+    <Reference Include="CommonUtils">
+      <HintPath>..\libs\CommonUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="BSPResources">
+      <HintPath>..\libs\BSPResources.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Configuration" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Same in-solution DAQInterface the GUI exe uses: the Edan reader only
+         exists in the rebuilt assembly, not in the seeded 2014 libs copy. -->
+    <ProjectReference Include="..\DAQInterface\DAQInterface.csproj" />
+  </ItemGroup>
+</Project>

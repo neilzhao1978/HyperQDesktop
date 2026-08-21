@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+#if !HEADLESS
 using System.ComponentModel;
+#endif
 using System.Text;
 using System.Threading;
+#if !HEADLESS
 using System.Windows.Forms;
+#endif
 using AlgorithmInterface;
 using BSPResources;
 using DAQInterface;
@@ -11,7 +15,9 @@ using DAQInterface.Edan;
 using DAQInterface.Schiller;
 using HyperQAnalysisRest.Events;
 using HyperQAnalysisRest.Settings;
+#if !HEADLESS
 using HyperQAnalysisRest.UI.Dialogs;
+#endif
 using log4net;
 using Persistence.DataObj;
 
@@ -85,6 +91,7 @@ namespace HyperQAnalysisRest
 			}
 		}
 
+#if !HEADLESS
 		public bool RunECGAnalysis(string patientFile, string ecgFile, int startTime, int numberOfTestsLeft)
 		{
 			bool success = true;
@@ -131,6 +138,52 @@ namespace HyperQAnalysisRest
 			}
 			return success;
 		}
+#endif
+
+		// Headless twin of RunECGAnalysis: identical engine setup and the same
+		// AnalysisWork loop, but run on the calling thread instead of a worker
+		// thread watched by ProgressWin/BackgroundWorker (which need
+		// Program.MainWinHandle). The energy factor is passed in because the
+		// caller owns the device.
+		public bool RunECGAnalysisSync(string patientFile, string ecgFile, int startTime, float energyFactor)
+		{
+			bool success = true;
+			try
+			{
+				_hyperQEngine.SetTestType(REST_TESTTYPE);
+				_hyperQEngine.SetParam(EngineSettings.ES_ENERGY_FACTOR, energyFactor);
+				_hyperQEngine.SetParam(EngineSettings.ES_DO_CALC_ICMI, 1f);
+				_hyperQEngine.StartTest(isSuppressingPacemakerDetection: false);
+				_hyperQEngine.SetOnlineDisplay(value: false);
+				if (_ecgDevice.GetDeviceType() == DAQDevice.DEVICE_TYPES.Schiller)
+				{
+					((SchillerECGInterface)_ecgDevice).FileName = ecgFile;
+					((SchillerECGInterface)_ecgDevice).StartTime = startTime;
+				}
+				if (_ecgDevice.GetDeviceType() == DAQDevice.DEVICE_TYPES.Edan)
+				{
+					((EdanECGInterface)_ecgDevice).FileName = ecgFile;
+					((EdanECGInterface)_ecgDevice).StartTime = startTime;
+				}
+				success = _ecgDevice.StartDevice();
+				AnalysisWork();
+				_ecgDevice.StopDevice();
+				if (_cancelAnalysis)
+				{
+					success = false;
+				}
+				else
+				{
+					_hqHandler.RecalculateData(bStartTime: false);
+				}
+			}
+			catch (Exception ex)
+			{
+				_log.Error(ex);
+				success = false;
+			}
+			return success;
+		}
 
 		public unsafe float* GetLongAveECGData(int lead)
 		{
@@ -153,6 +206,7 @@ namespace HyperQAnalysisRest
 			_hqHandler.RecalculateData(bStartTime);
 		}
 
+#if !HEADLESS
 		private void SetProgressWin(int numberOfTestsLeft)
 		{
 			Program.MainWinHandle.Invoke((MethodInvoker)delegate
@@ -192,6 +246,7 @@ namespace HyperQAnalysisRest
 				Thread.Sleep(1000);
 			}
 		}
+#endif
 
 		private void AnalysisWork()
 		{
