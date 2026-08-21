@@ -29,6 +29,10 @@ namespace HyperQAnalysisCli
 		// parallel, so the License project itself has no such guard).
 		private const string LICENSE_MUTEX_NAME = "BSP.HyperQ.Stress.LicenseCounter";
 
+		// Set by the parent process on every batch child (see Program.RunBatch):
+		// the directory that child runs the native engine in.
+		internal const string ENGINE_DIR_VAR = "HYPERQCLI_ENGINE_DIR";
+
 		private static readonly ILog _log = LogManager.GetLogger(typeof(AnalysisRunner));
 
 		// skipLicense comes from the internal switch in Program: no test is
@@ -66,6 +70,7 @@ namespace HyperQAnalysisCli
 			{
 				return EXIT_LICENSE;
 			}
+			IsolateEngineDirectory();
 			DataManager dataManager = DataManager.GetInstance();
 			dataManager.Init(metadata.DeviceType);
 			string ecgFile = string.IsNullOrEmpty(metadata.EcgDataFile) ? metaFile : metadata.EcgDataFile;
@@ -100,6 +105,36 @@ namespace HyperQAnalysisCli
 			_log.Info("Headless analysis completed, results saved to " + bspFile);
 			Console.WriteLine(string.Format("OK ({0:0.0}s): {1}  [{2}]", stopwatch.Elapsed.TotalSeconds, bspFile, resultText));
 			return EXIT_OK;
+		}
+
+		// The native engine (BSP_Engine_Algorithm) opens its own log,
+		// log\BSPAlgorithm.log, relative to the process working directory, and it
+		// is not multi-process safe: when two engines initialize against the same
+		// file at the same time, one process dies in native code without any
+		// managed exception (exit code 0xC0000409, STATUS_STACK_BUFFER_OVERRUN).
+		// A batch child therefore moves into the private directory its parent
+		// assigned it just before the engine is created. Nothing else in the
+		// pipeline is working-directory relative: the input path is already
+		// absolute here, bsp.properties and Resources\ resolve against the exe
+		// folder, and log4net has opened log\log-hyperQCli.txt (absolute by then)
+		// while the working directory was still the exe folder, so all children
+		// keep sharing that one log.
+		private static void IsolateEngineDirectory()
+		{
+			string engineDir = Environment.GetEnvironmentVariable(ENGINE_DIR_VAR);
+			if (string.IsNullOrEmpty(engineDir))
+			{
+				return;
+			}
+			try
+			{
+				Directory.CreateDirectory(engineDir);
+				Directory.SetCurrentDirectory(engineDir);
+			}
+			catch (Exception ex)
+			{
+				_log.Warn("Cannot use the private engine directory " + engineDir + ": " + ex.Message);
+			}
 		}
 
 		// Mirrors HyperQWin.CalcAnalysis: a connected HASP dongle bypasses the

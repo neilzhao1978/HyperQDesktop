@@ -235,21 +235,36 @@ namespace HyperQAnalysisCli
 		// native BSP_Engine_Algorithm.dll) is a stateful per-process singleton,
 		// so this is what makes -parallel actually scale across CPU cores.
 		// Child output is buffered and printed per file to keep it readable.
+		//
+		// Concurrency is handed out as numbered slots rather than as a plain
+		// semaphore count: every slot owns a private directory the child runs the
+		// native engine in (AnalysisRunner.IsolateEngineDirectory), because that
+		// engine's own log file is shared through the working directory and is
+		// not multi-process safe. One directory per slot, not per file, keeps
+		// their number bounded by -parallel however long the batch is.
 		private static int RunBatch(List<string> files, bool force, int parallel, string language, bool skipLicense)
 		{
 			string selfExe = Assembly.GetEntryAssembly().Location;
+			string exeDir = Path.GetDirectoryName(selfExe);
 			Stopwatch stopwatch = Stopwatch.StartNew();
 			int worstExitCode = 0;
 			int okCount = 0;
 			int failCount = 0;
 			object consoleLock = new object();
-			using (System.Threading.SemaphoreSlim slots = new System.Threading.SemaphoreSlim(parallel))
+			using (System.Collections.Concurrent.BlockingCollection<int> slots = new System.Collections.Concurrent.BlockingCollection<int>(new System.Collections.Concurrent.ConcurrentQueue<int>()))
 			{
+				for (int slot = 1; slot <= parallel; slot++)
+				{
+					slots.Add(slot);
+				}
 				List<Task> tasks = new List<Task>();
 				foreach (string file in files)
 				{
-					string captured = file;
-					slots.Wait();
+					// Absolute: the child resolves it after moving into its own
+					// engine directory, and it may already run with a working
+					// directory of its own anyway.
+					string captured = Path.GetFullPath(file);
+					int mySlot = slots.Take();
 					tasks.Add(Task.Run(delegate
 					{
 						try
@@ -276,8 +291,9 @@ namespace HyperQAnalysisCli
 								RedirectStandardError = true,
 								StandardOutputEncoding = Encoding.UTF8,
 								StandardErrorEncoding = Encoding.UTF8,
-								WorkingDirectory = Path.GetDirectoryName(selfExe)
+								WorkingDirectory = exeDir
 							};
+							startInfo.EnvironmentVariables[AnalysisRunner.ENGINE_DIR_VAR] = Path.Combine(exeDir, "log", "engine", "slot" + mySlot);
 							using (Process child = Process.Start(startInfo))
 							{
 								string output = child.StandardOutput.ReadToEnd();
@@ -297,14 +313,33 @@ namespace HyperQAnalysisCli
 									else
 									{
 										failCount++;
-										worstExitCode = Math.Max(worstExitCode, child.ExitCode);
+										// A child that dies in native code (engine access
+										// violation, stack overflow) exits with a negative
+										// NTSTATUS and prints nothing at all -- say so
+										// instead of leaving a blank line in the batch log,
+										// and don't let Math.Max swallow it into 0.
+										Console.WriteLine(string.Format("ERROR: analysis process for {0} exited with code {1} (0x{1:X8})", captured, child.ExitCode));
+										int code = ((child.ExitCode < 0) ? AnalysisRunner.EXIT_ANALYSIS_FAILED : child.ExitCode);
+										worstExitCode = Math.Max(worstExitCode, code);
 									}
 								}
 							}
 						}
+						catch (Exception ex)
+						{
+							// Starting the child (or reading its output) failed --
+							// one unusable file must not abort the whole batch
+							// through Task.WaitAll.
+							lock (consoleLock)
+							{
+								failCount++;
+								Console.WriteLine("ERROR: cannot run the analysis process for " + captured + ": " + ex.Message);
+								worstExitCode = Math.Max(worstExitCode, AnalysisRunner.EXIT_ANALYSIS_FAILED);
+							}
+						}
 						finally
 						{
-							slots.Release();
+							slots.Add(mySlot);
 						}
 					}));
 				}
