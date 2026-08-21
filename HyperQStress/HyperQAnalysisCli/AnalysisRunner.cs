@@ -31,7 +31,9 @@ namespace HyperQAnalysisCli
 
 		private static readonly ILog _log = LogManager.GetLogger(typeof(AnalysisRunner));
 
-		public static int RunOne(string metaFile, bool force)
+		// skipLicense comes from the internal switch in Program: no test is
+		// consumed and an empty license does not stop the analysis.
+		public static int RunOne(string metaFile, bool force, bool skipLicense = false)
 		{
 			Stopwatch stopwatch = Stopwatch.StartNew();
 			metaFile = Path.GetFullPath(metaFile);
@@ -60,7 +62,7 @@ namespace HyperQAnalysisCli
 			}
 			TestMetaData metadata = testManager.Metadata;
 			testManager.DeviceType = metadata.DeviceType;
-			if (!ConsumeLicenseTest())
+			if (!ConsumeLicenseTest(skipLicense))
 			{
 				return EXIT_LICENSE;
 			}
@@ -105,8 +107,14 @@ namespace HyperQAnalysisCli
 		// returns false since dongle support was removed); otherwise one test is
 		// consumed from the registry soft license. The GUI's fallback is an
 		// interactive LicenseWin dialog, which a console tool cannot show.
-		private static bool ConsumeLicenseTest()
+		private static bool ConsumeLicenseTest(bool skipLicense)
 		{
+			if (skipLicense)
+			{
+				// Registry counter untouched: neither read nor decremented.
+				_log.Info("License check skipped (internal switch)");
+				return true;
+			}
 			if (BSPLicense.IsHaspConnected() && BSPLicense.CanDoTest())
 			{
 				return true;
