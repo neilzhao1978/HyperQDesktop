@@ -34,6 +34,8 @@ namespace HyperQAnalysisRestCli
 		// literal to rename it.
 		private const string SKIP_LICENSE_SWITCH = "-hqlab";
 
+		private static bool _loggingConfigured;
+
 		[STAThread]
 		private static int Main(string[] args)
 		{
@@ -93,9 +95,18 @@ namespace HyperQAnalysisRestCli
 				PrintUsage();
 				return 1;
 			}
-			List<string> files = ExpandInputs(inputs);
+			List<KeyValuePair<string, string>> stressFiles = new List<KeyValuePair<string, string>>();
+			List<string> files = ExpandInputs(inputs, stressFiles);
+			ReportStressFiles(stressFiles);
 			if (files.Count == 0)
 			{
+				if (stressFiles.Count > 0)
+				{
+					// The folder held nothing but stress recordings: already
+					// reported, and skipping is no more a failure than
+					// SKIP (cached) is.
+					return 0;
+				}
 				Console.WriteLine("ERROR: no .xml input files found");
 				return AnalysisRunner.EXIT_FILE_ERROR;
 			}
@@ -158,9 +169,21 @@ namespace HyperQAnalysisRestCli
 				BSPResources.ResourceManager.LoadDefault(resourcesDir, BSPResources.ResourceManager.ProductType.Rest);
 			}
 			BSPAppSettings.InitSettings();
-			// Logging is best-effort: with -parallel several processes race to open
-			// the log file, and both Configure and the relock below can fail on
-			// the losers. Analysis must not care.
+			ConfigureLogging(runDir);
+		}
+
+		// Logging is best-effort: with -parallel several processes race to open
+		// the log file, and both Configure and the relock below can fail on
+		// the losers. Analysis must not care. Configuring twice would duplicate
+		// the appenders, so the first call wins (ReportStressFiles may have
+		// come first).
+		private static void ConfigureLogging(string runDir)
+		{
+			if (_loggingConfigured)
+			{
+				return;
+			}
+			_loggingConfigured = true;
 			try
 			{
 				// This exe's own config carries a log4net section (own log file,
@@ -223,18 +246,35 @@ namespace HyperQAnalysisRestCli
 			return null;
 		}
 
-		private static List<string> ExpandInputs(List<string> inputs)
+		// Files picked up from a folder are filtered by test type: an exercise
+		// (stress) recording lying next to the resting ones -- the acquisition
+		// software writes both for the same patient -- is not a rest test, so
+		// it is reported (see ReportStressFiles) instead of analyzed as one.
+		// A file named explicitly on the command line is left alone: that is
+		// the operator's own choice, and the GUI analyzes it too.
+		private static List<string> ExpandInputs(List<string> inputs, List<KeyValuePair<string, string>> stressFiles)
 		{
 			List<string> files = new List<string>();
 			foreach (string input in inputs)
 			{
 				if (Directory.Exists(input))
 				{
-					files.AddRange(from f in Directory.GetFiles(input, "*.xml")
+					foreach (string file in from f in Directory.GetFiles(input, "*.xml")
 						where string.Equals(Path.GetExtension(f), ".xml", StringComparison.OrdinalIgnoreCase)
 							&& !f.EndsWith("_vis.xml", StringComparison.OrdinalIgnoreCase)
 						orderby f
-						select f);
+						select f)
+					{
+						string detail;
+						if (TestFileType.IsStressFile(file, out detail))
+						{
+							stressFiles.Add(new KeyValuePair<string, string>(file, detail));
+						}
+						else
+						{
+							files.Add(file);
+						}
+					}
 				}
 				else
 				{
@@ -242,6 +282,26 @@ namespace HyperQAnalysisRestCli
 				}
 			}
 			return files.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+		}
+
+		// Skipped stress recordings go to the screen and to the log: quietly
+		// leaving files out of a batch would look like the batch had simply
+		// missed them.
+		private static void ReportStressFiles(List<KeyValuePair<string, string>> stressFiles)
+		{
+			if (stressFiles.Count == 0)
+			{
+				return;
+			}
+			// A batch parent otherwise never touches log4net (each child
+			// configures its own logging); do it now so the skip is on record.
+			ConfigureLogging(Path.GetDirectoryName(Assembly.GetEntryAssembly().Location));
+			log4net.ILog log = log4net.LogManager.GetLogger(typeof(Program));
+			foreach (KeyValuePair<string, string> stressFile in stressFiles)
+			{
+				Console.WriteLine(string.Format("SKIP (stress test, not a rest recording): {0}  [{1}]", stressFile.Key, stressFile.Value));
+				log.Warn(string.Format("Skipped {0}: {1} marks it as an exercise (stress) recording, which this rest analyzer does not analyze", stressFile.Key, stressFile.Value));
+			}
 		}
 
 		// One child process per file: the engine (HyperQEngineAdaptor over the
