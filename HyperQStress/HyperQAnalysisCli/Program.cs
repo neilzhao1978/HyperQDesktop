@@ -211,6 +211,9 @@ namespace HyperQAnalysisCli
 			return null;
 		}
 
+		// A folder is walked to the bottom: recordings arrive filed one
+		// directory per patient or per day, and a folder handed to this
+		// analyzer means "everything under here".
 		private static List<string> ExpandInputs(List<string> inputs)
 		{
 			List<string> files = new List<string>();
@@ -218,7 +221,7 @@ namespace HyperQAnalysisCli
 			{
 				if (Directory.Exists(input))
 				{
-					files.AddRange(from f in Directory.GetFiles(input, "*.xml")
+					files.AddRange(from f in EnumerateXmlFiles(input)
 						where string.Equals(Path.GetExtension(f), ".xml", StringComparison.OrdinalIgnoreCase)
 						orderby f
 						select f);
@@ -229,6 +232,35 @@ namespace HyperQAnalysisCli
 				}
 			}
 			return files.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+		}
+
+		// The tree is walked one directory at a time rather than with
+		// SearchOption.AllDirectories, which abandons the whole enumeration as
+		// soon as a single subdirectory refuses access -- on a shared drive
+		// that is a realistic way to lose an entire batch. Here only the
+		// unreadable directory is lost, and it is said out loud.
+		private static IEnumerable<string> EnumerateXmlFiles(string root)
+		{
+			List<string> files = new List<string>();
+			Stack<string> folders = new Stack<string>();
+			folders.Push(root);
+			while (folders.Count > 0)
+			{
+				string folder = folders.Pop();
+				try
+				{
+					foreach (string subFolder in Directory.GetDirectories(folder))
+					{
+						folders.Push(subFolder);
+					}
+					files.AddRange(Directory.GetFiles(folder, "*.xml"));
+				}
+				catch (Exception ex)
+				{
+					Console.WriteLine("WARNING: cannot read " + folder + ": " + ex.Message);
+				}
+			}
+			return files;
 		}
 
 		// One child process per file: the engine (HyperQEngineAdaptor over the
@@ -357,7 +389,7 @@ namespace HyperQAnalysisCli
 			Console.WriteLine();
 			Console.WriteLine("  <file.xml>    test file (device format auto-detected, e.g. Edan FDA-XML);");
 			Console.WriteLine("                the <name>_bsp result is written next to it");
-			Console.WriteLine("  <folder>      analyze every .xml file in the folder");
+			Console.WriteLine("  <folder>      analyze every .xml file in the folder and its subfolders");
 			Console.WriteLine("  -force        re-analyze even if a _bsp result already exists");
 			Console.WriteLine("  -parallel N   with multiple files: run N analyses concurrently");
 			Console.WriteLine("                (one process per file; each consumes one license test)");
