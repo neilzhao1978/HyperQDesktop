@@ -246,6 +246,10 @@ namespace HyperQAnalysisRestCli
 			return null;
 		}
 
+		// A folder is walked to the bottom: recordings arrive filed one
+		// directory per patient or per day, and a folder handed to this
+		// analyzer means "everything under here".
+		//
 		// Files picked up from a folder are filtered by test type: an exercise
 		// (stress) recording lying next to the resting ones -- the acquisition
 		// software writes both for the same patient -- is not a rest test, so
@@ -259,7 +263,7 @@ namespace HyperQAnalysisRestCli
 			{
 				if (Directory.Exists(input))
 				{
-					foreach (string file in from f in Directory.GetFiles(input, "*.xml")
+					foreach (string file in from f in EnumerateXmlFiles(input)
 						where string.Equals(Path.GetExtension(f), ".xml", StringComparison.OrdinalIgnoreCase)
 							&& !f.EndsWith("_vis.xml", StringComparison.OrdinalIgnoreCase)
 						orderby f
@@ -282,6 +286,35 @@ namespace HyperQAnalysisRestCli
 				}
 			}
 			return files.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+		}
+
+		// The tree is walked one directory at a time rather than with
+		// SearchOption.AllDirectories, which abandons the whole enumeration as
+		// soon as a single subdirectory refuses access -- on a shared drive
+		// that is a realistic way to lose an entire batch. Here only the
+		// unreadable directory is lost, and it is said out loud.
+		private static IEnumerable<string> EnumerateXmlFiles(string root)
+		{
+			List<string> files = new List<string>();
+			Stack<string> folders = new Stack<string>();
+			folders.Push(root);
+			while (folders.Count > 0)
+			{
+				string folder = folders.Pop();
+				try
+				{
+					foreach (string subFolder in Directory.GetDirectories(folder))
+					{
+						folders.Push(subFolder);
+					}
+					files.AddRange(Directory.GetFiles(folder, "*.xml"));
+				}
+				catch (Exception ex)
+				{
+					Console.WriteLine("WARNING: cannot read " + folder + ": " + ex.Message);
+				}
+			}
+			return files;
 		}
 
 		// Skipped stress recordings go to the screen and to the log: quietly
@@ -430,7 +463,8 @@ namespace HyperQAnalysisRestCli
 			Console.WriteLine("                itself, a Schiller .xml is paired with the .ful next to it.");
 			Console.WriteLine("                The <name>_bsp result and <name>_vis.xml are written next to it");
 			Console.WriteLine("  <file.ful>    optional explicit waveform file for a single Schiller .xml");
-			Console.WriteLine("  <folder>      analyze every .xml file in the folder (_vis.xml files skipped)");
+			Console.WriteLine("  <folder>      analyze every .xml file in the folder and its subfolders");
+			Console.WriteLine("                (_vis.xml files and stress recordings are skipped)");
 			Console.WriteLine("  -force        re-analyze even if a _bsp result already exists");
 			Console.WriteLine("  -parallel N   with multiple files: run N analyses concurrently");
 			Console.WriteLine("                (one process per file; each consumes one license test)");
