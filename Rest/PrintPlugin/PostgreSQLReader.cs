@@ -1,13 +1,17 @@
 ﻿using System;
 using System.Data;
+using License;
 using Npgsql;
 
 namespace PgReader
 {
     public class PostgreSQLReader
     {
-        private readonly string _connectionString =
-            "Host=localhost;Port=5432;Username=postgres;Password=edanedan;Database=ENS";
+        // Connection string is stored AES-encrypted (License.StringCipher, "printplugin") so the
+        // database password is not exposed in a decompiled assembly. Decrypted once at construction.
+        private const string _connectionCipher = "leuRsZVj1GTmcagqcTQNzLNTLTz5Q53+XFzUmtCGbCEEJv/pahbJWZsTg4ijc3rgpbIKJYg9OpnW/7jYVfSTFUCjxUdsGT1y+QS6FAxfGkAILjDbJcQ1BvdKo/HHwZVfyEI5mgXyML8chJbUJUUWgSx8zX66jvVvpBzmyv91CKi01v3Cl9dvQeMz477EuV24O/xX7p3afSITF8/bhGzQkw==";
+
+        private readonly string _connectionString = StringCipher.Decrypt(_connectionCipher, "printplugin");
 
         /// <summary>
         /// Initializes the reader with a PostgreSQL connection string.

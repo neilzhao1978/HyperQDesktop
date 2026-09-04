@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 using BSPResources;
+using HyperQAnalysisRest;
 
 namespace HyperQAnalysis.UI.Controls
 {
@@ -20,6 +21,16 @@ namespace HyperQAnalysis.UI.Controls
 		private Label patientGender;
 		private Label testDevice;
 		private Label testQRSDuration;
+		// ENS exam info (门诊号 / 住院号 / 医院名称 / 申请科室): a caption and a value label each.
+		// The captions are always shown; a value the ENS lookup could not resolve stays blank.
+		private Label labelOutpatientNo;
+		private Label outpatientNo;
+		private Label labelInpatientNo;
+		private Label inpatientNo;
+		private Label labelHospitalName;
+		private Label hospitalName;
+		private Label labelDepartment;
+		private Label department;
 		private TableLayoutPanel tableLayoutPanel;
 
 		public string Age
@@ -94,6 +105,54 @@ namespace HyperQAnalysis.UI.Controls
 			}
 		}
 
+		public string OutpatientNo
+		{
+			get
+			{
+				return outpatientNo.Text;
+			}
+			set
+			{
+				outpatientNo.Text = value;
+			}
+		}
+
+		public string InpatientNo
+		{
+			get
+			{
+				return inpatientNo.Text;
+			}
+			set
+			{
+				inpatientNo.Text = value;
+			}
+		}
+
+		public string HospitalName
+		{
+			get
+			{
+				return hospitalName.Text;
+			}
+			set
+			{
+				hospitalName.Text = value;
+			}
+		}
+
+		public string Department
+		{
+			get
+			{
+				return department.Text;
+			}
+			set
+			{
+				department.Text = value;
+			}
+		}
+
 		public TestPatientInfoControl()
 		{
 			InitializeComponent();
@@ -108,6 +167,10 @@ namespace HyperQAnalysis.UI.Controls
 			label4.Text = Texts.Weight;
 			label8.Text = Texts.QRSDuration;
 			label9.Text = Texts.Device;
+			labelOutpatientNo.Text = EnsTexts.OutpatientNo + ":";
+			labelInpatientNo.Text = EnsTexts.InpatientNo + ":";
+			labelHospitalName.Text = EnsTexts.HospitalName + ":";
+			labelDepartment.Text = EnsTexts.Department + ":";
 		}
 
 		public void InitLabels()
@@ -118,6 +181,10 @@ namespace HyperQAnalysis.UI.Controls
 			patientHeight.Text = "";
 			testQRSDuration.Text = "";
 			testDevice.Text = "";
+			outpatientNo.Text = "";
+			inpatientNo.Text = "";
+			hospitalName.Text = "";
+			department.Text = "";
 		}
 
 		protected override void Dispose(bool disposing)
@@ -144,15 +211,36 @@ namespace HyperQAnalysis.UI.Controls
 			this.patientHeight = new System.Windows.Forms.Label();
 			this.patientGender = new System.Windows.Forms.Label();
 			this.patientAge = new System.Windows.Forms.Label();
+			this.labelOutpatientNo = new System.Windows.Forms.Label();
+			this.outpatientNo = new System.Windows.Forms.Label();
+			this.labelInpatientNo = new System.Windows.Forms.Label();
+			this.inpatientNo = new System.Windows.Forms.Label();
+			this.labelHospitalName = new System.Windows.Forms.Label();
+			this.hospitalName = new System.Windows.Forms.Label();
+			this.labelDepartment = new System.Windows.Forms.Label();
+			this.department = new System.Windows.Forms.Label();
 			this.tableLayoutPanel.SuspendLayout();
 			base.SuspendLayout();
-			this.tableLayoutPanel.ColumnCount = 4;
+			// Columns 4 and 5 hold the new 医院名称 / 申请科室 block. They already had (unused)
+			// 20f styles here, widened to a caption column and a value column; being the last one,
+			// column 5 also absorbs the panel's leftover width, so long Chinese names fit.
+			// Column 3 goes 120f -> 130f: it now also carries the 门诊号 / 住院号 values, and a
+			// 13-character visit id measures ~113px in Verdana 9.75pt, too close to 120f's edge.
+			this.tableLayoutPanel.ColumnCount = 6;
 			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
 			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 120f));
 			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 120f));
-			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20f));
-			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20f));
+			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 130f));
+			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+			this.tableLayoutPanel.Controls.Add(this.labelOutpatientNo, 2, 1);
+			this.tableLayoutPanel.Controls.Add(this.outpatientNo, 3, 1);
+			this.tableLayoutPanel.Controls.Add(this.labelInpatientNo, 2, 2);
+			this.tableLayoutPanel.Controls.Add(this.inpatientNo, 3, 2);
+			this.tableLayoutPanel.Controls.Add(this.labelHospitalName, 4, 0);
+			this.tableLayoutPanel.Controls.Add(this.hospitalName, 5, 0);
+			this.tableLayoutPanel.Controls.Add(this.labelDepartment, 4, 1);
+			this.tableLayoutPanel.Controls.Add(this.department, 5, 1);
 			this.tableLayoutPanel.Controls.Add(this.label9, 2, 3);
 			this.tableLayoutPanel.Controls.Add(this.label8, 2, 0);
 			this.tableLayoutPanel.Controls.Add(this.label4, 0, 3);
@@ -297,6 +385,72 @@ namespace HyperQAnalysis.UI.Controls
 			this.patientAge.TabIndex = 251;
 			this.patientAge.Text = "";
 			this.patientAge.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			// ENS exam info labels. Same font / colours / docking as the block above, so the four
+			// new rows read exactly like Age, Gender, Height and Weight.
+			this.labelOutpatientNo.AutoSize = true;
+			this.labelOutpatientNo.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.labelOutpatientNo.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.labelOutpatientNo.ForeColor = System.Drawing.Color.FromArgb(20, 20, 20);
+			this.labelOutpatientNo.Name = "labelOutpatientNo";
+			this.labelOutpatientNo.TabIndex = 260;
+			this.labelOutpatientNo.Text = "";
+			this.labelOutpatientNo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.outpatientNo.AutoSize = true;
+			this.outpatientNo.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.outpatientNo.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.outpatientNo.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
+			this.outpatientNo.Name = "outpatientNo";
+			this.outpatientNo.TabIndex = 261;
+			this.outpatientNo.Text = "";
+			this.outpatientNo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.labelInpatientNo.AutoSize = true;
+			this.labelInpatientNo.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.labelInpatientNo.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.labelInpatientNo.ForeColor = System.Drawing.Color.FromArgb(20, 20, 20);
+			this.labelInpatientNo.Name = "labelInpatientNo";
+			this.labelInpatientNo.TabIndex = 262;
+			this.labelInpatientNo.Text = "";
+			this.labelInpatientNo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.inpatientNo.AutoSize = true;
+			this.inpatientNo.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.inpatientNo.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.inpatientNo.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
+			this.inpatientNo.Name = "inpatientNo";
+			this.inpatientNo.TabIndex = 263;
+			this.inpatientNo.Text = "";
+			this.inpatientNo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.labelHospitalName.AutoSize = true;
+			this.labelHospitalName.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.labelHospitalName.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.labelHospitalName.ForeColor = System.Drawing.Color.FromArgb(20, 20, 20);
+			this.labelHospitalName.Name = "labelHospitalName";
+			this.labelHospitalName.TabIndex = 264;
+			this.labelHospitalName.Text = "";
+			this.labelHospitalName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.hospitalName.AutoSize = true;
+			this.hospitalName.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.hospitalName.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.hospitalName.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
+			this.hospitalName.Name = "hospitalName";
+			this.hospitalName.TabIndex = 265;
+			this.hospitalName.Text = "";
+			this.hospitalName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.labelDepartment.AutoSize = true;
+			this.labelDepartment.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.labelDepartment.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.labelDepartment.ForeColor = System.Drawing.Color.FromArgb(20, 20, 20);
+			this.labelDepartment.Name = "labelDepartment";
+			this.labelDepartment.TabIndex = 266;
+			this.labelDepartment.Text = "";
+			this.labelDepartment.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.department.AutoSize = true;
+			this.department.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.department.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.department.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
+			this.department.Name = "department";
+			this.department.TabIndex = 267;
+			this.department.Text = "";
+			this.department.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
 			base.AutoScaleDimensions = new System.Drawing.SizeF(6f, 13f);
 			base.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			this.BackColor = System.Drawing.Color.Transparent;

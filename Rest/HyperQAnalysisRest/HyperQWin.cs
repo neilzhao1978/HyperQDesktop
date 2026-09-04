@@ -164,6 +164,10 @@ namespace HyperQAnalysisRest
 			patientTestInfoControl.Result.HQDescription = string.Empty;
 			patientTestInfoControl.Result.HQPositiveLeads = string.Empty;
 			patientTestInfoControl.Result.HQResult = string.Empty;
+			patientTestInfoControl.Info.OutpatientNo = string.Empty;
+			patientTestInfoControl.Info.InpatientNo = string.Empty;
+			patientTestInfoControl.Info.HospitalName = string.Empty;
+			patientTestInfoControl.Info.Department = string.Empty;
 			_dataLoaded = DATA_LOADED.None;
 		}
 
@@ -214,6 +218,10 @@ namespace HyperQAnalysisRest
 			patientTestInfoControl.Info.PatientWeight = Localization.CultureWeightStr(patientInfo.Weight);
 			_ = TestManager.GetInstance().StartRecovery;
 			_ = TestManager.GetInstance().StartStress;
+			patientTestInfoControl.Info.OutpatientNo = TestManager.GetInstance().OutpatientNo ?? "";
+			patientTestInfoControl.Info.InpatientNo = TestManager.GetInstance().InpatientNo ?? "";
+			patientTestInfoControl.Info.HospitalName = TestManager.GetInstance().HospitalName ?? "";
+			patientTestInfoControl.Info.Department = TestManager.GetInstance().Department ?? "";
 		}
 
 		private void UpdateHQSummary(bool bHist)

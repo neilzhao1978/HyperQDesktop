@@ -84,6 +84,26 @@
     <ProjectReference Include="..\DAQInterface\DAQInterface.csproj" />
   </ItemGroup>
   <!--
+    Npgsql 3.2.7 (Ens\EnsDbReader.cs) is built for net451, so a normal <Reference> is rejected on
+    this net40 project: MSB3274, then CS0246. Injecting it after ResolveAssemblyReferences bypasses
+    that framework check while still compiling and copying it locally. Safe at runtime because the
+    process runs on the machine's in-place-updated 4.8 CLR, the same reason this net40 exe can
+    reflectively load the net48 PrintPlugin.
+
+    The injection must stay in the exe and NOT in DAQInterface, where the Stress analyzer keeps the
+    same reader: DAQInterface is project-referenced by this exe and by the net40
+    HyperQAnalysisRestCli, and reference resolution unresolves DAQInterface.dll wholesale once it
+    has a higher-framework dependency (MSB3275), which breaks every DAQDevice / DAQData use.
+  -->
+  <Target Name="AddNpgsqlReferences" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ReferencePath Include="$(MSBuildThisFileDirectory)..\libs\Npgsql.dll" />
+      <ReferencePath Include="$(MSBuildThisFileDirectory)..\libs\System.Threading.Tasks.Extensions.dll" />
+      <ReferenceCopyLocalPaths Include="$(MSBuildThisFileDirectory)..\libs\Npgsql.dll" />
+      <ReferenceCopyLocalPaths Include="$(MSBuildThisFileDirectory)..\libs\System.Threading.Tasks.Extensions.dll" />
+    </ItemGroup>
+  </Target>
+  <!--
     The app reads runtime data as siblings of the exe's parent: ../config
     (bsp.properties), ../Help, ../reports (relative to the exe in net40\).
     These are NOT build outputs, so a wiped shared bin leaves them missing.

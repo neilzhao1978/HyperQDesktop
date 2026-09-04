@@ -9,6 +9,7 @@ using System.Windows.Forms;
 using BSPResources;
 using CommonUtils;
 using GUIUtils;
+using HyperQAnalysisRest.Ens;
 using HyperQAnalysisRest.Settings;
 using log4net;
 using log4net.Config;
@@ -55,6 +56,9 @@ namespace HyperQAnalysisRest
 			{
 				return;
 			}
+			// Opens the ENS connection on a background thread, so the first exam-info lookup is
+			// fast and the main window never waits on DNS / TCP / auth latency here.
+			EnsDbReader.Instance.BeginWarmUp();
 			string patientFile = string.Empty;
 			string ecgFile = string.Empty;
 			if (args != null && args.Length > 1)
