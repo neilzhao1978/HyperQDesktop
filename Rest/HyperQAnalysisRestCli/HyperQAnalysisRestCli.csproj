@@ -32,6 +32,7 @@
     <Compile Include="..\HyperQAnalysisRest\StoreTests.cs" Link="Core\StoreTests.cs" />
     <Compile Include="..\HyperQAnalysisRest\TestMetaData.cs" Link="Core\TestMetaData.cs" />
     <Compile Include="..\HyperQAnalysisRest\EdanMetaData.cs" Link="Core\EdanMetaData.cs" />
+    <Compile Include="..\HyperQAnalysisRest\TestFileType.cs" Link="Core\TestFileType.cs" />
     <Compile Include="..\HyperQAnalysisRest\MatchFiles.cs" Link="Core\MatchFiles.cs" />
     <Compile Include="..\HyperQAnalysisRest\EventData.cs" Link="Core\EventData.cs" />
     <Compile Include="..\HyperQAnalysisRest\BaseDataHandler.cs" Link="Core\BaseDataHandler.cs" />

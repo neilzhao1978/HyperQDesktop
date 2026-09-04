@@ -3,7 +3,7 @@ using System.Xml;
 using CommonUtils;
 using log4net;
 
-namespace HyperQAnalysisRestCli
+namespace HyperQAnalysisRest
 {
 	// Tells an exercise (stress) recording from a resting one without running
 	// the full metadata parse. A folder handed to this analyzer often holds
@@ -11,7 +11,8 @@ namespace HyperQAnalysisRestCli
 	// <name>_rest.XML and <name>_stress.XML for the same patient -- and a
 	// stress recording is not a rest test: analyzing it here would consume a
 	// license test and leave a _bsp result for a test this analyzer was never
-	// asked to judge.
+	// asked to judge. Used by the CLI to skip such files in folder inputs, and
+	// by MatchFiles to re-check Patients.csv rows the Stress analyzer labelled.
 	//
 	// The two criteria are the ones the pipeline's own parsers key on:
 	// EdanMetaData.Parse turns an Edan FDA-XML into a stress test when its

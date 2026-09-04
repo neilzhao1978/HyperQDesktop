@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using CommonUtils;
@@ -29,6 +30,12 @@ namespace HyperQAnalysisRest
 				_unmatcedhRaw.Clear();
 				Hashtable matchedEcgFiles = new Hashtable();
 				bool corruptLine = false;
+				// The rows kept from the existing file, in file order. The file is rewritten from
+				// them when a row had to be dropped (see IsMislabelledRestRecording): the scan
+				// below appends the re-parsed row, and on the next read the stale row would win
+				// over an appended duplicate of the same path.
+				List<string> keptLines = new List<string>();
+				bool droppedLine = false;
 				if (File.Exists(patientsFilePath))
 				{
 					using (StreamReader streamReader = File.OpenText(patientsFilePath))
@@ -58,7 +65,13 @@ namespace HyperQAnalysisRest
 									string date = fields[3];
 									if (File.Exists(metaFilePath) && File.Exists(ecgFilePath))
 									{
+										if (IsMislabelledRestRecording(fields))
+										{
+											droppedLine = true;
+											continue;
+										}
 										_strNameToData.Add(metaFilePath, line);
+										keptLines.Add(line);
 										GenerateKey(id, date);
 										if (!matchedEcgFiles.ContainsKey(ecgFilePath))
 										{
@@ -80,6 +93,10 @@ namespace HyperQAnalysisRest
 						if (corruptLine)
 						{
 							File.Delete(patientsFilePath);
+						}
+						else if (droppedLine)
+						{
+							File.WriteAllLines(patientsFilePath, keptLines.ToArray());
 						}
 					}
 				}
@@ -176,6 +193,24 @@ namespace HyperQAnalysisRest
 			record.Append(isEdan ? "Edan" : "Schiller");
 			GenerateKey(patientId, startTime);
 			return record;
+		}
+
+		// Both analyzers keep the test index of a data folder in the same Patients.csv, and
+		// the Stress analyzer's Edan parser used to label every Edan recording "Stress"
+		// whatever it contained. A folder it indexed first therefore had its rest recordings
+		// cached as Stress rows, which the constructor trusts without re-parsing and
+		// IsValidRecord then filters out - the tests were missing from 打开测试 until the
+		// index was deleted. Such a row is only believed when the file really has an
+		// exercise phase; otherwise it is dropped so the scan re-parses the file. The probe
+		// reads only the file header, so genuine stress recordings cost little to re-check.
+		private static bool IsMislabelledRestRecording(string[] fields)
+		{
+			if (fields[7] != "Stress" || fields[8] != "Edan")
+			{
+				return false;
+			}
+			string detail;
+			return !TestFileType.IsStressFile(fields[4], out detail);
 		}
 
 		public Hashtable GetAllPatients()
