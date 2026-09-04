@@ -1,5 +1,8 @@
+using System;
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.IO;
 using ChartFX.WinForms;
 using ChartFX.WinForms.Adornments;
@@ -29,14 +32,36 @@ public class RestHQGraph : BSPGraph
 
 	protected Annotations _annotsLabel;
 
+	private static readonly Font HOVER_FONT = new Font(BSPGraph.FONT.Name, 7.5f);
+
+	private static readonly string SZ_MicroVolt = new string('μ', 1) + "V";
+
+	private int _hoverIndex = -1;
+
+	private int _dataCount;
+
+	private double _zoomMin = -1.0;
+
+	private double _zoomMax = -1.0;
+
 	public SeriesAttributes HfData => _hfData;
 
 	public SeriesAttributes EnvData => _envData;
+
+	public RestHQGraph()
+	{
+		base.MouseLeave += RestHQGraph_MouseLeave;
+		base.PostPaint += RestHQGraph_PostPaint;
+	}
 
 	public override void InitChart()
 	{
 		((ISupportInitialize)this).BeginInit();
 		ClearChart();
+		_hoverIndex = -1;
+		_dataCount = 0;
+		_zoomMin = -1.0;
+		_zoomMax = -1.0;
 		base.ContextMenus = false;
 		base.AxisY.Grids.Minor.TickMark = TickMark.None;
 		base.AxisX.Grids.Minor.TickMark = TickMark.None;
@@ -150,6 +175,8 @@ public class RestHQGraph : BSPGraph
 	public void LoadHFData(float[] data, int size, double range)
 	{
 		bool flag = false;
+		_dataCount = size;
+		_hoverIndex = -1;
 		if (range == 2.0)
 		{
 			range = 4.0;
@@ -193,6 +220,8 @@ public class RestHQGraph : BSPGraph
 
 	public void SetAxisXZoom(double min, double max)
 	{
+		_zoomMin = min;
+		_zoomMax = max;
 		base.AxisX.Zoom(min, max);
 	}
 
@@ -276,5 +305,222 @@ public class RestHQGraph : BSPGraph
 			annotationText = (AnnotationText)_annotsLabel.List[0];
 		}
 		annotationText.Text = label;
+	}
+
+	public override void Paint(Graphics g, Rectangle rChart)
+	{
+		int hoverIndex = _hoverIndex;
+		_hoverIndex = -1;
+		base.Paint(g, rChart);
+		_hoverIndex = hoverIndex;
+	}
+
+	protected override void BSPGraph_MouseMove(object sender, HitTestEventArgs e)
+	{
+		base.BSPGraph_MouseMove(sender, e);
+		SetHoverIndex(FindHoverIndex(e.X, e.Y));
+	}
+
+	private void RestHQGraph_MouseLeave(object sender, EventArgs e)
+	{
+		SetHoverIndex(-1);
+	}
+
+	private void RestHQGraph_PostPaint(object sender, CustomPaintEventArgs e)
+	{
+		if (_hoverIndex < 0 || _hfData == null || !_hfData.Visible)
+		{
+			return;
+		}
+		try
+		{
+			DrawHoverReadout(e.Graphics);
+		}
+		catch (Exception ex)
+		{
+			_log.Error("Hover readout paint failed", ex);
+		}
+	}
+
+	private void GetPlotBounds(out int left, out int right, out int top, out int bottom)
+	{
+		double xMin = base.AxisX.Min;
+		double xMax = base.AxisX.Max;
+		if (_zoomMax > _zoomMin)
+		{
+			xMin = _zoomMin;
+			xMax = _zoomMax;
+		}
+		int x1 = base.AxisX.ValueToPixel(xMin);
+		int x2 = base.AxisX.ValueToPixel(xMax);
+		int y1 = base.AxisY.ValueToPixel(base.AxisY.Max);
+		int y2 = base.AxisY.ValueToPixel(base.AxisY.Min);
+		left = Math.Min(x1, x2);
+		right = Math.Max(x1, x2);
+		top = Math.Min(y1, y2);
+		bottom = Math.Max(y1, y2);
+	}
+
+	private int FindHoverIndex(int x, int y)
+	{
+		if (_hfData == null || !_hfData.Visible || _dataCount <= 0)
+		{
+			return -1;
+		}
+		try
+		{
+			GetPlotBounds(out int left, out int right, out int top, out int bottom);
+			if (x < left || x > right || y < top || y > bottom)
+			{
+				return -1;
+			}
+			int index = (int)Math.Round(base.AxisX.PixelToValue(x));
+			if (index < 0 || index >= _dataCount || !IsValidValue(GetSeriesValue(_hfData, index)))
+			{
+				return -1;
+			}
+			if (_zoomMax > _zoomMin && ((double)index < _zoomMin || (double)index > _zoomMax))
+			{
+				return -1;
+			}
+			return index;
+		}
+		catch (Exception)
+		{
+			return -1;
+		}
+	}
+
+	private void SetHoverIndex(int index)
+	{
+		if (index != _hoverIndex)
+		{
+			_hoverIndex = index;
+			Refresh();
+		}
+	}
+
+	private double GetSeriesValue(SeriesAttributes series, int index)
+	{
+		try
+		{
+			return base.Data.Y[series.OriginalPosition, index];
+		}
+		catch (Exception)
+		{
+			return double.NaN;
+		}
+	}
+
+	private bool IsValidValue(double val)
+	{
+		return !double.IsNaN(val) && val != (double)INVALID_VAL && Math.Abs(val) < 1E+100;
+	}
+
+	// First sample of the envelope, i.e. the QRS onset in display coordinates.
+	private int FindQrsOnset()
+	{
+		for (int i = 0; i < _dataCount; i++)
+		{
+			if (IsValidValue(GetSeriesValue(_envData, i)))
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private string FormatHoverTime(int index)
+	{
+		int onset = FindQrsOnset();
+		if (onset < 0)
+		{
+			return index.ToString(CultureInfo.InvariantCulture) + " ms";
+		}
+		int ms = index - onset;
+		return "QRS " + ((ms >= 0) ? "+" : "") + ms.ToString(CultureInfo.InvariantCulture) + " ms";
+	}
+
+	private static string FormatMicroVolt(string prefix, double val)
+	{
+		return prefix + val.ToString("0.00", CultureInfo.InvariantCulture) + " " + SZ_MicroVolt;
+	}
+
+	private void DrawHoverReadout(Graphics g)
+	{
+		double hfVal = GetSeriesValue(_hfData, _hoverIndex);
+		if (!IsValidValue(hfVal))
+		{
+			return;
+		}
+		double envVal = GetSeriesValue(_envData, _hoverIndex);
+		GetPlotBounds(out int _, out int _, out int plotTop, out int plotBottom);
+		int px = base.AxisX.ValueToPixel(_hoverIndex);
+		int py = Math.Max(plotTop, Math.Min(plotBottom, base.AxisY.ValueToPixel(hfVal)));
+		string[] lines = ((!IsValidValue(envVal)) ? new string[2]
+		{
+			FormatHoverTime(_hoverIndex),
+			FormatMicroVolt("HF ", hfVal)
+		} : new string[3]
+		{
+			FormatHoverTime(_hoverIndex),
+			FormatMicroVolt("HF ", hfVal),
+			FormatMicroVolt("Env ", envVal)
+		});
+		Color seriesColor = base.Series[_hfData.OriginalPosition].Color;
+		SmoothingMode smoothingMode = g.SmoothingMode;
+		g.SmoothingMode = SmoothingMode.AntiAlias;
+		using (Pen guidePen = new Pen(Color.FromArgb(140, 90, 90, 90)))
+		{
+			guidePen.DashStyle = DashStyle.Dash;
+			g.DrawLine(guidePen, px, plotTop, px, plotBottom);
+		}
+		using (SolidBrush pointBrush = new SolidBrush(seriesColor))
+		{
+			g.FillEllipse(pointBrush, px - 3, py - 3, 7, 7);
+		}
+		g.DrawEllipse(Pens.White, px - 3, py - 3, 7, 7);
+		float lineHeight = 0f;
+		float maxWidth = 0f;
+		foreach (string line in lines)
+		{
+			SizeF size = g.MeasureString(line, HOVER_FONT);
+			lineHeight = Math.Max(lineHeight, size.Height);
+			maxWidth = Math.Max(maxWidth, size.Width);
+		}
+		int boxWidth = (int)Math.Ceiling(maxWidth) + 8;
+		int boxHeight = (int)Math.Ceiling(lineHeight * (float)lines.Length) + 6;
+		int boxLeft = px + 10;
+		int boxTop = py - boxHeight - 8;
+		if (boxLeft + boxWidth > base.Width - 2)
+		{
+			boxLeft = px - 10 - boxWidth;
+		}
+		if (boxLeft < 2)
+		{
+			boxLeft = 2;
+		}
+		if (boxTop < 2)
+		{
+			boxTop = py + 10;
+		}
+		if (boxTop + boxHeight > base.Height - 2)
+		{
+			boxTop = base.Height - 2 - boxHeight;
+		}
+		Rectangle box = new Rectangle(boxLeft, boxTop, boxWidth, boxHeight);
+		using (SolidBrush backBrush = new SolidBrush(Color.FromArgb(235, 255, 255, 255)))
+		{
+			g.FillRectangle(backBrush, box);
+		}
+		using (Pen borderPen = new Pen(seriesColor))
+		{
+			g.DrawRectangle(borderPen, box);
+		}
+		for (int i = 0; i < lines.Length; i++)
+		{
+			g.DrawString(lines[i], HOVER_FONT, Brushes.Black, boxLeft + 4, (float)(boxTop + 3) + lineHeight * (float)i);
+		}
+		g.SmoothingMode = smoothingMode;
 	}
 }
