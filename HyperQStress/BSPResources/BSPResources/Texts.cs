@@ -116,6 +116,10 @@ namespace BSPResources
 		public static string Protocol => ResourceManager.GetValue("Protocol", "Protocol");
 		public static string MaxHR => ResourceManager.GetValue("MaxHR", "MaxHR");
 		public static string Device => ResourceManager.GetValue("Device", "Device");
+		public static string OutpatientNo => ResourceManager.GetValue("OutpatientNo", "门诊号");
+		public static string InpatientNo => ResourceManager.GetValue("InpatientNo", "住院号");
+		public static string HospitalName => ResourceManager.GetValue("HospitalName", "医院名称");
+		public static string Department => ResourceManager.GetValue("Department", "申请科室");
 		public static string PositiveLeads => ResourceManager.GetValue("PositiveLeads", "PositiveLeads");
 		public static string TestDuration => ResourceManager.GetValue("TestDuration", "TestDuration");
 		public static string HyperQResult => ResourceManager.GetValue("HyperQResult", "HyperQResult");

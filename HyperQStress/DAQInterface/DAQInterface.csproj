@@ -2,7 +2,9 @@
   <PropertyGroup>
     <AssemblyName>DAQInterface</AssemblyName>
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
-    <TargetFramework>net40</TargetFramework>
+    <!-- Retargeted net40 -> net48 (matching HyperQAnalysis.exe) so this project can
+         reference Npgsql 3.2.7 (needs net451+) and host the ENS database reader. -->
+    <TargetFramework>net48</TargetFramework>
     <PlatformTarget>x86</PlatformTarget>
     <Platforms>AnyCPU;x86</Platforms>
   </PropertyGroup>
@@ -22,6 +24,7 @@
   <ItemGroup>
     <Reference Include="System.Xml" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Configuration" />
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
@@ -37,8 +40,20 @@
     <Reference Include="Newtonsoft.Json">
       <HintPath>..\libs\Newtonsoft.Json.dll</HintPath>
     </Reference>
+    <Reference Include="Npgsql">
+      <HintPath>..\libs\Npgsql.dll</HintPath>
+    </Reference>
+    <!-- Npgsql 3.2.7 binds to System.Threading.Tasks.Extensions 4.1.0.0 at runtime; without it
+         every NpgsqlConnection.Open() throws FileNotFoundException. It is missing from the shipped
+         deployment bin (which is why PrintPlugin's PostgreSQLReader never worked there), so the
+         exact-version assembly is vendored in libs\ and copied to the output by this reference. -->
+    <Reference Include="System.Threading.Tasks.Extensions">
+      <HintPath>..\libs\System.Threading.Tasks.Extensions.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CommonUtils\CommonUtils.csproj" />
+    <ProjectReference Include="..\License\License.csproj" />
   </ItemGroup>
 </Project>

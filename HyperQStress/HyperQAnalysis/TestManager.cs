@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using CommonUtils;
+using DAQInterface.Edan;
 using HyperQAnalysis.Settings;
 using HyperQAnalysis.TestMetaDataParsers;
 using License;
@@ -39,6 +40,17 @@ namespace HyperQAnalysis
 		public ClinicInfo ClinicInfo => _clinicInfo;
 
 		public DeviceType DeviceType { get; set; }
+
+		// Exam info (门诊号 / 住院号 / 医院名称 / 申请科室) fetched from the ENS database.
+		// Transient only — deliberately NOT part of PatientInfo, so the _bsp serialization schema
+		// is unchanged and old records still load.
+		public string OutpatientNo { get; set; }
+
+		public string InpatientNo { get; set; }
+
+		public string HospitalName { get; set; }
+
+		public string Department { get; set; }
 
 		public PatientInfo PatientInfo => _patientInfo;
 		public AnalysisTestInfo AnalysisTestInfo => _testInfo;
@@ -210,6 +222,9 @@ namespace HyperQAnalysis
 				StoreTests.Save(ref _testInfo, ref _patientInfo, ref _clinicInfo, ref hqTrend, ref hrTrend, patientDatFile, stressTestHistorys, longAveECGData, exerciseEcg, leadResults, out bspFile);
 			}
 			DataManager.GetInstance().Load(ref hqTrend, ref hrTrend, ref longAveECGData, ref exerciseEcg, ref leadResults);
+#if !HEADLESS
+			RefreshEnsExamInfo();
+#endif
 		}
 
 		public void UpdatePatientData(string patientDatFile)
@@ -249,6 +264,28 @@ namespace HyperQAnalysis
 				}
 			}
 		}
+
+#if !HEADLESS
+		// The ENS values are not part of the _bsp record, so they are re-fetched every time the
+		// patient data changes: after a fresh parse and after loading a saved test.
+		public void RefreshEnsExamInfo()
+		{
+			OutpatientNo = string.Empty;
+			InpatientNo = string.Empty;
+			HospitalName = string.Empty;
+			Department = string.Empty;
+			if (_patientInfo == null)
+			{
+				return;
+			}
+			EnsExamInfo examInfo = EnsDbReader.Instance.GetExamInfo(_patientInfo.Id);
+			OutpatientNo = examInfo.OutpatientNo;
+			InpatientNo = examInfo.InpatientNo;
+			HospitalName = examInfo.HospitalName;
+			Department = examInfo.Department;
+			_log.Info("ENS exam info for patient id '" + _patientInfo.Id + "': outpatient='" + OutpatientNo + "', inpatient='" + InpatientNo + "', hospital='" + HospitalName + "', department='" + Department + "'");
+		}
+#endif
 
 		public int GetPatientAge()
 		{

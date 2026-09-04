@@ -61,6 +61,10 @@ namespace HyperQAnalysis.Printouts
 			bspLabeldur.Text = Texts.TestDuration;
 			bspLabelmHR.Text = Texts.MaxHR;
 			labelRepQRSDur.Text = Texts.QRSDuration;
+			bspLabelHospital.Text = Texts.HospitalName;
+			bspLabelDept.Text = Texts.Department;
+			bspLabelOutpatient.Text = Texts.OutpatientNo;
+			bspLabelInpatient.Text = Texts.InpatientNo;
 			labelHyperTable.Text = Texts.HyperQReduction;
 			labeltime11.Text = Texts.TimeMinutes;
 			labeltime12.Text = Texts.TimeMinutes;

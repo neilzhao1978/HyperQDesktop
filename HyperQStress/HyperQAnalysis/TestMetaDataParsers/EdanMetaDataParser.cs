@@ -210,6 +210,12 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					_testInfo.StartStress = 0;
 					_testInfo.StartRecovery = (int)(_testInfo.EndTime - _testInfo.StartTime).TotalSeconds;
 				}
+#if !HEADLESS
+				// The outpatient (门诊号) / inpatient (住院号) numbers, hospital name (医院名称) and
+				// requesting department (申请科室) are not present in the Edan XML, so they are looked
+				// up in the ENS database by the patient id parsed above.
+				TestManager.GetInstance().RefreshEnsExamInfo();
+#endif
 			}
 			catch (Exception ex)
 			{

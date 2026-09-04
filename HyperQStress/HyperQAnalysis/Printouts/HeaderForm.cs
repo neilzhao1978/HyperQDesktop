@@ -30,6 +30,14 @@ namespace HyperQAnalysis.Printouts
 		private Label labelSummary;
 		private Label labelSummaryDesc;
 		protected Label bspLabelSummary;
+		protected Label bspLabelHospital;
+		protected Label labelHospitalName;
+		protected Label bspLabelDept;
+		protected Label labelDepartment;
+		protected Label bspLabelOutpatient;
+		protected Label labelOutpatientNo;
+		protected Label bspLabelInpatient;
+		protected Label labelInpatientNo;
 
 		public HeaderForm()
 		{
@@ -101,6 +109,12 @@ namespace HyperQAnalysis.Printouts
 			labelSummaryDesc.Visible = false;
 			labelSummaryDesc.Text = "";
 			labelQRS.Text = TestManager.GetInstance().GetQRSDuration() + $" {Texts.Milliseconds}";
+			// ENS exam info. The values are transient on TestManager (not part of the _bsp record),
+			// and stay empty when the ENS lookup found nothing - the caption is still printed.
+			labelHospitalName.Text = testManager.HospitalName ?? "";
+			labelDepartment.Text = testManager.Department ?? "";
+			labelOutpatientNo.Text = testManager.OutpatientNo ?? "";
+			labelInpatientNo.Text = testManager.InpatientNo ?? "";
 		}
 
 		protected override void Dispose(bool disposing)
@@ -134,6 +148,14 @@ namespace HyperQAnalysis.Printouts
 			this.labelSummary = new System.Windows.Forms.Label();
 			this.labelSummaryDesc = new System.Windows.Forms.Label();
 			this.bspLabelSummary = new System.Windows.Forms.Label();
+			this.bspLabelHospital = new System.Windows.Forms.Label();
+			this.labelHospitalName = new System.Windows.Forms.Label();
+			this.bspLabelDept = new System.Windows.Forms.Label();
+			this.labelDepartment = new System.Windows.Forms.Label();
+			this.bspLabelOutpatient = new System.Windows.Forms.Label();
+			this.labelOutpatientNo = new System.Windows.Forms.Label();
+			this.bspLabelInpatient = new System.Windows.Forms.Label();
+			this.labelInpatientNo = new System.Windows.Forms.Label();
 			base.SuspendLayout();
 			componentResourceManager.ApplyResources(this.labelHeight, "labelHeight");
 			this.labelHeight.BackColor = System.Drawing.Color.Transparent;
@@ -213,6 +235,67 @@ namespace HyperQAnalysis.Printouts
 			this.bspLabelSummary.ForeColor = System.Drawing.Color.Red;
 			this.bspLabelSummary.Text = "";
 			this.bspLabelSummary.Name = "bspLabelSummary";
+			// ENS exam info block (医院名称 / 申请科室 / 门诊号 / 住院号). These eight labels have no
+			// HeaderForm.resx entries, so their geometry is set here instead of through
+			// ApplyResources; they fill the empty band between the patient/test block (rows at
+			// y=105..174) and the HQ charts below (y=261), left of the HQ tables (x=593).
+			// Fonts match the block above: captions 9pt regular, values 9pt bold.
+			this.bspLabelHospital.AutoSize = true;
+			this.bspLabelHospital.BackColor = System.Drawing.Color.Transparent;
+			this.bspLabelHospital.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f);
+			this.bspLabelHospital.ForeColor = System.Drawing.SystemColors.ControlText;
+			this.bspLabelHospital.Location = new System.Drawing.Point(89, 185);
+			this.bspLabelHospital.Name = "bspLabelHospital";
+			this.bspLabelHospital.Text = "";
+			this.labelHospitalName.AutoSize = true;
+			this.labelHospitalName.BackColor = System.Drawing.Color.Transparent;
+			this.labelHospitalName.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f, System.Drawing.FontStyle.Bold);
+			this.labelHospitalName.ForeColor = System.Drawing.SystemColors.ControlText;
+			this.labelHospitalName.Location = new System.Drawing.Point(152, 185);
+			this.labelHospitalName.Name = "labelHospitalName";
+			this.labelHospitalName.Text = "";
+			this.bspLabelDept.AutoSize = true;
+			this.bspLabelDept.BackColor = System.Drawing.Color.Transparent;
+			this.bspLabelDept.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f);
+			this.bspLabelDept.ForeColor = System.Drawing.SystemColors.ControlText;
+			this.bspLabelDept.Location = new System.Drawing.Point(345, 185);
+			this.bspLabelDept.Name = "bspLabelDept";
+			this.bspLabelDept.Text = "";
+			this.labelDepartment.AutoSize = true;
+			this.labelDepartment.BackColor = System.Drawing.Color.Transparent;
+			this.labelDepartment.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f, System.Drawing.FontStyle.Bold);
+			this.labelDepartment.ForeColor = System.Drawing.SystemColors.ControlText;
+			this.labelDepartment.Location = new System.Drawing.Point(408, 185);
+			this.labelDepartment.Name = "labelDepartment";
+			this.labelDepartment.Text = "";
+			this.bspLabelOutpatient.AutoSize = true;
+			this.bspLabelOutpatient.BackColor = System.Drawing.Color.Transparent;
+			this.bspLabelOutpatient.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f);
+			this.bspLabelOutpatient.ForeColor = System.Drawing.SystemColors.ControlText;
+			this.bspLabelOutpatient.Location = new System.Drawing.Point(89, 207);
+			this.bspLabelOutpatient.Name = "bspLabelOutpatient";
+			this.bspLabelOutpatient.Text = "";
+			this.labelOutpatientNo.AutoSize = true;
+			this.labelOutpatientNo.BackColor = System.Drawing.Color.Transparent;
+			this.labelOutpatientNo.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f, System.Drawing.FontStyle.Bold);
+			this.labelOutpatientNo.ForeColor = System.Drawing.SystemColors.ControlText;
+			this.labelOutpatientNo.Location = new System.Drawing.Point(152, 207);
+			this.labelOutpatientNo.Name = "labelOutpatientNo";
+			this.labelOutpatientNo.Text = "";
+			this.bspLabelInpatient.AutoSize = true;
+			this.bspLabelInpatient.BackColor = System.Drawing.Color.Transparent;
+			this.bspLabelInpatient.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f);
+			this.bspLabelInpatient.ForeColor = System.Drawing.SystemColors.ControlText;
+			this.bspLabelInpatient.Location = new System.Drawing.Point(345, 207);
+			this.bspLabelInpatient.Name = "bspLabelInpatient";
+			this.bspLabelInpatient.Text = "";
+			this.labelInpatientNo.AutoSize = true;
+			this.labelInpatientNo.BackColor = System.Drawing.Color.Transparent;
+			this.labelInpatientNo.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f, System.Drawing.FontStyle.Bold);
+			this.labelInpatientNo.ForeColor = System.Drawing.SystemColors.ControlText;
+			this.labelInpatientNo.Location = new System.Drawing.Point(408, 207);
+			this.labelInpatientNo.Name = "labelInpatientNo";
+			this.labelInpatientNo.Text = "";
 			componentResourceManager.ApplyResources(this, "$this");
 			base.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			base.Controls.Add(this.bspLabelSummary);
@@ -233,6 +316,14 @@ namespace HyperQAnalysis.Printouts
 			base.Controls.Add(this.labelMaxHRHeader);
 			base.Controls.Add(this.labelDuration);
 			base.Controls.Add(this.topLabelProtocol_off);
+			base.Controls.Add(this.bspLabelHospital);
+			base.Controls.Add(this.labelHospitalName);
+			base.Controls.Add(this.bspLabelDept);
+			base.Controls.Add(this.labelDepartment);
+			base.Controls.Add(this.bspLabelOutpatient);
+			base.Controls.Add(this.labelOutpatientNo);
+			base.Controls.Add(this.bspLabelInpatient);
+			base.Controls.Add(this.labelInpatientNo);
 			base.Name = "HeaderForm";
 			base.Controls.SetChildIndex(base.clinicAddr1, 0);
 			base.Controls.SetChildIndex(this.topLabelProtocol_off, 0);

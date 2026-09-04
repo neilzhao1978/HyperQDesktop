@@ -17,6 +17,14 @@ namespace HyperQAnalysis.UI.Controls
 		private Label label6;
 		private Label label5;
 		private Label label9;
+		private Label labelOutpatientNo;
+		private Label labelInpatientNo;
+		private Label labelHospitalName;
+		private Label labelDepartment;
+		private Label outpatientNo;
+		private Label inpatientNo;
+		private Label hospitalName;
+		private Label department;
 		private Label patientAge;
 		private Label patientWeight;
 		private Label patientHeight;
@@ -136,6 +144,54 @@ namespace HyperQAnalysis.UI.Controls
 			}
 		}
 
+		public string OutpatientNo
+		{
+			get
+			{
+				return outpatientNo.Text;
+			}
+			set
+			{
+				outpatientNo.Text = value;
+			}
+		}
+
+		public string InpatientNo
+		{
+			get
+			{
+				return inpatientNo.Text;
+			}
+			set
+			{
+				inpatientNo.Text = value;
+			}
+		}
+
+		public string HospitalName
+		{
+			get
+			{
+				return hospitalName.Text;
+			}
+			set
+			{
+				hospitalName.Text = value;
+			}
+		}
+
+		public string Department
+		{
+			get
+			{
+				return department.Text;
+			}
+			set
+			{
+				department.Text = value;
+			}
+		}
+
 		public TestPatientInfoControl()
 		{
 			InitializeComponent();
@@ -152,7 +208,11 @@ namespace HyperQAnalysis.UI.Controls
 			label6.Text = Texts.TestDuration;
 			label7.Text = Texts.MaxHR;
 			label8.Text = Texts.QRSDuration;
-			label9.Text = Texts.Device;
+			label9.Text = Texts.Device + ":";
+			labelOutpatientNo.Text = Texts.OutpatientNo + ":";
+			labelInpatientNo.Text = Texts.InpatientNo + ":";
+			labelHospitalName.Text = Texts.HospitalName + ":";
+			labelDepartment.Text = Texts.Department + ":";
 		}
 
 		public void InitLabels()
@@ -166,6 +226,10 @@ namespace HyperQAnalysis.UI.Controls
 			testMaxHR.Text = "";
 			testQRSDuration.Text = "";
 			testDevice.Text = "";
+			outpatientNo.Text = "";
+			inpatientNo.Text = "";
+			hospitalName.Text = "";
+			department.Text = "";
 		}
 
 		public void SetMaxHRColor(Color maxHRLabelColor)
@@ -185,6 +249,14 @@ namespace HyperQAnalysis.UI.Controls
 		private void InitializeComponent()
 		{
 			this.tableLayoutPanel = new System.Windows.Forms.TableLayoutPanel();
+			this.labelOutpatientNo = new System.Windows.Forms.Label();
+			this.labelInpatientNo = new System.Windows.Forms.Label();
+			this.labelHospitalName = new System.Windows.Forms.Label();
+			this.labelDepartment = new System.Windows.Forms.Label();
+			this.outpatientNo = new System.Windows.Forms.Label();
+			this.inpatientNo = new System.Windows.Forms.Label();
+			this.hospitalName = new System.Windows.Forms.Label();
+			this.department = new System.Windows.Forms.Label();
 			this.label9 = new System.Windows.Forms.Label();
 			this.label8 = new System.Windows.Forms.Label();
 			this.label7 = new System.Windows.Forms.Label();
@@ -205,14 +277,24 @@ namespace HyperQAnalysis.UI.Controls
 			this.patientAge = new System.Windows.Forms.Label();
 			this.tableLayoutPanel.SuspendLayout();
 			base.SuspendLayout();
-			this.tableLayoutPanel.ColumnCount = 6;
+			this.tableLayoutPanel.ColumnCount = 8;
 			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
 			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 120f));
 			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
 			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 120f));
+			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 150f));
 			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
 			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
 			this.tableLayoutPanel.Controls.Add(this.label9, 4, 0);
+			this.tableLayoutPanel.Controls.Add(this.labelOutpatientNo, 4, 1);
+			this.tableLayoutPanel.Controls.Add(this.outpatientNo, 5, 1);
+			this.tableLayoutPanel.Controls.Add(this.labelInpatientNo, 4, 2);
+			this.tableLayoutPanel.Controls.Add(this.inpatientNo, 5, 2);
+			this.tableLayoutPanel.Controls.Add(this.labelHospitalName, 6, 0);
+			this.tableLayoutPanel.Controls.Add(this.hospitalName, 7, 0);
+			this.tableLayoutPanel.Controls.Add(this.labelDepartment, 6, 1);
+			this.tableLayoutPanel.Controls.Add(this.department, 7, 1);
 			this.tableLayoutPanel.Controls.Add(this.label8, 2, 3);
 			this.tableLayoutPanel.Controls.Add(this.label7, 2, 2);
 			this.tableLayoutPanel.Controls.Add(this.label6, 2, 1);
@@ -221,7 +303,10 @@ namespace HyperQAnalysis.UI.Controls
 			this.tableLayoutPanel.Controls.Add(this.label3, 0, 2);
 			this.tableLayoutPanel.Controls.Add(this.label2, 0, 1);
 			this.tableLayoutPanel.Controls.Add(this.label1, 0, 0);
-			this.tableLayoutPanel.Controls.Add(this.testDevice, 4, 0);
+			// Originally added at (4, 0), i.e. the same cell as its own label9 caption, which left the
+			// layout engine to resolve the collision and rendered the value before the caption.
+			// Pinned to the value column so the Device row reads like every other row.
+			this.tableLayoutPanel.Controls.Add(this.testDevice, 5, 0);
 			this.tableLayoutPanel.Controls.Add(this.testQRSDuration, 3, 3);
 			this.tableLayoutPanel.Controls.Add(this.testMaxHR, 3, 2);
 			this.tableLayoutPanel.Controls.Add(this.testDuration, 3, 1);
@@ -250,6 +335,70 @@ namespace HyperQAnalysis.UI.Controls
 			this.label9.TabIndex = 8;
 			this.label9.Text = "Device:";
 			this.label9.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.labelOutpatientNo.AutoSize = true;
+			this.labelOutpatientNo.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.labelOutpatientNo.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.labelOutpatientNo.ForeColor = System.Drawing.Color.FromArgb(20, 20, 20);
+			this.labelOutpatientNo.Name = "labelOutpatientNo";
+			this.labelOutpatientNo.TabIndex = 260;
+			this.labelOutpatientNo.Text = "Outpatient No:";
+			this.labelOutpatientNo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.labelInpatientNo.AutoSize = true;
+			this.labelInpatientNo.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.labelInpatientNo.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.labelInpatientNo.ForeColor = System.Drawing.Color.FromArgb(20, 20, 20);
+			this.labelInpatientNo.Name = "labelInpatientNo";
+			this.labelInpatientNo.TabIndex = 261;
+			this.labelInpatientNo.Text = "Inpatient No:";
+			this.labelInpatientNo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.outpatientNo.AutoSize = true;
+			this.outpatientNo.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.outpatientNo.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.outpatientNo.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
+			this.outpatientNo.Name = "outpatientNo";
+			this.outpatientNo.TabIndex = 262;
+			this.outpatientNo.Text = "";
+			this.outpatientNo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.inpatientNo.AutoSize = true;
+			this.inpatientNo.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.inpatientNo.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.inpatientNo.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
+			this.inpatientNo.Name = "inpatientNo";
+			this.inpatientNo.TabIndex = 263;
+			this.inpatientNo.Text = "";
+			this.inpatientNo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.labelHospitalName.AutoSize = true;
+			this.labelHospitalName.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.labelHospitalName.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.labelHospitalName.ForeColor = System.Drawing.Color.FromArgb(20, 20, 20);
+			this.labelHospitalName.Name = "labelHospitalName";
+			this.labelHospitalName.TabIndex = 264;
+			this.labelHospitalName.Text = "Hospital:";
+			this.labelHospitalName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.labelDepartment.AutoSize = true;
+			this.labelDepartment.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.labelDepartment.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.labelDepartment.ForeColor = System.Drawing.Color.FromArgb(20, 20, 20);
+			this.labelDepartment.Name = "labelDepartment";
+			this.labelDepartment.TabIndex = 265;
+			this.labelDepartment.Text = "Department:";
+			this.labelDepartment.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.hospitalName.AutoSize = true;
+			this.hospitalName.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.hospitalName.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.hospitalName.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
+			this.hospitalName.Name = "hospitalName";
+			this.hospitalName.TabIndex = 266;
+			this.hospitalName.Text = "";
+			this.hospitalName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+			this.department.AutoSize = true;
+			this.department.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.department.Font = new System.Drawing.Font("Verdana", 9.75f);
+			this.department.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
+			this.department.Name = "department";
+			this.department.TabIndex = 267;
+			this.department.Text = "";
+			this.department.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
 			this.label8.AutoSize = true;
 			this.label8.Dock = System.Windows.Forms.DockStyle.Fill;
 			this.label8.Font = new System.Drawing.Font("Verdana", 9.75f);

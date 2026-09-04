@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Windows.Forms;
 using BSPResources;
 using CommonUtils;
+using DAQInterface.Edan;
 using HyperQAnalysis.Settings;
 using HyperQAnalysis.TestMetaDataParsers;
 using HyperQAnalysis.UI.Dialogs;
@@ -88,6 +89,7 @@ namespace HyperQAnalysis
 				Application.EnableVisualStyles();
 				Application.SetCompatibleTextRenderingDefault(defaultValue: false);
 				BSPAppSettings.InitSettings();
+				EnsDbReader.Instance.BeginWarmUp();
 				if (AppType.LoginRequired && new LoginWin().ShowDialog() != DialogResult.OK)
 				{
 					return;

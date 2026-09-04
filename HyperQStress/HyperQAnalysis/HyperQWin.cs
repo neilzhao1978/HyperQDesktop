@@ -248,6 +248,10 @@ namespace HyperQAnalysis
 			patientTestInfoControl.Info.Protocol = analysisTestInfo.Protocol;
 			int sec = TestManager.GetInstance().StartRecovery - TestManager.GetInstance().StartStress;
 			patientTestInfoControl.Info.Duration = DateUtils.TimeToString(sec) + " " + Texts.LabelMinutes;
+			patientTestInfoControl.Info.OutpatientNo = TestManager.GetInstance().OutpatientNo ?? "";
+			patientTestInfoControl.Info.InpatientNo = TestManager.GetInstance().InpatientNo ?? "";
+			patientTestInfoControl.Info.HospitalName = TestManager.GetInstance().HospitalName ?? "";
+			patientTestInfoControl.Info.Department = TestManager.GetInstance().Department ?? "";
 		}
 
 		private void ArrangeLayout()
