@@ -2,12 +2,14 @@ using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.Text;
 using ChartFX.WinForms;
 using ChartFX.WinForms.Adornments;
 using ChartFX.WinForms.Annotation;
 using CommonUtils;
 using HyperQAnalysis.Settings;
+using log4net;
 
 namespace GUIUtils
 {
@@ -23,6 +25,11 @@ namespace GUIUtils
 		private double INVALID_RMS_VAL = 100.0;
 		private Color _saveLabelColor = BSPGraph.DATA_LABEL_COLOR;
 		private bool _isBlackWhite;
+		private static readonly ILog _log = LogManager.GetLogger(typeof(RMSGraph));
+		private static readonly Font HOVER_FONT = new Font(BSPGraph.FONT.Name, 7.5f);
+		private static readonly string SZ_MicroVolt = new string('μ', 1) + "V";
+		private int _hoverPos = -1;
+		private int _dataCount;
 
 		private SeriesAttributes MinMaxSeries => new SeriesAttributes
 		{
@@ -57,6 +64,12 @@ namespace GUIUtils
 				}
 				return label;
 			}
+		}
+
+		public RMSGraph()
+		{
+			base.MouseLeave += RMSGraph_MouseLeave;
+			base.PostPaint += RMSGraph_PostPaint;
 		}
 
 		public override void InitChart()
@@ -145,6 +158,7 @@ namespace GUIUtils
 				}
 				return;
 			}
+			SetHoverPos(-1);
 			base.Series[0].Visible = false;
 			base.Series[1].Visible = false;
 			base.Series[2].Visible = false;
@@ -299,6 +313,8 @@ namespace GUIUtils
 		public override void ClearChart()
 		{
 			_annotsLabel = null;
+			_hoverPos = -1;
+			_dataCount = 0;
 			base.ClearChart();
 		}
 
@@ -343,6 +359,10 @@ namespace GUIUtils
 		public int AddData(int pos, float val, DATA_STATUS status)
 		{
 			int graphIndex = pos * RMS_DATA_STEP;
+			if (pos >= _dataCount)
+			{
+				_dataCount = pos + 1;
+			}
 			if (!float.IsNaN(val))
 			{
 				AddPoint(_rmsData.OriginalPosition, graphIndex, val);
@@ -423,6 +443,8 @@ namespace GUIUtils
 
 		public override void Paint(Graphics g, Rectangle rChart)
 		{
+			int hoverPos = _hoverPos;
+			_hoverPos = -1;
 			AnnotationText annotationText = (AnnotationText)_annotsLabel.List[0];
 			Font font = annotationText.Font;
 			annotationText.Font = new Font(font.Name, 8.25f, FontStyle.Regular);
@@ -454,6 +476,159 @@ namespace GUIUtils
 			_anArrowDownRed.Left -= 25;
 			annotationText.Left -= 25;
 			annotationText.Top -= 5;
+			_hoverPos = hoverPos;
+		}
+
+		protected override void BSPGraph_MouseMove(object sender, HitTestEventArgs e)
+		{
+			base.BSPGraph_MouseMove(sender, e);
+			SetHoverPos(FindHoverPos(e.X, e.Y));
+		}
+
+		private void RMSGraph_MouseLeave(object sender, EventArgs e)
+		{
+			SetHoverPos(-1);
+		}
+
+		private void RMSGraph_PostPaint(object sender, CustomPaintEventArgs e)
+		{
+			if (_hoverPos < 0 || _rmsData == null || !_rmsData.Visible)
+			{
+				return;
+			}
+			try
+			{
+				DrawHoverReadout(e.Graphics);
+			}
+			catch (Exception ex)
+			{
+				_log.Error("Hover readout paint failed", ex);
+			}
+		}
+
+		private int FindHoverPos(int x, int y)
+		{
+			if (_rmsData == null || !_rmsData.Visible || _dataCount <= 0)
+			{
+				return -1;
+			}
+			try
+			{
+				int left = base.AxisX.ValueToPixel(base.AxisX.Min);
+				int right = base.AxisX.ValueToPixel(base.AxisX.Max);
+				int top = base.AxisY.ValueToPixel(base.AxisY.Max);
+				int bottom = base.AxisY.ValueToPixel(base.AxisY.Min);
+				if (x < Math.Min(left, right) || x > Math.Max(left, right) || y < Math.Min(top, bottom) || y > Math.Max(top, bottom))
+				{
+					return -1;
+				}
+				int pos = (int)Math.Round(base.AxisX.PixelToValue(x) / (double)RMS_DATA_STEP);
+				if (pos < 0 || pos >= _dataCount || !IsValidRmsValue(GetRmsValue(pos)))
+				{
+					return -1;
+				}
+				return pos;
+			}
+			catch (Exception)
+			{
+				return -1;
+			}
+		}
+
+		private void SetHoverPos(int pos)
+		{
+			if (pos != _hoverPos)
+			{
+				_hoverPos = pos;
+				Refresh();
+			}
+		}
+
+		private double GetRmsValue(int pos)
+		{
+			try
+			{
+				return base.Data.Y[_rmsData.OriginalPosition, pos * RMS_DATA_STEP];
+			}
+			catch (Exception)
+			{
+				return double.NaN;
+			}
+		}
+
+		private bool IsValidRmsValue(double val)
+		{
+			return !double.IsNaN(val) && val != INVALID_RMS_VAL && Math.Abs(val) < 1E+100;
+		}
+
+		private static string FormatHoverTime(int seconds)
+		{
+			return (seconds / 60).ToString(CultureInfo.InvariantCulture) + ":" + (seconds % 60).ToString("00", CultureInfo.InvariantCulture) + " min";
+		}
+
+		private void DrawHoverReadout(Graphics g)
+		{
+			double val = GetRmsValue(_hoverPos);
+			if (!IsValidRmsValue(val))
+			{
+				return;
+			}
+			int timeSec = _hoverPos * RMS_DATA_STEP;
+			int top = base.AxisY.ValueToPixel(base.AxisY.Max);
+			int bottom = base.AxisY.ValueToPixel(base.AxisY.Min);
+			int plotTop = Math.Min(top, bottom);
+			int plotBottom = Math.Max(top, bottom);
+			int px = base.AxisX.ValueToPixel(timeSec);
+			int py = Math.Max(plotTop, Math.Min(plotBottom, base.AxisY.ValueToPixel(val)));
+			string timeText = FormatHoverTime(timeSec);
+			string valueText = val.ToString("0.00", CultureInfo.InvariantCulture) + " " + SZ_MicroVolt;
+			Color seriesColor = base.Series[_rmsData.OriginalPosition].Color;
+			SmoothingMode smoothingMode = g.SmoothingMode;
+			g.SmoothingMode = SmoothingMode.AntiAlias;
+			using (Pen guidePen = new Pen(Color.FromArgb(140, 90, 90, 90)))
+			{
+				guidePen.DashStyle = DashStyle.Dash;
+				g.DrawLine(guidePen, px, plotTop, px, plotBottom);
+			}
+			using (SolidBrush pointBrush = new SolidBrush(seriesColor))
+			{
+				g.FillEllipse(pointBrush, px - 3, py - 3, 7, 7);
+			}
+			g.DrawEllipse(Pens.White, px - 3, py - 3, 7, 7);
+			SizeF timeSize = g.MeasureString(timeText, HOVER_FONT);
+			SizeF valueSize = g.MeasureString(valueText, HOVER_FONT);
+			int boxWidth = (int)Math.Ceiling(Math.Max(timeSize.Width, valueSize.Width)) + 8;
+			int boxHeight = (int)Math.Ceiling(timeSize.Height + valueSize.Height) + 6;
+			int boxLeft = px + 10;
+			int boxTop = py - boxHeight - 8;
+			if (boxLeft + boxWidth > base.Width - 2)
+			{
+				boxLeft = px - 10 - boxWidth;
+			}
+			if (boxLeft < 2)
+			{
+				boxLeft = 2;
+			}
+			if (boxTop < 2)
+			{
+				boxTop = py + 10;
+			}
+			if (boxTop + boxHeight > base.Height - 2)
+			{
+				boxTop = base.Height - 2 - boxHeight;
+			}
+			Rectangle box = new Rectangle(boxLeft, boxTop, boxWidth, boxHeight);
+			using (SolidBrush backBrush = new SolidBrush(Color.FromArgb(235, 255, 255, 255)))
+			{
+				g.FillRectangle(backBrush, box);
+			}
+			using (Pen borderPen = new Pen(seriesColor))
+			{
+				g.DrawRectangle(borderPen, box);
+			}
+			g.DrawString(timeText, HOVER_FONT, Brushes.Black, boxLeft + 4, boxTop + 3);
+			g.DrawString(valueText, HOVER_FONT, Brushes.Black, boxLeft + 4, boxTop + 3 + timeSize.Height);
+			g.SmoothingMode = smoothingMode;
 		}
 
 		private void InitBlackWhite()
