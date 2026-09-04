@@ -210,6 +210,15 @@ namespace HyperQAnalysis.TestMetaDataParsers
 					_testInfo.StartStress = 0;
 					_testInfo.StartRecovery = (int)(_testInfo.EndTime - _testInfo.StartTime).TotalSeconds;
 				}
+				// Edan writes exerciseTime value="0 0" (or no exerciseTime at all) for a resting
+				// recording. Label it Rest the way the Rest analyzer's EdanMetaData does: both
+				// analyzers share the Patients.csv index of a data folder and trust its cached
+				// rows, so a rest recording indexed here as "Stress" stayed hidden from the Rest
+				// analyzer's test list until the index was deleted.
+				if (_testInfo.StartStress <= 0)
+				{
+					_testInfo.TestType = "Rest";
+				}
 #if !HEADLESS
 				// The outpatient (门诊号) / inpatient (住院号) numbers, hospital name (医院名称) and
 				// requesting department (申请科室) are not present in the Edan XML, so they are looked
