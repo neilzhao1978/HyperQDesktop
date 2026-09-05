@@ -1,5 +1,7 @@
 ﻿using GemBox.Spreadsheet;
 using GemBox.Spreadsheet.WinFormsUtilities;
+using HyperQAnalysis;
+using Persistence.DataObj;
 using System;
 using System.Collections.Generic;
 using System.Drawing.Printing;
@@ -12,41 +14,6 @@ namespace PrintPlugin
     public class ExcelReportExporter
     {
         private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(ExcelReportExporter));
-
-        /* ====================================================== */
-        /*  Worksheet address constants (adjusted to new template)*/
-        /* ====================================================== */
-
-        // Patient information
-        private const string CELL_PATIENT_NAME = "C2";
-        private const string CELL_PATIENT_GENDER = "E2";
-        private const string CELL_PATIENT_AGE = "G2";
-        private const string CELL_PATIENT_HEIGHT = "I2";
-        private const string CELL_PATIENT_WEIGHT = "L2";
-        private const string CELL_PATIENT_BMI = "O2";
-        private const string CELL_PATIENT_MEDICATION = "D3";
-
-        // Test parameters
-        private const string CELL_RESTING_HR = "D6";
-        private const string CELL_MAX_HR = "D8";
-        private const string CELL_MAX_HR_RATIO = "J8";
-        private const string CELL_EXERCISE_DURATION = "D9";
-        private const string CELL_HIGH_FREQ_QRS_DURATION = "D10";
-        private const string CELL_INIT_VOLTAGE = "D11";
-        private const string CELL_MAX_VOLTAGE = "D12";
-        // If Target HR is present elsewhere, please specify row/column!
-
-        // Lead-data table (first data row):
-        private const int LEAD_TABLE_START_ROW = 14; // row index in template (1-based)
-        private static readonly string[] LEAD_TABLE_COLS =
-            { "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O" };
-
-        // Analysis results / conclusions:
-        private const string CELL_CONCLUSION_TITLE = "A21"; // just the word "结论："
-        private const string CELL_CONCLUSION_VAL = "A23"; // conclusion result field
-        private const string CELL_SPORTS_TEST = "B21"; // first report text
-        private const string CELL_ST_ANALYSIS_RESULT = "B25"; // (if you want, adjust as needed)
-        private const string CELL_FINAL_CONCLUSION = "A26"; // (if you want, adjust as needed)
 
         /* ====================================================== */
         /*  Fields / properties                                   */
@@ -88,13 +55,17 @@ namespace PrintPlugin
 
             ExcelFile wb = ExcelFile.Load(_templatePath);
             var ws = wb.Worksheets[0];
-            
+
+            // Which flavour of the template is installed - the cell addresses differ.
+            StressReportTemplate layout = StressReportTemplate.Detect(ws);
+
             try
             {
-                WritePatientInfo(ws);
-                WriteTestParameters(ws);
-                WriteLeadData(ws);
-                WriteAnalysisResults(ws);
+                WritePatientInfo(ws, layout);
+                WriteExamInfo(ws, layout);
+                WriteTestParameters(ws, layout);
+                WriteLeadData(ws, layout);
+                WriteAnalysisResults(ws, layout);
 
                 wb.Save(_outputPath);
                 _log.Info($"Excel report exported to {_outputPath}");
@@ -190,7 +161,7 @@ namespace PrintPlugin
             return pages;
         }
 
-        private void WritePatientInfo(ExcelWorksheet ws)
+        private void WritePatientInfo(ExcelWorksheet ws, StressReportTemplate layout)
         {
             // Calculate BMI
             double height_cm = _patientData.Height;
@@ -208,58 +179,91 @@ namespace PrintPlugin
             _patientData.BMI = ((float)bmi);
 
             // Write to worksheet
-            Set(ws, CELL_PATIENT_NAME, _patientData.Name);
-            Set(ws, CELL_PATIENT_GENDER, _patientData.Gender);
-            Set(ws, CELL_PATIENT_AGE, _patientData.Age);
-            Set(ws, CELL_PATIENT_HEIGHT, _patientData.Height);
-            Set(ws, CELL_PATIENT_WEIGHT, _patientData.Weight);
-            Set(ws, CELL_INIT_VOLTAGE, _patientData.MinInitVoltage);
-            Set(ws, CELL_PATIENT_BMI, _patientData.BMI);
-            Set(ws, CELL_PATIENT_MEDICATION, _patientData.MedName);
+            Set(ws, layout.PatientNameCell, _patientData.Name);
+            Set(ws, layout.PatientGenderCell, _patientData.Gender);
+            Set(ws, layout.PatientAgeCell, _patientData.Age);
+            Set(ws, layout.PatientHeightCell, _patientData.Height);
+            Set(ws, layout.PatientWeightCell, _patientData.Weight);
+            Set(ws, layout.InitVoltageCell, _patientData.MinInitVoltage);
+            Set(ws, layout.PatientBmiCell, _patientData.BMI);
+            Set(ws, layout.MedicationCell, _patientData.MedName);
         }
 
-        private void WriteTestParameters(ExcelWorksheet ws)
+        // ID / 门诊号 / 住院号 / 申请科室 / 医院名称 / 运动方案 / 检查时间 are not part of
+        // PatientData (the form has no editable field for them), so they are taken straight
+        // from the loaded test - the ENS exam info TestManager holds plus the test info.
+        // The old template has no header for any of them; there its cells are null and every
+        // Set below is a no-op.
+        private static void WriteExamInfo(ExcelWorksheet ws, StressReportTemplate layout)
         {
-            Set(ws, CELL_RESTING_HR, _patientData.RestingHeartRate);
-            Set(ws, CELL_MAX_HR, _patientData.MaxHeartRate);
-            Set(ws, CELL_MAX_HR_RATIO, _patientData.MaxHeartRateRatio.ToString("0.00%"));
-            Set(ws, CELL_EXERCISE_DURATION, FormatDuration(_patientData.ExerciseDuration));
-            Set(ws, CELL_HIGH_FREQ_QRS_DURATION, _patientData.HighFreqQRSDuration);
-            Set(ws, CELL_MAX_VOLTAGE, _patientData.MaxVoltage.ToString("0.00"));
+            TestManager testManager = TestManager.GetInstance();
+            if (testManager == null) return;
+
+            PatientInfo patientInfo = testManager.PatientInfo;
+            if (patientInfo != null)
+                Set(ws, layout.PatientIdCell, patientInfo.Id);
+
+            Set(ws, layout.OutpatientNoCell, testManager.OutpatientNo);
+            Set(ws, layout.InpatientNoCell, testManager.InpatientNo);
+            Set(ws, layout.DepartmentCell, testManager.Department);
+
+            AnalysisTestInfo testInfo = testManager.AnalysisTestInfo;
+            if (testInfo != null)
+            {
+                Set(ws, layout.TestProtocolCell, testInfo.Protocol);
+                if (testInfo.StartTime != DateTime.MinValue)
+                    Set(ws, layout.ExamTimeCell, testInfo.StartTime.ToString("yyyy-MM-dd"));
+            }
+
+            // The template ships with one hospital's name in the title; use the name the ENS
+            // record carries when there is one, and leave the template text alone otherwise.
+            if (layout.TitleCell != null && !string.IsNullOrWhiteSpace(testManager.HospitalName))
+                Set(ws, layout.TitleCell, testManager.HospitalName + "  " + layout.ReportTitle);
         }
 
-        private void WriteLeadData(ExcelWorksheet ws)
+        private void WriteTestParameters(ExcelWorksheet ws, StressReportTemplate layout)
         {
-            int row = LEAD_TABLE_START_ROW;
+            Set(ws, layout.RestingHrCell, _patientData.RestingHeartRate);
+            Set(ws, layout.MaxHrCell, _patientData.MaxHeartRate);
+            Set(ws, layout.MaxHrRatioCell, _patientData.MaxHeartRateRatio.ToString("0.00%"));
+            Set(ws, layout.ExerciseDurationCell, FormatDuration(_patientData.ExerciseDuration));
+            Set(ws, layout.HighFreqQrsDurationCell, _patientData.HighFreqQRSDuration);
+            Set(ws, layout.MaxVoltageCell, _patientData.MaxVoltage.ToString("0.00"));
+        }
+
+        private void WriteLeadData(ExcelWorksheet ws, StressReportTemplate layout)
+        {
+            string[] cols = layout.LeadTableCols;
+            int row = layout.LeadTableStartRow;
             foreach (var di in _dataSource)
             {
-                // ws.Cells["C" + row].Value = di.Name; // column C – indicator name (optional)
-                Set(ws, "D" + row, di.IValue);
-                Set(ws, "E" + row, di.IiValue);
-                Set(ws, "F" + row, di.IiiValue);
-                Set(ws, "G" + row, di.AvrValue);
-                Set(ws, "H" + row, di.AvlValue);
-                Set(ws, "I" + row, di.AvfValue);
-                Set(ws, "J" + row, di.V1Value);
-                Set(ws, "K" + row, di.V2Value);
-                Set(ws, "L" + row, di.V3Value);
-                Set(ws, "M" + row, di.V4Value);
-                Set(ws, "N" + row, di.V5Value);
-                Set(ws, "O" + row, di.V6Value);
+                // The indicator name stays as the template spells it out.
+                Set(ws, cols[0] + row, di.IValue);
+                Set(ws, cols[1] + row, di.IiValue);
+                Set(ws, cols[2] + row, di.IiiValue);
+                Set(ws, cols[3] + row, di.AvrValue);
+                Set(ws, cols[4] + row, di.AvlValue);
+                Set(ws, cols[5] + row, di.AvfValue);
+                Set(ws, cols[6] + row, di.V1Value);
+                Set(ws, cols[7] + row, di.V2Value);
+                Set(ws, cols[8] + row, di.V3Value);
+                Set(ws, cols[9] + row, di.V4Value);
+                Set(ws, cols[10] + row, di.V5Value);
+                Set(ws, cols[11] + row, di.V6Value);
 
                 row++;
             }
         }
 
-        private void WriteAnalysisResults(ExcelWorksheet ws)
+        private void WriteAnalysisResults(ExcelWorksheet ws, StressReportTemplate layout)
         {
-            Set(ws, CELL_CONCLUSION_VAL, _patientData.STAnalysisResult);           // Or whichever result(s) you want here
-            Set(ws, CELL_FINAL_CONCLUSION, _patientData.FinalAnalysisConclusion);    // Or whichever result(s) you want here
+            Set(ws, layout.StConclusionCell, _patientData.STAnalysisResult);            // 1、ECG运动负荷试验检测结论
+            Set(ws, layout.FinalConclusionCell, _patientData.FinalAnalysisConclusion);  // 2、高频QRS运动负荷试验检测结论
         }
 
         private static void Set(ExcelWorksheet ws, string cell, object value)
         {
-            if (value == null) return;
+            if (cell == null || value == null) return;
             string txt = value.ToString();
             if (!string.IsNullOrWhiteSpace(txt))
                 ws.Cells[cell].Value = txt;

@@ -114,6 +114,7 @@
   <ItemGroup>
     <Compile Include="PostgreSQLReader.cs" />
     <Compile Include="StressExcelReportImporter.cs" />
+    <Compile Include="StressReportTemplate.cs" />
     <Compile Include="StressPatientData.cs" />
     <Compile Include="EcgUtilities.cs" />
     <Compile Include="RestExcelReportExporter.cs" />

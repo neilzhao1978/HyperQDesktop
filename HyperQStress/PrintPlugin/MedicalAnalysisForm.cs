@@ -69,7 +69,7 @@ namespace PrintPlugin
         private RadioButton rbMedNo;
 
         private Button btnPrint;
-        private Button btnSave;
+        private Button btnSavePdf;
         private Button btnClose;
 
         // put with the other fields
@@ -82,6 +82,12 @@ namespace PrintPlugin
         private HQHandler GetHQHandler => dataManager?.HQHandler; // helper for HQHandler access
 
         private List<DataItem> dataSource = new List<DataItem>();
+
+        // Layout of the report template installed under Templates\ - decides both the cell
+        // addresses the exporter writes to and which pair of lead rows the grid is built
+        // from (阳性/临界导联 or 第一/第二等级关注导联). Resolved on load.
+        private StressReportTemplate _reportTemplate = StressReportTemplate.Graded;
+
         private readonly PrintForm _hostPrintForm;
         private ComboBox cmbPrinters;          // ← NEW
         private TextBox txtHeight;
@@ -348,8 +354,8 @@ namespace PrintPlugin
             rbExtremelyHighRisk.CheckedChanged += Radio_CheckedChanged;
 
             // Buttons
-            btnSave = new Button { Text = "暂存", Location = new Point(350, 780), Size = new Size(100, 30) };
-            btnSave.Click += BtnSave_Click;
+            btnSavePdf = new Button { Text = "保存PDF", Location = new Point(350, 780), Size = new Size(100, 30) };
+            btnSavePdf.Click += async (sender, e) => await BtnSavePdf_ClickAsync(sender, e);
             btnPrint = new Button { Text = "打印", Location = new Point(450, 780), Size = new Size(100, 30) };
             btnPrint.Click += async (sender, e) => await BtnPrint_ClickAsync(sender, e);
             btnClose = new Button { Text = "关闭", Location = new Point(550, 780), Size = new Size(100, 30) };
@@ -392,7 +398,7 @@ namespace PrintPlugin
                 grpSTAnalysis,
                 grpQRSAnalysis,chooseDefaultPrinter,
                 grpRiskLevel, cmbPrinters,
-                btnSave, btnPrint, btnClose
+                btnSavePdf, btnPrint, btnClose
             });
         }
 
@@ -415,6 +421,10 @@ namespace PrintPlugin
                 // Neither option chosen yet
                 btnPrint.Enabled = false;
             }
+            if (btnSavePdf != null)
+            {
+                btnSavePdf.Enabled = btnPrint.Enabled;   // same report, same validation
+            }
         }
 
         // Handles both radio buttons
@@ -429,8 +439,19 @@ namespace PrintPlugin
 
         private void PopulateDataSource(ref List<DataItem> dataSource)
         {
-            dataSource.Add(GetPositiveLeadNames());
-            dataSource.Add(GetSignificantLeadNames());
+            // The first two rows depend on the installed template: the older one asks for
+            // 阳性导联/临界导联, the newer one for the two 关注导联 grades.
+            if (_reportTemplate.GradedLeadLevels)
+            {
+                dataSource.Add(GetLevel1LeadNames());
+                dataSource.Add(GetLevel2LeadNames());
+            }
+            else
+            {
+                dataSource.Add(GetPositiveLeadNames());
+                dataSource.Add(GetSignificantLeadNames());
+            }
+
             dataSource.Add(GetWaveType());
             dataSource.Add(GetRelativeDecrease());
             dataSource.Add(GetAbsoluteDescrease());
@@ -438,6 +459,81 @@ namespace PrintPlugin
             //dataSource.Add(GetMaxVoltage());
             dataSource.Add(GetNoisyLeadNames());
 
+        }
+
+        /* ====================================================== */
+        /*  第一/第二等级关注导联 (Sprint_template.xlsx)            */
+        /*  Selected by the thresholds the template prints in the */
+        /*  row labels themselves, on the same two values as the  */
+        /*  相对下降值(%) / 绝对下降值(μV) rows below.              */
+        /* ====================================================== */
+
+        private const float GRADED_ABSOLUTE_DECREASE = 1f;        // 绝对下降 > 1μV
+        private const float GRADED_LEVEL1_RELATIVE_DECREASE = 50f; // 第一等级: 相对下降 > 50%
+        private const float GRADED_LEVEL2_RELATIVE_DECREASE = 40f; // 第二等级: 相对下降 40-50%
+
+        /// <summary>
+        /// 第一等级关注导联（相对下降>50%，绝对下降>1μV）
+        /// </summary>
+        private DataItem GetLevel1LeadNames()
+        {
+            return GetGradedLeadNames(StressReportTemplate.LEVEL1_LEAD_NAME,
+                                      rel => rel > GRADED_LEVEL1_RELATIVE_DECREASE);
+        }
+
+        /// <summary>
+        /// 第二等级关注导联（相对下降40-50%，绝对下降>1μV）
+        /// </summary>
+        private DataItem GetLevel2LeadNames()
+        {
+            return GetGradedLeadNames(StressReportTemplate.LEVEL2_LEAD_NAME,
+                                      rel => rel >= GRADED_LEVEL2_RELATIVE_DECREASE
+                                          && rel <= GRADED_LEVEL1_RELATIVE_DECREASE);
+        }
+
+        /// <summary>
+        /// Builds a DataItem whose per-lead fields contain the lead name when that lead's
+        /// relative reduction falls in the given band and its absolute reduction exceeds
+        /// 1μV; otherwise the fields are set to an empty string. A lead with no reduction
+        /// value at all (NaN) never matches.
+        /// </summary>
+        private DataItem GetGradedLeadNames(string name, Func<float, bool> relativeDecreaseMatches)
+        {
+            var dataItem = new DataItem
+            {
+                Name = name
+            };
+
+            HQHandler hQHandler = GetHQHandler;
+            if (hQHandler == null) return dataItem;
+
+            for (int i = 0; i <= (int)LeadName.V6; i++)
+            {
+                float relativeDecrease = hQHandler.GetRCQRel(i);   // 相对下降值(%)
+                float absoluteDecrease = hQHandler.GetRCQDiff(i);  // 绝对下降值(μV)
+
+                bool matches = absoluteDecrease > GRADED_ABSOLUTE_DECREASE
+                            && relativeDecreaseMatches(relativeDecrease);
+                string value = matches ? ((LeadName)i).ToString() : string.Empty;
+
+                switch ((LeadName)i)
+                {
+                    case LeadName.I: dataItem.IValue = value; break;
+                    case LeadName.II: dataItem.IiValue = value; break;
+                    case LeadName.III: dataItem.IiiValue = value; break;
+                    case LeadName.aVR: dataItem.AvrValue = value; break;
+                    case LeadName.aVL: dataItem.AvlValue = value; break;
+                    case LeadName.aVF: dataItem.AvfValue = value; break;
+                    case LeadName.V1: dataItem.V1Value = value; break;
+                    case LeadName.V2: dataItem.V2Value = value; break;
+                    case LeadName.V3: dataItem.V3Value = value; break;
+                    case LeadName.V4: dataItem.V4Value = value; break;
+                    case LeadName.V5: dataItem.V5Value = value; break;
+                    case LeadName.V6: dataItem.V6Value = value; break;
+                }
+            }
+
+            return dataItem;
         }
 
         /// <summary>
@@ -908,7 +1004,7 @@ namespace PrintPlugin
             try
             {
                 // 1. Get Excel template path
-                string templatePath = Path.Combine(Application.StartupPath, "Templates", "Sprint_template.xlsx");
+                string templatePath = GetTemplatePath();
 
                 // 2. Create the target reports folder
                 string parentDir = Directory.GetParent(Application.StartupPath).FullName;
@@ -1634,6 +1730,9 @@ namespace PrintPlugin
             testManager = TestManager.GetInstance();
             dataManager = DataManager.GetInstance();
 
+            _reportTemplate = StressReportTemplate.ForFile(GetTemplatePath());
+            _log.Info($"Report template layout: {(_reportTemplate.GradedLeadLevels ? "第一/第二等级关注导联" : "阳性/临界导联")}");
+
             string excelFile = GetReportOutputPath(testManager);
             if (File.Exists(excelFile)) // try to load existing report data
             {
@@ -1847,6 +1946,13 @@ namespace PrintPlugin
             RecalcTargetHeartRate();
         }
 
+        // The report template installed under Templates\ in the EXE folder. Either flavour
+        // ships under this one name; StressReportTemplate recognises which one it is.
+        private static string GetTemplatePath()
+        {
+            return Path.Combine(Application.StartupPath, "Templates", "Sprint_template.xlsx");
+        }
+
         public string GetReportOutputPath(TestManager testManager)
         {
             // (2) ===== target folder  ..\reports  =================================
@@ -1871,45 +1977,41 @@ namespace PrintPlugin
             return outputPath;
         }
 
-        private void BtnSave_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                // (1) Excel template under “Templates” in the EXE folder
-                string templatePath = Path.Combine(Application.StartupPath,
-                                                   "Templates",
-                                                   "Sprint_template.xlsx");
-
-                // (2) ===== target folder  ..\repors  =================================
-                string parentDir = Directory.GetParent(Application.StartupPath).FullName;
-                string reportsDir = Path.Combine(parentDir, "reports");
-                Directory.CreateDirectory(reportsDir);              // ok if it already exists
-
-
-
-                // (4) create exporter and write the file
-                ExcelReportExporter exporter = new ExcelReportExporter(templatePath,
-                                                                       _data,
-                                                                       dataSource);
-                exporter.OutputPath = GetReportOutputPath(testManager);  // <-- set the output path explicitly
-                exporter.ExportToExcel();                  // export to file only
-                _log.Info($"Report saved to {exporter.OutputPath}");
-                MessageBox.Show("暂存成功。");
-            }
-            catch (Exception ex)
-            {
-                _log.Error("Report export (暂存) failed", ex);
-                MessageBox.Show($"导出报告时出错:\n{ex.Message}",
-                                "错误",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Error);
-            }
-        }
-
         private async Task BtnPrint_ClickAsync(object sender, EventArgs e)
         {
-            _log.Info("Print requested");
-            var btn = sender as Button;
+            await RunReportAsync(sender as Button, null);
+        }
+
+        // 保存PDF: the same report and the same single print job as 打印, but sent to
+        // Windows' "Microsoft Print to PDF" driver into a file chosen by the user.
+        private async Task BtnSavePdf_ClickAsync(object sender, EventArgs e)
+        {
+            string pdfPath;
+            using (SaveFileDialog dialog = new SaveFileDialog())
+            {
+                dialog.Title = "保存PDF报告";
+                dialog.Filter = "PDF 文件 (*.pdf)|*.pdf";
+                dialog.DefaultExt = "pdf";
+                dialog.AddExtension = true;
+                dialog.OverwritePrompt = true;
+                dialog.InitialDirectory = GetReportsDir();
+                dialog.FileName = GetDefaultPdfFileName();
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                pdfPath = dialog.FileName;
+            }
+            await RunReportAsync(sender as Button, pdfPath);
+        }
+
+        // Builds the Excel report, renders its pages and sends them with the host
+        // form page as one print job: to the default printer when pdfOutputPath is
+        // null, otherwise into that PDF file. Returns true when the job succeeded.
+        private async Task<bool> RunReportAsync(Button btn, string pdfOutputPath)
+        {
+            bool savePdf = !string.IsNullOrEmpty(pdfOutputPath);
+            _log.Info(savePdf ? $"Save PDF requested: {pdfOutputPath}" : "Print requested");
             if (btn != null)
             {
                 btn.Enabled = false;
@@ -1918,9 +2020,7 @@ namespace PrintPlugin
             try
             {
                 // (1) Excel template under “Templates” in the EXE folder
-                string templatePath = Path.Combine(Application.StartupPath,
-                                                   "Templates",
-                                                   "Sprint_template.xlsx");
+                string templatePath = GetTemplatePath();
 
                 // (2) ===== target folder  ..\repors  =================================
                 string parentDir = Directory.GetParent(Application.StartupPath).FullName;
@@ -1959,7 +2059,7 @@ namespace PrintPlugin
                                         "文件删除失败",
                                         MessageBoxButtons.OK,
                                         MessageBoxIcon.Warning);
-                        return; // abort printing
+                        return false; // abort printing
                     }
                 }
 
@@ -1974,19 +2074,54 @@ namespace PrintPlugin
                 // Pass the report's PrintDocument to the host print form, which
                 // chains its pages into the same print job — a PDF printer then
                 // produces one file instead of two.
+                bool sent;
                 using (reportDocument)
                 {
-                    this._hostPrintForm.Execute(reportDocument);
+                    if (savePdf && File.Exists(pdfOutputPath))
+                    {
+                        File.Delete(pdfOutputPath);   // the dialog already confirmed the overwrite
+                    }
+                    sent = this._hostPrintForm.Execute(reportDocument, pdfOutputPath);
                 }
-                _log.Info($"Print finished, report: {outputPath}");
+                if (!savePdf)
+                {
+                    _log.Info($"Print finished, report: {outputPath}");
+                    return true;
+                }
+                if (!sent)
+                {
+                    MessageBox.Show($"无法保存PDF：未找到打印机“{PrintForm.PDF_PRINTER_NAME}”，请在 Windows 中启用该功能。",
+                                    "保存PDF失败",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Error);
+                    return false;
+                }
+                // The spooler writes the file after Print() returns; wait for it.
+                bool written = await Task.Run(() => WaitForFile(pdfOutputPath, TimeSpan.FromSeconds(30)));
+                if (!written)
+                {
+                    _log.Error($"PDF file was not produced: {pdfOutputPath}");
+                    MessageBox.Show($"PDF 文件未生成，请检查打印机“{PrintForm.PDF_PRINTER_NAME}”是否可用。",
+                                    "保存PDF失败",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Error);
+                    return false;
+                }
+                _log.Info($"PDF saved: {pdfOutputPath}");
+                MessageBox.Show($"PDF 已保存：\n{pdfOutputPath}",
+                                "保存PDF",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Information);
+                return true;
             }
             catch (Exception ex)
             {
-                _log.Error("Print failed", ex);
-                MessageBox.Show($"导出/打印报告时出错:\n{ex.Message}",
+                _log.Error(savePdf ? "Save PDF failed" : "Print failed", ex);
+                MessageBox.Show((savePdf ? "保存PDF报告时出错:\n" : "导出/打印报告时出错:\n") + ex.Message,
                                 "错误",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Error);
+                return false;
             }
             finally
             {
@@ -1995,6 +2130,76 @@ namespace PrintPlugin
                     btn.Enabled = true;
                 }
             }
+        }
+
+        // Waits until the PDF driver has finished writing the file: it exists,
+        // is non-empty, its size has stopped changing and the spooler has
+        // released it (it stays locked for a moment after Print() returns).
+        private static bool WaitForFile(string path, TimeSpan timeout)
+        {
+            DateTime deadline = DateTime.Now + timeout;
+            long lastLength = -1;
+            while (DateTime.Now < deadline)
+            {
+                if (File.Exists(path))
+                {
+                    long length = new FileInfo(path).Length;
+                    if (length > 0 && length == lastLength && IsFileReleased(path))
+                    {
+                        return true;
+                    }
+                    lastLength = length;
+                }
+                System.Threading.Thread.Sleep(500);
+            }
+            return false;
+        }
+
+        private static bool IsFileReleased(string path)
+        {
+            try
+            {
+                using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    return true;
+                }
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+        }
+
+        // ..\reports next to the exe folder (created on demand).
+        private static string GetReportsDir()
+        {
+            string parentDir = Directory.GetParent(Application.StartupPath).FullName;
+            string reportsDir = Path.Combine(parentDir, "reports");
+            Directory.CreateDirectory(reportsDir);
+            return reportsDir;
+        }
+
+        // Default 保存PDF name: the analyzed recording's own file name plus a "-S" (stress)
+        // marker - "朱元洪-20260726-143830-男-56岁.XML" gives
+        // "朱元洪-20260726-143830-男-56岁-S.pdf". Falls back to the patient-based report name
+        // when no source file is known (it comes off disk, so it needs no sanitizing).
+        private static string GetDefaultPdfFileName()
+        {
+            string baseName = TestManager.GetInstance().CurrentTestBaseName;
+            if (string.IsNullOrWhiteSpace(baseName))
+            {
+                baseName = GetPatientFileBaseName();
+            }
+            return baseName + "-S.pdf";
+        }
+
+        // "<name>_<id part>" with invalid file-name characters replaced, as used for the report files.
+        private static string GetPatientFileBaseName()
+        {
+            TestManager tm = TestManager.GetInstance();
+            string patientIdPart = tm.PatientInfo.Id.Split(new char[] { '.' })[1];
+            string baseFileName = $"{tm.PatientInfo.FirstName}_{patientIdPart}";
+            return new string(baseFileName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
         }
 
         private void CmbPrinters_SelectedIndexChanged(object sender, EventArgs e)

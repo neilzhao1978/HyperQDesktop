@@ -11,43 +11,6 @@ namespace PrintPlugin
 {
     public sealed class StressExcelReportImporter
     {
-        /* ====================================================== */
-        /*  Worksheet address constants (match exporter)          */
-        /* ====================================================== */
-
-        private const string CELL_PATIENT_NAME = "C2";
-        private const string CELL_PATIENT_GENDER = "E2";
-        private const string CELL_PATIENT_AGE = "G2";
-        private const string CELL_PATIENT_HEIGHT = "I2";
-        private const string CELL_PATIENT_WEIGHT = "L2";
-        private const string CELL_PATIENT_BMI = "O2";
-        private const string CELL_PATIENT_MEDICATION = "D3";
-
-        // Test parameters
-        private const string CELL_RESTING_HR = "D6";
-        private const string CELL_MAX_HR = "D8";
-        private const string CELL_MAX_HR_RATIO = "J8";
-        private const string CELL_EXERCISE_DURATION = "D9";
-        private const string CELL_HIGH_FREQ_QRS_DURATION = "D10";
-        private const string CELL_INIT_VOLTAGE = "D11";
-        private const string CELL_MAX_VOLTAGE = "D12";
-        // If Target HR is present elsewhere, please specify row/column!
-
-        // Lead-data table (first data row):
-        private const int LEAD_TABLE_START_ROW = 14; // row index in template (1-based)
-        private static readonly string[] LEAD_TABLE_COLS =
-            { "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O" };
-
-        // Analysis results / conclusions:
-        private const string CELL_CONCLUSION_TITLE = "A21"; // just the word "结论："
-        private const string CELL_CONCLUSION_VAL = "A23"; // conclusion result field
-        private const string CELL_SPORTS_TEST = "B21"; // first report text
-        private const string CELL_ST_ANALYSIS_RESULT = "B25"; // (if you want, adjust as needed)
-        private const string CELL_FINAL_CONCLUSION = "A26"; // (if you want, adjust as needed)
-
-        private const string COL_NAME = "C";
-
-
         static StressExcelReportImporter()
         {
             SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY");
@@ -58,41 +21,46 @@ namespace PrintPlugin
             var wb = ExcelFile.Load(filePath);
             var ws = wb.Worksheets[worksheetIndex];
 
-            var patient = ReadPatient(ws);
-            var items = ReadDataItems(ws);
+            // A saved report keeps the labels of the template it was exported from, so the
+            // layout is recognised from the sheet rather than from the installed template.
+            var layout = StressReportTemplate.Detect(ws);
+
+            var patient = ReadPatient(ws, layout);
+            var items = ReadDataItems(ws, layout);
 
             return new StressImportResult
             {
                 PatientData = patient,
-                DataItems = items
+                DataItems = items,
+                Template = layout
             };
         }
 
-        private PatientData ReadPatient(ExcelWorksheet ws)
+        private PatientData ReadPatient(ExcelWorksheet ws, StressReportTemplate layout)
         {
             var p = new PatientData
             {
-                Name = GetCellString(ws, CELL_PATIENT_NAME),
-                Gender = GetCellString(ws, CELL_PATIENT_GENDER),
-                Age = GetCellInt(ws, CELL_PATIENT_AGE),
-                Height = GetCellFloat(ws, CELL_PATIENT_HEIGHT),
-                Weight = GetCellFloat(ws, CELL_PATIENT_WEIGHT),
-                BMI = GetCellFloat(ws, CELL_PATIENT_BMI),
-                MedName = GetCellString(ws, CELL_PATIENT_MEDICATION),
+                Name = GetCellString(ws, layout.PatientNameCell),
+                Gender = GetCellString(ws, layout.PatientGenderCell),
+                Age = GetCellInt(ws, layout.PatientAgeCell),
+                Height = GetCellFloat(ws, layout.PatientHeightCell),
+                Weight = GetCellFloat(ws, layout.PatientWeightCell),
+                BMI = GetCellFloat(ws, layout.PatientBmiCell),
+                MedName = GetCellString(ws, layout.MedicationCell),
 
-                RestingHeartRate = GetCellInt(ws, CELL_RESTING_HR),
-                MaxHeartRate = GetCellInt(ws, CELL_MAX_HR),
-                MaxHeartRateRatio = GetCellPercentAsDouble(ws, CELL_MAX_HR_RATIO),
-                ExerciseDuration = GetCellDurationSeconds(ws, CELL_EXERCISE_DURATION),
-                HighFreqQRSDuration = GetCellInt(ws, CELL_HIGH_FREQ_QRS_DURATION),
-                MaxVoltage = GetCellFloat(ws, CELL_MAX_VOLTAGE),
+                RestingHeartRate = GetCellInt(ws, layout.RestingHrCell),
+                MaxHeartRate = GetCellInt(ws, layout.MaxHrCell),
+                MaxHeartRateRatio = GetCellPercentAsDouble(ws, layout.MaxHrRatioCell),
+                ExerciseDuration = GetCellDurationSeconds(ws, layout.ExerciseDurationCell),
+                HighFreqQRSDuration = GetCellInt(ws, layout.HighFreqQrsDurationCell),
+                MaxVoltage = GetCellFloat(ws, layout.MaxVoltageCell),
 
-                STAnalysisResult = GetCellString(ws, CELL_CONCLUSION_VAL),
-                FinalAnalysisConclusion = GetCellString(ws, CELL_FINAL_CONCLUSION),
+                STAnalysisResult = GetCellString(ws, layout.StConclusionCell),
+                FinalAnalysisConclusion = GetCellString(ws, layout.FinalConclusionCell),
 
                 // Not exported; leave defaults
                 TargetHeartRate = 0,
-                MinInitVoltage = GetCellFloat(ws, CELL_INIT_VOLTAGE), // Not exported; leave default
+                MinInitVoltage = GetCellFloat(ws, layout.InitVoltageCell), // Not exported; leave default
                 QRSAnalysisResult = null,
                 RiskLevel = null,
                 STFlag = null
@@ -101,59 +69,40 @@ namespace PrintPlugin
             return p;
         }
 
-        private List<DataItem> ReadDataItems(ExcelWorksheet ws)
+        private List<DataItem> ReadDataItems(ExcelWorksheet ws, StressReportTemplate layout)
         {
             var list = new List<DataItem>();
 
-            // Iterate downward from LEAD_TABLE_START_ROW until a fully empty row is encountered.
-            // A row is considered empty if both the name cell and all 12 lead cells are blank.
-            int row = LEAD_TABLE_START_ROW;
-            int safetyCounter = 0;
-            const int SafetyMax = 7; // guard against infinite loops
-
-            while (safetyCounter++ < SafetyMax)
+            // One row per indicator, in template order, starting at LeadTableStartRow.
+            // A row whose 12 lead cells are all blank is still kept: an indicator with no
+            // hits (no positive lead, no noisy lead, ...) has to stay in the grid.
+            //
+            // The names come from the layout rather than from the sheet's own label column:
+            // the graded template spells its first two rows out in full ("第一等级关注导联
+            // （相对下降>50%，绝对下降>1μV）", over two lines), which is not what the
+            // on-screen grid should show.
+            for (int index = 0; index < layout.IndicatorNames.Length; index++)
             {
-                string name = GetCellString(ws, COL_NAME + row);
+                int row = layout.LeadTableStartRow + index;
+                string name = layout.IndicatorNames[index];
+                string[] cols = layout.LeadTableCols;
 
                 // Read 12-lead values
-                string i = GetCellString(ws, LEAD_TABLE_COLS[0] + row);
-                string ii = GetCellString(ws, LEAD_TABLE_COLS[1] + row);
-                string iii = GetCellString(ws, LEAD_TABLE_COLS[2] + row);
-                string avr = GetCellString(ws, LEAD_TABLE_COLS[3] + row);
-                string avl = GetCellString(ws, LEAD_TABLE_COLS[4] + row);
-                string avf = GetCellString(ws, LEAD_TABLE_COLS[5] + row);
-                string v1 = GetCellString(ws, LEAD_TABLE_COLS[6] + row);
-                string v2 = GetCellString(ws, LEAD_TABLE_COLS[7] + row);
-                string v3 = GetCellString(ws, LEAD_TABLE_COLS[8] + row);
-                string v4 = GetCellString(ws, LEAD_TABLE_COLS[9] + row);
-                string v5 = GetCellString(ws, LEAD_TABLE_COLS[10] + row);
-                string v6 = GetCellString(ws, LEAD_TABLE_COLS[11] + row);
-
-                bool isAllLeadEmpty =
-                    string.IsNullOrWhiteSpace(i) &&
-                    string.IsNullOrWhiteSpace(ii) &&
-                    string.IsNullOrWhiteSpace(iii) &&
-                    string.IsNullOrWhiteSpace(avr) &&
-                    string.IsNullOrWhiteSpace(avl) &&
-                    string.IsNullOrWhiteSpace(avf) &&
-                    string.IsNullOrWhiteSpace(v1) &&
-                    string.IsNullOrWhiteSpace(v2) &&
-                    string.IsNullOrWhiteSpace(v3) &&
-                    string.IsNullOrWhiteSpace(v4) &&
-                    string.IsNullOrWhiteSpace(v5) &&
-                    string.IsNullOrWhiteSpace(v6);
-
-                // Stop at first fully empty row (name + all 12 lead values empty).
-                if (string.IsNullOrWhiteSpace(name) && isAllLeadEmpty)
-                    break;
-
-                // If name is blank but lead values exist, provide an empty string (DataItem requires a name).
-                if (name == null) name = string.Empty;
+                string i = GetCellString(ws, cols[0] + row);
+                string ii = GetCellString(ws, cols[1] + row);
+                string iii = GetCellString(ws, cols[2] + row);
+                string avr = GetCellString(ws, cols[3] + row);
+                string avl = GetCellString(ws, cols[4] + row);
+                string avf = GetCellString(ws, cols[5] + row);
+                string v1 = GetCellString(ws, cols[6] + row);
+                string v2 = GetCellString(ws, cols[7] + row);
+                string v3 = GetCellString(ws, cols[8] + row);
+                string v4 = GetCellString(ws, cols[9] + row);
+                string v5 = GetCellString(ws, cols[10] + row);
+                string v6 = GetCellString(ws, cols[11] + row);
 
                 var di = new DataItem(name, i, ii, iii, avr, avl, avf, v1, v2, v3, v4, v5, v6);
                 list.Add(di);
-
-                row++;
             }
 
             return list;
@@ -163,6 +112,9 @@ namespace PrintPlugin
 
         private static string GetCellString(ExcelWorksheet ws, string address)
         {
+            if (string.IsNullOrEmpty(address))
+                return string.Empty;
+
             var cell = ws.Cells[address];
             if (cell?.Value == null)
                 return string.Empty;
@@ -183,6 +135,8 @@ namespace PrintPlugin
 
         private static int GetCellInt(ExcelWorksheet ws, string address)
         {
+            if (string.IsNullOrEmpty(address)) return 0;
+
             var cell = ws.Cells[address];
             object v = cell?.Value;
             if (v == null) return 0;
@@ -199,6 +153,8 @@ namespace PrintPlugin
 
         private static float GetCellFloat(ExcelWorksheet ws, string address)
         {
+            if (string.IsNullOrEmpty(address)) return 0f;
+
             var cell = ws.Cells[address];
             object v = cell?.Value;
             if (v == null) return 0f;
@@ -215,6 +171,8 @@ namespace PrintPlugin
 
         private static double GetCellPercentAsDouble(ExcelWorksheet ws, string address)
         {
+            if (string.IsNullOrEmpty(address)) return 0.0;
+
             var cell = ws.Cells[address];
             object v = cell?.Value;
             if (v == null) return 0.0;
@@ -246,6 +204,8 @@ namespace PrintPlugin
 
         private static int GetCellDurationSeconds(ExcelWorksheet ws, string address)
         {
+            if (string.IsNullOrEmpty(address)) return 0;
+
             var cell = ws.Cells[address];
             object v = cell?.Value;
             if (v == null) return 0;
@@ -291,6 +251,9 @@ namespace PrintPlugin
         {
             public PatientData PatientData { get; set; }
             public List<DataItem> DataItems { get; set; }
+
+            /// <summary>The layout the report turned out to be in.</summary>
+            public StressReportTemplate Template { get; set; }
         }
     }
 }

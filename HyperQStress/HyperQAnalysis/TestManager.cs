@@ -52,6 +52,31 @@ namespace HyperQAnalysis
 
 		public string Department { get; set; }
 
+		// File the currently loaded test came from: the vendor XML for a fresh analysis, the
+		// "<name>_bsp" record when a saved test is opened. Transient only - not part of the
+		// _bsp serialization - and used to name exported files after the original recording.
+		public string CurrentTestFile { get; private set; }
+
+		// The original recording's file name without extension, e.g.
+		// "朱元洪-20260726-143830-男-56岁" for both "朱元洪-20260726-143830-男-56岁.XML" and its
+		// "朱元洪-20260726-143830-男-56岁_bsp" record. Empty when no test has been loaded.
+		public string CurrentTestBaseName
+		{
+			get
+			{
+				if (string.IsNullOrEmpty(CurrentTestFile))
+				{
+					return string.Empty;
+				}
+				string filename = Path.GetFileName(CurrentTestFile);
+				if (filename.EndsWith(StoreTests.FILE_SUFFIX))
+				{
+					return filename.Substring(0, filename.Length - StoreTests.FILE_SUFFIX.Length);
+				}
+				return Path.GetFileNameWithoutExtension(filename);
+			}
+		}
+
 		public PatientInfo PatientInfo => _patientInfo;
 		public AnalysisTestInfo AnalysisTestInfo => _testInfo;
 		public TestMetaData Metadata => metadata;
@@ -83,6 +108,7 @@ namespace HyperQAnalysis
 
 		public ParseStatus PrepareMetaData(string patientMetaFile)
 		{
+			CurrentTestFile = patientMetaFile;
 			_testInfo = new AnalysisTestInfo();
 			_patientInfo = new PatientInfo();
 			_clinicInfo = new ClinicInfo();
@@ -142,6 +168,7 @@ namespace HyperQAnalysis
 
 		public bool RunSync(string patientMetaFile, string ecgFile, MetaData metaData, out string bspFile)
 		{
+			CurrentTestFile = patientMetaFile;
 			bspFile = string.Empty;
 			_testInfo = new AnalysisTestInfo();
 			_patientInfo = new PatientInfo();
@@ -203,6 +230,7 @@ namespace HyperQAnalysis
 
 		public void Load(string patientDatFile, bool isHistory)
 		{
+			CurrentTestFile = patientDatFile;
 			DataManager.GetInstance().ToString();
 			DataManager.GetInstance().Init(DeviceType);
 			List<LeadResult> leadResults = new List<LeadResult>();
