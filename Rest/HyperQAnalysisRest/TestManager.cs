@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 #if !HEADLESS
 using System.Windows.Forms;
 using HyperQAnalysisRest.Ens;
@@ -40,6 +41,31 @@ namespace HyperQAnalysisRest
 
 		public string Department { get; set; }
 
+		// File the currently loaded test came from: the vendor XML for a fresh analysis, the
+		// "<name>_bsp" record when a saved test is opened. Transient only - not part of the
+		// _bsp serialization - and used to name exported files after the original recording.
+		public string CurrentTestFile { get; private set; }
+
+		// The original recording's file name without extension, e.g.
+		// "朱元洪-20260726-143830-男-56岁" for both "朱元洪-20260726-143830-男-56岁.XML" and its
+		// "朱元洪-20260726-143830-男-56岁_bsp" record. Empty when no test has been loaded.
+		public string CurrentTestBaseName
+		{
+			get
+			{
+				if (string.IsNullOrEmpty(CurrentTestFile))
+				{
+					return string.Empty;
+				}
+				string filename = Path.GetFileName(CurrentTestFile);
+				if (filename.EndsWith(StoreTests.FILE_SUFFIX))
+				{
+					return filename.Substring(0, filename.Length - StoreTests.FILE_SUFFIX.Length);
+				}
+				return Path.GetFileNameWithoutExtension(filename);
+			}
+		}
+
 		public PatientInfo PatientInfo => _patientInfo;
 		public AnalysisTestInfo AnalysisTestInfo => _testInfo;
 
@@ -70,6 +96,7 @@ namespace HyperQAnalysisRest
 
 		public bool PrepareMetaData(string patientMetaFile)
 		{
+			CurrentTestFile = patientMetaFile;
 			_testInfo = new AnalysisTestInfo();
 			_patientInfo = new PatientInfo();
 			_clinicInfo = new ClinicInfo();
@@ -83,6 +110,7 @@ namespace HyperQAnalysisRest
 #if !HEADLESS
 		public bool Run(string patientMetaFile, string ecgFile, List<RestTestHistory> restTestHistorys, int numberOfTestsLeft, out string bspFile)
 		{
+			CurrentTestFile = patientMetaFile;
 			bspFile = string.Empty;
 			_testInfo = new AnalysisTestInfo();
 			_patientInfo = new PatientInfo();
@@ -149,6 +177,7 @@ namespace HyperQAnalysisRest
 		// was removed, and the registry counter is consumed by the caller.
 		public bool RunSync(string patientMetaFile, string ecgFile, List<RestTestHistory> restTestHistorys, out string bspFile)
 		{
+			CurrentTestFile = patientMetaFile;
 			bspFile = string.Empty;
 			_testInfo = new AnalysisTestInfo();
 			_patientInfo = new PatientInfo();
@@ -240,6 +269,7 @@ namespace HyperQAnalysisRest
 
 		public void Load(string patientDatFile, RestTestHistory restTestHistory, bool bStartTime)
 		{
+			CurrentTestFile = patientDatFile;
 			DataManager.GetInstance().Init();
 			StoreTests.Load(patientDatFile, out _testInfo, out _patientInfo, out var restHQData, out var longAveECGData, out var restTestHistorys, out var leadResults);
 			if (restTestHistory == null)

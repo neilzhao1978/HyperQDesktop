@@ -33,6 +33,11 @@ namespace HyperQAnalysisRest.Printouts
 		private ContinuationPrintDocument _continuation;
 		private int _formPageCount;
 
+		// Windows' built-in PDF printer driver, used by Execute(continuation, pdfOutputPath).
+		public static readonly string PDF_PRINTER_NAME = "Microsoft Print to PDF";
+
+		private Exception _lastPrintError;
+
 		public PrintForm(BasePrintForm frm, bool landscape, int pageNo, int totalPages, PrintController controller)
 		{
 			_frm = frm;
@@ -49,12 +54,35 @@ namespace HyperQAnalysisRest.Printouts
 
 		public void Execute(ContinuationPrintDocument continuation)
 		{
+			Execute(continuation, null);
+		}
+
+		// Same single print job as Execute(continuation) - the form page(s) followed by the
+		// chained report pages - but when pdfOutputPath is given the job goes to Windows'
+		// "Microsoft Print to PDF" driver with PrintToFile, so it lands in that file instead
+		// of on the default printer. Returns false when the driver is not installed or the
+		// job failed (details in the log); the file itself is written asynchronously by the
+		// spooler, so callers should wait for it to appear.
+		public bool Execute(ContinuationPrintDocument continuation, string pdfOutputPath)
+		{
 			_continuation = continuation;
+			_lastPrintError = null;
 			if (_frm != null && _frm.Initialized)
 			{
                 TestManager instance = TestManager.GetInstance();
                 string documentName = instance.PatientInfo.FirstName + "_" + instance.PatientInfo.Id.Split(new char[]{'.'})[1];
                 PrintDocument printDocument = new PrintDocument();
+				if (!string.IsNullOrEmpty(pdfOutputPath))
+				{
+					printDocument.PrinterSettings.PrinterName = PDF_PRINTER_NAME;
+					if (!printDocument.PrinterSettings.IsValid)
+					{
+						_log.Error($"Cannot save PDF: printer '{PDF_PRINTER_NAME}' is not installed");
+						return false;
+					}
+					printDocument.PrinterSettings.PrintToFile = true;
+					printDocument.PrinterSettings.PrintFileName = pdfOutputPath;
+				}
 				if (!printDocument.PrinterSettings.DefaultPageSettings.PaperSize.PaperName.Contains("A4"))
 				{
 					_shift = LETTER_SHIFT;
@@ -66,12 +94,15 @@ namespace HyperQAnalysisRest.Printouts
 				_paperWidth = printDocument.DefaultPageSettings.Bounds.Width;
 				_paperHeight = printDocument.DefaultPageSettings.Bounds.Height;
 				_formPageCount = (int)Math.Ceiling((double)_frm.Width / (double)_paperWidth) * (int)Math.Ceiling((double)_frm.Height / (double)_paperHeight);
+				_log.Info($"Printing document '{documentName}' to '{printDocument.PrinterSettings.PrinterName}'" + ((_continuation != null) ? " with chained report pages" : "") + (string.IsNullOrEmpty(pdfOutputPath) ? "" : $", PDF file '{pdfOutputPath}'"));
                 printDocument.DocumentName = documentName;
                 printDocument.BeginPrint += PrintDocument_BeginPrint;
 				printDocument.QueryPageSettings += PrintDocument_QueryPageSettings;
 				printDocument.PrintPage += PrintDocument_PrintPage;
 				ThreadPoolPrintCallback(printDocument);
+				return _lastPrintError == null;
 			}
+			return false;
 		}
 
 		private void PrintDocument_BeginPrint(object sender, PrintEventArgs e)
@@ -93,6 +124,7 @@ namespace HyperQAnalysisRest.Printouts
 			}
 			catch (Exception ex)
 			{
+				_lastPrintError = ex;
 				_log.Error(ex);
 			}
 		}

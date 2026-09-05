@@ -8,6 +8,8 @@ using System.Windows.Forms;
 
 public class RestExcelReportExporter
 {
+    private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(RestExcelReportExporter));
+
     private RestPatientData patientData;
     private List<DataItem> dataSource;
 
@@ -112,33 +114,81 @@ public class RestExcelReportExporter
         var workbook = ExcelFile.Load(templatePath);
         var ws = workbook.Worksheets[0]; // Or use named sheet if you like
 
-        // ------- Write single-value fields, adjust cell addresses as per template -------
-        ws.Cells["B2"].Value = patientData.Name;
-        ws.Cells["D2"].Value = patientData.Gender;
-        ws.Cells["F2"].Value = patientData.Age;
-        ws.Cells["H2"].Value = patientData.Height;
-        ws.Cells["K2"].Value = patientData.Weight;
-        ws.Cells["N2"].Value = patientData.BMI.ToString("0.00");
-        ws.Cells["C3"].Value = string.IsNullOrEmpty(patientData.MedName) ? "无" : patientData.MedName;
+        // Which flavour of the template is installed - the cell addresses differ, and
+        // only the old one has a 常规心电图报告 conclusion to fill.
+        RestReportTemplate layout = RestReportTemplate.Detect(ws);
+        _log.Info($"Report template layout: {(layout.HasEcgReport ? "常规心电图报告 + 高频QRS静息检测报告" : "高频QRS静息检测结论")}");
 
-        // Main indicators, row 7 (the "结果" row)
-        ws.Cells["B7"].Value = patientData.RestingHeartRate;        // 静息心率（次/分）
-        ws.Cells["C7"].Value = patientData.HighFreqQRSDuration;     // 高频QRS时限(ms)
-        ws.Cells["E7"].Value = patientData.PeakVoltageMax;          // 最高峰值电压(μV)
-        ws.Cells["G7"].Value = patientData.PeakVoltageMin;          // 最低峰值电压(μV)
-        ws.Cells["I7"].Value = patientData.PeakVoltageAvg12;        // 12导峰值电压平均值
-        ws.Cells["K7"].Value = patientData.PeakVoltageAvgLimb;      // 肢导峰值电压平均值
-        ws.Cells["M7"].Value = patientData.PeakVoltageAvgChest;     // 胸导峰值电压平均值
-        ws.Cells["O7"].Value = patientData.VoltageRatioLimbChest;   // 电压比值（肢导/胸导）
+        WritePatientInfo(ws, layout);
+        WriteExamInfo(ws, layout);
+        WriteTestParameters(ws, layout);
+        WriteLeadData(ws, layout);
+        WriteAnalysisResults(ws, layout);
 
-        // ------- Write 12-lead array fields from DataItem -------
-        string[] dataItemNames = { "HFMI", "一级关注", "二级关注", "峰值电压(μV)", "高频QRS波形", "噪声导联" };
-        int itemStartCol = 2; // B column (1-indexed for GemBox; 0-based in code)
-        int itemStartRow = 10; // Assuming starts at row 25 in Excel (0-based in code)
+        // Save
+        workbook.Save(outputPath);
+    }
 
-        for (int n = 0; n < dataItemNames.Length; n++)
+    private void WritePatientInfo(ExcelWorksheet ws, RestReportTemplate layout)
+    {
+        Set(ws, layout.PatientNameCell, patientData.Name);
+        Set(ws, layout.PatientGenderCell, patientData.Gender);
+        Set(ws, layout.PatientAgeCell, patientData.Age);
+        Set(ws, layout.PatientHeightCell, patientData.Height);
+        Set(ws, layout.PatientWeightCell, patientData.Weight);
+        Set(ws, layout.PatientBmiCell, patientData.BMI.ToString("0.00"));
+        Set(ws, layout.MedicationCell, string.IsNullOrEmpty(patientData.MedName) ? "无" : patientData.MedName);
+    }
+
+    // ID / 门诊号 / 住院号 / 申请科室 / 医院名称 / 检查时间 are not part of RestPatientData
+    // (the form has no editable field for them), so they are taken straight from the
+    // loaded test - the ENS exam info TestManager holds plus the test info. The old
+    // template has no header for any of them; there its cells are null and every Set
+    // below is a no-op.
+    private static void WriteExamInfo(ExcelWorksheet ws, RestReportTemplate layout)
+    {
+        HyperQAnalysisRest.TestManager testManager = HyperQAnalysisRest.TestManager.GetInstance();
+        if (testManager == null) return;
+
+        Persistence.DataObj.PatientInfo patientInfo = testManager.PatientInfo;
+        if (patientInfo != null)
+            Set(ws, layout.PatientIdCell, patientInfo.Id);
+
+        Set(ws, layout.OutpatientNoCell, testManager.OutpatientNo);
+        Set(ws, layout.InpatientNoCell, testManager.InpatientNo);
+        Set(ws, layout.DepartmentCell, testManager.Department);
+
+        Persistence.DataObj.AnalysisTestInfo testInfo = testManager.AnalysisTestInfo;
+        if (testInfo != null && testInfo.StartTime != DateTime.MinValue)
+            Set(ws, layout.ExamTimeCell, testInfo.StartTime.ToString("yyyy-MM-dd"));
+
+        // The template ships with one hospital's name in the title; use the name the ENS
+        // record carries when there is one, and leave the template text alone otherwise.
+        if (layout.TitleCell != null && !string.IsNullOrWhiteSpace(testManager.HospitalName))
+            Set(ws, layout.TitleCell, testManager.HospitalName + "  " + layout.ReportTitle);
+    }
+
+    // Main indicators, the "结果" row
+    private void WriteTestParameters(ExcelWorksheet ws, RestReportTemplate layout)
+    {
+        Set(ws, layout.RestingHrCell, patientData.RestingHeartRate);              // 静息心率（次/分）
+        Set(ws, layout.HighFreqQrsDurationCell, patientData.HighFreqQRSDuration); // 高频QRS时限(ms)
+        Set(ws, layout.PeakVoltageMaxCell, patientData.PeakVoltageMax);           // 最高峰值电压(μV)
+        Set(ws, layout.PeakVoltageMinCell, patientData.PeakVoltageMin);           // 最低峰值电压(μV)
+        Set(ws, layout.PeakVoltageAvg12Cell, patientData.PeakVoltageAvg12);       // 12导峰值电压平均值
+        Set(ws, layout.PeakVoltageAvgLimbCell, patientData.PeakVoltageAvgLimb);   // 肢导峰值电压平均值
+        Set(ws, layout.PeakVoltageAvgChestCell, patientData.PeakVoltageAvgChest); // 胸导峰值电压平均值
+        Set(ws, layout.VoltageRatioCell, patientData.VoltageRatioLimbChest);      // 电压比值（肢导/胸导）
+    }
+
+    // ------- Write 12-lead array fields from DataItem -------
+    private void WriteLeadData(ExcelWorksheet ws, RestReportTemplate layout)
+    {
+        string[] cols = layout.LeadTableCols;
+
+        for (int n = 0; n < layout.IndicatorNames.Length; n++)
         {
-            DataItem item = dataSource.Find(d => d.Name == dataItemNames[n]);
+            DataItem item = dataSource.Find(d => d.Name == layout.IndicatorNames[n]);
             if (item == null) continue;
 
             string[] arr = new string[]
@@ -147,17 +197,27 @@ public class RestExcelReportExporter
                 item.V1Value, item.V2Value, item.V3Value, item.V4Value, item.V5Value, item.V6Value
             };
 
+            int row = layout.LeadTableStartRow + n;
             for (int m = 0; m < arr.Length; m++)
             {
-                ws.Cells[itemStartRow + n, itemStartCol + m].Value = arr[m];
+                Set(ws, cols[m] + row, arr[m]);
             }
         }
+    }
 
-        ws.Cells["A19"].Value = patientData.ECGAnalysisResult;
-        ws.Cells["A22"].Value = patientData.FinalAnalysisConclusion;
+    private void WriteAnalysisResults(ExcelWorksheet ws, RestReportTemplate layout)
+    {
+        // 1、常规心电图报告 - only the old template has that section; on the current one
+        // EcgConclusionCell is null and the ECG result is left out of the report.
+        Set(ws, layout.EcgConclusionCell, patientData.ECGAnalysisResult);
+        Set(ws, layout.FinalConclusionCell, patientData.FinalAnalysisConclusion);
+    }
 
-        // Save
-        workbook.Save(outputPath);
+    private static void Set(ExcelWorksheet ws, string cell, object value)
+    {
+        if (cell == null || value == null) return;
+        if (value is string text && string.IsNullOrWhiteSpace(text)) return;
+        ws.Cells[cell].Value = value;
     }
 }
 
