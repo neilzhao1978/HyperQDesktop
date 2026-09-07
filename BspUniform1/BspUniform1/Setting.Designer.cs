@@ -29,6 +29,11 @@ namespace BspUniform1
         /// </summary>
         private void InitializeComponent()
         {
+            this.components = new System.ComponentModel.Container();
+            this.toolTipPath = new System.Windows.Forms.ToolTip(this.components);
+            this.toolTipPath.AutoPopDelay = 20000;
+            this.toolTipPath.InitialDelay = 300;
+            this.toolTipPath.ReshowDelay = 100;
             this.EdanPath = new System.Windows.Forms.Button();
             this.label1 = new System.Windows.Forms.Label();
             this.textBoxEdanPath = new System.Windows.Forms.TextBox();
@@ -97,7 +102,8 @@ namespace BspUniform1
             // 
             // textBoxEdanPath
             // 
-            this.textBoxEdanPath.Enabled = false;
+            this.textBoxEdanPath.BackColor = System.Drawing.SystemColors.Control;
+            this.textBoxEdanPath.ReadOnly = true;
             this.textBoxEdanPath.Location = new System.Drawing.Point(108, 24);
             this.textBoxEdanPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxEdanPath.Name = "textBoxEdanPath";
@@ -106,7 +112,8 @@ namespace BspUniform1
             // 
             // textBoxStressHyperQPath
             // 
-            this.textBoxStressHyperQPath.Enabled = false;
+            this.textBoxStressHyperQPath.BackColor = System.Drawing.SystemColors.Control;
+            this.textBoxStressHyperQPath.ReadOnly = true;
             this.textBoxStressHyperQPath.Location = new System.Drawing.Point(108, 51);
             this.textBoxStressHyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxStressHyperQPath.Name = "textBoxStressHyperQPath";
@@ -135,7 +142,8 @@ namespace BspUniform1
             // 
             // textBoxFilePath
             // 
-            this.textBoxFilePath.Enabled = false;
+            this.textBoxFilePath.BackColor = System.Drawing.SystemColors.Control;
+            this.textBoxFilePath.ReadOnly = true;
             this.textBoxFilePath.Location = new System.Drawing.Point(109, 107);
             this.textBoxFilePath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxFilePath.Name = "textBoxFilePath";
@@ -228,7 +236,8 @@ namespace BspUniform1
             // 
             // textBoxRestHyperQPath
             // 
-            this.textBoxRestHyperQPath.Enabled = false;
+            this.textBoxRestHyperQPath.BackColor = System.Drawing.SystemColors.Control;
+            this.textBoxRestHyperQPath.ReadOnly = true;
             this.textBoxRestHyperQPath.Location = new System.Drawing.Point(108, 78);
             this.textBoxRestHyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxRestHyperQPath.Name = "textBoxRestHyperQPath";
@@ -257,7 +266,8 @@ namespace BspUniform1
             // 
             // textBoxAcdPath
             // 
-            this.textBoxAcdPath.Enabled = false;
+            this.textBoxAcdPath.BackColor = System.Drawing.SystemColors.Control;
+            this.textBoxAcdPath.ReadOnly = true;
             this.textBoxAcdPath.Location = new System.Drawing.Point(108, 134);
             this.textBoxAcdPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxAcdPath.Name = "textBoxAcdPath";
@@ -293,7 +303,8 @@ namespace BspUniform1
             // 
             // textBoxRestExcelPath
             // 
-            this.textBoxRestExcelPath.Enabled = false;
+            this.textBoxRestExcelPath.BackColor = System.Drawing.SystemColors.Control;
+            this.textBoxRestExcelPath.ReadOnly = true;
             this.textBoxRestExcelPath.Location = new System.Drawing.Point(147, 200);
             this.textBoxRestExcelPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxRestExcelPath.Name = "textBoxRestExcelPath";
@@ -349,7 +360,8 @@ namespace BspUniform1
             // 
             // textBoxStresstExcelPath
             // 
-            this.textBoxStresstExcelPath.Enabled = false;
+            this.textBoxStresstExcelPath.BackColor = System.Drawing.SystemColors.Control;
+            this.textBoxStresstExcelPath.ReadOnly = true;
             this.textBoxStresstExcelPath.Location = new System.Drawing.Point(134, 47);
             this.textBoxStresstExcelPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxStresstExcelPath.Name = "textBoxStresstExcelPath";
@@ -388,7 +400,8 @@ namespace BspUniform1
             // 
             // textBoxCADReport
             // 
-            this.textBoxCADReport.Enabled = false;
+            this.textBoxCADReport.BackColor = System.Drawing.SystemColors.Control;
+            this.textBoxCADReport.ReadOnly = true;
             this.textBoxCADReport.Location = new System.Drawing.Point(134, 71);
             this.textBoxCADReport.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxCADReport.Name = "textBoxCADReport";
@@ -457,7 +470,8 @@ namespace BspUniform1
             // 
             // textBoxHisConnectorPath
             // 
-            this.textBoxHisConnectorPath.Enabled = false;
+            this.textBoxHisConnectorPath.BackColor = System.Drawing.SystemColors.Control;
+            this.textBoxHisConnectorPath.ReadOnly = true;
             this.textBoxHisConnectorPath.Location = new System.Drawing.Point(121, 66);
             this.textBoxHisConnectorPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxHisConnectorPath.Name = "textBoxHisConnectorPath";
@@ -486,7 +500,8 @@ namespace BspUniform1
             // 
             // textBoxPdfFilesPath
             // 
-            this.textBoxPdfFilesPath.Enabled = false;
+            this.textBoxPdfFilesPath.BackColor = System.Drawing.SystemColors.Control;
+            this.textBoxPdfFilesPath.ReadOnly = true;
             this.textBoxPdfFilesPath.Location = new System.Drawing.Point(121, 93);
             this.textBoxPdfFilesPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
             this.textBoxPdfFilesPath.Name = "textBoxPdfFilesPath";
@@ -591,5 +606,6 @@ namespace BspUniform1
         private System.Windows.Forms.Button buttonPdfFilesPath;
         private System.Windows.Forms.TextBox textBoxPdfFilesPath;
         private System.Windows.Forms.Label label13;
+        private System.Windows.Forms.ToolTip toolTipPath;
     }
 }

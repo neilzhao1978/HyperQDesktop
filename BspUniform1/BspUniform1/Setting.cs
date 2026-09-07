@@ -94,6 +94,46 @@ namespace BspUniform1
 
             EnsureSetting(PdfFilesPathKey, "");
             this.textBoxPdfFilesPath.Text = cfg.AppSettings.Settings[PdfFilesPathKey].Value;
+
+            InitializePathTooltips();
+        }
+
+        // 路径文本框比较窄，长路径显示不全，鼠标悬停时用提示框显示完整路径。
+        private void InitializePathTooltips()
+        {
+            TextBox[] pathTextBoxes = new TextBox[]
+            {
+                this.textBoxEdanPath,
+                this.textBoxStressHyperQPath,
+                this.textBoxRestHyperQPath,
+                this.textBoxFilePath,
+                this.textBoxAcdPath,
+                this.textBoxRestExcelPath,
+                this.textBoxStresstExcelPath,
+                this.textBoxCADReport,
+                this.textBoxHisConnectorPath,
+                this.textBoxPdfFilesPath
+            };
+
+            foreach (TextBox pathTextBox in pathTextBoxes)
+            {
+                UpdatePathTooltip(pathTextBox);
+                pathTextBox.TextChanged += new EventHandler(pathTextBox_TextChanged);
+            }
+        }
+
+        private void pathTextBox_TextChanged(object sender, EventArgs e)
+        {
+            UpdatePathTooltip(sender as TextBox);
+        }
+
+        private void UpdatePathTooltip(TextBox pathTextBox)
+        {
+            if (pathTextBox == null)
+            {
+                return;
+            }
+            this.toolTipPath.SetToolTip(pathTextBox, pathTextBox.Text);
         }
 
         private void EdanPath_Click(object sender, EventArgs e)
