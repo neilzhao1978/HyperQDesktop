@@ -258,20 +258,14 @@ namespace BspUniform1
         
         public void openRest(string targetFile, bool forPrint = false, bool quiet = false)
         {
-            bool fileAlreadyConverted = isFileConverted(targetFile);
-            if(!fileAlreadyConverted)
-            {
-                convertRest(targetFile);
-            }
-
             if (this.isNewUI())
             {
-                openConvertedRest(targetFile);
+                // 新界面自带进度和结果窗口，引擎不带 -h/-p 启动。
+                startRestEngine(targetFile, false, false);
             }
             else
             {
-                bool waitFinish = true;
-                openConvertedRest(targetFile, forPrint, quiet, waitFinish);
+                startRestEngine(targetFile, forPrint, quiet);
             }
         }
 
@@ -330,19 +324,21 @@ namespace BspUniform1
             return suffix;
         }
 
-        private bool isFileConverted(string targetFile)
+        // 静息分析引擎把结果写在输入文件旁边，文件名为 <名称>_bsp。
+        public string getRestBspFileName(string xmlFile)
         {
-            string pureFileName = Path.GetFileName(targetFile);
-            
-            string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
-            string newFullFileName = "new_" + pureFileNameWithoutSuffix + ".ful";
-            return File.Exists(Path.GetDirectoryName(targetFile)+ "/"+newFullFileName);
+            return Path.Combine(Path.GetDirectoryName(xmlFile),
+                Path.GetFileNameWithoutExtension(xmlFile) + "_bsp");
         }
 
-        private void openConvertedRest(string targetFile, bool forPrint = false, bool quiet = false, bool waitFinish = false)
+        private void startRestEngine(string targetFile, bool forPrint, bool quiet)
         {
+            string hyperqRestExePath = getHyperQExePath(ECG_TYPE.REST);
+            if (hyperqRestExePath.Length == 0)
+            {
+                return;
+            }
 
-            string hyperqRestExePath = cfg.AppSettings.Settings["HyperQRestPath"].Value;
             Process pro = new Process();
             string workpath = Path.GetDirectoryName(hyperqRestExePath);
 
@@ -353,95 +349,39 @@ namespace BspUniform1
 
             pro.StartInfo.WorkingDirectory = workpath;
             pro.StartInfo.FileName = hyperqRestExePath;
-            // pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
-
-            string pureFileName = Path.GetFileName(targetFile);
-            // remove suffix
-            string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
-
-            string newXmlFileName = "new_" + pureFileNameWithoutSuffix + ".xml";
-            string newFullFileName = "new_" + pureFileNameWithoutSuffix + ".ful";
-
-            newXmlFileName = targetFile.Replace(pureFileName, newXmlFileName);
-            newFullFileName = targetFile.Replace(pureFileName, newFullFileName);
-
-            pro.StartInfo.Arguments = "\"" + newXmlFileName +"\"" +  " " + "\"" + newFullFileName+"\""  ;
-            if(forPrint)
-            {
-                pro.StartInfo.Arguments += " -h -p ";
-            }
-
-            if(quiet)
-            {
-                pro.StartInfo.Arguments += " -h ";
-            }
-
-            pro.Start();
-            if(waitFinish || forPrint)
-            {
-                pro.WaitForExit();
-            }
-        }
-
-        private void openConvertedRest(string targetFile)
-        {
-
-            string hyperqRestExePath = getHyperQExePath(ECG_TYPE.REST);
-            Process pro = new Process();
-            string workpath = Path.GetDirectoryName(hyperqRestExePath);
-
-            pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.CreateNoWindow = true;
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
-            pro.StartInfo.WorkingDirectory = workpath;
-            pro.StartInfo.FileName = hyperqRestExePath;
-            // pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-
-            string pureFileName = Path.GetFileName(targetFile);
-            // remove suffix
-            string pureFileNameWithoutSuffix = pureFileName.Substring(0, pureFileName.LastIndexOf("."));
-
-            string newXmlFileName = "new_" + pureFileNameWithoutSuffix + ".xml";
-
-            newXmlFileName = targetFile.Replace(pureFileName, newXmlFileName);
-
-            pro.StartInfo.Arguments = " -x \"" + newXmlFileName + "\"" ;
-            pro.Start();
-            pro.WaitForExit();
-
-        }
-
-        private void convertRest(string targetFile)
-        {
-            string hyperqRestExePath = getHyperQExePath(ECG_TYPE.REST);
-
-            Process pro = new Process();
-            string workpath = Path.GetDirectoryName(hyperqRestExePath);
-            if (!File.Exists(workpath + "\\edan_boying_hq.exe"))
-            {
-                MessageBox.Show("请将文件转换器复制到可执行文件目录。");
-                return;
-            }
-            if (targetFile.Contains(" "))
-            {
-                MessageBox.Show("文件夹或文件名中存在空格。");
-                return;
-            }
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = "edan_boying_hq.exe"; //启动的程序路径
-            pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = (" -i ") + "\"" + targetFile + "\"" + " -t " + @".\template.xml";
+            pro.StartInfo.Arguments = buildRestEngineArguments(targetFile, forPrint, quiet);
 
             pro.Start();
             pro.WaitForExit();
+        }
+
+        // 新版 HyperQAnalysisRest 直接读取原始 XML：Edan (FDA-XML) 文件本身同时
+        // 包含病人信息和波形数据，席勒文件则需要在命令行上给出同名的 .ful 数据文件。
+        // 因此这里不再调用 edan_boying_hq.exe 生成 new_*.xml / new_*.ful。
+        // 开头的 "cn" 是引擎命令行的占位参数：Program.Main 只在参数多于一个时才解析
+        // 文件名，并且只在第二个参数之后查找 -h/-p。
+        private string buildRestEngineArguments(string targetFile, bool forPrint, bool quiet)
+        {
+            StringBuilder arguments = new StringBuilder("cn");
+            arguments.Append(" \"").Append(targetFile).Append("\"");
+
+            string fulFile = GetFulFile(targetFile);
+            if (fulFile.Length > 0)
+            {
+                arguments.Append(" \"").Append(fulFile).Append("\"");
+            }
+
+            if (forPrint)
+            {
+                arguments.Append(" -h -p");
+            }
+            else if (quiet)
+            {
+                arguments.Append(" -h");
+            }
+
+            return arguments.ToString();
         }
 
         public void KillProcess(string exeName)

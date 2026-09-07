@@ -615,21 +615,6 @@ namespace BspUniform1
         private HyperqRestWave hyperqRecoverRestWave = null;
         private void checkBox1_CheckedChanged(object sender, EventArgs e)
         {
-            string replaceExtention(string fileName, string extention)
-            {
-                return "new_" + fileName.Substring(0, fileName.LastIndexOf(".")) + extention;
-            }
-
-            string getOnlyFileName(string path)
-            {
-                return path.Substring(path.LastIndexOf("\\") + 1);
-            }
-
-            string getOnlyPath(string fileName)
-            {
-                return fileName.Substring(0, fileName.LastIndexOf("\\"));
-            }
-
             CheckBox checkBox = (CheckBox)sender;
             if (!checkBox.Checked)
             {
@@ -650,7 +635,7 @@ namespace BspUniform1
             string targetXmlFileName = partialAnalyze(sourceFileName, FileExtractor.REST_SUFFIX, false, true);
             targetXmlFileName = targetXmlFileName.Replace("/", "\\");
 
-            string restPartBspFileName = getOnlyPath(targetXmlFileName) + "\\" + replaceExtention(getOnlyFileName(targetXmlFileName), "_bsp");
+            string restPartBspFileName = Util.Instance.getRestBspFileName(targetXmlFileName);
 
             if (!File.Exists(restPartBspFileName))
             {
@@ -767,21 +752,6 @@ namespace BspUniform1
 
         private void checkBoxRecover_CheckedChanged(object sender, EventArgs e)
         {
-            string replaceExtention(string fileName, string extention)
-            {
-                return "new_" + fileName.Substring(0, fileName.LastIndexOf(".")) + extention;
-            }
-
-            string getOnlyFileName(string path)
-            {
-                return path.Substring(path.LastIndexOf("\\") + 1);
-            }
-
-            string getOnlyPath(string fileName)
-            {
-                return fileName.Substring(0, fileName.LastIndexOf("\\"));
-            }
-
             CheckBox checkBox = (CheckBox)sender;
             if (!checkBox.Checked)
             {
@@ -802,7 +772,7 @@ namespace BspUniform1
             string targetXmlFileName = partialAnalyze(sourceFileName, FileExtractor.RECOVER_SUFFIX, false, true);
             targetXmlFileName = targetXmlFileName.Replace("/", "\\");
 
-            string restPartBspFileName = getOnlyPath(targetXmlFileName) + "\\" + replaceExtention(getOnlyFileName(targetXmlFileName), "_bsp");
+            string restPartBspFileName = Util.Instance.getRestBspFileName(targetXmlFileName);
 
             if (!File.Exists(restPartBspFileName))
             {
@@ -828,21 +798,6 @@ namespace BspUniform1
 
         private void checkBoxExe_CheckedChanged(object sender, EventArgs e)
         {
-            string replaceExtention(string fileName, string extention)
-            {
-                return "new_" + fileName.Substring(0, fileName.LastIndexOf(".")) + extention;
-            }
-
-            string getOnlyFileName(string path)
-            {
-                return path.Substring(path.LastIndexOf("\\") + 1);
-            }
-
-            string getOnlyPath(string fileName)
-            {
-                return fileName.Substring(0, fileName.LastIndexOf("\\"));
-            }
-
             CheckBox checkBox = (CheckBox)sender;
             if (!checkBox.Checked)
             {
@@ -863,7 +818,7 @@ namespace BspUniform1
             string targetXmlFileName = partialAnalyze(sourceFileName, FileExtractor.EXERCISE_SUFFIX, false, true);
             targetXmlFileName = targetXmlFileName.Replace("/", "\\");
 
-            string restPartBspFileName = getOnlyPath(targetXmlFileName) + "\\" + replaceExtention(getOnlyFileName(targetXmlFileName), "_bsp");
+            string restPartBspFileName = Util.Instance.getRestBspFileName(targetXmlFileName);
 
             if (!File.Exists(restPartBspFileName))
             {

@@ -176,8 +176,8 @@ namespace BspUniform1
             if (type == ECG_TYPE.REST)
             {
                 string wantedJsonFileName = Util.Instance.ChangeInputFilenameSuffix(abosulteFilePath, ".json");
-                string bspFileNameAfterConversion = filePath + "\\" + "new_" + Path.GetFileNameWithoutExtension(abosulteFilePath) + "_bsp";
-                
+                string bspFileNameAfterConversion = Util.Instance.getRestBspFileName(abosulteFilePath);
+
                 Thread thread = Util.Instance.createRestAnalysisThread(abosulteFilePath);
                 thread.Start();
                 

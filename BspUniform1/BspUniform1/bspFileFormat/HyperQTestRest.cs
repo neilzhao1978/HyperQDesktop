@@ -1435,7 +1435,8 @@ namespace BspUniform1.bspFileFormat
 
         private string typeField;
 
-        private byte valField;
+        // 引擎写出的是秒数（INTEGER），可超过 255，因此用 int，与运动模型保持一致。
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -1453,7 +1454,7 @@ namespace BspUniform1.bspFileFormat
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {
@@ -1475,7 +1476,8 @@ namespace BspUniform1.bspFileFormat
 
         private string typeField;
 
-        private byte valField;
+        // 静息记录长度（秒）常大于 255，例如 300，用 byte 会导致反序列化溢出。
+        private int valField;
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
@@ -1493,7 +1495,7 @@ namespace BspUniform1.bspFileFormat
 
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public byte val
+        public int val
         {
             get
             {

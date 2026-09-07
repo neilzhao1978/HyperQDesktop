@@ -194,9 +194,8 @@ namespace BspUniform1
             var analysisThread = Util.Instance.createRestAnalysisThread(xmlFile);
             analysisThread.Start();
 
-            // 2. Rename BSP file for REST
-            var baseName = Path.GetFileNameWithoutExtension(xmlFile);
-            bspFile = bspFile.Replace(baseName, "new_" + baseName);
+            // 2. Locate the BSP file the rest engine writes next to the XML
+            bspFile = Util.Instance.getRestBspFileName(xmlFile);
 
             Util.Instance.WaitForFileReadyWithTimeLimitation(bspFile, TimeLimitation);
 
