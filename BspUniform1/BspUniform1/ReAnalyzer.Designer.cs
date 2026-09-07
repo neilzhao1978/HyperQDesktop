@@ -93,10 +93,12 @@ namespace BspUniform1
             // radioButtonTimeDesc
             // 
             this.radioButtonTimeDesc.AutoSize = true;
+            this.radioButtonTimeDesc.Checked = true;
             this.radioButtonTimeDesc.Location = new System.Drawing.Point(207, 47);
             this.radioButtonTimeDesc.Name = "radioButtonTimeDesc";
             this.radioButtonTimeDesc.Size = new System.Drawing.Size(71, 16);
             this.radioButtonTimeDesc.TabIndex = 7;
+            this.radioButtonTimeDesc.TabStop = true;
             this.radioButtonTimeDesc.Text = "时间降序";
             this.radioButtonTimeDesc.UseVisualStyleBackColor = true;
             this.radioButtonTimeDesc.CheckedChanged += new System.EventHandler(this.CheckedChanged);
@@ -104,12 +106,10 @@ namespace BspUniform1
             // radioButtonTimeAsc
             // 
             this.radioButtonTimeAsc.AutoSize = true;
-            this.radioButtonTimeAsc.Checked = true;
             this.radioButtonTimeAsc.Location = new System.Drawing.Point(207, 24);
             this.radioButtonTimeAsc.Name = "radioButtonTimeAsc";
             this.radioButtonTimeAsc.Size = new System.Drawing.Size(71, 16);
             this.radioButtonTimeAsc.TabIndex = 6;
-            this.radioButtonTimeAsc.TabStop = true;
             this.radioButtonTimeAsc.Text = "时间升序";
             this.radioButtonTimeAsc.UseVisualStyleBackColor = true;
             this.radioButtonTimeAsc.CheckedChanged += new System.EventHandler(this.CheckedChanged);
