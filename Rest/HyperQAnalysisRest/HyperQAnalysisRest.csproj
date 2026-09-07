@@ -75,6 +75,20 @@
     </Reference>
     <Reference Include="System.Printing" />
   </ItemGroup>
+  <!--
+    Native (unmanaged) runtime dependencies, so no <Reference> can pull them in:
+    BSP_Engine_Algorithm.dll imports hasp_windows_84934.dll directly, and the HASP
+    runtime LoadLibrary's haspds_windows.dll / hdinst_windows.dll. Without them the
+    engine fails as "Could not load ... 'AlgorithmInterface.dll' or one of its
+    dependencies" (ERROR_MOD_NOT_FOUND), which names the managed wrapper rather
+    than the native DLL actually missing.
+  -->
+  <ItemGroup>
+    <None Include="..\libs\hasp_windows_84934.dll;..\libs\haspds_windows.dll;..\libs\hdinst_windows.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
   <ItemGroup>
     <!-- DAQInterface comes from the in-solution decompiled project (not the
          libs\ binary): the Edan reader added 2026-08 only exists in the
@@ -105,17 +119,24 @@
   </Target>
   <!--
     The app reads runtime data as siblings of the exe's parent: ../config
-    (bsp.properties), ../Help, ../reports (relative to the exe in net40\).
-    These are NOT build outputs, so a wiped shared bin leaves them missing.
+    (bsp.properties), ../Help, ../reports (relative to the exe in net40\), and
+    as a sibling of the exe itself: Resources\Resources.<lang>.lang, which
+    Program.Main loads through ResourceManager.LoadResource("Resources\\", ...)
+    before log4net is configured, so a missing folder there is an unlogged
+    DirectoryNotFoundException at startup rather than a diagnosable error.
+    None of these are build outputs, so a wiped shared bin leaves them missing.
     Recreate the folders from the tracked ..\runtime\ template after each build,
-    copying only files that are absent so live bsp.properties edits and generated
-    report files are never overwritten or deleted.
+    copying only files that are absent so live bsp.properties edits, translated
+    .lang files and generated report files are never overwritten or deleted.
   -->
   <Target Name="EnsureRuntimeFolders" AfterTargets="Build">
     <ItemGroup>
-      <RuntimeSeed Include="$(MSBuildProjectDirectory)\..\runtime\**\*" />
+      <!-- runtime\Resources\ lands next to the exe; everything else one level up. -->
+      <RuntimeSeed Include="$(MSBuildProjectDirectory)\..\runtime\**\*" Exclude="$(MSBuildProjectDirectory)\..\runtime\Resources\**\*" />
+      <RuntimeExeSeed Include="$(MSBuildProjectDirectory)\..\runtime\Resources\**\*" />
     </ItemGroup>
-    <MakeDir Directories="$(OutDir)..\Config;$(OutDir)..\Help;$(OutDir)..\reports" />
+    <MakeDir Directories="$(OutDir)..\Config;$(OutDir)..\Help;$(OutDir)..\reports;$(OutDir)Resources" />
     <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed-&gt;'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(RuntimeExeSeed)" DestinationFiles="@(RuntimeExeSeed-&gt;'$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 </Project>

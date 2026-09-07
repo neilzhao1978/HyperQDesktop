@@ -78,22 +78,22 @@
   </ItemGroup>
   <ItemGroup>
     <Reference Include="ChartFX.WinForms">
-      <HintPath>..\bin\Debug\net40\ChartFX.WinForms.dll</HintPath>
+      <HintPath>..\libs\ChartFX.WinForms.dll</HintPath>
     </Reference>
     <Reference Include="log4net">
-      <HintPath>..\bin\Debug\net40\log4net.dll</HintPath>
+      <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
     <Reference Include="ChartFX.WinForms.Annotation">
-      <HintPath>..\bin\Debug\net40\ChartFX.WinForms.Annotation.dll</HintPath>
+      <HintPath>..\libs\ChartFX.WinForms.Annotation.dll</HintPath>
     </Reference>
     <Reference Include="CommonUtils">
-      <HintPath>..\bin\Debug\net40\CommonUtils.dll</HintPath>
+      <HintPath>..\libs\CommonUtils.dll</HintPath>
     </Reference>
     <Reference Include="ChartFX.WinForms.Adornments">
-      <HintPath>..\bin\Debug\net40\ChartFX.WinForms.Adornments.dll</HintPath>
+      <HintPath>..\libs\ChartFX.WinForms.Adornments.dll</HintPath>
     </Reference>
     <Reference Include="ChartFX.WinForms.Base">
-      <HintPath>..\bin\Debug\net40\ChartFX.WinForms.Base.dll</HintPath>
+      <HintPath>..\libs\ChartFX.WinForms.Base.dll</HintPath>
     </Reference>
   </ItemGroup>
   <!--

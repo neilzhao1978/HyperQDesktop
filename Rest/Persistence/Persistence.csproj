@@ -15,15 +15,15 @@
   <ItemGroup>
     <Reference Include="System.Xml" />
     <Reference Include="log4net">
-      <HintPath>..\bin\x86\Debug\net40\log4net.dll</HintPath>
+      <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
     <Reference Include="System.Data" />
     <Reference Include="System.Core" />
     <Reference Include="CommonUtils">
-      <HintPath>..\bin\x86\Debug\net40\CommonUtils.dll</HintPath>
+      <HintPath>..\libs\CommonUtils.dll</HintPath>
     </Reference>
     <Reference Include="MySql.Data">
-      <HintPath>..\bin\x86\Debug\net40\MySql.Data.dll</HintPath>
+      <HintPath>..\libs\MySql.Data.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>
