@@ -53,17 +53,32 @@
     <Reference Include="System.Printing" />
   </ItemGroup>
   <!--
-    The app reads runtime data as siblings of the exe's parent: ..\Config
-    (bsp.properties), ..\Help, ..\reports (relative to the exe in net48\).
-    These are NOT build outputs, so a wiped shared bin leaves them missing —
-    Program.Main then dies before showing a window (the exe-side Resources\
-    *.lang probe throws). Recreate the folders from the tracked ..\runtime\
-    template after each build, copying only files that are absent so live
-    bsp.properties edits and generated report files are never overwritten.
-    The exe-side folders (Resources\, Templates\, x86\, x64\) and transitive
-    runtime DLLs are seeded into bin\ from the original deployment and are
-    not tracked; re-seed from
-    'E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin' if bin\ is wiped.
+    The app needs runtime data that no project build produces, on two levels:
+      ..\runtime\*        -> siblings of the exe's parent (Config\bsp.properties,
+                             Help\, reports\), read relative to the exe in net48\
+      ..\runtime\net48\*  -> next to the exe itself (Resources\*.lang, Templates\,
+                             x86\libSkiaSharp.dll, and the transitive DLLs no
+                             ProjectReference or HintPath brings in:
+                             BSP_Engine_Algorithm + hasp_windows_84934 (the
+                             engine still has a STATIC native import on the HASP
+                             runtime even though managed dongle support was
+                             removed in 2026-08 — without it AlgorithmInterface
+                             fails to load and Main dies), ECGConversion, the
+                             ChartFX runtime satellites, PdfSharp.Charting,
+                             GemBox, SkiaSharp/HarfBuzz, BouncyCastle,
+                             System.* facades)
+    Both are tracked, and the glob below maps each one onto its destination via
+    %(RecursiveDir) — 'net48\' in the path is what lands a file next to the exe.
+    Without this a wiped shared bin leaves the exe unable to start at all:
+    Program.Main probes Resources\*.lang first thing and the outer catch swallows
+    the exception into EventLog before any window exists, so the process just
+    exits silently. Only files that are ABSENT are copied, so live bsp.properties
+    edits and generated report files are never overwritten.
+    Deliberately not seeded: x64\ and arm64\ (this process is x86), Spire.XLS
+    (referenced by nothing), hasp_net_windows.dll (the MANAGED dongle interop,
+    unreferenced since 2026-08 — unlike the native hasp runtime above),
+    libSkiaSharp.dylib, third-party .xml docs and .pdb, and the licenseInfo /
+    vshost / *.bkp tools. All remain in the original deployment bin if needed.
   -->
   <Target Name="EnsureRuntimeFolders" AfterTargets="Build">
     <ItemGroup>
