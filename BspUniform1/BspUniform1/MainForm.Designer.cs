@@ -229,6 +229,7 @@ namespace BspUniform1
             this.冠脉狭窄诊断ToolStripMenuItem.Name = "冠脉狭窄诊断ToolStripMenuItem";
             this.冠脉狭窄诊断ToolStripMenuItem.Size = new System.Drawing.Size(152, 22);
             this.冠脉狭窄诊断ToolStripMenuItem.Text = "冠脉狭窄诊断";
+            this.冠脉狭窄诊断ToolStripMenuItem.Visible = false;
             this.冠脉狭窄诊断ToolStripMenuItem.Click += new System.EventHandler(this.冠脉狭窄诊断ToolStripMenuItem_Click);
             // 
             // label1

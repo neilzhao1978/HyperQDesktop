@@ -29,6 +29,7 @@ namespace BspUniform1
     public partial class MainForm : Form
     {
         private const string HisConnectorPathKey = "HisConnectorPath";
+        private const string HyperQContextMenuKey = "EnableHyperQContextMenu";
 
         public AcdResultForm acdResultForm = null;
 
@@ -194,8 +195,9 @@ namespace BspUniform1
             var analysisThread = Util.Instance.createRestAnalysisThread(xmlFile);
             analysisThread.Start();
 
-            // 2. Locate the BSP file the rest engine writes next to the XML
-            bspFile = Util.Instance.getRestBspFileName(xmlFile);
+            // 2. Rename BSP file for REST
+            var baseName = Path.GetFileNameWithoutExtension(xmlFile);
+            bspFile = bspFile.Replace(baseName, "new_" + baseName);
 
             Util.Instance.WaitForFileReadyWithTimeLimitation(bspFile, TimeLimitation);
 
@@ -313,6 +315,11 @@ namespace BspUniform1
         {
             ApplyUiType();
 
+            if (!IsHyperQContextMenuEnabled())
+            {
+                this.startHyperQ.ContextMenuStrip = null;
+            }
+
             if (isAdmin(Program.currentUser))
             {
                 this.startSetting.Enabled = true;
@@ -408,7 +415,7 @@ namespace BspUniform1
                 return;
             }
 
-            showAcdResultFormOfFile();
+            // showAcdResultFormOfFile();
         }
 
         private bool TryStartHisConnector()
@@ -667,7 +674,17 @@ namespace BspUniform1
 
         private void contextMenuStrip1_Opening(object sender, System.ComponentModel.CancelEventArgs e)
         {
+            // 默认屏蔽“高频QRS数据处理”按钮上的右键菜单，只有配置为 true 时才弹出。
+            e.Cancel = !IsHyperQContextMenuEnabled();
+        }
 
+        /// <summary>
+        /// 读取 EnableHyperQContextMenu 配置，缺省或非 true 时表示右键菜单被屏蔽。
+        /// </summary>
+        private bool IsHyperQContextMenuEnabled()
+        {
+            string enabled = this.cfg.AppSettings.Settings[HyperQContextMenuKey]?.Value;
+            return "true".Equals(enabled, StringComparison.OrdinalIgnoreCase);
         }
 
         private void ExportAllStressDataToolStripMenuItem_Click(object sender, EventArgs e)
