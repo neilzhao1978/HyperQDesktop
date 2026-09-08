@@ -127,6 +127,7 @@
     <Compile Include="MedicalAnalysisForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="PdfSaveLocation.cs" />
     <Compile Include="PrintPlugin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Util.cs" />

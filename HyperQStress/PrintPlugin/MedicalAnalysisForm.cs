@@ -1994,13 +1994,14 @@ namespace PrintPlugin
                 dialog.DefaultExt = "pdf";
                 dialog.AddExtension = true;
                 dialog.OverwritePrompt = true;
-                dialog.InitialDirectory = GetReportsDir();
+                dialog.InitialDirectory = GetInitialPdfDir();
                 dialog.FileName = GetDefaultPdfFileName();
                 if (dialog.ShowDialog(this) != DialogResult.OK)
                 {
                     return;
                 }
                 pdfPath = dialog.FileName;
+                PdfSaveLocation.Write(BSPAppSettings.GetPropFile(), Path.GetDirectoryName(pdfPath));
             }
             await RunReportAsync(sender as Button, pdfPath);
         }
@@ -2162,6 +2163,13 @@ namespace PrintPlugin
             {
                 return false;
             }
+        }
+
+        // Where the 保存PDF dialog opens: the folder the user saved to last time, or
+        // ..\reports when nothing is recorded yet or that folder has since gone away.
+        private static string GetInitialPdfDir()
+        {
+            return PdfSaveLocation.Read(BSPAppSettings.GetPropFile()) ?? GetReportsDir();
         }
 
         // ..\reports next to the exe folder (created on demand).
