@@ -54,6 +54,7 @@ namespace HyperQAnalysis.UI.Dialogs
 			InitializeComponent();
 			pictureBackground.Controls.Add(patientDataGrid);
 			patientDataGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+			patientDataGrid.CellFormatting += patientDataGrid_CellFormatting;
 			_limitDate = DateTime.Today.AddDays(1.0);
 			currentDirectory = BSPAppSettings.GetCurrentFilesDirectory();
 			labelPathDir.Text = currentDirectory;
@@ -65,6 +66,19 @@ namespace HyperQAnalysis.UI.Dialogs
 		{
 			labelTitle.Text = Texts.OpenTest;
 			attachECGFile.Text = Texts.ChangeECGFile;
+		}
+
+		// The 设备 column always reads "BSP", like the patient panel's 设备 row. Only the
+		// displayed text is replaced: Cells[DeviceDataIndex].Value keeps the vendor name the
+		// index carries, which ShowContextMenu and TestsSelectWin.OKbutton_Click parse back
+		// into a DeviceType to decide how the recording is opened.
+		private void patientDataGrid_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+		{
+			if (e.ColumnIndex == DeviceDataIndex && e.Value != null && e.Value.ToString().Length > 0)
+			{
+				e.Value = HyperQWin.DISPLAYED_DEVICE_NAME;
+				e.FormattingApplied = true;
+			}
 		}
 
 		private void TestsWin_Load(object sender, EventArgs e)

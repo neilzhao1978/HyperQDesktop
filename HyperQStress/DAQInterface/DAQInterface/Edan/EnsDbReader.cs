@@ -160,8 +160,11 @@ namespace DAQInterface.Edan
 		/// (e.g. "1.202608240000.20260824.083003"), while ENS stores the bare middle segment
 		/// ("202608240000"). Returns that segment; ids not in the four-part form are passed through
 		/// unchanged, so a site that writes the plain id still matches.
+		///
+		/// Also used to shorten the id for display, so that the patient panel shows the number the
+		/// hospital knows rather than the whole four-part string.
 		/// </summary>
-		internal static string ExtractEnsPatientId(string patientId)
+		public static string ExtractEnsPatientId(string patientId)
 		{
 			if (string.IsNullOrWhiteSpace(patientId))
 			{

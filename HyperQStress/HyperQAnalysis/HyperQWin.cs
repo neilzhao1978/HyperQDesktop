@@ -8,6 +8,7 @@ using System.Text;
 using System.Windows.Forms;
 using BSPResources;
 using CommonUtils;
+using DAQInterface.Edan;
 using GUIUtils;
 using HyperQAnalysis.Printouts;
 using HyperQAnalysis.Properties;
@@ -34,6 +35,11 @@ namespace HyperQAnalysis
 		}
 
 		public const ProductType PRODUCT_TYPE = ProductType.Stress;
+
+		// What every 设备 field shows, regardless of the vendor the recording came from -
+		// the patient panel here and the 设备 column of the 打开测试 list (TestsWin).
+		public const string DISPLAYED_DEVICE_NAME = "BSP";
+
 		private static readonly ILog _log = LogManager.GetLogger(typeof(HyperQWin));
 		private string _patientMetaFile = string.Empty;
 		private string _ecgFile = string.Empty;
@@ -227,7 +233,9 @@ namespace HyperQAnalysis
 			patientTestInfoControl.PatientName = patientName + "      " + startTimeText + "  ";
 			int patientAge = TestManager.GetInstance().GetPatientAge();
 			patientTestInfoControl.Info.Age = ((patientAge <= 150 && patientAge > 0) ? patientAge.ToString() : "");
-			patientTestInfoControl.Info.Device = (string.IsNullOrEmpty(analysisTestInfo.TestDevice) ? TestManager.GetInstance().DeviceType.ToString() : analysisTestInfo.TestDevice);
+			// The 设备 field always reads "BSP": the acquisition vendor the recording carries
+			// (Edan, Schiller, ...) is an implementation detail, not what the panel should show.
+			patientTestInfoControl.Info.Device = DISPLAYED_DEVICE_NAME;
 			if (hasGender)
 			{
 				if (patientInfo.IsMale)
@@ -266,7 +274,9 @@ namespace HyperQAnalysis
 			StringBuilder nameBuilder = new StringBuilder();
 			if (patientInfo != null)
 			{
-				nameBuilder.Append(patientInfo.Id + "   ");
+				// Only the id segment the hospital uses, not the whole "1.<id>.<date>.<time>" string
+				// the Edan XML carries.
+				nameBuilder.Append(EnsDbReader.ExtractEnsPatientId(patientInfo.Id) + "   ");
 				if (patientInfo.FirstName != null)
 				{
 					nameBuilder.Append(patientInfo.FirstName);

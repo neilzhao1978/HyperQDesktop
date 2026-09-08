@@ -2027,18 +2027,12 @@ namespace PrintPlugin
                 string reportsDir = Path.Combine(parentDir, "reports");
                 Directory.CreateDirectory(reportsDir);              // ok if it already exists
 
-                // Generate the file name based on PatientInfo
+                // The intermediate report carries the same name as the PDF 保存PDF offers,
+                // so the two files of one test sit next to each other in ..\reports.
 
-                TestManager tm = TestManager.GetInstance();
                 DataManager dm = DataManager.GetInstance(); // Ensure DataManager is initialized
 
-                string patientIdPart = tm.PatientInfo.Id.Split(new char[] { '.' })[1];
-                string baseFileName = $"{tm.PatientInfo.FirstName}_{patientIdPart}";
-
-                // Sanitize the file name just in case FirstName or ID contains invalid characters
-                string safeFileName = new string(baseFileName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
-
-                string outputPath = Path.Combine(reportsDir, $"{safeFileName}.xlsx");
+                string outputPath = Path.Combine(reportsDir, GetReportBaseName() + ".xlsx");
 
                 // (4) create exporter and write the file
                 ExcelReportExporter exporter = new ExcelReportExporter(templatePath,
@@ -2179,18 +2173,23 @@ namespace PrintPlugin
             return reportsDir;
         }
 
-        // Default 保存PDF name: the analyzed recording's own file name plus a "-S" (stress)
-        // marker - "朱元洪-20260726-143830-男-56岁.XML" gives
-        // "朱元洪-20260726-143830-男-56岁-S.pdf". Falls back to the patient-based report name
-        // when no source file is known (it comes off disk, so it needs no sanitizing).
         private static string GetDefaultPdfFileName()
+        {
+            return GetReportBaseName() + ".pdf";
+        }
+
+        // Name shared by the generated Excel report and the default 保存PDF file: the analyzed
+        // recording's own file name plus a "-S" (stress) marker - "朱元洪-20260726-143830-男-56岁.XML"
+        // gives "朱元洪-20260726-143830-男-56岁-S". Falls back to the patient-based report name when
+        // no source file is known (the recording name comes off disk, so it needs no sanitizing).
+        private static string GetReportBaseName()
         {
             string baseName = TestManager.GetInstance().CurrentTestBaseName;
             if (string.IsNullOrWhiteSpace(baseName))
             {
                 baseName = GetPatientFileBaseName();
             }
-            return baseName + "-S.pdf";
+            return baseName + "-S";
         }
 
         // "<name>_<id part>" with invalid file-name characters replaced, as used for the report files.
