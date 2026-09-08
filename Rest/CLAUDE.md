@@ -109,6 +109,8 @@ All inherit from `BaseDataHandler` (abstract) which implements `IDataHandler` an
 
 - **`QrsEditor`**: Handles QRS marker drag interaction on the averaged ECG chart. User can adjust QRS onset/offset positions, which triggers re-analysis (`reCalcBspFile`).
 
+**Main-menu captions are baked into images, not strings (2026-09-08)**: the main-menu buttons are `PictureBox`es whose `.Image` comes from `Properties/Resources.resx`; the caption text (报告预览, 打开测试, ...) is *painted into the PNG*. `runtime\Resources\*.lang` only maps `PictureBox` state → resource **name** (`<Image name="PrintMenuItem" state="Default" resourceName="PrintMenuItem_cn_white" />`), and the same-named `.lang` `<Label>` (e.g. `Texts.Print`) is a message-box title used elsewhere — editing it does not touch the menu. Renaming a button means regenerating three PNGs (`_white`/`_hover`/`_click`); see `tools/menu-buttons/README.md` for the extract → re-caption → patch workflow and the BinaryFormatter-vs-`ResXResourceWriter` mimetype trap that silently corrupts the resx. Note this repo's `.lang` files are **plain XML** — the `BSPResources.dll` in `libs\` does not decrypt them, unlike StressILSpy's build (which uses a hard-coded `"bspresources"` key).
+
 ### Persistence
 
 - **`StoreTests`**: Saves/loads binary analysis results as XML files with `_bsp` suffix. Format: root `<HyperQTest>` containing serialized `AnalysisTestInfo`, `PatientInfo`, `RestHQData`, `LongAveECGData`, `RestTestHistory` list, and `LeadResult` list. Uses `XmlLayer` from Persistence for object serialization.

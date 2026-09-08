@@ -18,7 +18,7 @@
     <Label name="ProgressLabel" value="HyperQ Rest" />
     <Label name="LicenseTitle" value="许可证" />
     <Label name="QRSMarkersTitle" value="QRS 标记" />
-    <Label name="Print" value="打印" />
+    <Label name="Print" value="报告预览" />
     <Label name="OpenTest" value="打开测试" />
     <Label name="ProductName" value="HyperQ Rest" />
     <Label name="LicenseUpdate" value="更新此计算机的HyperQ许可证" />
