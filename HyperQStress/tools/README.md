@@ -1,0 +1,94 @@
+# tools
+
+Small PowerShell helpers for editing the app's *baked* resources — the two places
+where user-visible strings are not plain text in the source.
+
+## 1. Main-menu captions are images, not strings
+
+The captions on the main menu (打印/报告预览, 打开测试, 监测历史, 设置, 帮助, 退出)
+are **painted into PNGs**, not drawn from a string table. The chain is:
+
+```
+UI\Controls\MainMenu.cs        printButton.Image = ResourcesUtils.GetImageByName(ButtonImages.PrintMenuItem(state))
+BSPResources\ButtonImages.cs   -> ResourceManager.GetResourceName("PrintMenuItem.Default", ...)
+Resources\Resources.cn.lang    <Image name="PrintMenuItem" state="Default" resourceName="PrintMenuItem_cn_white" />
+Properties\Resources.resx      <data name="PrintMenuItem_cn_white" ...> — the PNG, BinaryFormatter-serialized
+```
+
+So the `.lang` file only maps a *logical* button state to a resource **name**; the
+text itself lives in the exe's embedded `Properties.Resources`. Changing a menu
+caption means regenerating three PNGs (`_white` = default, `_hover`, `_click`).
+
+Workflow:
+
+```bash
+# 1. pull the current images out of the resx
+powershell -NoProfile -File tools/ExtractMenuImages.ps1 \
+  -Resx HyperQAnalysis/Properties/Resources.resx -OutDir <dir> \
+  -Names PrintMenuItem_cn_white,PrintMenuItem_cn_hover,PrintMenuItem_cn_click
+
+# 2. re-caption each one (keeps the original icon + background pixels,
+#    re-centres the icon+caption group the way the shipped buttons are centred)
+powershell -NoProfile -File tools/RebuildMenuButton.ps1 \
+  -In <dir>/PrintMenuItem_cn_hover.png -Out <out>/PrintMenuItem_cn_hover.png \
+  -Text "报告预览" -FontFamily "Microsoft YaHei" -FontSizePx 13 -AntiAlias
+
+# 3. write them back into the resx (surgical: only those <value> elements change)
+powershell -NoProfile -File tools/PatchResxImages.ps1 \
+  -Resx HyperQAnalysis/Properties/Resources.resx -ImageDir <out> \
+  -Names PrintMenuItem_cn_white,PrintMenuItem_cn_hover,PrintMenuItem_cn_click
+
+# 4. after building, confirm the exe really carries them (32-bit PS — the exe is x86)
+C:/Windows/SysWOW64/WindowsPowerShell/v1.0/powershell.exe -NoProfile \
+  -File tools/DumpExeImage.ps1 -Exe bin/x86/Debug/net48/HyperQAnalysis.exe \
+  -Name PrintMenuItem_cn_hover -Out <png>
+```
+
+Notes that matter:
+
+- **Font.** The shipped Chinese captions were matched against the untouched
+  `OpenMenuItem_cn_hover` (打开测试, the other four-character button) by re-rendering
+  it and pixel-comparing. `Microsoft YaHei` at **13 px** with `AntiAliasGridFit`
+  reproduces the anti-aliased strokes; SimSun/JhengHei at 13 px hit the same
+  50x12 ink box but render as hard-edged bitmaps and look wrong next to the
+  originals. This is a build-time asset step, so the font only has to exist on
+  the machine doing the edit.
+- **Layout.** Shipped buttons put the icon and caption 10 px apart and centre the
+  pair in the 145 px button; `RebuildMenuButton.ps1` reproduces that, so a caption
+  that changes length shifts the icon too (as it must — compare 打开测试).
+- **Serialization.** Entries in `Properties\Resources.resx` are
+  `mimetype="...object.binary.base64"`, i.e. BinaryFormatter-serialized `Bitmap`.
+  `ResXResourceWriter` would instead emit the `bytearray.base64` form, which does
+  not match the mimetype already on the entry and makes the resx unreadable —
+  `PatchResxImages.ps1` uses BinaryFormatter directly for that reason.
+- `menu-buttons/` holds the regenerated PNGs that were patched in, so the change
+  is reviewable without decoding base64 out of the resx.
+
+## 2. `Resources.*.lang` are encrypted
+
+`BSPResources.ResourceManager` decrypts them with `StringCipher.Decrypt(..., "bspresources")`
+(Rijndael-256 CBC, PKCS7, Rfc2898/1000 iterations, 32-byte salt + 32-byte IV
+prefixed to the ciphertext, whole thing base64). `LangCipher.ps1` does both
+directions with the same key:
+
+```bash
+powershell -NoProfile -File tools/LangCipher.ps1 -Mode decrypt \
+  -In runtime/net48/Resources/Resources.cn.lang -Out cn.xml
+# edit cn.xml
+powershell -NoProfile -File tools/LangCipher.ps1 -Mode encrypt \
+  -In cn.xml -Out runtime/net48/Resources/Resources.cn.lang
+```
+
+The round-trip is byte-exact (verified by decrypt → encrypt → decrypt → `cmp`).
+
+`runtime\net48\Resources\` is the tracked template; `EnsureRuntimeFolders` copies
+it into the exe folder **only when the file does not already exist**, so after
+editing a `.lang` also copy it over `bin\x86\Debug\net48\Resources\` (or delete
+the stale copy) or the running app keeps the old strings.
+
+## The Rest analyzer
+
+`E:\git\RestILSpy` carries the same four image scripts and its own
+`tools\menu-buttons\`. It does **not** need `LangCipher.ps1`: the
+`BSPResources.dll` vendored in that repo's `libs\` is a different build that reads
+the `.lang` files as **plain XML**, so they are edited directly.
