@@ -1595,8 +1595,9 @@ namespace PrintPlugin
                 string templatePath = Path.Combine(Application.StartupPath, "Templates", "Rprint_template.xlsx");
                 string reportsDir = GetReportsDir();
 
-                // Generate the file name based on PatientInfo
-                string outputPath = Path.Combine(reportsDir, $"{GetPatientFileBaseName()}.xlsx");
+                // The intermediate report carries the same name as the PDF 保存PDF offers,
+                // so the two files of one test sit next to each other in ..\reports.
+                string outputPath = Path.Combine(reportsDir, GetReportBaseName() + ".xlsx");
 
                 var exporter = new RestExcelReportExporter(_data, dataSource);
 
@@ -1715,18 +1716,23 @@ namespace PrintPlugin
             return reportsDir;
         }
 
-        // Default 保存PDF name: the analyzed recording's own file name plus a "-R" (rest)
-        // marker - "朱元洪-20260726-143830-男-56岁.XML" gives
-        // "朱元洪-20260726-143830-男-56岁-R.pdf". Falls back to the patient-based report name
-        // when no source file is known (it comes off disk, so it needs no sanitizing).
         private static string GetDefaultPdfFileName()
+        {
+            return GetReportBaseName() + ".pdf";
+        }
+
+        // Name shared by the generated Excel report and the default 保存PDF file: the analyzed
+        // recording's own file name plus a "-R" (rest) marker - "朱元洪-20260726-143830-男-56岁.XML"
+        // gives "朱元洪-20260726-143830-男-56岁-R". Falls back to the patient-based report name when
+        // no source file is known (the recording name comes off disk, so it needs no sanitizing).
+        private static string GetReportBaseName()
         {
             string baseName = TestManager.GetInstance().CurrentTestBaseName;
             if (string.IsNullOrWhiteSpace(baseName))
             {
                 baseName = GetPatientFileBaseName();
             }
-            return baseName + "-R.pdf";
+            return baseName + "-R";
         }
 
         // "<name>_<id part>" with invalid file-name characters replaced, as used for the report files.

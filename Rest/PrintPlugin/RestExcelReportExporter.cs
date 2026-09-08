@@ -150,9 +150,8 @@ public class RestExcelReportExporter
         HyperQAnalysisRest.TestManager testManager = HyperQAnalysisRest.TestManager.GetInstance();
         if (testManager == null) return;
 
-        Persistence.DataObj.PatientInfo patientInfo = testManager.PatientInfo;
-        if (patientInfo != null)
-            Set(ws, layout.PatientIdCell, patientInfo.Id);
+        // The short id, the one the patient panel shows, not Edan's whole four-part string.
+        Set(ws, layout.PatientIdCell, testManager.ShortPatientId);
 
         Set(ws, layout.OutpatientNoCell, testManager.OutpatientNo);
         Set(ws, layout.InpatientNoCell, testManager.InpatientNo);
@@ -162,10 +161,14 @@ public class RestExcelReportExporter
         if (testInfo != null && testInfo.StartTime != DateTime.MinValue)
             Set(ws, layout.ExamTimeCell, testInfo.StartTime.ToString("yyyy-MM-dd"));
 
-        // The template ships with one hospital's name in the title; use the name the ENS
-        // record carries when there is one, and leave the template text alone otherwise.
-        if (layout.TitleCell != null && !string.IsNullOrWhiteSpace(testManager.HospitalName))
-            Set(ws, layout.TitleCell, testManager.HospitalName + "  " + layout.ReportTitle);
+        // The template ships with one hospital's name in the title, so the title is always
+        // rewritten: prefixed with the name the ENS record carries when there is one, and with
+        // the bare report title when there is none (no custom_title row and no "ensHospitalName"
+        // setting), rather than leaving another site's name in the printout.
+        string hospitalName = testManager.HospitalName;
+        Set(ws, layout.TitleCell, string.IsNullOrWhiteSpace(hospitalName)
+            ? layout.ReportTitle
+            : hospitalName.Trim() + "  " + layout.ReportTitle);
     }
 
     // Main indicators, the "结果" row

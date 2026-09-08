@@ -16,6 +16,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 {
 	public class TestsWin : BSPBaseForm
 	{
+		protected const int DeviceDataIndex = 6;
 		private static readonly ILog _log = LogManager.GetLogger(typeof(TestsWin));
 		private string _pathDir;
 		private IContainer components;
@@ -39,6 +40,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			InitializeComponent();
 			pictureBackground.Controls.Add(patientDataGrid);
 			patientDataGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+			patientDataGrid.CellFormatting += patientDataGrid_CellFormatting;
 			_pathDir = BSPAppSettings.GetCurrentFilesDirectory();
 			labelPathDir.Text = TruncateAtWord(_pathDir, 45);
 			LoadResources();
@@ -51,6 +53,18 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			patientDataGrid.Columns[2].HeaderText = Texts.LastName;
 			patientDataGrid.Columns[3].HeaderText = Texts.FirstName;
 			patientDataGrid.Columns[6].HeaderText = Texts.Device;
+		}
+
+		// The 设备 column always reads "BSP": the acquisition vendor the index carries
+		// (Edan, Schiller, ...) is an implementation detail. Only the displayed text is
+		// replaced - Cells[DeviceDataIndex].Value keeps the vendor name.
+		private void patientDataGrid_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+		{
+			if (e.ColumnIndex == DeviceDataIndex && e.Value != null && e.Value.ToString().Length > 0)
+			{
+				e.Value = HyperQWin.DISPLAYED_DEVICE_NAME;
+				e.FormattingApplied = true;
+			}
 		}
 
 		public string TruncateAtWord(string input, int length)

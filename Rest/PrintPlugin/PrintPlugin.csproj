@@ -64,6 +64,9 @@
     <Reference Include="GUIUtils, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\libs\GUIUtils.dll</HintPath>
+      <!-- Do not copy: this project outputs straight into the shared bin, and the
+           vendored libs\ copy would overwrite the one GUIUtils.csproj just built. -->
+      <Private>False</Private>
     </Reference>
     <Reference Include="HarfBuzzSharp, Version=1.0.0.0, Culture=neutral, PublicKeyToken=0738eb9f132ed756, processorArchitecture=MSIL">
       <HintPath>packages\HarfBuzzSharp.8.3.0.1\lib\net462\HarfBuzzSharp.dll</HintPath>
@@ -114,6 +117,8 @@
     <Reference Include="Persistence, Version=1.0.7936.36443, Culture=neutral, processorArchitecture=x86">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\libs\Persistence.dll</HintPath>
+      <!-- Same as GUIUtils above: Persistence.csproj builds into the shared bin. -->
+      <Private>False</Private>
     </Reference>
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />

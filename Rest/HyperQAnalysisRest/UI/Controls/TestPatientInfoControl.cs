@@ -167,6 +167,10 @@ namespace HyperQAnalysis.UI.Controls
 			label4.Text = Texts.Weight;
 			label8.Text = Texts.QRSDuration;
 			label9.Text = Texts.Device;
+			// The 设备 row always reads "BSP", never the recording's vendor. (The row is
+			// hidden in this product - label9/testDevice are Visible = false - so this only
+			// matters if it is ever shown.)
+			testDevice.Text = HyperQWin.DISPLAYED_DEVICE_NAME;
 			labelOutpatientNo.Text = EnsTexts.OutpatientNo + ":";
 			labelInpatientNo.Text = EnsTexts.InpatientNo + ":";
 			labelHospitalName.Text = EnsTexts.HospitalName + ":";
@@ -180,7 +184,7 @@ namespace HyperQAnalysis.UI.Controls
 			patientWeight.Text = "";
 			patientHeight.Text = "";
 			testQRSDuration.Text = "";
-			testDevice.Text = "";
+			testDevice.Text = HyperQWin.DISPLAYED_DEVICE_NAME;
 			outpatientNo.Text = "";
 			inpatientNo.Text = "";
 			hospitalName.Text = "";

@@ -74,6 +74,67 @@ public partial class BSPMessageBox : BSPBaseForm
 		return Show(txtMessage, txtTitle, buttons, MessageBoxIcon.None);
 	}
 
+	public static DialogResult Show(string txtMessage, string txtTitle, MessageBoxIcon icon, string[] buttonTitles)
+	{
+		_newMessageBox = new BSPMessageBox();
+		_newMessageBox.StartPosition = _msgBoxPosition;
+		if (txtTitle == null)
+		{
+			txtTitle = string.Empty;
+		}
+		if (txtMessage == null)
+		{
+			txtMessage = string.Empty;
+		}
+		if (txtTitle.Length > 80)
+		{
+			txtTitle = txtTitle.Substring(0, 50) + "...";
+		}
+		_newMessageBox.labelTitle.Text = txtTitle;
+		_newMessageBox.CheckResize(txtMessage);
+		_newMessageBox.lblMessage.Text = txtMessage;
+		switch (icon)
+		{
+		case MessageBoxIcon.Info:
+			_newMessageBox.pictureMsgType.Image = Resource._801_icon_info;
+			break;
+		case MessageBoxIcon.Warning:
+			_newMessageBox.pictureMsgType.Image = Resource._801_icon_warning;
+			break;
+		case MessageBoxIcon.Error:
+			_newMessageBox.pictureMsgType.Image = Resource._801_icon_error;
+			break;
+		}
+		if (buttonTitles != null && buttonTitles.Length != 0)
+		{
+			_newMessageBox._selectedButtons = MessageBoxButtons.OKCancel;
+			if (buttonTitles != null && buttonTitles.Length == 1)
+			{
+				_newMessageBox.buttonYes.Left = 108;
+				_newMessageBox.buttonYes.Text = buttonTitles[0];
+				_newMessageBox.buttonCancel.Visible = false;
+				_newMessageBox.buttonNo.Visible = false;
+			}
+			else if (buttonTitles != null && buttonTitles.Length >= 2)
+			{
+				_newMessageBox.buttonYes.Left = 66;
+				_newMessageBox.buttonYes.Text = buttonTitles[0];
+				_newMessageBox.buttonCancel.Left = 157;
+				_newMessageBox.buttonCancel.Text = buttonTitles[1];
+				_newMessageBox.buttonNo.Visible = false;
+			}
+			_newMessageBox.buttonYes.Focus();
+		}
+		_newMessageBox.buttonYes.Select();
+		_newMessageBox.buttonYes.SetState(CompState.MouseOver);
+		_newMessageBox.Focus();
+		_newMessageBox.BringToFront();
+		_newMessageBox.TopMost = true;
+		_newMessageBox.buttonClose.Left = _newMessageBox.Width - 30;
+		_newMessageBox.ShowDialog();
+		return _newMessageBox._dialogRes;
+	}
+
 	public static DialogResult Show(string txtMessage, string txtTitle, MessageBoxButtons buttons, MessageBoxIcon icon)
 	{
 		_newMessageBox = new BSPMessageBox();

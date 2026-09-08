@@ -12,6 +12,7 @@ using CommonUtils;
 using GUIUtils;
 using GUIUtils.BSPChart;
 using HyperQAnalysis.UI.Controls;
+using HyperQAnalysisRest.Ens;
 using HyperQAnalysisRest.Printouts;
 using HyperQAnalysisRest.Properties;
 using HyperQAnalysisRest.Settings;
@@ -34,6 +35,11 @@ namespace HyperQAnalysisRest
 
 		public const ProductType PRODUCT_TYPE = ProductType.Rest;
 		public const bool QrsEnabled = false;
+
+		// What every 设备 field shows, regardless of the vendor the recording came from -
+		// the patient panel's (hidden) 设备 row and the 设备 column of the 打开测试 list.
+		public const string DISPLAYED_DEVICE_NAME = "BSP";
+
 		private bool isAnalysisOpened;
 		private ScreenManager screenManager;
 		public static bool IsHyperBio = false;
@@ -297,7 +303,9 @@ namespace HyperQAnalysisRest
 			StringBuilder nameBuilder = new StringBuilder();
 			if (patientInfo != null)
 			{
-				nameBuilder.Append(patientInfo.Id + "   ");
+				// Only the id segment the hospital uses, not the whole "1.<id>.<date>.<time>" string
+				// the Edan XML carries.
+				nameBuilder.Append(EnsDbReader.ExtractEnsPatientId(patientInfo.Id) + "   ");
 				if (patientInfo.FirstName != null)
 				{
 					nameBuilder.Append(patientInfo.FirstName);
@@ -571,7 +579,14 @@ namespace HyperQAnalysisRest
 
 		private void button_Close_Click(object sender, EventArgs e)
 		{
-			Close();
+			if (BSPMessageBox.Show(Texts.Exit + "?", Texts.Exit, BSPMessageBox.MessageBoxIcon.Warning, new string[2]
+			{
+				Texts.OK,
+				Texts.Cancel
+			}) == DialogResult.OK)
+			{
+				Close();
+			}
 		}
 
 		private void buttonPrintLeft_Click(object sender, EventArgs e)

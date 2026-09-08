@@ -36,18 +36,8 @@
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
-    <Reference Include="Persistence">
-      <HintPath>..\libs\Persistence.dll</HintPath>
-    </Reference>
     <Reference Include="AlgorithmInterface">
       <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
-    </Reference>
-    <Reference Include="GUIUtils">
-      <HintPath>..\libs\GUIUtils.dll</HintPath>
-      <!-- Compile against the binary, but do NOT copy it: the in-solution GUIUtils
-           project builds the (edited) GUIUtils.dll into the shared bin via its
-           post-build copy. Private=False keeps this reference from overwriting it. -->
-      <Private>False</Private>
     </Reference>
     <Reference Include="System.Xml" />
     <Reference Include="License">
@@ -96,6 +86,8 @@
          The rebuilt DLL is copied into the shared bin, replacing the seeded
          2014 deployment copy. -->
     <ProjectReference Include="..\DAQInterface\DAQInterface.csproj" />
+    <ProjectReference Include="..\GUIUtils\GUIUtils.csproj" />
+    <ProjectReference Include="..\Persistence\Persistence.csproj" />
   </ItemGroup>
   <!--
     Npgsql 3.2.7 (Ens\EnsDbReader.cs) is built for net451, so a normal <Reference> is rejected on
@@ -136,7 +128,7 @@
       <RuntimeExeSeed Include="$(MSBuildProjectDirectory)\..\runtime\Resources\**\*" />
     </ItemGroup>
     <MakeDir Directories="$(OutDir)..\Config;$(OutDir)..\Help;$(OutDir)..\reports;$(OutDir)Resources" />
-    <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed-&gt;'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
-    <Copy SourceFiles="@(RuntimeExeSeed)" DestinationFiles="@(RuntimeExeSeed-&gt;'$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed->'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(RuntimeExeSeed)" DestinationFiles="@(RuntimeExeSeed->'$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 </Project>

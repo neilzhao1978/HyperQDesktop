@@ -289,6 +289,11 @@ namespace HyperQAnalysisRest
 		}
 
 #if !HEADLESS
+		// The patient id as the hospital knows it: Edan's four-part
+		// "1.202607240009.20260724.173505" shortened to "202607240009", any other format passed
+		// through unchanged. Used wherever the id is shown - the patient panel and the report.
+		public string ShortPatientId => EnsDbReader.ExtractEnsPatientId(_patientInfo?.Id);
+
 		// The ENS values are not part of the _bsp record, so they are re-fetched every time the
 		// patient data changes: after a fresh analysis and after loading a saved test.
 		public void RefreshEnsExamInfo()
