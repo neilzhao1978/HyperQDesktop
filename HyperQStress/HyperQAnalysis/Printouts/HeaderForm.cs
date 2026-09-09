@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 using BSPResources;
@@ -239,7 +239,8 @@ namespace HyperQAnalysis.Printouts
 			// HeaderForm.resx entries, so their geometry is set here instead of through
 			// ApplyResources; they fill the empty band between the patient/test block (rows at
 			// y=105..174) and the HQ charts below (y=261), left of the HQ tables (x=593).
-			// Fonts match the block above: captions 9pt regular, values 9pt bold.
+			// Fonts match the block above: captions 9pt regular, values 9pt bold. The values sit
+			// at x=162/418 because the widest caption plus its "：" measures 67px from x=89/345.
 			this.bspLabelHospital.AutoSize = true;
 			this.bspLabelHospital.BackColor = System.Drawing.Color.Transparent;
 			this.bspLabelHospital.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f);
@@ -251,7 +252,7 @@ namespace HyperQAnalysis.Printouts
 			this.labelHospitalName.BackColor = System.Drawing.Color.Transparent;
 			this.labelHospitalName.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f, System.Drawing.FontStyle.Bold);
 			this.labelHospitalName.ForeColor = System.Drawing.SystemColors.ControlText;
-			this.labelHospitalName.Location = new System.Drawing.Point(152, 185);
+			this.labelHospitalName.Location = new System.Drawing.Point(162, 185);
 			this.labelHospitalName.Name = "labelHospitalName";
 			this.labelHospitalName.Text = "";
 			this.bspLabelDept.AutoSize = true;
@@ -265,7 +266,7 @@ namespace HyperQAnalysis.Printouts
 			this.labelDepartment.BackColor = System.Drawing.Color.Transparent;
 			this.labelDepartment.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f, System.Drawing.FontStyle.Bold);
 			this.labelDepartment.ForeColor = System.Drawing.SystemColors.ControlText;
-			this.labelDepartment.Location = new System.Drawing.Point(408, 185);
+			this.labelDepartment.Location = new System.Drawing.Point(418, 185);
 			this.labelDepartment.Name = "labelDepartment";
 			this.labelDepartment.Text = "";
 			this.bspLabelOutpatient.AutoSize = true;
@@ -279,7 +280,7 @@ namespace HyperQAnalysis.Printouts
 			this.labelOutpatientNo.BackColor = System.Drawing.Color.Transparent;
 			this.labelOutpatientNo.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f, System.Drawing.FontStyle.Bold);
 			this.labelOutpatientNo.ForeColor = System.Drawing.SystemColors.ControlText;
-			this.labelOutpatientNo.Location = new System.Drawing.Point(152, 207);
+			this.labelOutpatientNo.Location = new System.Drawing.Point(162, 207);
 			this.labelOutpatientNo.Name = "labelOutpatientNo";
 			this.labelOutpatientNo.Text = "";
 			this.bspLabelInpatient.AutoSize = true;
@@ -293,7 +294,7 @@ namespace HyperQAnalysis.Printouts
 			this.labelInpatientNo.BackColor = System.Drawing.Color.Transparent;
 			this.labelInpatientNo.Font = new System.Drawing.Font("Microsoft Sans Serif", 9f, System.Drawing.FontStyle.Bold);
 			this.labelInpatientNo.ForeColor = System.Drawing.SystemColors.ControlText;
-			this.labelInpatientNo.Location = new System.Drawing.Point(408, 207);
+			this.labelInpatientNo.Location = new System.Drawing.Point(418, 207);
 			this.labelInpatientNo.Name = "labelInpatientNo";
 			this.labelInpatientNo.Text = "";
 			componentResourceManager.ApplyResources(this, "$this");

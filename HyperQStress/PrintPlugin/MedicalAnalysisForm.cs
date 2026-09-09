@@ -257,7 +257,7 @@ namespace PrintPlugin
             };
             dgvIndicators.CellClick += DgvIndicators_CellClick;
             dgvIndicators.Columns.Add("Indicator", "指标");
-            dgvIndicators.Columns[0].Width = 80;
+            dgvIndicators.Columns[0].Width = 125;
             foreach (string lead in new[] { "I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6" })
             {
                 dgvIndicators.Columns.Add(lead, lead);

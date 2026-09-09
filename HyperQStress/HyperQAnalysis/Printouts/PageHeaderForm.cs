@@ -29,15 +29,15 @@ namespace HyperQAnalysis.Printouts
 		protected override void PopulateControls(Control parent, HyperQWin appWin)
 		{
 			base.PopulateControls(parent, appWin);
-			PatientInfo patientInfo = TestManager.GetInstance().PatientInfo;
+			TestManager testManager = TestManager.GetInstance();
+			PatientInfo patientInfo = testManager.PatientInfo;
 			string patientText = string.Empty;
 			string startTimeText = string.Empty;
-			if (TestManager.GetInstance().AnalysisTestInfo != null)
+			if (testManager.AnalysisTestInfo != null)
 			{
-				if (patientInfo.Id != null)
-				{
-					patientText = patientInfo.Id;
-				}
+				// The same short id the patient panel shows - only the segment the hospital uses,
+				// not the whole "1.<id>.<date>.<time>" string the Edan XML carries.
+				patientText = testManager.ShortPatientId;
 				if (patientInfo.FirstName != null)
 				{
 					patientText = patientText + "     " + patientInfo.FirstName + " ";
@@ -46,7 +46,7 @@ namespace HyperQAnalysis.Printouts
 				{
 					patientText += patientInfo.LastName;
 				}
-				DateTime startTime = TestManager.GetInstance().AnalysisTestInfo.StartTime;
+				DateTime startTime = testManager.AnalysisTestInfo.StartTime;
 				if (startTime.Year == 1)
 				{
 					startTime = DateTime.Now;

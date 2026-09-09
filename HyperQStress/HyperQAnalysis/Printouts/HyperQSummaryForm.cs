@@ -10,6 +10,9 @@ namespace HyperQAnalysis.Printouts
 {
 	public class HyperQSummaryForm : HeaderForm
 	{
+		// Separator printed after 医院名称 / 申请科室 / 门诊号 / 住院号.
+		private const string ENS_CAPTION_SEPARATOR = "：";
+
 		protected static HyperQSummaryManager _HQSummaryManager;
 		private IContainer components;
 		private Label labeltime11;
@@ -61,10 +64,13 @@ namespace HyperQAnalysis.Printouts
 			bspLabeldur.Text = Texts.TestDuration;
 			bspLabelmHR.Text = Texts.MaxHR;
 			labelRepQRSDur.Text = Texts.QRSDuration;
-			bspLabelHospital.Text = Texts.HospitalName;
-			bspLabelDept.Text = Texts.Department;
-			bspLabelOutpatient.Text = Texts.OutpatientNo;
-			bspLabelInpatient.Text = Texts.InpatientNo;
+			// The four ENS captions carry no colon of their own (they have no .lang entry, so
+			// Texts falls back to the bare Chinese default, unlike 年龄:/性别: above), so one is
+			// appended here - the value labels sit 10px further right to keep the gap.
+			bspLabelHospital.Text = Texts.HospitalName + ENS_CAPTION_SEPARATOR;
+			bspLabelDept.Text = Texts.Department + ENS_CAPTION_SEPARATOR;
+			bspLabelOutpatient.Text = Texts.OutpatientNo + ENS_CAPTION_SEPARATOR;
+			bspLabelInpatient.Text = Texts.InpatientNo + ENS_CAPTION_SEPARATOR;
 			labelHyperTable.Text = Texts.HyperQReduction;
 			labeltime11.Text = Texts.TimeMinutes;
 			labeltime12.Text = Texts.TimeMinutes;
