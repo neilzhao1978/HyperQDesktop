@@ -45,7 +45,9 @@ namespace BSPResources
 			}
 			values["ProductName"] = ((productType == ProductType.Stress) ? "HyperQ Analayzer Stress" : "HyperQ Analayzer Rest");
 			XmlDocument xmlDoc = new XmlDocument();
-			xmlDoc.LoadXml(StringCipher.Decrypt(File.ReadAllText(Path.Combine(resourcesFolder, filename)), "bspresources"));
+			// The .lang files used to be AES-encrypted (StringCipher, key "bspresources"); they are
+			// plain XML now, exactly like the ones the Rest analyzer's BSPResources build reads.
+			xmlDoc.LoadXml(File.ReadAllText(Path.Combine(resourcesFolder, filename)));
 			foreach (XmlNode labelNode in xmlDoc.SelectNodes("//Label"))
 			{
 				values[labelNode.Attributes["name"].Value] = labelNode.Attributes["value"].Value;

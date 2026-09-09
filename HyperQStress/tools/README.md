@@ -64,31 +64,44 @@ Notes that matter:
 - `menu-buttons/` holds the regenerated PNGs that were patched in, so the change
   is reviewable without decoding base64 out of the resx.
 
-## 2. `Resources.*.lang` are encrypted
+## 2. `Resources.*.lang` are plain XML (they used to be encrypted)
 
-`BSPResources.ResourceManager` decrypts them with `StringCipher.Decrypt(..., "bspresources")`
-(Rijndael-256 CBC, PKCS7, Rfc2898/1000 iterations, 32-byte salt + 32-byte IV
-prefixed to the ciphertext, whole thing base64). `LangCipher.ps1` does both
-directions with the same key:
+Edit `runtime\net48\Resources\Resources.cn.lang` / `Resources.en.lang` directly —
+they are ordinary UTF-8 XML and `BSPResources.ResourceManager` reads them with a
+plain `File.ReadAllText`. `Resources.cn.lang` is authored as a single long line;
+that is how it was written, not a decryption artefact.
+
+Until 2026-09-09 both files were AES-encrypted and `ResourceManager` ran them
+through `StringCipher.Decrypt(..., "bspresources")` (Rijndael-256 CBC, PKCS7,
+Rfc2898/1000 iterations, 32-byte salt + 32-byte IV prefixed to the ciphertext,
+whole thing base64). The encryption bought nothing, so the files were decrypted
+in place and the `Decrypt` call was dropped, which also makes this build match
+the Rest analyzer's `BSPResources`, which has read plain XML all along.
+
+`LangCipher.ps1` is kept for reading **old** encrypted `.lang` files — e.g. one
+that is still sitting in a deployed `bin\Resources\`, or the copies under
+`E:\HyperBio\...\Analyzer Stress\bin\Resources\`:
 
 ```bash
 powershell -NoProfile -File tools/LangCipher.ps1 -Mode decrypt \
-  -In runtime/net48/Resources/Resources.cn.lang -Out cn.xml
-# edit cn.xml
-powershell -NoProfile -File tools/LangCipher.ps1 -Mode encrypt \
-  -In cn.xml -Out runtime/net48/Resources/Resources.cn.lang
+  -In <old>/Resources.cn.lang -Out runtime/net48/Resources/Resources.cn.lang
 ```
 
-The round-trip is byte-exact (verified by decrypt → encrypt → decrypt → `cmp`).
+Its `-Mode encrypt` direction still works (the round-trip is byte-exact), but
+nothing in the build reads an encrypted `.lang` any more — re-encrypting a file
+would make the app fail to load it.
 
 `runtime\net48\Resources\` is the tracked template; `EnsureRuntimeFolders` copies
 it into the exe folder **only when the file does not already exist**, so after
 editing a `.lang` also copy it over `bin\x86\Debug\net48\Resources\` (or delete
-the stale copy) or the running app keeps the old strings.
+the stale copy) or the running app keeps the old strings. The same applies when
+overlaying a build onto `E:\HyperQTest`: an encrypted `.lang` left behind there
+will not load.
 
 ## The Rest analyzer
 
 `E:\git\RestILSpy` carries the same four image scripts and its own
-`tools\menu-buttons\`. It does **not** need `LangCipher.ps1`: the
-`BSPResources.dll` vendored in that repo's `libs\` is a different build that reads
-the `.lang` files as **plain XML**, so they are edited directly.
+`tools\menu-buttons\`. Its `.lang` files were never encrypted — the
+`BSPResources.dll` vendored in that repo's `libs\` is a later build that already
+reads them as plain XML — so it needs no `LangCipher.ps1` and needed no change
+when this repo dropped the encryption.
