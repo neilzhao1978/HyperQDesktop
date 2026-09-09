@@ -12,9 +12,9 @@ namespace PrintPlugin
     ///           in column C, no exam-info header, and the first two rows are
     ///           阳性导联 / 临界导联 (taken from the engine's per-lead status).
     ///   Graded ("Sprint_template.xlsx")      - exam-info header, indicator rows 16-22,
-    ///           leads in C..N, names in column B, and the first two rows are
-    ///           第一等级关注导联 / 第二等级关注导联 (selected by the 相对下降 / 绝对下降
-    ///           thresholds printed in their own labels).
+    ///           leads in C..N, names in column B, and the first two rows are labelled
+    ///           第一等级关注导联 / 第二等级关注导联 - filled with the same two lead sets,
+    ///           only under different names.
     ///
     /// A null cell address means "this flavour has no such field" - the writers skip it.
     /// </summary>
@@ -77,9 +77,10 @@ namespace PrintPlugin
         public string FinalConclusionCell { get; private set; }
 
         /// <summary>
-        /// true  - the first two indicator rows are 第一等级/第二等级关注导联, chosen by the
-        ///         relative/absolute reduction thresholds their labels spell out;
-        /// false - they are 阳性导联/临界导联, taken from the engine's lead status.
+        /// true  - the first two indicator rows are labelled 第一等级/第二等级关注导联;
+        /// false - they are labelled 阳性导联/临界导联.
+        /// Only the labels differ: both flavours list the same two sets of leads
+        /// (RMS status Positive and BSPGraph.SignificantReductionLeads).
         /// </summary>
         public bool GradedLeadLevels { get; private set; }
 

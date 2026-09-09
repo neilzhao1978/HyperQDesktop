@@ -83,9 +83,9 @@ namespace PrintPlugin
 
         private List<DataItem> dataSource = new List<DataItem>();
 
-        // Layout of the report template installed under Templates\ - decides both the cell
-        // addresses the exporter writes to and which pair of lead rows the grid is built
-        // from (阳性/临界导联 or 第一/第二等级关注导联). Resolved on load.
+        // Layout of the report template installed under Templates\ - the cell addresses the
+        // exporter writes to and the names of the indicator rows (阳性/临界导联 or
+        // 第一/第二等级关注导联). Resolved on load.
         private StressReportTemplate _reportTemplate = StressReportTemplate.Graded;
 
         private readonly PrintForm _hostPrintForm;
@@ -439,18 +439,16 @@ namespace PrintPlugin
 
         private void PopulateDataSource(ref List<DataItem> dataSource)
         {
-            // The first two rows depend on the installed template: the older one asks for
-            // 阳性导联/临界导联, the newer one for the two 关注导联 grades.
-            if (_reportTemplate.GradedLeadLevels)
-            {
-                dataSource.Add(GetLevel1LeadNames());
-                dataSource.Add(GetLevel2LeadNames());
-            }
-            else
-            {
-                dataSource.Add(GetPositiveLeadNames());
-                dataSource.Add(GetSignificantLeadNames());
-            }
+            // Both templates get the same first two rows: 阳性导联 (RMS status Positive) and
+            // 临界导联 (BSPGraph.SignificantReductionLeads). The graded template merely prints
+            // them under its own labels (第一/第二等级关注导联), so the rows are named after the
+            // installed template and the grid keeps matching the printout.
+            DataItem positiveLeads = GetPositiveLeadNames();
+            DataItem significantLeads = GetSignificantLeadNames();
+            positiveLeads.Name = _reportTemplate.IndicatorNames[0];
+            significantLeads.Name = _reportTemplate.IndicatorNames[1];
+            dataSource.Add(positiveLeads);
+            dataSource.Add(significantLeads);
 
             dataSource.Add(GetWaveType());
             dataSource.Add(GetRelativeDecrease());
@@ -459,81 +457,6 @@ namespace PrintPlugin
             //dataSource.Add(GetMaxVoltage());
             dataSource.Add(GetNoisyLeadNames());
 
-        }
-
-        /* ====================================================== */
-        /*  第一/第二等级关注导联 (Sprint_template.xlsx)            */
-        /*  Selected by the thresholds the template prints in the */
-        /*  row labels themselves, on the same two values as the  */
-        /*  相对下降值(%) / 绝对下降值(μV) rows below.              */
-        /* ====================================================== */
-
-        private const float GRADED_ABSOLUTE_DECREASE = 1f;        // 绝对下降 > 1μV
-        private const float GRADED_LEVEL1_RELATIVE_DECREASE = 50f; // 第一等级: 相对下降 > 50%
-        private const float GRADED_LEVEL2_RELATIVE_DECREASE = 40f; // 第二等级: 相对下降 40-50%
-
-        /// <summary>
-        /// 第一等级关注导联（相对下降>50%，绝对下降>1μV）
-        /// </summary>
-        private DataItem GetLevel1LeadNames()
-        {
-            return GetGradedLeadNames(StressReportTemplate.LEVEL1_LEAD_NAME,
-                                      rel => rel > GRADED_LEVEL1_RELATIVE_DECREASE);
-        }
-
-        /// <summary>
-        /// 第二等级关注导联（相对下降40-50%，绝对下降>1μV）
-        /// </summary>
-        private DataItem GetLevel2LeadNames()
-        {
-            return GetGradedLeadNames(StressReportTemplate.LEVEL2_LEAD_NAME,
-                                      rel => rel >= GRADED_LEVEL2_RELATIVE_DECREASE
-                                          && rel <= GRADED_LEVEL1_RELATIVE_DECREASE);
-        }
-
-        /// <summary>
-        /// Builds a DataItem whose per-lead fields contain the lead name when that lead's
-        /// relative reduction falls in the given band and its absolute reduction exceeds
-        /// 1μV; otherwise the fields are set to an empty string. A lead with no reduction
-        /// value at all (NaN) never matches.
-        /// </summary>
-        private DataItem GetGradedLeadNames(string name, Func<float, bool> relativeDecreaseMatches)
-        {
-            var dataItem = new DataItem
-            {
-                Name = name
-            };
-
-            HQHandler hQHandler = GetHQHandler;
-            if (hQHandler == null) return dataItem;
-
-            for (int i = 0; i <= (int)LeadName.V6; i++)
-            {
-                float relativeDecrease = hQHandler.GetRCQRel(i);   // 相对下降值(%)
-                float absoluteDecrease = hQHandler.GetRCQDiff(i);  // 绝对下降值(μV)
-
-                bool matches = absoluteDecrease > GRADED_ABSOLUTE_DECREASE
-                            && relativeDecreaseMatches(relativeDecrease);
-                string value = matches ? ((LeadName)i).ToString() : string.Empty;
-
-                switch ((LeadName)i)
-                {
-                    case LeadName.I: dataItem.IValue = value; break;
-                    case LeadName.II: dataItem.IiValue = value; break;
-                    case LeadName.III: dataItem.IiiValue = value; break;
-                    case LeadName.aVR: dataItem.AvrValue = value; break;
-                    case LeadName.aVL: dataItem.AvlValue = value; break;
-                    case LeadName.aVF: dataItem.AvfValue = value; break;
-                    case LeadName.V1: dataItem.V1Value = value; break;
-                    case LeadName.V2: dataItem.V2Value = value; break;
-                    case LeadName.V3: dataItem.V3Value = value; break;
-                    case LeadName.V4: dataItem.V4Value = value; break;
-                    case LeadName.V5: dataItem.V5Value = value; break;
-                    case LeadName.V6: dataItem.V6Value = value; break;
-                }
-            }
-
-            return dataItem;
         }
 
         /// <summary>
