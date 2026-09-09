@@ -22,6 +22,7 @@ namespace HyperQAnalysis.Settings
 			public const int HQ_TimeFrameStartShift = -100;
 			public const int HQ_TimeFrameEndShift = 20;
 			public const int FILTER_Powerline = 50;
+			public const bool HQ_ColorCurves = true;
 			public const string SHORT_DATE_FORMAT = "dd/MM/yyyy";
 		}
 
@@ -37,6 +38,7 @@ namespace HyperQAnalysis.Settings
 		public static int HQ_TimeFrameStartShift;
 		public static int HQ_TimeFrameEndShift;
 		public static int FILTER_Powerline;
+		public static bool HQ_ColorCurves;
 		public static string SHORT_DATE_FORMAT;
 		public static string DEFAULT_DATA_DIR;
 		private static string CURRENT_DATA_DIR;
@@ -287,6 +289,10 @@ namespace HyperQAnalysis.Settings
 							{
 								FILTER_Powerline = int.Parse(settingValue);
 							}
+							else if (key.ToUpper().Equals("HQ_COLOR_CURVES"))
+							{
+								HQ_ColorCurves = settingValue.Trim() != "0" && !settingValue.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
+							}
 							else if (key.ToUpper().Equals("SHORT_DATE_FORMAT"))
 							{
 								SHORT_DATE_FORMAT = settingValue;
@@ -436,6 +442,7 @@ namespace HyperQAnalysis.Settings
 			HQ_TimeFrameStartShift = -100;
 			HQ_TimeFrameEndShift = 20;
 			FILTER_Powerline = 50;
+			HQ_ColorCurves = true;
 			SHORT_DATE_FORMAT = "dd/MM/yyyy";
 			DEFAULT_DATA_DIR = "C:\\Temp";
 			CURRENT_DATA_DIR = "C:\\Temp";

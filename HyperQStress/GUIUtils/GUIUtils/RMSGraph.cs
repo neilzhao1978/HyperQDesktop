@@ -246,7 +246,11 @@ namespace GUIUtils
 		{
 			_status = status;
 			Color statusColor = GetColor(status);
-			base.Series[0].Color = statusColor;
+			// COLOR_CURVES off: the trend curve keeps the plain negative colour whatever the
+			// status is. Only the drawn line changes - the reduction label, its colour, the
+			// arrow and the SignificantReductionLeads bookkeeping below still use the real
+			// status, so the printed report text is unaffected.
+			base.Series[0].Color = (BSPGraph.COLOR_CURVES ? statusColor : GetColorByStatus(DATA_STATUS.Negative));
 			if (statusColor == BSPGraph.SIGNIFICANT_REDUCTION_COLOR)
 			{
 				BSPGraph.SignificantReductionLeads.Add(base.LeadLabel);
@@ -366,7 +370,7 @@ namespace GUIUtils
 			if (!float.IsNaN(val))
 			{
 				AddPoint(_rmsData.OriginalPosition, graphIndex, val);
-				Color statusColor = GetColor(status);
+				Color statusColor = (BSPGraph.COLOR_CURVES ? GetColor(status) : GetColorByStatus(DATA_STATUS.Negative));
 				base.Series[_rmsData.OriginalPosition].Color = statusColor;
 				if (status == DATA_STATUS.Noisy || status == DATA_STATUS.PostureChange)
 				{

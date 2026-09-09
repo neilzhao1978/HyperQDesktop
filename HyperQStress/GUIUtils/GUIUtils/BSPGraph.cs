@@ -42,6 +42,7 @@ namespace GUIUtils
 		public static Color POSITIVE_COLOR;
 		public static Color SIGNIFICANT_REDUCTION_COLOR;
 		public static Color CENTRAL_AXIS_LABELS_COLOR;
+		public static bool COLOR_CURVES;
 		public static List<string> SignificantReductionLeads;
 		protected Image _upArrowImage;
 		protected Image _downArrowImage;
@@ -310,7 +311,7 @@ namespace GUIUtils
 			}
 			_ = base.Width;
 			_ = base.Height;
-			if (SignificantReductionLeads.Contains(LeadLabel))
+			if (COLOR_CURVES && SignificantReductionLeads.Contains(LeadLabel))
 			{
 				base.Series[0].Color = SIGNIFICANT_REDUCTION_COLOR;
 			}
@@ -348,6 +349,7 @@ namespace GUIUtils
 			POSITIVE_COLOR = Color.FromArgb(128, 0, 0);
 			SIGNIFICANT_REDUCTION_COLOR = Color.Orange;
 			CENTRAL_AXIS_LABELS_COLOR = Color.FromArgb(206, 226, 239);
+			COLOR_CURVES = true;
 			SignificantReductionLeads = new List<string>();
 		}
 	}

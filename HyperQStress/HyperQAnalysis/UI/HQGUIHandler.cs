@@ -281,6 +281,7 @@ namespace HyperQAnalysis.UI
 			int startStress = TestManager.GetInstance().StartStress;
 			int testDuration = TestManager.GetInstance().TestDuration;
 			BSPGraph.SignificantReductionLeads = new List<string>();
+			BSPGraph.COLOR_CURVES = BSPAppSettings.HQ_ColorCurves;
 			for (int i = 0; i < _displayedGraphs.Length; i++)
 			{
 				HQGraphControl graphControl = (HQGraphControl)_displayedGraphs[i];

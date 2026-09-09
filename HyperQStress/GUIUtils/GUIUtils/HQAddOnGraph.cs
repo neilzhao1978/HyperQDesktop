@@ -126,7 +126,7 @@ namespace GUIUtils
 
 		public override void Paint(Graphics g, Rectangle rChart)
 		{
-			if (bspLabelHQRed.ForeColor != Color.White)
+			if (BSPGraph.COLOR_CURVES && bspLabelHQRed.ForeColor != Color.White)
 			{
 				Color colorByStatus = BSPGraph.GetColorByStatus(BSPGraph.DATA_STATUS.Positive);
 				trendChart.Series[0].Color = colorByStatus;
