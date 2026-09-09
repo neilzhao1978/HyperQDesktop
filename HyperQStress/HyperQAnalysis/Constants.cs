@@ -2,13 +2,6 @@ namespace HyperQAnalysis
 {
 	internal class Constants
 	{
-		public class PatientCSV
-		{
-			public const string FILENAME = "Patients.csv";
-			public const int ECG_FILENAME_INDEX = 5;
-			public const int INFO_FILENAME_INDEX = 4;
-		}
-
 		public class DataFiles
 		{
 			public const string SCHILLER_FILE_EXTENSION = ".ful";

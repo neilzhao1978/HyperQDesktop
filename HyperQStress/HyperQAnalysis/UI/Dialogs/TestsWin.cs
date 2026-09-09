@@ -146,19 +146,19 @@ namespace HyperQAnalysis.UI.Dialogs
 		protected void FillTestsList(DataGridViewRowCollection rows)
 		{
 			selectECGFile.InitialDirectory = currentDirectory;
-			OrderedDictionary orderedDictionary = StoreTests.SavedTestsList(currentDirectory);
-			string[] cellValues = new string[8];
-			IEnumerator enumerator = orderedDictionary.Values.GetEnumerator();
+			OrderedDictionary savedTests = StoreTests.SavedTestsList(currentDirectory);
+			IEnumerator enumerator = savedTests.Values.GetEnumerator();
 			while (enumerator.MoveNext())
 			{
-				string[] fields = ((string)enumerator.Current).Split(',');
-				cellValues[0] = toDateTime(fields[3], fields[6]).ToString(BSPAppSettings.SHORT_DATE_FORMAT);
-				cellValues[1] = fields[0];
-				cellValues[2] = fields[2];
-				cellValues[3] = fields[1];
-				cellValues[4] = fields[4];
-				cellValues[5] = fields[8];
-				cellValues[6] = fields[5];
+				TestFilesInfo testFiles = (TestFilesInfo)enumerator.Current;
+				string[] cellValues = new string[8];
+				cellValues[0] = testFiles.Date.ToString(BSPAppSettings.SHORT_DATE_FORMAT);
+				cellValues[1] = testFiles.Id;
+				cellValues[2] = testFiles.LastName;
+				cellValues[3] = testFiles.FirstName;
+				cellValues[TestFileDataIndex] = testFiles.PatientFilename;
+				cellValues[DeviceDataIndex] = testFiles.DeviceType.ToString();
+				cellValues[ECGFileDataIndex] = testFiles.DataFilename;
 				cellValues[7] = "";
 				object[] values = cellValues;
 				rows.Add(values);
@@ -245,16 +245,13 @@ namespace HyperQAnalysis.UI.Dialogs
 							}
 						}
 					}
-					dataGridViewRow.Cells[6].Value = SelectedFilename;
-					UpdateEcgFilename(SelectedFilename, dataGridViewRow.Cells[4].Value.ToString());
+					// The attachment holds for as long as this list is open. There is no
+					// longer a Patients.csv to record it in, and the vendor meta file is not
+					// ours to rewrite, so reopening the list asks for the file again.
+					dataGridViewRow.Cells[ECGFileDataIndex].Value = SelectedFilename;
 				}
 			}
 			return confirmed;
-		}
-
-		protected void UpdateEcgFilename(string ecgFilename, string infoFilename)
-		{
-			MatchFiles.UpdatePatientECGFile(currentDirectory, ecgFilename, infoFilename);
 		}
 
 		protected override void Dispose(bool disposing)

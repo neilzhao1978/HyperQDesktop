@@ -276,20 +276,6 @@ namespace HyperQAnalysis
 				_patientInfo.Height = patientInfo.Height;
 				StoreTests.Save(ref _testInfo, ref _patientInfo, ref _clinicInfo, ref hqTrend, ref hrTrend, patientDatFile, stressTestHistorys, longAveECGData, exerciseEcg, leadResults, out var _);
 				_testInfo.TestDevice = testInfo.TestDevice;
-				UpdatePatientFile();
-			}
-		}
-
-		public void UpdatePatientFile()
-		{
-			foreach (string patientRecord in new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: false).GetAllPatients().Values)
-			{
-				string[] fields = patientRecord.Split(',');
-				if (fields[0] == _patientInfo.Id && (fields[1] != _patientInfo.FirstName || fields[2] != _patientInfo.LastName))
-				{
-					new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: true);
-					break;
-				}
 			}
 		}
 

@@ -17,7 +17,6 @@ namespace HyperQAnalysis
 	{
 		private static readonly ILog _log;
 		public static string FILE_SUFFIX;
-		public static string ECG_FILE_EXT;
 		public static string META_FILE_EXT;
 		public static string VIS_FILE_EXT;
 		private static string TEST_TAG;
@@ -316,16 +315,62 @@ namespace HyperQAnalysis
 			return Path.GetFileNameWithoutExtension(file) + FILE_SUFFIX;
 		}
 
+		// The list of saved tests is built by scanning the data folder each time it is
+		// shown, keyed by meta file. It used to be cached in a Patients.csv index written
+		// next to the data, but the index was thrown away and rebuilt from scratch
+		// whenever a row disagreed with the file it described, so opening a test
+		// re-parsed the whole folder anyway -- and the stress and the rest analyzer both
+		// wrote their rows into that one file and trusted each other's.
 		public static OrderedDictionary SavedTestsList(string path)
 		{
-			return new MatchFiles(path, bRemOldFile: false).GetAllPatients();
+			OrderedDictionary savedTests = new OrderedDictionary();
+			FileInfo[] metaFiles = FileCommands.GetFilesInDir(path, "*" + META_FILE_EXT, VIS_FILE_EXT);
+			if (metaFiles == null)
+			{
+				return savedTests;
+			}
+			foreach (FileInfo metaFile in metaFiles)
+			{
+				TestFilesInfo testFiles = GetTestFilesInfo(metaFile.FullName);
+				// Rest recordings share the folder; they belong to the rest analyzer's list.
+				if (testFiles != null && testFiles.TestType == "Stress")
+				{
+					savedTests.Add(metaFile.FullName, testFiles);
+				}
+			}
+			return savedTests;
+		}
+
+		private static TestFilesInfo GetTestFilesInfo(string patientFilename)
+		{
+			AnalysisTestInfo testInfo = new AnalysisTestInfo();
+			PatientInfo patientInfo = new PatientInfo();
+			ClinicInfo clinicInfo = new ClinicInfo();
+			TestMetaData testMetaData = new TestMetaData(patientFilename, ref testInfo, ref patientInfo, ref clinicInfo);
+			if (!testMetaData.Parse(isSavedTest: true))
+			{
+				_log.Error("Error parsing the meta data file for file : " + patientFilename);
+				return null;
+			}
+			string ecgFile = (string.IsNullOrEmpty(testMetaData.EcgDataFile) ? "" : Path.Combine(Path.GetDirectoryName(patientFilename), testMetaData.EcgDataFile));
+			return new TestFilesInfo
+			{
+				Id = patientInfo.Id,
+				FirstName = patientInfo.FirstName,
+				LastName = patientInfo.LastName,
+				Date = testInfo.StartTime,
+				PatientFilename = patientFilename,
+				// Edan and Biomedical keep the samples in the meta file itself.
+				DataFilename = ((testMetaData.DeviceType == DeviceType.Biomedical || testMetaData.DeviceType == DeviceType.Edan) ? patientFilename : ecgFile),
+				TestType = testInfo.TestType,
+				DeviceType = testMetaData.DeviceType
+			};
 		}
 
 		static StoreTests()
 		{
 			_log = LogManager.GetLogger(typeof(StoreTests));
 			FILE_SUFFIX = "_bsp";
-			ECG_FILE_EXT = ".FUL";
 			META_FILE_EXT = ".xml";
 			VIS_FILE_EXT = "_vis.xml";
 			TEST_TAG = "HyperQTest";
