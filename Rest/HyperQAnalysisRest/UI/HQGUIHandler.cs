@@ -111,8 +111,12 @@ namespace HyperQAnalysisRest.UI
 					destIndex++;
 				}
 				int statusICMI = hQHandler.GetStatusICMI(leadIndex);
-				restHQGraph.SetStatus(statusICMI);
-				if (statusICMI == 2)
+				// HQ_COLOR_CURVES off: every envelope is drawn in the plain black of a negative
+				// lead, so the ICMI classification shows up only in the per-lead label and the
+				// summary. The classification itself is unaffected, and so is PositiveLeads below.
+				int displayStatus = (BSPAppSettings.HQ_ColorCurves ? statusICMI : 0);
+				restHQGraph.SetStatus(displayStatus);
+				if (displayStatus == 2)
 				{
 					restHQGraph.EnvData.Color = System.Drawing.Color.FromArgb(255, 165, 0);
 				}

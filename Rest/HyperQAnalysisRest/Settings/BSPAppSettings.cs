@@ -16,6 +16,7 @@ namespace HyperQAnalysisRest.Settings
 			public const int NUM_LEADS = 12;
 			public const float HQ_RAZThreshold = 49f;
 			public const float HQ_Borderline = 5f;
+			public const bool HQ_ColorCurves = true;
 			public const bool UseCustomICMI = false;
 			public const float MaxPeakRatio = 4f;
 			public const int HQ_MinPosLeads = 4;
@@ -36,6 +37,7 @@ namespace HyperQAnalysisRest.Settings
 		public static float HQ_NoiseAvg;
 		public static float HQ_RAZThreshold;
 		public static float HQ_Borderline;
+		public static bool HQ_ColorCurves;
 		public static bool UseCustomICMI;
 		public static float MaxPeakRatio;
 		public static int HQ_MinPosLeads;
@@ -546,6 +548,10 @@ namespace HyperQAnalysisRest.Settings
 							{
 								HQ_Borderline = float.Parse(settingValue);
 							}
+							else if (settingName.ToUpper().Equals("HQ_COLOR_CURVES"))
+							{
+								HQ_ColorCurves = settingValue.Trim() != "0" && !settingValue.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
+							}
 							else if (settingName.ToUpper().Equals("USE_CUSTOM_ICMI"))
 							{
 								UseCustomICMI = settingValue.Trim() == "1" || settingValue.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
@@ -630,6 +636,7 @@ namespace HyperQAnalysisRest.Settings
 			HQ_NoiseAvg = float.Parse("0");
 			HQ_RAZThreshold = 49f;
 			HQ_Borderline = 5f;
+			HQ_ColorCurves = true;
 			UseCustomICMI = false;
 			MaxPeakRatio = 4f;
 			HQ_MinPosLeads = 4;
