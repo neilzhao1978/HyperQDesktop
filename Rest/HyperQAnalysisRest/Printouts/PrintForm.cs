@@ -70,7 +70,9 @@ namespace HyperQAnalysisRest.Printouts
 			if (_frm != null && _frm.Initialized)
 			{
                 TestManager instance = TestManager.GetInstance();
-                string documentName = instance.PatientInfo.FirstName + "_" + instance.PatientInfo.Id.Split(new char[]{'.'})[1];
+                // The short id, as the patient panel shows it - and unlike Id.Split('.')[1] it also
+                // survives an id that is not Edan's four-part string.
+                string documentName = instance.PatientInfo.FirstName + "_" + instance.ShortPatientId;
                 PrintDocument printDocument = new PrintDocument();
 				if (!string.IsNullOrEmpty(pdfOutputPath))
 				{

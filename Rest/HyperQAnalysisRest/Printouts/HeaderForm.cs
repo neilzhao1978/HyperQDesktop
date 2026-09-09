@@ -12,6 +12,11 @@ namespace HyperQAnalysisRest.Printouts
 {
 	public class HeaderForm : PageHeaderForm
 	{
+		// Separator printed after 医院名称 / 申请科室 / 门诊号 / 住院号. The four captions have no
+		// .lang entry, so EnsTexts falls back to the bare Chinese default - unlike 年龄: / 性别:,
+		// whose colon comes from the .lang value itself.
+		private const string ENS_CAPTION_SEPARATOR = "：";
+
 		private IContainer components;
 		protected Label labelHeight;
 		protected Label labelWeight;
@@ -94,10 +99,10 @@ namespace HyperQAnalysisRest.Printouts
 			labelQRS.Text = TestManager.GetInstance().GetQRSDuration() + $" {Texts.Milliseconds}";
 			// ENS exam info. The values are transient on TestManager (not part of the _bsp record),
 			// and stay empty when the ENS lookup found nothing - the caption is still printed.
-			bspLabelHospital.Text = EnsTexts.HospitalName;
-			bspLabelDept.Text = EnsTexts.Department;
-			bspLabelOutpatient.Text = EnsTexts.OutpatientNo;
-			bspLabelInpatient.Text = EnsTexts.InpatientNo;
+			bspLabelHospital.Text = EnsTexts.HospitalName + ENS_CAPTION_SEPARATOR;
+			bspLabelDept.Text = EnsTexts.Department + ENS_CAPTION_SEPARATOR;
+			bspLabelOutpatient.Text = EnsTexts.OutpatientNo + ENS_CAPTION_SEPARATOR;
+			bspLabelInpatient.Text = EnsTexts.InpatientNo + ENS_CAPTION_SEPARATOR;
 			labelHospitalName.Text = testManager.HospitalName ?? "";
 			labelDepartment.Text = testManager.Department ?? "";
 			labelOutpatientNo.Text = testManager.OutpatientNo ?? "";
