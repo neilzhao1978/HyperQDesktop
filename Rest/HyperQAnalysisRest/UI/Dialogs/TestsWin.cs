@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
@@ -140,45 +141,23 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		protected void FillTestsList(DataGridViewRowCollection rows)
 		{
-			Hashtable savedTests = StoreTests.SavedTestsList(_pathDir);
-			string[] rowValues = new string[7];
+			OrderedDictionary savedTests = StoreTests.SavedTestsList(_pathDir);
 			IEnumerator enumerator = savedTests.Values.GetEnumerator();
 			while (enumerator.MoveNext())
 			{
-				string[] fields = ((string)enumerator.Current).Split(',');
-				rowValues[0] = ParseRecordDate(fields[3], fields[6]).ToString(BSPAppSettings.DATE_FORMAT);
-				rowValues[1] = fields[0];
-				rowValues[2] = fields[2];
-				rowValues[3] = fields[1];
-				rowValues[4] = fields[4];
-				rowValues[5] = fields[5];
-				rowValues[6] = ((fields.Length > 8) ? fields[8] : "Schiller");
+				StoreTests.SavedTestInfo savedTest = (StoreTests.SavedTestInfo)enumerator.Current;
+				string[] rowValues = new string[7];
+				rowValues[0] = savedTest.Date.ToString(BSPAppSettings.DATE_FORMAT);
+				rowValues[1] = savedTest.Id;
+				rowValues[2] = savedTest.LastName;
+				rowValues[3] = savedTest.FirstName;
+				rowValues[4] = savedTest.MetaFilename;
+				rowValues[5] = savedTest.EcgFilename;
+				rowValues[DeviceDataIndex] = savedTest.DeviceName;
 				object[] values = rowValues;
 				rows.Add(values);
 			}
 			OKbutton.Enabled = patientDataGrid.RowCount > 0;
-		}
-
-		// The saved record stores its date (fields[3]) in the format named by
-		// fields[6] (BSPAppSettings.DATE_FORMAT at write time). The inherited
-		// BSPBaseForm.toDateTime only understands '/'-separated formats and throws
-		// IndexOutOfRangeException on the default dash-separated "yyyy-MM-dd", so
-		// parse with the stored format directly instead.
-		private static DateTime ParseRecordDate(string value, string format)
-		{
-			if (!string.IsNullOrEmpty(value))
-			{
-				CultureInfo provider = CultureInfo.InvariantCulture;
-				if (!string.IsNullOrEmpty(format) && DateTime.TryParseExact(value, format, provider, DateTimeStyles.None, out DateTime exact))
-				{
-					return exact;
-				}
-				if (DateTime.TryParse(value, provider, DateTimeStyles.None, out DateTime loose))
-				{
-					return loose;
-				}
-			}
-			return DateTime.MinValue;
 		}
 
 		protected void labelDataDir_Click(object sender, EventArgs e)

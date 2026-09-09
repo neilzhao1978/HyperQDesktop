@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -15,7 +16,6 @@ namespace HyperQAnalysisRest
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(StoreTests));
 		public static string FILE_SUFFIX = "_bsp";
-		public static string ECG_FILE_EXT = ".FUL";
 		public static string META_FILE_EXT = ".xml";
 		public static string VIS_FILE_EXT = "_vis.xml";
 		private static string TEST_TAG = "HyperQTest";
@@ -282,9 +282,88 @@ namespace HyperQAnalysisRest
 			return Path.GetFileNameWithoutExtension(file) + FILE_SUFFIX;
 		}
 
-		public static Hashtable SavedTestsList(string path)
+		// One row of the saved-test list, held only while the list is on screen.
+		public class SavedTestInfo
 		{
-			return new MatchFiles(path, bRemOldFile: false).GetAllPatients();
+			public string Id { get; set; }
+
+			public string FirstName { get; set; }
+
+			public string LastName { get; set; }
+
+			public DateTime Date { get; set; }
+
+			public string MetaFilename { get; set; }
+
+			public string EcgFilename { get; set; }
+
+			public string TestType { get; set; }
+
+			public string DeviceName { get; set; }
+		}
+
+		// The list of saved tests is built by scanning the data folder each time it is
+		// shown, keyed by meta file. It used to be cached in a Patients.csv index written
+		// next to the data, which the stress analyzer wrote its own rows into as well: a
+		// folder it indexed first cached the rest recordings as "Stress" and they went
+		// missing from 打开测试 until the index was deleted. Nothing is cached now, so there
+		// is no index left to disagree with the files it describes.
+		public static OrderedDictionary SavedTestsList(string path)
+		{
+			OrderedDictionary savedTests = new OrderedDictionary();
+			FileInfo[] metaFiles = CommonUtils.FileCommands.GetFilesInDir(path, "*" + META_FILE_EXT, VIS_FILE_EXT);
+			if (metaFiles == null)
+			{
+				return savedTests;
+			}
+			foreach (FileInfo metaFile in metaFiles)
+			{
+				SavedTestInfo savedTest = GetSavedTestInfo(metaFile.FullName);
+				// Stress recordings share the folder; they belong to the stress analyzer's list.
+				if (savedTest != null && savedTest.TestType == "Rest")
+				{
+					savedTests.Add(metaFile.FullName, savedTest);
+				}
+			}
+			return savedTests;
+		}
+
+		private static SavedTestInfo GetSavedTestInfo(string metaFilename)
+		{
+			AnalysisTestInfo testInfo = new AnalysisTestInfo();
+			PatientInfo patientInfo = new PatientInfo();
+			ClinicInfo clinicInfo = new ClinicInfo();
+			bool isEdan = EdanMetaData.IsEdanFile(metaFilename);
+			bool parsed;
+			string ecgFilename;
+			if (isEdan)
+			{
+				// Edan FDA-XML: the metadata file carries the waveform data too.
+				parsed = new EdanMetaData(metaFilename, ref testInfo, ref patientInfo, ref clinicInfo).Parse();
+				ecgFilename = metaFilename;
+			}
+			else
+			{
+				TestMetaData testMetaData = new TestMetaData(metaFilename, ref testInfo, ref patientInfo, ref clinicInfo);
+				parsed = testMetaData.Parse(bSavedTest: true);
+				ecgFilename = (string.IsNullOrEmpty(testMetaData.EcgDataFile) ? "" : Path.Combine(Path.GetDirectoryName(metaFilename), testMetaData.EcgDataFile));
+			}
+			if (!parsed)
+			{
+				_log.Error("Error parsing the meta data file for file : " + metaFilename);
+				return null;
+			}
+			return new SavedTestInfo
+			{
+				Id = patientInfo.Id,
+				FirstName = patientInfo.FirstName,
+				LastName = patientInfo.LastName,
+				Date = testInfo.StartTime,
+				MetaFilename = metaFilename,
+				EcgFilename = ecgFilename,
+				TestType = testInfo.TestType,
+				DeviceName = (isEdan ? "Edan" : "Schiller")
+			};
 		}
 	}
 }

@@ -250,20 +250,6 @@ namespace HyperQAnalysisRest
 				_patientInfo.Weight = patientInfo.Weight;
 				_patientInfo.Height = patientInfo.Height;
 				StoreTests.Save(_testInfo, _patientInfo, restHQData, longAveECGData, patientDatFile, restTestHistorys, leadResults, out var _);
-				UpdatePatientFile();
-			}
-		}
-
-		public void UpdatePatientFile()
-		{
-			foreach (string patientRecord in new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: false).GetAllPatients().Values)
-			{
-				string[] fields = patientRecord.Split(',');
-				if (fields[0] == _patientInfo.Id && (fields[1] != _patientInfo.FirstName || fields[2] != _patientInfo.LastName))
-				{
-					new MatchFiles(BSPAppSettings.GetCurrentFilesDirectory(), bRemOldFile: true);
-					break;
-				}
 			}
 		}
 

@@ -136,7 +136,7 @@ namespace HyperQAnalysisRestCli
 		//   1. an explicit .ful given on the command line (what the GUI's
 		//      fillArgs does with its second argument),
 		//   2. the sibling file with the same base name -- how the acquisition
-		//      software writes the pair, and what MatchFiles pairs up,
+		//      software writes the pair, and what the saved-test list pairs up,
 		//   3. the name written inside the .xml (StoreTests.GetFulFile). This is
 		//      last because it reads the raw file text: a name containing
 		//      non-ASCII characters comes back XML-escaped (&#23447;) and never
