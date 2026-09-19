@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <AssemblyName>LicenseGenerator</AssemblyName>
+    <RootNamespace>LicenseGenerator</RootNamespace>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>net48</TargetFramework>
+    <!-- License.dll (and everything under it) is built x86 only, so the
+         generator has to be x86 as well or the ProjectReference will not load. -->
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>AnyCPU;x86</Platforms>
+    <LangVersion>7.3</LangVersion>
+    <!-- Internal B.S.P. tool. Deliberately NOT BaseOutputPath=..\bin\ like the
+         analyzer and the CLI: the shared bin is what gets overlaid onto customer
+         installations, and a product-key generator must never ride along. It
+         builds into its own LicenseGenerator\bin\x86\<Configuration>\net48\. -->
+    <Product>HyperQ License Generator</Product>
+    <Company>B.S.P. Ltd.</Company>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\License\License.csproj" />
+    <ProjectReference Include="..\CommonUtils\CommonUtils.csproj" />
+  </ItemGroup>
+</Project>

@@ -86,7 +86,7 @@ namespace PrintPlugin
         // Layout of the report template installed under Templates\ - the cell addresses the
         // exporter writes to and the names of the indicator rows (阳性/临界导联 or
         // 第一/第二等级关注导联). Resolved on load.
-        private StressReportTemplate _reportTemplate = StressReportTemplate.Graded;
+        private StressReportTemplate _reportTemplate = StressReportTemplate.Current;
 
         private readonly PrintForm _hostPrintForm;
         private ComboBox cmbPrinters;          // ← NEW
@@ -1654,7 +1654,7 @@ namespace PrintPlugin
             dataManager = DataManager.GetInstance();
 
             _reportTemplate = StressReportTemplate.ForFile(GetTemplatePath());
-            _log.Info($"Report template layout: {(_reportTemplate.GradedLeadLevels ? "第一/第二等级关注导联" : "阳性/临界导联")}");
+            _log.Info($"Report template layout: {_reportTemplate.Name} ({_reportTemplate.IndicatorNames[0]}/{_reportTemplate.IndicatorNames[1]})");
 
             string excelFile = GetReportOutputPath(testManager);
             if (File.Exists(excelFile)) // try to load existing report data

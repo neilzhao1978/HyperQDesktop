@@ -4,17 +4,26 @@ using System;
 namespace PrintPlugin
 {
     /// <summary>
-    /// One flavour of the Stress report template. A site can have either of them installed
+    /// One flavour of the Stress report template. A site can have any of them installed
     /// as Templates\Sprint_template.xlsx, so nothing here keys off the file name - the
-    /// flavour is recognised from the indicator labels the sheet itself carries:
+    /// flavour is recognised from the sheet itself, primarily from the column the
+    /// "12导联" lead header sits in, which is what the whole table geometry follows:
     ///
-    ///   Legacy ("Sprint_template_old.xlsx") - indicator rows 14-20, leads in D..O, names
-    ///           in column C, no exam-info header, and the first two rows are
-    ///           阳性导联 / 临界导联 (taken from the engine's per-lead status).
-    ///   Graded ("Sprint_template.xlsx")      - exam-info header, indicator rows 16-22,
-    ///           leads in C..N, names in column B, and the first two rows are labelled
-    ///           第一等级关注导联 / 第二等级关注导联 - filled with the same two lead sets,
-    ///           only under different names.
+    ///   Legacy ("Sprint_template_old.xlsx") - no exam-info header, lead header in B13,
+    ///           indicator names in column C, rows 14-20, leads in D..O, conclusions
+    ///           stacked in column A (A23 / A26).
+    ///   Graded  - exam-info header, lead header merged over A15:B15, indicator names in
+    ///           column B, rows 16-22, leads in C..N; its first two indicator rows are
+    ///           labelled 第一等级关注导联 / 第二等级关注导联, row 3 carries the units in
+    ///           their own cells (身高：| cm), and the two conclusions sit side by side
+    ///           at A25 / H25.
+    ///   Current - the template installed now: same geometry as Graded, but the first two
+    ///           indicator rows are back to 阳性导联 / 临界导联, row 3 carries the units
+    ///           inside the captions (身高(cm)：), which shifts the weight/BMI value cells
+    ///           one column left, and the second conclusion moved to G25.
+    ///
+    /// Graded and Current therefore only differ in a handful of addresses; they are told
+    /// apart by the label of the first indicator row.
     ///
     /// A null cell address means "this flavour has no such field" - the writers skip it.
     /// </summary>
@@ -33,11 +42,15 @@ namespace PrintPlugin
         private const string INIT_VOLTAGE_NAME = "初始电压(μV)";
         private const string NOISY_LEAD_NAME = "噪音导联";
 
-        // Where to look for the label that tells the two flavours apart (legacy keeps it in
-        // C14, the graded template in B16); scanned with slack so a shifted row still matches.
-        private static readonly string[] LABEL_COLUMNS = { "A", "B", "C" };
+        // The header of the lead table. Its column tells the two geometries apart (legacy
+        // keeps it in B13, the newer templates merged over A15:B15); the row right below it
+        // is the first indicator row, whose label separates Graded from Current.
+        private const string LEAD_HEADER_NAME = "12导联";
         private const int LABEL_SCAN_FIRST_ROW = 10;
         private const int LABEL_SCAN_LAST_ROW = 30;
+
+        /// <summary>Layout name, for logging.</summary>
+        public string Name { get; private set; }
 
         // Title
         public string TitleCell { get; private set; }
@@ -76,14 +89,6 @@ namespace PrintPlugin
         public string StConclusionCell { get; private set; }
         public string FinalConclusionCell { get; private set; }
 
-        /// <summary>
-        /// true  - the first two indicator rows are labelled 第一等级/第二等级关注导联;
-        /// false - they are labelled 阳性导联/临界导联.
-        /// Only the labels differ: both flavours list the same two sets of leads
-        /// (RMS status Positive and BSPGraph.SignificantReductionLeads).
-        /// </summary>
-        public bool GradedLeadLevels { get; private set; }
-
         static StressReportTemplate()
         {
             SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY");
@@ -95,6 +100,8 @@ namespace PrintPlugin
 
         public static readonly StressReportTemplate Legacy = new StressReportTemplate
         {
+            Name = "Legacy",
+
             PatientNameCell = "C2",
             PatientGenderCell = "E2",
             PatientAgeCell = "G2",
@@ -125,13 +132,13 @@ namespace PrintPlugin
             },
 
             StConclusionCell = "A23",
-            FinalConclusionCell = "A26",
-
-            GradedLeadLevels = false
+            FinalConclusionCell = "A26"
         };
 
         public static readonly StressReportTemplate Graded = new StressReportTemplate
         {
+            Name = "Graded",
+
             TitleCell = "A1",
             ReportTitle = "高频QRS检查与分析报告（Stress）",
 
@@ -142,9 +149,9 @@ namespace PrintPlugin
             OutpatientNoCell = "K2",
             InpatientNoCell = "N2",
             DepartmentCell = "B3",
-            PatientHeightCell = "D3",
-            PatientWeightCell = "G3",
-            PatientBmiCell = "J3",
+            PatientHeightCell = "D3",  // caption 身高： C3, unit cell E3
+            PatientWeightCell = "G3",  // caption 体重： F3, unit cell H3
+            PatientBmiCell = "J3",     // caption BMI:  I3, unit cell K3
             TestProtocolCell = "N3",
             MedicationCell = "C4",
             ExamTimeCell = "J27",
@@ -170,34 +177,84 @@ namespace PrintPlugin
                 NOISY_LEAD_NAME
             },
 
-            StConclusionCell = "A25",    // 1、ECG运动负荷试验检测结论
-            FinalConclusionCell = "H25", // 2、高频QRS运动负荷试验检测结论
+            StConclusionCell = "A25",    // caption A24 1、ECG运动负荷试验检测结论
+            FinalConclusionCell = "H25"  // caption H24 2、高频QRS运动负荷试验检测结论
+        };
 
-            GradedLeadLevels = true
+        public static readonly StressReportTemplate Current = new StressReportTemplate
+        {
+            Name = "Current",
+
+            TitleCell = "A1",
+            ReportTitle = "高频QRS检查与分析报告（Stress）",
+
+            PatientNameCell = "B2",
+            PatientGenderCell = "D2",
+            PatientAgeCell = "F2",
+            PatientIdCell = "H2",
+            OutpatientNoCell = "K2",
+            InpatientNoCell = "N2",
+            DepartmentCell = "B3",
+            PatientHeightCell = "D3",  // caption 身高(cm)： C3
+            PatientWeightCell = "F3",  // caption 体重(kg)： E3
+            PatientBmiCell = "I3",     // caption BMI(kg/m2)： G3:H3
+            TestProtocolCell = "N3",
+            MedicationCell = "C4",
+            ExamTimeCell = "J27",
+
+            RestingHrCell = "C8",
+            MaxHrCell = "C10",
+            MaxHrRatioCell = "I10",
+            ExerciseDurationCell = "C11",
+            HighFreqQrsDurationCell = "C12",
+            InitVoltageCell = "C13",
+            MaxVoltageCell = "C14",
+
+            LeadTableStartRow = 16,
+            LeadTableCols = new[] { "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N" },
+            IndicatorNames = new[]
+            {
+                POSITIVE_LEAD_NAME,
+                CRITICAL_LEAD_NAME,
+                WAVE_TYPE_NAME,
+                RELATIVE_DECREASE_NAME,
+                ABSOLUTE_DECREASE_NAME,
+                INIT_VOLTAGE_NAME,
+                NOISY_LEAD_NAME
+            },
+
+            StConclusionCell = "A25",    // caption A24 1、ECG运动负荷试验检测结论
+            FinalConclusionCell = "G25"  // caption G24 2、高频QRS运动负荷试验检测结论
         };
 
         /// <summary>
         /// Recognises the flavour of a template - or of a report exported from one, which
-        /// keeps the same labels - from its indicator rows.
+        /// keeps the same labels - from its lead-table header and first indicator row.
         /// </summary>
         public static StressReportTemplate Detect(ExcelWorksheet ws)
         {
             for (int row = LABEL_SCAN_FIRST_ROW; row <= LABEL_SCAN_LAST_ROW; row++)
             {
-                foreach (string column in LABEL_COLUMNS)
+                // "12导联" starting in column A (merged over A15:B15) means the newer
+                // geometry, in column B (merged over B13:C13) the legacy one. Column A is
+                // checked first because GemBox answers for a merged cell with the value of
+                // the region's anchor, so the newer template reads "12导联" in B15 as well.
+                if (GetText(ws, "A" + row).StartsWith(LEAD_HEADER_NAME, StringComparison.Ordinal))
                 {
-                    string label = GetText(ws, column + row);
-                    if (label.Length == 0) continue;
-
-                    if (label.StartsWith(LEVEL1_LEAD_NAME, StringComparison.Ordinal))
-                        return Graded;
-                    if (label.StartsWith(POSITIVE_LEAD_NAME, StringComparison.Ordinal))
-                        return Legacy;
+                    // The row below the header is the first indicator row, and its label is
+                    // what separates the graded template from the current one.
+                    string firstIndicator = GetText(ws, "B" + (row + 1));
+                    return firstIndicator.StartsWith(LEVEL1_LEAD_NAME, StringComparison.Ordinal)
+                        ? Graded
+                        : Current;
                 }
+
+                if (GetText(ws, "B" + row).StartsWith(LEAD_HEADER_NAME, StringComparison.Ordinal))
+                    return Legacy;
             }
 
-            _log.Warn("Report sheet carries neither a 第一等级关注导联 nor a 阳性导联 row; assuming the current template");
-            return Graded;
+            _log.Warn("Report sheet carries no 12导联 lead header; assuming the current template");
+            return Current;
         }
 
         public static StressReportTemplate ForFile(string filePath)
@@ -210,7 +267,7 @@ namespace PrintPlugin
             catch (Exception ex)
             {
                 _log.Error($"Could not read report template {filePath}; assuming the current template", ex);
-                return Graded;
+                return Current;
             }
         }
 
