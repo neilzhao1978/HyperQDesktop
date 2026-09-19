@@ -12,9 +12,10 @@ namespace PrintPlugin
     ///           indicator rows 11-16, and two conclusions: 1、常规心电图报告 (A19) plus
     ///           2、高频QRS静息检测报告 (A22).
     ///   Current ("Rprint_template.xlsx")    - hospital name in the title, ID / 门诊号 /
-    ///           住院号 / 申请科室 / 检查时间, everything below shifted down two rows
-    ///           (parameters in row 9, indicators in 13-18), and a single
-    ///           高频QRS静息检测结论 (A20) - the ECG report block is gone.
+    ///           住院号 / 申请科室 / 检查时间, height/weight/BMI on their own row 3 with the
+    ///           units inside the captions (身高(cm)：) rather than in cells of their own,
+    ///           everything below shifted down two rows (parameters in row 9, indicators in
+    ///           13-18), and a single 高频QRS静息检测结论 (A20) - the ECG report block is gone.
     ///
     /// A null cell address means "this flavour has no such field" - the writers skip it,
     /// which is how the 常规心电图报告 conclusion is filled on the old template only.
@@ -131,10 +132,10 @@ namespace PrintPlugin
             PatientIdCell = "H2",
             OutpatientNoCell = "K2",
             InpatientNoCell = "N2",
-            PatientHeightCell = "B3",
-            PatientWeightCell = "E3",
-            PatientBmiCell = "H3",
-            DepartmentCell = "N3",
+            PatientHeightCell = "B3",   // caption 身高(cm)： A3
+            PatientWeightCell = "D3",   // caption 体重(kg)： C3
+            PatientBmiCell = "G3",      // caption BMI(kg/m2)： E3:F3
+            DepartmentCell = "N3",      // caption 申请科室： M3
             MedicationCell = "C4",
             ExamTimeCell = "I21",
 
