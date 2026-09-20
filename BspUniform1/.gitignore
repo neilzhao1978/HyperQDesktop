@@ -339,3 +339,11 @@ ASALocalRun/
 # BeatPulse healthcheck temp database
 healthchecksdb
 /.codex-tmp
+
+# ZoeHisConnector 本地内嵌库（含患者信息，不入库）
+ZoeHisConnector/zoehis.db*
+ZoeHisConnector/interop-state.json*
+
+# AI tools and temporary files
+.claude/
+

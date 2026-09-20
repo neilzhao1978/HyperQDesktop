@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ZoeHisConnector</RootNamespace>
+    <AssemblyName>ZoeHisConnector</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="PdfSharp" Version="1.50.5147" />
+    <!-- 内嵌数据库，与主程序 user.db 用同一套 SQLite -->
+    <PackageReference Include="System.Data.SQLite.Core" Version="1.0.118" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- SOAP 传输用 HttpClient，net48 需显式引用框架程序集 -->
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 接口规范与建表脚本、联调桩，随项目保存，不参与编译 -->
+    <None Include="Docs\**\*" />
+    <None Include="Tools\**\*" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="Forms\FrmInterfaceConfig.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FrmInterfaceConfig.Designer.cs">
+      <DependentUpon>FrmInterfaceConfig.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Forms\FrmPacsWorklist.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FrmPacsWorklist.Designer.cs">
+      <DependentUpon>FrmPacsWorklist.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Forms\FrmReportInput.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FrmReportInput.Designer.cs">
+      <DependentUpon>FrmReportInput.cs</DependentUpon>
+    </Compile>
+    <!-- 互联互通联调窗口是纯代码窗体，没有 Designer -->
+    <Compile Update="Forms\FrmInteropTest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+  </ItemGroup>
+  <Target Name="CopyOutputToBspUniformBin" AfterTargets="Build">
+    <PropertyGroup>
+      <BspUniformConnectorDir>$(MSBuildProjectDirectory)\..\BspUniform1\bin\$(Configuration)\$(TargetFramework)\ZoeHisConnector\</BspUniformConnectorDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <ZoeHisConnectorOutput Include="$(TargetDir)**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(BspUniformConnectorDir)" />
+    <Copy
+      SourceFiles="@(ZoeHisConnectorOutput)"
+      DestinationFiles="@(ZoeHisConnectorOutput->'$(BspUniformConnectorDir)%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+  </Target>
+</Project>

@@ -1757,7 +1757,9 @@ namespace BspUniform1.AcdAnalysis
             string fileName = this.FinalName + "" + ".xlsx";
 
 
-            string outputPath = cfg.AppSettings.Settings["AcdReportPath"].Value;
+            // 设置界面已不再提供该路径，配置里可能没有这个键。
+            var acdReportSetting = cfg.AppSettings.Settings["AcdReportPath"];
+            string outputPath = acdReportSetting == null ? string.Empty : acdReportSetting.Value;
             if (string.IsNullOrWhiteSpace(outputPath))
             {
                 outputPath = Path.Combine(baseDir, "Reports");

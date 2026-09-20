@@ -63,29 +63,6 @@ namespace BspUniform1
             string AcdAnalysisPath = cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
             this.textBoxAcdPath.Text = AcdAnalysisPath;
 
-            bool hasRestExcelPathKey = cfg.AppSettings.Settings["RestExcelPath"] != null;
-            if (!hasRestExcelPathKey)
-            {
-                cfg.AppSettings.Settings.Add("RestExcelPath", "");
-            }
-            string RestExcelPath = cfg.AppSettings.Settings["RestExcelPath"].Value;
-            this.textBoxRestExcelPath.Text = RestExcelPath;
-
-            bool hasStressExcelPathKey = cfg.AppSettings.Settings["StressExcelPath"] != null;
-            if (!hasStressExcelPathKey)
-            {
-                cfg.AppSettings.Settings.Add("StressExcelPath", "");
-            }
-            string StressExcelPath = cfg.AppSettings.Settings["StressExcelPath"].Value;
-            this.textBoxStresstExcelPath.Text = StressExcelPath;
-
-            bool hasAcdReportPathKey = cfg.AppSettings.Settings["AcdReportPath"] != null;
-            if (!hasAcdReportPathKey) {
-                cfg.AppSettings.Settings.Add("AcdReportPath", "");
-            }
-            string AcdReportPath = cfg.AppSettings.Settings["AcdReportPath"].Value;
-            this.textBoxCADReport.Text = AcdReportPath;
-
             EnsureSetting(UiTypeKey, Program.UiTypeChangsha);
             this.comboBoxUiType.SelectedItem = NormalizeUiType(cfg.AppSettings.Settings[UiTypeKey].Value);
 
@@ -108,9 +85,6 @@ namespace BspUniform1
                 this.textBoxRestHyperQPath,
                 this.textBoxFilePath,
                 this.textBoxAcdPath,
-                this.textBoxRestExcelPath,
-                this.textBoxStresstExcelPath,
-                this.textBoxCADReport,
                 this.textBoxHisConnectorPath,
                 this.textBoxPdfFilesPath
             };
@@ -197,9 +171,6 @@ namespace BspUniform1
             cfg.AppSettings.Settings["FilePath"].Value = this.textBoxFilePath.Text;
             cfg.AppSettings.Settings["HyperQRestPath"].Value = this.textBoxRestHyperQPath.Text;
             cfg.AppSettings.Settings["AcdAnalysisPath"].Value = this.textBoxAcdPath.Text;
-            cfg.AppSettings.Settings["RestExcelPath"].Value = this.textBoxRestExcelPath.Text;
-            cfg.AppSettings.Settings["StressExcelPath"].Value = this.textBoxStresstExcelPath.Text;
-            cfg.AppSettings.Settings["AcdReportPath"].Value = this.textBoxCADReport.Text;
             EnsureSetting(UiTypeKey, Program.UiTypeChangsha);
             cfg.AppSettings.Settings[UiTypeKey].Value = NormalizeUiType(this.comboBoxUiType.SelectedItem as string);
             EnsureSetting(HisConnectorPathKey, "");
@@ -271,9 +242,6 @@ namespace BspUniform1
             this.textBoxFilePath.Text = @"C:\SE-1515\Export";
             this.textBoxRestHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\HyperQAnalysisRest.exe";
             this.textBoxAcdPath.Text = @".\bsp.exe";
-            this.textBoxRestExcelPath.Text = @"C:\HyperBio\HyperQ Analyzer\Analyzer Rest\reports";
-            this.textBoxStresstExcelPath.Text = @"C:\HyperBio\HyperQ Analyzer\Analyzer Stress\reports";
-            this.textBoxCADReport.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\System\Reports";
             this.comboBoxUiType.SelectedItem = Program.UiTypeChangsha;
             this.textBoxHisConnectorPath.Text = @".\DongshengHisConnector.exe";
             this.textBoxPdfFilesPath.Text = @"C:\SE-1515\Export";
@@ -360,85 +328,9 @@ namespace BspUniform1
 
         }
 
-        private void groupBox1_Enter(object sender, EventArgs e)
-        {
-
-        }
-
         private void groupBox2_Enter(object sender, EventArgs e)
         {
 
-        }
-
-        private void buttonRestExcelSet_Click(object sender, EventArgs e)
-        {
-            var restExcelPath = SelectPath();
-            if (string.IsNullOrWhiteSpace(restExcelPath)) return;
-
-            textBoxRestExcelPath.Text = restExcelPath;
-
-            var key = "RestExcelPath";
-            var settings = cfg.AppSettings.Settings;
-
-            if (settings[key] == null)
-                settings.Add(key, restExcelPath);
-            else
-                settings[key].Value = restExcelPath;
-
-            // Persist change if needed:
-            cfg.Save(ConfigurationSaveMode.Modified);
-            ConfigurationManager.RefreshSection("appSettings");
-        }
-
-        private void buttonStressExcelSet_Click(object sender, EventArgs e)
-        {
-            string stresstExcelPath = SelectPath();
-            if (string.IsNullOrWhiteSpace(stresstExcelPath))
-                return;
-
-            this.textBoxStresstExcelPath.Text = stresstExcelPath;
-
-            const string key = "StressExcelPath";
-            var settings = cfg.AppSettings.Settings;
-
-            if (settings[key] == null)
-            {
-                // Key doesn't exist: add it
-                settings.Add(key, stresstExcelPath);
-            }
-            else
-            {
-                // Key exists: update it
-                settings[key].Value = stresstExcelPath;
-            }
-
-            // Optional: persist and refresh immediately
-            cfg.Save(ConfigurationSaveMode.Modified);
-            ConfigurationManager.RefreshSection("appSettings");
-        }
-
-        private void button9_Click(object sender, EventArgs e)
-        {
-            string cadExcelPath = SelectPath();
-            if (string.IsNullOrWhiteSpace(cadExcelPath))
-                return;
-            this.textBoxCADReport.Text = cadExcelPath;
-            const string key = "AcdReportPath";
-            var settings = cfg.AppSettings.Settings;
-            if (settings[key] == null)
-            {
-                // Key doesn't exist: add it
-                settings.Add(key, cadExcelPath);
-            }
-            else
-            {
-                // Key exists: update it
-                settings[key].Value = cadExcelPath;
-            }
-
-            // Optional: persist and refresh immediately
-            cfg.Save(ConfigurationSaveMode.Modified);
-            ConfigurationManager.RefreshSection("appSettings");
         }
 
         private void buttonHisConnectorPath_Click(object sender, EventArgs e)

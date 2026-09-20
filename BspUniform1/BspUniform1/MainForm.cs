@@ -180,7 +180,7 @@ namespace BspUniform1
 
         private bool TryGetDataFile(out string xmlFile)
         {
-            xmlFile = Util.Instance.getLatestEcgFile(Program.GetConfiguredEcgType());
+            xmlFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
             if (string.IsNullOrEmpty(xmlFile) || xmlFile.Length < 1)
             {
                 MessageBox.Show("未找到 ECG 数据文件。");
@@ -195,9 +195,9 @@ namespace BspUniform1
             var analysisThread = Util.Instance.createRestAnalysisThread(xmlFile);
             analysisThread.Start();
 
-            // 2. Rename BSP file for REST
-            var baseName = Path.GetFileNameWithoutExtension(xmlFile);
-            bspFile = bspFile.Replace(baseName, "new_" + baseName);
+            // 2. 新版静息引擎直接读取原始 XML，结果写在输入文件旁边，
+            //    文件名为 <名称>_bsp，不再有旧版的 new_ 前缀。
+            bspFile = Util.Instance.getRestBspFileName(xmlFile);
 
             Util.Instance.WaitForFileReadyWithTimeLimitation(bspFile, TimeLimitation);
 
