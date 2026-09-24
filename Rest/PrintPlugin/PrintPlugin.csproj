@@ -19,7 +19,7 @@
     <DebugSymbols>true</DebugSymbols>
     <DebugType>full</DebugType>
     <Optimize>false</Optimize>
-    <OutputPath>..\bin\x86\Debug\net40\</OutputPath>
+    <OutputPath>..\bin\x86\Debug\net48\</OutputPath>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
@@ -27,7 +27,7 @@
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <DebugType>pdbonly</DebugType>
     <Optimize>true</Optimize>
-    <OutputPath>..\bin\x86\Release\net40\</OutputPath>
+    <OutputPath>..\bin\x86\Release\net48\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
@@ -75,7 +75,7 @@
       <SpecificVersion>False</SpecificVersion>
       <!-- Compile against the in-solution build output (shared bin), not the deployed
            HyperBio exe: PrintForm.Execute(List<Image>) only exists in the source build. -->
-      <HintPath>..\bin\x86\$(Configuration)\net40\HyperQAnalysisRest.exe</HintPath>
+      <HintPath>..\bin\x86\$(Configuration)\net48\HyperQAnalysisRest.exe</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="License, Version=0.0.0.0, Culture=neutral, processorArchitecture=x86">

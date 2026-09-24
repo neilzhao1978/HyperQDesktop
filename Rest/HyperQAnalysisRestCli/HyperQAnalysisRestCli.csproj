@@ -8,10 +8,10 @@
          compile time. -->
     <OutputType>Exe</OutputType>
     <UseWindowsForms>True</UseWindowsForms>
-    <TargetFramework>net40</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
     <PlatformTarget>x86</PlatformTarget>
     <Platforms>AnyCPU;x86</Platforms>
-    <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net40 -->
+    <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net48 -->
     <BaseOutputPath>..\bin\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup>

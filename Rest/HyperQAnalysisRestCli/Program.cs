@@ -43,8 +43,8 @@ namespace HyperQAnalysisRestCli
 			try
 			{
 				// Redirected child output is read with the parent's
-				// Console.OutputEncoding (net40 has no StandardOutputEncoding),
-				// so parent and children must agree on UTF-8.
+				// Console.OutputEncoding (StandardOutputEncoding is left unset,
+				// a net40 leftover), so parent and children must agree on UTF-8.
 				Console.OutputEncoding = Encoding.UTF8;
 			}
 			catch

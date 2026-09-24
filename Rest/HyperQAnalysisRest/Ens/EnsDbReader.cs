@@ -35,13 +35,11 @@ namespace HyperQAnalysisRest.Ens
 	/// Invoked from TestManager.Run and TestManager.Load, where the patient id is known.
 	///
 	/// Unlike the Stress analyzer, where the same reader sits in DAQInterface next to the other Edan
-	/// device code, here it lives in the exe: Npgsql 3.2.7 is a net451 assembly, and DAQInterface is
-	/// referenced by two net40 projects (this exe and HyperQAnalysisRestCli), whose reference
-	/// resolution drops DAQInterface.dll outright once it carries a higher-framework dependency
-	/// (MSB3275). The exe is a leaf for both, so the dependency stops here. Npgsql is still injected
-	/// past the reference assembly check, by the AddNpgsqlReferences target in
-	/// HyperQAnalysisRest.csproj; that is safe because the process runs on the machine's
-	/// in-place-updated 4.8 CLR, the same reason this net40 exe can load the net48 PrintPlugin.
+	/// device code, here it lives in the exe. That placement dates from when this exe targeted
+	/// net40: Npgsql 3.2.7 is a net451 assembly, and a net40 DAQInterface carrying it would have been
+	/// unresolved wholesale by its referencing projects (MSB3275), so the dependency had to stop at
+	/// the exe. Since the net48 retarget (2026-09-23) Npgsql is an ordinary reference in
+	/// HyperQAnalysisRest.csproj and the placement is just history.
 	/// </summary>
 	public sealed class EnsDbReader
 	{

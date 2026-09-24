@@ -4,10 +4,10 @@
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>True</UseWindowsForms>
-    <TargetFramework>net40</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
     <PlatformTarget>x86</PlatformTarget>
     <Platforms>AnyCPU;x86</Platforms>
-    <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net40 -->
+    <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net48 -->
     <BaseOutputPath>..\bin\</BaseOutputPath>
   </PropertyGroup>
   <PropertyGroup>
@@ -90,32 +90,28 @@
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
   </ItemGroup>
   <!--
-    Npgsql 3.2.7 (Ens\EnsDbReader.cs) is built for net451, so a normal <Reference> is rejected on
-    this net40 project: MSB3274, then CS0246. Injecting it after ResolveAssemblyReferences bypasses
-    that framework check while still compiling and copying it locally. Safe at runtime because the
-    process runs on the machine's in-place-updated 4.8 CLR, the same reason this net40 exe can
-    reflectively load the net48 PrintPlugin.
-
-    The injection must stay in the exe and NOT in DAQInterface, where the Stress analyzer keeps the
-    same reader: DAQInterface is project-referenced by this exe and by the net40
-    HyperQAnalysisRestCli, and reference resolution unresolves DAQInterface.dll wholesale once it
-    has a higher-framework dependency (MSB3275), which breaks every DAQDevice / DAQData use.
+    Npgsql 3.2.7 (Ens\EnsDbReader.cs, net451) plus its System.Threading.Tasks.Extensions
+    dependency. Ordinary references since the net48 retarget (2026-09-23); while the exe was
+    net40 they had to be injected past the reference-assembly framework check
+    (MSB3274) by an AfterTargets="ResolveAssemblyReferences" target.
   -->
-  <Target Name="AddNpgsqlReferences" AfterTargets="ResolveAssemblyReferences">
-    <ItemGroup>
-      <ReferencePath Include="$(MSBuildThisFileDirectory)..\libs\Npgsql.dll" />
-      <ReferencePath Include="$(MSBuildThisFileDirectory)..\libs\System.Threading.Tasks.Extensions.dll" />
-      <ReferenceCopyLocalPaths Include="$(MSBuildThisFileDirectory)..\libs\Npgsql.dll" />
-      <ReferenceCopyLocalPaths Include="$(MSBuildThisFileDirectory)..\libs\System.Threading.Tasks.Extensions.dll" />
-    </ItemGroup>
-  </Target>
+  <ItemGroup>
+    <Reference Include="Npgsql">
+      <HintPath>..\libs\Npgsql.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Threading.Tasks.Extensions">
+      <HintPath>..\libs\System.Threading.Tasks.Extensions.dll</HintPath>
+    </Reference>
+  </ItemGroup>
   <!--
     The app reads runtime data as siblings of the exe's parent: ../config
-    (bsp.properties), ../Help, ../reports (relative to the exe in net40\), and
-    as a sibling of the exe itself: Resources\Resources.<lang>.lang, which
+    (bsp.properties), ../Help, ../reports (relative to the exe in net48\), and
+    as siblings of the exe itself: Resources\Resources.<lang>.lang, which
     Program.Main loads through ResourceManager.LoadResource("Resources\\", ...)
     before log4net is configured, so a missing folder there is an unlogged
-    DirectoryNotFoundException at startup rather than a diagnosable error.
+    DirectoryNotFoundException at startup rather than a diagnosable error, and
+    Templates\Rprint_template.xlsx / Rdiagnosis.xlsx, which PrintPlugin reads
+    at print time (missing = report/diagnosis broken, GUI otherwise fine).
     None of these are build outputs, so a wiped shared bin leaves them missing.
     Recreate the folders from the tracked ..\runtime\ template after each build,
     copying only files that are absent so live bsp.properties edits, translated
@@ -123,12 +119,14 @@
   -->
   <Target Name="EnsureRuntimeFolders" AfterTargets="Build">
     <ItemGroup>
-      <!-- runtime\Resources\ lands next to the exe; everything else one level up. -->
-      <RuntimeSeed Include="$(MSBuildProjectDirectory)\..\runtime\**\*" Exclude="$(MSBuildProjectDirectory)\..\runtime\Resources\**\*" />
+      <!-- runtime\Resources\ and runtime\Templates\ land next to the exe; everything else one level up. -->
+      <RuntimeSeed Include="$(MSBuildProjectDirectory)\..\runtime\**\*" Exclude="$(MSBuildProjectDirectory)\..\runtime\Resources\**\*;$(MSBuildProjectDirectory)\..\runtime\Templates\**\*" />
       <RuntimeExeSeed Include="$(MSBuildProjectDirectory)\..\runtime\Resources\**\*" />
+      <RuntimeTemplateSeed Include="$(MSBuildProjectDirectory)\..\runtime\Templates\**\*" />
     </ItemGroup>
-    <MakeDir Directories="$(OutDir)..\Config;$(OutDir)..\Help;$(OutDir)..\reports;$(OutDir)Resources" />
+    <MakeDir Directories="$(OutDir)..\Config;$(OutDir)..\Help;$(OutDir)..\reports;$(OutDir)Resources;$(OutDir)Templates" />
     <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed->'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="@(RuntimeExeSeed)" DestinationFiles="@(RuntimeExeSeed->'$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(RuntimeTemplateSeed)" DestinationFiles="@(RuntimeTemplateSeed->'$(OutDir)Templates\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)Templates\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 </Project>

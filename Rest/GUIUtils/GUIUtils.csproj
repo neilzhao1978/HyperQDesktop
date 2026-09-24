@@ -3,7 +3,7 @@
     <AssemblyName>GUIUtils</AssemblyName>
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
     <UseWindowsForms>True</UseWindowsForms>
-    <TargetFramework>net40</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
     <PlatformTarget>x86</PlatformTarget>
     <Platforms>AnyCPU;x86</Platforms>
   </PropertyGroup>
@@ -98,7 +98,7 @@
   </ItemGroup>
   <!--
     Copy the build output to the solution's shared bin, path derived from the
-    current Platform/Configuration/TargetFramework (e.g. bin\x86\Debug\net40),
+    current Platform/Configuration/TargetFramework (e.g. bin\x86\Debug\net48),
     matching where HyperQAnalysisRest.exe and PrintPlugin.dll are produced.
   -->
   <Target Name="CopyToSharedBin" AfterTargets="Build">

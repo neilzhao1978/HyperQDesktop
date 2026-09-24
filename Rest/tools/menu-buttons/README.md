@@ -44,7 +44,7 @@ powershell -NoProfile -File tools/PatchResxImages.ps1 \
 
 # 4. after building, confirm the exe really carries them (32-bit PS — the exe is x86)
 C:/Windows/SysWOW64/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass \
-  -File tools/DumpExeImage.ps1 -Exe bin/x86/Debug/net40/HyperQAnalysisRest.exe \
+  -File tools/DumpExeImage.ps1 -Exe bin/x86/Debug/net48/HyperQAnalysisRest.exe \
   -Name PrintMenuItem_cn_hover -Out <png>
 ```
 
@@ -70,7 +70,7 @@ C:/Windows/SysWOW64/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionP
   still deserialize as bitmaps.
 - **`runtime\Resources\` is `!Exists`-seeded.** `EnsureRuntimeFolders` copies a
   `.lang` into the output only when it is not already there, so after editing one
-  also copy it over `bin\x86\Debug\net40\Resources\` (and `bin\x86\HyperQ Rest\net40\Resources\`)
+  also copy it over `bin\x86\Debug\net48\Resources\` (and `bin\x86\HyperQ Rest\net48\Resources\`)
   or the running app keeps the old strings.
 
 The same tooling and the Stress-side counterpart of these images live in
