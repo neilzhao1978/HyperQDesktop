@@ -48,7 +48,6 @@ public class FrmInteropTest : Form
             InteropActions.OrganizationInfoQuery,
             InteropActions.ProviderInfoQuery,
             InteropActions.CheckAppInfoQuery,
-            InteropActions.CheckAppointStatusInfoQuery,
             InteropActions.CheckStatusInfoQuery,
             InteropActions.CheckStatusInfoUpdate,
             InteropActions.SendEcgReport,
@@ -172,13 +171,6 @@ public class FrmInteropTest : Form
                 var applies = await client.CheckApplies.QueryAsync(
                     new CheckApplyQuery { ApplyNo = param });
                 return $"返回 {applies.Count} 条检查申请。";
-            }
-
-            case InteropActions.CheckAppointStatusInfoQuery:
-            {
-                var appoints = await client.Appointments.QueryAsync(
-                    new CheckStatusQuery { ApplyNo = param });
-                return $"返回 {appoints.Count} 条预约状态。";
             }
 
             case InteropActions.CheckStatusInfoQuery:

@@ -1,4 +1,5 @@
 ﻿using ZoeHisConnector.Models;
+using ZoeHisConnector.Repositories;
 using ZoeHisConnector.Services;
 using ZoeHisConnector.Utils;
 
@@ -211,13 +212,51 @@ namespace ZoeHisConnector.Forms
 
         private async Task UploadReportAsync(InterfaceSyncService syncService, PacsApply apply)
         {
+            // 平台没有报告更新接口，重发会产生一份新报告：本地已有记录时先提醒（含超时后重试的场景）。
+            var prior = syncService.FindSentReport(apply);
+            if (prior is not null)
+            {
+                var go = MessageBox.Show(
+                    $"该申请单已于 {prior.SentAt} 发送过报告（{prior.ReportNo}）。\n再次发送会在平台产生一份新的报告，是否继续？",
+                    "发送报告", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                if (go != DialogResult.Yes) return;
+            }
+
             using var form = new FrmReportInput(syncService.CreateReportDraft(apply), _config);
             if (form.ShowDialog(this) != DialogResult.OK) return;
 
             try
             {
-                var ok = await syncService.UploadReportAsync(form.Result);
-                MessageBox.Show(ok ? "报告发送成功。" : "报告发送失败。", "发送报告");
+                var result = await syncService.UploadReportAsync(form.Result);
+                if (result.StatusSynced)
+                {
+                    MessageBox.Show("报告发送成功。", "发送报告");
+                }
+                else
+                {
+                    // 报告本身已发出，只是状态没回写上；重试只发状态，绝不重发报告。
+                    var message = result.StatusMessage;
+                    while (MessageBox.Show(
+                               $"报告已发送成功，但「已出报告」状态回写失败：{message}\n是否重试状态回写？（不会重复发送报告）",
+                               "发送报告", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                    {
+                        try
+                        {
+                            if (await syncService.ResendReportStatusAsync(apply))
+                            {
+                                MessageBox.Show("状态回写成功。", "发送报告");
+                                break;
+                            }
+
+                            message = "平台返回失败应答。";
+                        }
+                        catch (Exception rex)
+                        {
+                            message = rex.Message;
+                        }
+                    }
+                }
+
                 await RefreshApplyListAsync();
             }
             catch (Exception ex)

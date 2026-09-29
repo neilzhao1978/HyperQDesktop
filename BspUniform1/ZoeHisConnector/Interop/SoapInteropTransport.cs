@@ -135,17 +135,27 @@ public class SoapInteropTransport : IInteropTransport, IDisposable
 
         var fault = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Fault");
         if (fault is not null)
+            throw new InteropException(action, "集成平台返回 SOAP Fault：" + ReadFaultReason(fault), responseText);
+
+        // 智业 UNITY2（WSDL 实测）响应包装为 CallInterfaceResponse/payload；
+        // .NET 实现常见 {Method}Result；Axis 系还有用 return 的。按 local-name 依次找。
+        XElement? result = null;
+        foreach (var name in new[] { _options.MethodName + "Result", "payload", "return" })
         {
-            var reason = fault.Descendants().FirstOrDefault(e =>
-                e.Name.LocalName is "faultstring" or "Text")?.Value ?? fault.Value;
-            throw new InteropException(action, "集成平台返回 SOAP Fault：" + reason.Trim(), responseText);
+            result = doc.Descendants().FirstOrDefault(e =>
+                e.Name.LocalName.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (result is not null)
+                break;
         }
 
-        var result = doc.Descendants().FirstOrDefault(e =>
-            e.Name.LocalName.Equals(_options.MethodName + "Result", StringComparison.OrdinalIgnoreCase));
-
-        // 少数实现不带 ...Result 包装，直接返回 Body 的第一个子元素。
-        result ??= doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Body")?.Elements().FirstOrDefault();
+        // 再退化：取 Body 的第一个子元素；若它只是个包装（唯一子元素且其内无子元素），剥掉一层。
+        if (result is null)
+        {
+            var bodyChild = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Body")?.Elements().FirstOrDefault();
+            result = bodyChild is not null && bodyChild.Elements().Count() == 1 && !bodyChild.Elements().First().HasElements
+                ? bodyChild.Elements().First()
+                : bodyChild;
+        }
 
         if (result is null)
             throw new InteropException(action, "集成平台响应中找不到返回值节点。", responseText);
@@ -174,6 +184,18 @@ public class SoapInteropTransport : IInteropTransport, IDisposable
         return string.Join(" → ", parts);
     }
 
+    /// <summary>faultstring / Reason.Text 加上 UNITY2 的 CallInterfaceFault/payload 详情。</summary>
+    private static string ReadFaultReason(XElement fault)
+    {
+        var parts = new[] { "faultstring", "Text", "payload" }
+            .Select(n => fault.Descendants().FirstOrDefault(e => e.Name.LocalName == n)?.Value.Trim())
+            .Where(v => !string.IsNullOrEmpty(v))
+            .Distinct()
+            .ToList();
+
+        return parts.Count > 0 ? string.Join("；", parts) : fault.Value.Trim();
+    }
+
     private static string? TryReadFault(string responseText)
     {
         if (string.IsNullOrWhiteSpace(responseText))
@@ -183,11 +205,7 @@ public class SoapInteropTransport : IInteropTransport, IDisposable
         {
             var doc = XDocument.Parse(responseText);
             var fault = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Fault");
-            if (fault is null)
-                return null;
-
-            var reason = fault.Descendants().FirstOrDefault(e => e.Name.LocalName is "faultstring" or "Text")?.Value;
-            return "集成平台返回 SOAP Fault：" + (reason ?? fault.Value).Trim();
+            return fault is null ? null : "集成平台返回 SOAP Fault：" + ReadFaultReason(fault);
         }
         catch
         {

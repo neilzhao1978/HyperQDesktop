@@ -618,6 +618,7 @@ namespace ZoeHisConnector.Forms
             // 
             this.cboAbnormalFlag.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cboAbnormalFlag.Items.AddRange(new object[] {
+            "",
             "0 - 正常",
             "1 - 异常"});
             this.cboAbnormalFlag.Location = new System.Drawing.Point(0, 0);

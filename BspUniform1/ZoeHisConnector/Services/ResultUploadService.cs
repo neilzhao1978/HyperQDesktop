@@ -13,7 +13,7 @@ public class ResultUploadService
         _repository = repository;
     }
 
-    public async Task<bool> UploadReportAsync(ExamReport report)
+    public async Task<SendReportResult> UploadReportAsync(ExamReport report)
     {
         Validate(report);
         return await _repository.SendReportAsync(report);

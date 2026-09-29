@@ -23,9 +23,18 @@ internal static class Program
             return;
         }
 
+        // 单实例：两个实例共用本地库和同一批申请单会导致重复登记 / 重复发报告。
+        using var singleInstance = new Mutex(initiallyOwned: true, @"Local\ZoeHisConnector.SingleInstance", out var isFirstInstance);
+        if (!isFirstInstance)
+        {
+            MessageBox.Show("ZoeHisConnector 已在运行，请勿重复启动。", "提示");
+            return;
+        }
+
         // 业务数据来自智业集成平台 WebService；本地内嵌 SQLite 只做患者 / 申请单 / 状态的留存与离线兜底。
         var localDb = new Data.LocalDb(config.GetResolvedLocalDbPath());
         localDb.MigrateLegacyState(Path.Combine(AppContext.BaseDirectory, "interop-state.json"));
+        localDb.PurgeOlderThan(config.LocalDbRetentionDays);
 
         var interopClient = new InteropClient(config.Interop);
         IPacsRepository repository = new InteropPacsRepository(interopClient, config, localDb);

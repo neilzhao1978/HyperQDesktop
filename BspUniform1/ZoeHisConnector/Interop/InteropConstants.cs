@@ -15,10 +15,6 @@ public static class InteropActions
     public const string CheckAppInfoUpdate = "CheckAppInfoUpdate";
     public const string CheckAppInfoQuery = "CheckAppInfoQuery";
 
-    public const string CheckAppointStatusInfoAdd = "CheckAppointStatusInfoAdd";
-    public const string CheckAppointStatusInfoUpdate = "CheckAppointStatusInfoUpdate";
-    public const string CheckAppointStatusInfoQuery = "CheckAppointStatusInfoQuery";
-
     public const string CheckStatusInfoUpdate = "CheckStatusInfoUpdate";
     public const string CheckStatusInfoQuery = "CheckStatusInfoQuery";
 
@@ -51,7 +47,6 @@ public static class Hl7Oids
     public const string EncounterTimes = "2.16.156.10011.2.5.1.8";
     public const string EncounterNo = "2.16.156.10011.2.5.1.9";
     public const string DiagnosisCategory = "2.16.156.10011.2.5.1.10";
-    public const string AppointSortNo = "2.16.156.10011.2.5.1.11";
     public const string ExamStatusCodeSystem = "2.16.156.10011.2.5.1.12";
 
     public const string IdCardNo = "2.16.156.10011.1.3";

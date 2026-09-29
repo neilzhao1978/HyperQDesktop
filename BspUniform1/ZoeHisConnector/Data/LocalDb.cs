@@ -1,4 +1,4 @@
-using System.Data.SQLite;
+﻿using System.Data.SQLite;
 using System.Text.Json;
 using ZoeHisConnector.Interop.Models;
 using ZoeHisConnector.Utils;
@@ -38,10 +38,18 @@ public sealed class LocalDb : IDisposable
 
     private void EnsureSchema()
     {
+        // v1 的 patients 主键只有 patient_id；平台的患者ID是按域（门诊/住院系统）发的，
+        // 不同域可能重号，v2 起主键改为 (domain_id, patient_id)。
+        var version = Convert.ToInt32(Scalar("PRAGMA user_version"));
+        var migrateV1Patients = version < 2 &&
+            Scalar("SELECT name FROM sqlite_master WHERE type='table' AND name='patients'") is not null;
+        if (migrateV1Patients)
+            Exec("ALTER TABLE patients RENAME TO patients_v1;");
+
         Exec(@"
 CREATE TABLE IF NOT EXISTS patients (
-    patient_id     TEXT PRIMARY KEY,
-    domain_id      TEXT,
+    patient_id     TEXT NOT NULL,
+    domain_id      TEXT NOT NULL DEFAULT '',
     name           TEXT,
     gender_code    TEXT,
     birthday       TEXT,
@@ -51,7 +59,8 @@ CREATE TABLE IF NOT EXISTS patients (
     address        TEXT,
     outpatient_no  TEXT,
     inpatient_no   TEXT,
-    updated_at     TEXT NOT NULL
+    updated_at     TEXT NOT NULL,
+    PRIMARY KEY (domain_id, patient_id)
 );
 CREATE TABLE IF NOT EXISTS applies (
     apply_no        TEXT PRIMARY KEY,
@@ -98,6 +107,16 @@ CREATE TABLE IF NOT EXISTS reports (
     sent_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_reports_apply ON reports(apply_no);");
+
+        if (migrateV1Patients)
+        {
+            Exec(@"INSERT OR REPLACE INTO patients (patient_id, domain_id, name, gender_code, birthday, age, id_card_no, phone, address, outpatient_no, inpatient_no, updated_at)
+SELECT patient_id, COALESCE(domain_id, ''), name, gender_code, birthday, age, id_card_no, phone, address, outpatient_no, inpatient_no, updated_at FROM patients_v1;
+DROP TABLE patients_v1;");
+            LogHelper.Info("本地库 patients 表已迁移到 (domain_id, patient_id) 主键。");
+        }
+
+        Exec("PRAGMA user_version = 2;");
     }
 
     // ---------- 患者与申请单 ----------
@@ -119,7 +138,7 @@ CREATE INDEX IF NOT EXISTS ix_reports_apply ON reports(apply_no);");
                 {
                     Exec(@"INSERT INTO patients (patient_id, domain_id, name, gender_code, birthday, age, id_card_no, phone, address, outpatient_no, inpatient_no, updated_at)
 VALUES (@id, @domain, @name, @gender, @birth, @age, @idcard, @phone, @addr, @mz, @zy, @now)
-ON CONFLICT(patient_id) DO UPDATE SET domain_id=excluded.domain_id, name=excluded.name, gender_code=excluded.gender_code,
+ON CONFLICT(domain_id, patient_id) DO UPDATE SET name=excluded.name, gender_code=excluded.gender_code,
     birthday=excluded.birthday, age=excluded.age, id_card_no=excluded.id_card_no, phone=excluded.phone, address=excluded.address,
     outpatient_no=CASE WHEN excluded.outpatient_no<>'' THEN excluded.outpatient_no ELSE patients.outpatient_no END,
     inpatient_no=CASE WHEN excluded.inpatient_no<>'' THEN excluded.inpatient_no ELSE patients.inpatient_no END,
@@ -186,6 +205,62 @@ ON CONFLICT(apply_no) DO UPDATE SET patient_id=excluded.patient_id, patient_name
             return Convert.ToInt32(Scalar("SELECT COUNT(*) FROM applies"));
     }
 
+    /// <summary>
+    /// 删除查询窗口内平台已不再返回的申请单（HIS 作废 / 撤销的单据），保持缓存与平台一致。
+    /// 只清 applies 表；状态与报告记录保留作历史。返回删除条数。
+    /// </summary>
+    public int PruneApplies(DateTime since, IEnumerable<string> keepApplyNos)
+    {
+        var keep = new HashSet<string>(keepApplyNos, StringComparer.OrdinalIgnoreCase);
+        lock (_lock)
+        {
+            var stale = new List<string>();
+            using (var cmd = _conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT apply_no FROM applies WHERE order_time >= @since AND order_time <> ''";
+                cmd.Parameters.AddWithValue("@since", Ts(since));
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    var no = reader.GetString(0);
+                    if (!keep.Contains(no))
+                        stale.Add(no);
+                }
+            }
+
+            if (stale.Count == 0)
+                return 0;
+
+            using var tx = _conn.BeginTransaction();
+            foreach (var no in stale)
+                Exec("DELETE FROM applies WHERE apply_no=@no", ("@no", no));
+            tx.Commit();
+            return stale.Count;
+        }
+    }
+
+    /// <summary>
+    /// 按保留天数清理旧数据（申请单、患者、状态日志、已发报告），days &lt;= 0 表示永久保留。
+    /// 患者只在不再被任何申请单引用时删除。
+    /// </summary>
+    public void PurgeOlderThan(int days)
+    {
+        if (days <= 0)
+            return;
+
+        var cutoff = DateTime.Now.AddDays(-days).ToString("yyyy-MM-dd HH:mm:ss");
+        lock (_lock)
+        {
+            using var tx = _conn.BeginTransaction();
+            Exec("DELETE FROM applies WHERE fetched_at < @c", ("@c", cutoff));
+            Exec("DELETE FROM status_log WHERE logged_at < @c", ("@c", cutoff));
+            Exec("DELETE FROM reports WHERE sent_at < @c", ("@c", cutoff));
+            Exec("DELETE FROM apply_status WHERE updated_at < @c", ("@c", cutoff));
+            Exec("DELETE FROM patients WHERE updated_at < @c AND patient_id NOT IN (SELECT patient_id FROM applies)", ("@c", cutoff));
+            tx.Commit();
+        }
+    }
+
     // ---------- 登记 / 报告状态 ----------
 
     public string? GetRegisterStatus(string applyNo)
@@ -195,6 +270,19 @@ ON CONFLICT(apply_no) DO UPDATE SET patient_id=excluded.patient_id, patient_name
     }
 
     public bool IsSent(string applyNo) => GetRegisterStatus(applyNo) is not null;
+
+    /// <summary>该申请单最近一次已发送的报告（报告单号、发送时间），没有则为 null。</summary>
+    public (string ReportNo, string SentAt)? GetLastReport(string applyNo)
+    {
+        lock (_lock)
+        {
+            using var cmd = _conn.CreateCommand();
+            cmd.CommandText = "SELECT report_no, sent_at FROM reports WHERE apply_no=@no ORDER BY sent_at DESC LIMIT 1";
+            cmd.Parameters.AddWithValue("@no", applyNo);
+            using var reader = cmd.ExecuteReader();
+            return reader.Read() ? (reader.GetString(0), reader.GetString(1)) : null;
+        }
+    }
 
     public bool HasReport(string applyNo, string reportNo)
     {

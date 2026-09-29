@@ -12,8 +12,8 @@ public class InteropOptions
     /// <summary>SOAP 方法名，说明书为 CallInterface。</summary>
     public string MethodName { get; set; } = "CallInterface";
 
-    /// <summary>SOAP 方法所在命名空间，随平台实现而定，缺省 http://tempuri.org/。</summary>
-    public string ServiceNamespace { get; set; } = "http://tempuri.org/";
+    /// <summary>SOAP 方法所在命名空间。智业 UNITY2 经 WSDL 实测为 http://www.zysoft.com.cn/。</summary>
+    public string ServiceNamespace { get; set; } = "http://www.zysoft.com.cn/";
 
     /// <summary>SOAP 版本："1.1"（text/xml + SOAPAction）或 "1.2"（application/soap+xml）。</summary>
     public string SoapVersion { get; set; } = "1.1";

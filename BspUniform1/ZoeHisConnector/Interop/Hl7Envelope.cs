@@ -102,9 +102,18 @@ public static class Hl7Envelope
 
         if (ack is null)
         {
-            // 个别实现直接返回扁平结果，退化为「只要不是显式失败就算成功」。
-            var text = root.Value.Trim();
-            return new AckResult(true, text, responseXml);
+            // 个别实现对 HL7 请求也返回扁平结果：出现明确失败标记（resultCode!=0、success=false、error 节点）
+            // 才算失败，其余仍按成功处理，避免把平台的失败应答当成功写进本地状态。
+            var resultCode = root.Text("resultCode");
+            var successFlag = root.Text("success");
+            var failed = (!string.IsNullOrEmpty(resultCode) && resultCode != "0")
+                         || string.Equals(successFlag, "false", StringComparison.OrdinalIgnoreCase)
+                         || root.Find("error") is not null;
+
+            var message = new[] { root.Text("resultMsg"), root.Text("errorMsg"), root.Text("message"), root.Value.Trim() }
+                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m)) ?? string.Empty;
+
+            return new AckResult(!failed, message, responseXml);
         }
 
         var typeCode = ack.Attr("typeCode");

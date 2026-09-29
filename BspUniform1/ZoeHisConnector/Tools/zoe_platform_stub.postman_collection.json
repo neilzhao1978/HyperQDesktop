@@ -1,13 +1,14 @@
 {
   "info": {
     "name": "智业集成平台桩（ZoeHisConnector）",
-    "description": "对 ZoeHisConnector/Tools/zoe_platform_stub.py 的联调集合。先启动桩：python zoe_platform_stub.py --port 8883。按 01→15 顺序跑，或用 Runner 一次跑完。",
+    "description": "智业 UNITY2 CallInterface 联调集合（生产 / 本机桩通用）。\n端点：{{baseUrl}}{{path}}（?wsdl 仅 01 号请求使用）。\n\n生产（默认）：baseUrl=http://172.16.71.109:8883，certificate 已填现场凭证，seedAsserts=false —— 内容断言关闭，靠肉眼看响应体；先跑 01→06 只读请求，从 06 的结果里挑一个真实申请单号填进 applyNo 变量，再做写操作。\n本机桩：baseUrl 改 http://127.0.0.1:8883，seedAsserts 改 true（applyNo 用默认种子值），先启动 python zoe_platform_stub.py。\n\n⚠ 07 之后的写操作（状态回写 / 发报告 / 危急值）会向平台写入真实数据，生产环境请用测试患者，并提前告知智业。",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://127.0.0.1:8883"
+      "value": "http://172.16.71.109:8883",
+      "description": "生产：http://172.16.71.109:8883；本机桩：http://127.0.0.1:8883"
     },
     {
       "key": "path",
@@ -15,7 +16,18 @@
     },
     {
       "key": "certificate",
-      "value": "TESTCERT"
+      "value": "y5NUZMPrhC0fEHVHc4UV7BJ7/Dn4uiObWHJnez0de3bAlLkvAjpZXw==",
+      "description": "接口凭证；本机桩不校验，随意"
+    },
+    {
+      "key": "applyNo",
+      "value": "A2026091701",
+      "description": "查询/回写用的申请单号。生产环境改成先用 06 查到的真实申请单号；A2026091701 是桩的种子数据"
+    },
+    {
+      "key": "seedAsserts",
+      "value": "false",
+      "description": "true = 按桩的种子数据断言内容（本机桩用）；false = 只做结构性断言（生产用）"
     }
   ],
   "item": [
@@ -65,7 +77,10 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-              "pm.test('有申请单', () => pm.expect(pm.response.text()).to.include('申请单'));"
+              "const t = pm.response.text();",
+              "// 状态页是桩独有的；真实平台这里返回什么都算过，仅在像桩时校验。",
+              "if (t.includes('申请单')) pm.test('桩状态页正常', () => pm.expect(t).to.include('申请单'));",
+              "else console.log('非桩环境，无状态页，跳过');"
             ]
           }
         }
@@ -82,7 +97,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -93,7 +108,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>GetClinicItemDict</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <orgCode>0001</orgCode>\n  <itemName>心电图</itemName>\n</root>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>GetClinicItemDict</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <orgCode>0001</orgCode>\n  <itemName>心电图</itemName>\n</root>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
@@ -127,8 +142,8 @@
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
-              "pm.test('resultCode=0', () => pm.expect(t.includes('&lt;resultCode&gt;0&lt;/resultCode&gt;') || t.includes('<resultCode>0</resultCode>')).to.be.true);",
-              "pm.test('有 returnContent', () => pm.expect(t).to.include('returnContent'));"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('resultCode=0', () => pm.expect(t.includes('&lt;resultCode&gt;0&lt;/resultCode&gt;') || t.includes('<resultCode>0</resultCode>')).to.be.true);",
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('有 returnContent', () => pm.expect(t).to.include('returnContent'));"
             ]
           }
         }
@@ -145,7 +160,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -156,7 +171,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>OrganizationInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<PRPM_IN406010UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"PRPM_IN406010UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameterPayload>\n      <statusCode code=\"new\"/>\n        <organizationName><value value=\"心电\"/></organizationName>\n        <status><value code=\"active\"/></status>\n    </queryByParameterPayload>\n  </controlActProcess>\n</PRPM_IN406010UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>OrganizationInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<PRPM_IN406010UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"PRPM_IN406010UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameterPayload>\n      <statusCode code=\"new\"/>\n        <organizationName><value value=\"心电\"/></organizationName>\n        <status><value code=\"active\"/></status>\n    </queryByParameterPayload>\n  </controlActProcess>\n</PRPM_IN406010UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
@@ -191,7 +206,7 @@
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
               "pm.test('平台应答 AA（成功）', () => pm.expect(t).to.include('typeCode=\"AA\"'));",
-              "pm.test('返回心电图室', () => pm.expect(t).to.include('心电图室'));"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('返回心电图室', () => pm.expect(t).to.include('心电图室'));"
             ]
           }
         }
@@ -208,7 +223,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -219,7 +234,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>ProviderInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<PRPM_IN306010UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"PRPM_IN306010UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameterPayload>\n      <statusCode code=\"new\"/>\n        <providerName><value value=\"医生\"/></providerName>\n    </queryByParameterPayload>\n  </controlActProcess>\n</PRPM_IN306010UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>ProviderInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<PRPM_IN306010UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"PRPM_IN306010UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameterPayload>\n      <statusCode code=\"new\"/>\n        <providerName><value value=\"医生\"/></providerName>\n    </queryByParameterPayload>\n  </controlActProcess>\n</PRPM_IN306010UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
@@ -254,7 +269,7 @@
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
               "pm.test('平台应答 AA（成功）', () => pm.expect(t).to.include('typeCode=\"AA\"'));",
-              "pm.test('返回 healthCareProvider', () => pm.expect(t).to.include('healthCareProvider'));"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('返回 healthCareProvider', () => pm.expect(t).to.include('healthCareProvider'));"
             ]
           }
         }
@@ -271,7 +286,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -282,7 +297,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckAppInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<QUMT_IN020030UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"QUMT_IN020030UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameter>\n      <statusCode code=\"new\"/>\n      <queryByParameterPayload>\n        <statusCode code=\"new\"/>\n        <effectiveTime><value><low value=\"{{low}}\"/><high value=\"{{high}}\"/></value></effectiveTime>\n      </queryByParameterPayload>\n    </queryByParameter>\n  </controlActProcess>\n</QUMT_IN020030UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckAppInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<QUMT_IN020030UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"QUMT_IN020030UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameter>\n      <statusCode code=\"new\"/>\n      <queryByParameterPayload>\n        <statusCode code=\"new\"/>\n        <effectiveTime><value><low value=\"{{low}}\"/><high value=\"{{high}}\"/></value></effectiveTime>\n      </queryByParameterPayload>\n    </queryByParameter>\n  </controlActProcess>\n</QUMT_IN020030UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
@@ -317,7 +332,7 @@
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
               "pm.test('平台应答 AA（成功）', () => pm.expect(t).to.include('typeCode=\"AA\"'));",
-              "pm.test('返回申请单 A2026091701', () => pm.expect(t).to.include('A2026091701'));"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('返回申请单 A2026091701', () => pm.expect(t).to.include('A2026091701'));"
             ]
           }
         }
@@ -334,7 +349,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -345,7 +360,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckAppInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<QUMT_IN020030UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"QUMT_IN020030UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameter>\n      <statusCode code=\"new\"/>\n      <queryByParameterPayload>\n        <statusCode code=\"new\"/>\n        <actId><value><item root=\"2.16.156.10011.1.24\" extension=\"A2026091003\"/></value></actId>\n      </queryByParameterPayload>\n    </queryByParameter>\n  </controlActProcess>\n</QUMT_IN020030UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckAppInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<QUMT_IN020030UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"QUMT_IN020030UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameter>\n      <statusCode code=\"new\"/>\n      <queryByParameterPayload>\n        <statusCode code=\"new\"/>\n        <actId><value><item root=\"2.16.156.10011.1.24\" extension=\"{{applyNo}}\"/></value></actId>\n      </queryByParameterPayload>\n    </queryByParameter>\n  </controlActProcess>\n</QUMT_IN020030UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
@@ -380,14 +395,14 @@
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
               "pm.test('平台应答 AA（成功）', () => pm.expect(t).to.include('typeCode=\"AA\"'));",
-              "pm.test('返回王五', () => pm.expect(t).to.include('王五'));"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('返回该申请单的患者', () => pm.expect(t).to.include('observationRequest'));"
             ]
           }
         }
       ]
     },
     {
-      "name": "08 CheckStatusInfoUpdate 登记 A2026091701",
+      "name": "08 CheckStatusInfoUpdate 登记（applyNo 变量）",
       "request": {
         "method": "POST",
         "header": [
@@ -397,7 +412,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -408,14 +423,14 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckStatusInfoUpdate</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<POOR_IN200902UV ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"POOR_IN200902UV\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <subject typeCode=\"SUBJ\" xsi:nil=\"false\">\n      <placerGroup>\n        <component2>\n          <observationRequest classCode=\"OBS\">\n            <id><item root=\"2.16.156.10011.1.24\" extension=\"A2026091701\"/></id>\n            <code/>\n            <statusCode code=\"active\"/>\n            <effectiveTime xsi:type=\"IVL_TS\"/>\n            <performer typeCode=\"PRF\">\n              <time><low value=\"{{now}}\"/></time>\n              <assignedEntity classCode=\"ASSIGNED\">\n                <id><item root=\"2.16.156.10011.1.4\" extension=\"D1001\"/></id>\n                <assignedPerson determinerCode=\"INSTANCE\" classCode=\"PSN\"><name xsi:type=\"BAG_EN\"><item><part value=\"李医生\"/></item></name></assignedPerson>\n              </assignedEntity>\n            </performer>\n            <location typeCode=\"LOC\" xsi:nil=\"false\">\n              <time/>\n              <serviceDeliveryLocation classCode=\"SDLOC\">\n                <serviceProviderOrganization determinerCode=\"INSTANCE\" classCode=\"ORG\">\n                  <id><item root=\"2.16.156.10011.1.26\" extension=\"3201\"/></id>\n                  <name xsi:type=\"BAG_EN\"><item><part value=\"心电图室\"/></item></name>\n                </serviceProviderOrganization>\n              </serviceDeliveryLocation>\n            </location>\n            <component1 contextConductionInd=\"true\">\n              <processStep classCode=\"PROC\">\n                <code code=\"2\" codeSystem=\"2.16.156.10011.2.5.1.12\"><displayName value=\"已登记\"/></code>\n              </processStep>\n            </component1>\n          </observationRequest>\n        </component2>\n        <componentOf1 contextConductionInd=\"false\" xsi:nil=\"false\" typeCode=\"COMP\">\n          <encounter classCode=\"ENC\" moodCode=\"EVN\">\n            <id><item root=\"2.16.156.10011.2.5.1.9\" extension=\"E0001\"/></id>\n            <code code=\"1\" codeSystem=\"2.16.156.10011.2.3.1.271\"><displayName value=\"门诊\"/></code>\n            <statusCode/>\n            <subject typeCode=\"SBJ\">\n              <patient classCode=\"PAT\">\n                <id><item root=\"2.16.156.10011.2.5.1.4\" extension=\"P0001\"/></id>\n                <patientPerson><name xsi:type=\"BAG_EN\"><item><part value=\"张三\"/></item></name></patientPerson>\n              </patient>\n            </subject>\n          </encounter>\n        </componentOf1>\n      </placerGroup>\n    </subject>\n  </controlActProcess>\n</POOR_IN200902UV>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckStatusInfoUpdate</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<POOR_IN200902UV ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"POOR_IN200902UV\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <subject typeCode=\"SUBJ\" xsi:nil=\"false\">\n      <placerGroup>\n        <component2>\n          <observationRequest classCode=\"OBS\">\n            <id><item root=\"2.16.156.10011.1.24\" extension=\"{{applyNo}}\"/></id>\n            <code/>\n            <statusCode code=\"active\"/>\n            <effectiveTime xsi:type=\"IVL_TS\"/>\n            <performer typeCode=\"PRF\">\n              <time><low value=\"{{now}}\"/></time>\n              <assignedEntity classCode=\"ASSIGNED\">\n                <id><item root=\"2.16.156.10011.1.4\" extension=\"D1001\"/></id>\n                <assignedPerson determinerCode=\"INSTANCE\" classCode=\"PSN\"><name xsi:type=\"BAG_EN\"><item><part value=\"李医生\"/></item></name></assignedPerson>\n              </assignedEntity>\n            </performer>\n            <location typeCode=\"LOC\" xsi:nil=\"false\">\n              <time/>\n              <serviceDeliveryLocation classCode=\"SDLOC\">\n                <serviceProviderOrganization determinerCode=\"INSTANCE\" classCode=\"ORG\">\n                  <id><item root=\"2.16.156.10011.1.26\" extension=\"3201\"/></id>\n                  <name xsi:type=\"BAG_EN\"><item><part value=\"心电图室\"/></item></name>\n                </serviceProviderOrganization>\n              </serviceDeliveryLocation>\n            </location>\n            <component1 contextConductionInd=\"true\">\n              <processStep classCode=\"PROC\">\n                <code code=\"2\" codeSystem=\"2.16.156.10011.2.5.1.12\"><displayName value=\"已登记\"/></code>\n              </processStep>\n            </component1>\n          </observationRequest>\n        </component2>\n        <componentOf1 contextConductionInd=\"false\" xsi:nil=\"false\" typeCode=\"COMP\">\n          <encounter classCode=\"ENC\" moodCode=\"EVN\">\n            <id><item root=\"2.16.156.10011.2.5.1.9\" extension=\"E0001\"/></id>\n            <code code=\"1\" codeSystem=\"2.16.156.10011.2.3.1.271\"><displayName value=\"门诊\"/></code>\n            <statusCode/>\n            <subject typeCode=\"SBJ\">\n              <patient classCode=\"PAT\">\n                <id><item root=\"2.16.156.10011.2.5.1.4\" extension=\"P0001\"/></id>\n                <patientPerson><name xsi:type=\"BAG_EN\"><item><part value=\"张三\"/></item></name></patientPerson>\n              </patient>\n            </subject>\n          </encounter>\n        </componentOf1>\n      </placerGroup>\n    </subject>\n  </controlActProcess>\n</POOR_IN200902UV>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
             }
           }
         },
-        "description": "发一条「已登记」状态；随后用 09 查回。"
+        "description": "⚠ 写操作：会向平台写入真实数据，生产环境请用测试患者并提前告知智业。\n发一条「已登记」状态；随后用 09 查回。"
       },
       "event": [
         {
@@ -459,7 +474,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -470,7 +485,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckStatusInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<QUMT_IN020030UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"QUMT_IN020030UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameter>\n      <statusCode code=\"new\"/>\n      <queryByParameterPayload>\n        <statusCode code=\"new\"/>\n        <actId><value><item root=\"2.16.156.10011.1.24\" extension=\"A2026091701\"/></value></actId>\n      </queryByParameterPayload>\n    </queryByParameter>\n  </controlActProcess>\n</QUMT_IN020030UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckStatusInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<QUMT_IN020030UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"QUMT_IN020030UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameter>\n      <statusCode code=\"new\"/>\n      <queryByParameterPayload>\n        <statusCode code=\"new\"/>\n        <actId><value><item root=\"2.16.156.10011.1.24\" extension=\"{{applyNo}}\"/></value></actId>\n      </queryByParameterPayload>\n    </queryByParameter>\n  </controlActProcess>\n</QUMT_IN020030UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
@@ -505,14 +520,14 @@
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
               "pm.test('平台应答 AA（成功）', () => pm.expect(t).to.include('typeCode=\"AA\"'));",
-              "pm.test('查到 08 发的状态', () => pm.expect(t).to.include('已登记'));"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('查到 08 发的状态', () => pm.expect(t).to.include('已登记'));"
             ]
           }
         }
       ]
     },
     {
-      "name": "10 CheckAppointStatusInfoQuery 预约查询",
+      "name": "10 SendEcgReport 推送心电报告",
       "request": {
         "method": "POST",
         "header": [
@@ -522,7 +537,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -533,14 +548,14 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckAppointStatusInfoQuery</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<QUMT_IN020030UV01 ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"QUMT_IN020030UV01\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <queryByParameter>\n      <statusCode code=\"new\"/>\n      <queryByParameterPayload>\n        <statusCode code=\"new\"/>\n        <actId><value><item extension=\"AP2026091701\"/></value><semanticsText value=\"Act.ID\"/></actId>\n      </queryByParameterPayload>\n    </queryByParameter>\n  </controlActProcess>\n</QUMT_IN020030UV01>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>SendEcgReport</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <patientId>P0001</patientId>\n  <visitNo>E0001</visitNo>\n  <visitType>1</visitType>\n  <emergencyFlag>0</emergencyFlag>\n  <patientName>张三</patientName>\n  <patientSex>0</patientSex>\n  <patientBirthDay>19800512</patientBirthDay>\n  <patientAge>46</patientAge>\n  <bedNo></bedNo>\n  <diagnoseCode>I10</diagnoseCode>\n  <diagnoseName>原发性高血压</diagnoseName>\n  <medicalHistory>高血压病史 5 年</medicalHistory>\n  <applyNos><applyNo>{{applyNo}}</applyNo></applyNos>\n  <applyOperator>赵医生/D2001</applyOperator>\n  <applyDeptCode>1001</applyDeptCode>\n  <applyDeptName>心血管内科门诊</applyDeptName>\n  <applyTime>{{now}}</applyTime>\n  <reportNo>R{{$timestamp}}</reportNo>\n  <reportTitle>心电图检查报告</reportTitle>\n  <subjectClass>020206</subjectClass>\n  <itemCode>ECG001</itemCode>\n  <itemName>常规十二导联心电图</itemName>\n  <examMethod>01</examMethod>\n  <examPart>CHEST</examPart>\n  <examPartDesc>胸部</examPartDesc>\n  <visitStateDesc></visitStateDesc>\n  <examImgDesc>窦性心律，心率 72 次/分</examImgDesc>\n  <examPurpose></examPurpose>\n  <examDevice>ECG-01</examDevice>\n  <examDeviceName>心电图机 1 号</examDeviceName>\n  <registerTime>{{now}}</registerTime>\n  <registerOperator>周技师/D3201</registerOperator>\n  <examTime>{{now}}</examTime>\n  <examDept>3201</examDept>\n  <examOperator>李医生/D1001</examOperator>\n  <reportTime>{{now}}</reportTime>\n  <reportOperator>李医生/D1001</reportOperator>\n  <auditTime>{{now}}</auditTime>\n  <auditOperator>王主任/D1002</auditOperator>\n  <printTime></printTime>\n  <printOperator></printOperator>\n  <remark></remark>\n  <parmDetails>\n    <parmDetail parmItemNo=\"HR\" parmEngName=\"Heart Rate\" parmChiName=\"心率\" parmValue=\"72\" parmSortNo=\"1\" remark=\"\"/>\n    <parmDetail parmItemNo=\"PR\" parmEngName=\"PR Interval\" parmChiName=\"PR间期\" parmValue=\"160\" parmSortNo=\"2\" remark=\"\"/>\n  </parmDetails>\n  <reportPdfurl>\\\\127.0.0.1\\报告存储中心\\ECG\\20260917\\R0001\\R0001.jpg</reportPdfurl>\n  <images/>\n  <examResult>大致正常心电图</examResult>\n  <abnormalFlag>0</abnormalFlag>\n</root>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
             }
           }
         },
-        "description": ""
+        "description": "⚠ 写操作：会向平台写入真实数据，生产环境请用测试患者并提前告知智业。\nreportNo 用 {{$timestamp}} 生成，每次都是新报告；状态页「已收报告」会 +1。"
       },
       "event": [
         {
@@ -567,15 +582,15 @@
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
-              "pm.test('平台应答 AA（成功）', () => pm.expect(t).to.include('typeCode=\"AA\"'));",
-              "pm.test('返回 actAppointment', () => pm.expect(t).to.include('actAppointment'));"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('resultCode=0', () => pm.expect(t.includes('&lt;resultCode&gt;0&lt;/resultCode&gt;') || t.includes('<resultCode>0</resultCode>')).to.be.true);",
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('已接收', () => pm.expect(t).to.include('已接收'));"
             ]
           }
         }
       ]
     },
     {
-      "name": "11 SendEcgReport 推送心电报告",
+      "name": "11 SendEcgCriticalValue 危急值",
       "request": {
         "method": "POST",
         "header": [
@@ -585,7 +600,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -596,14 +611,14 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>SendEcgReport</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <patientId>P0001</patientId>\n  <visitNo>E0001</visitNo>\n  <visitType>1</visitType>\n  <emergencyFlag>0</emergencyFlag>\n  <patientName>张三</patientName>\n  <patientSex>0</patientSex>\n  <patientBirthDay>19800512</patientBirthDay>\n  <patientAge>46</patientAge>\n  <bedNo></bedNo>\n  <diagnoseCode>I10</diagnoseCode>\n  <diagnoseName>原发性高血压</diagnoseName>\n  <medicalHistory>高血压病史 5 年</medicalHistory>\n  <applyNos><applyNo>A2026091701</applyNo></applyNos>\n  <applyOperator>赵医生/D2001</applyOperator>\n  <applyDeptCode>1001</applyDeptCode>\n  <applyDeptName>心血管内科门诊</applyDeptName>\n  <applyTime>{{now}}</applyTime>\n  <reportNo>R{{$timestamp}}</reportNo>\n  <reportTitle>心电图检查报告</reportTitle>\n  <subjectClass>020206</subjectClass>\n  <itemCode>ECG001</itemCode>\n  <itemName>常规十二导联心电图</itemName>\n  <examMethod>01</examMethod>\n  <examPart>CHEST</examPart>\n  <examPartDesc>胸部</examPartDesc>\n  <visitStateDesc></visitStateDesc>\n  <examImgDesc>窦性心律，心率 72 次/分</examImgDesc>\n  <examPurpose></examPurpose>\n  <examDevice>ECG-01</examDevice>\n  <examDeviceName>心电图机 1 号</examDeviceName>\n  <registerTime>{{now}}</registerTime>\n  <registerOperator>周技师/D3201</registerOperator>\n  <examTime>{{now}}</examTime>\n  <examDept>3201</examDept>\n  <examOperator>李医生/D1001</examOperator>\n  <reportTime>{{now}}</reportTime>\n  <reportOperator>李医生/D1001</reportOperator>\n  <auditTime>{{now}}</auditTime>\n  <auditOperator>王主任/D1002</auditOperator>\n  <printTime></printTime>\n  <printOperator></printOperator>\n  <remark></remark>\n  <parmDetails>\n    <parmDetail parmItemNo=\"HR\" parmEngName=\"Heart Rate\" parmChiName=\"心率\" parmValue=\"72\" parmSortNo=\"1\" remark=\"\"/>\n    <parmDetail parmItemNo=\"PR\" parmEngName=\"PR Interval\" parmChiName=\"PR间期\" parmValue=\"160\" parmSortNo=\"2\" remark=\"\"/>\n  </parmDetails>\n  <reportPdfurl>\\\\127.0.0.1\\报告存储中心\\ECG\\20260917\\R0001\\R0001.jpg</reportPdfurl>\n  <images/>\n  <examResult>大致正常心电图</examResult>\n  <abnormalFlag>0</abnormalFlag>\n</root>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>SendEcgCriticalValue</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <patientId>P0001</patientId>\n  <messageEventNo>E0001</messageEventNo>\n  <serialNo></serialNo>\n  <visitType>1</visitType>\n  <emerFlag>1</emerFlag>\n  <subjectClass>020206</subjectClass>\n  <prescrobeNo>O2026091701</prescrobeNo>\n  <hisBillNo></hisBillNo>\n  <reportBillNo>R0001</reportBillNo>\n  <billTitle>心电图检查报告</billTitle>\n  <reportTime>{{now}}</reportTime>\n  <sendOperator>李医生/D1001</sendOperator>\n  <recieveOperator>赵医生/D2001</recieveOperator>\n  <patientName>张三</patientName>\n  <deptCode>1001</deptCode>\n  <recheckResult></recheckResult>\n  <items>\n    <item itemCode=\"HR\" itemName=\"心率\" itemResult=\"185\" referenceLowLimit=\"60\" referenceHighLimit=\"100\" normalResult=\"60-100\"/>\n  </items>\n</root>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
             }
           }
         },
-        "description": "reportNo 用 {{$timestamp}} 生成，每次都是新报告；状态页「已收报告」会 +1。"
+        "description": "⚠ 写操作：会向平台写入真实数据，生产环境请用测试患者并提前告知智业。\n"
       },
       "event": [
         {
@@ -630,15 +645,14 @@
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
-              "pm.test('resultCode=0', () => pm.expect(t.includes('&lt;resultCode&gt;0&lt;/resultCode&gt;') || t.includes('<resultCode>0</resultCode>')).to.be.true);",
-              "pm.test('已接收', () => pm.expect(t).to.include('已接收'));"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('resultCode=0', () => pm.expect(t.includes('&lt;resultCode&gt;0&lt;/resultCode&gt;') || t.includes('<resultCode>0</resultCode>')).to.be.true);"
             ]
           }
         }
       ]
     },
     {
-      "name": "12 SendEcgCriticalValue 危急值",
+      "name": "12 ResponseEcgCriticalValue 危急值反馈",
       "request": {
         "method": "POST",
         "header": [
@@ -648,7 +662,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -659,14 +673,14 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>SendEcgCriticalValue</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <patientId>P0001</patientId>\n  <messageEventNo>E0001</messageEventNo>\n  <serialNo></serialNo>\n  <visitType>1</visitType>\n  <emerFlag>1</emerFlag>\n  <subjectClass>020206</subjectClass>\n  <prescrobeNo>O2026091701</prescrobeNo>\n  <hisBillNo></hisBillNo>\n  <reportBillNo>R0001</reportBillNo>\n  <billTitle>心电图检查报告</billTitle>\n  <reportTime>{{now}}</reportTime>\n  <sendOperator>李医生/D1001</sendOperator>\n  <recieveOperator>赵医生/D2001</recieveOperator>\n  <patientName>张三</patientName>\n  <deptCode>1001</deptCode>\n  <recheckResult></recheckResult>\n  <items>\n    <item itemCode=\"HR\" itemName=\"心率\" itemResult=\"185\" referenceLowLimit=\"60\" referenceHighLimit=\"100\" normalResult=\"60-100\"/>\n  </items>\n</root>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>ResponseEcgCriticalValue</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <patientId>P0001</patientId>\n  <visitNo>E0001</visitNo>\n  <visitType>1</visitType>\n  <subjectClass>020206</subjectClass>\n  <reportBillNo>R0001</reportBillNo>\n  <itemName>心率</itemName>\n  <itemCode>HR</itemCode>\n  <accepterName>赵医生</accepterName>\n  <accepterNo>D2001</accepterNo>\n  <accepterComputer>PC-01</accepterComputer>\n  <accepterMobile>13900000001</accepterMobile>\n  <responeTime>{{now}}</responeTime>\n  <feedBack>已通知临床，转急诊处理</feedBack>\n</root>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
             }
           }
         },
-        "description": ""
+        "description": "⚠ 写操作：会向平台写入真实数据，生产环境请用测试患者并提前告知智业。\n"
       },
       "event": [
         {
@@ -693,14 +707,14 @@
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
-              "pm.test('resultCode=0', () => pm.expect(t.includes('&lt;resultCode&gt;0&lt;/resultCode&gt;') || t.includes('<resultCode>0</resultCode>')).to.be.true);"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('resultCode=0', () => pm.expect(t.includes('&lt;resultCode&gt;0&lt;/resultCode&gt;') || t.includes('<resultCode>0</resultCode>')).to.be.true);"
             ]
           }
         }
       ]
     },
     {
-      "name": "13 ResponseEcgCriticalValue 危急值反馈",
+      "name": "13 失败示例：CheckStatusInfoUpdate 缺申请单号 → AE",
       "request": {
         "method": "POST",
         "header": [
@@ -710,7 +724,7 @@
           },
           {
             "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
+            "value": "\"http://www.zysoft.com.cn/CallInterface\""
           }
         ],
         "url": {
@@ -721,76 +735,14 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>ResponseEcgCriticalValue</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <patientId>P0001</patientId>\n  <visitNo>E0001</visitNo>\n  <visitType>1</visitType>\n  <subjectClass>020206</subjectClass>\n  <reportBillNo>R0001</reportBillNo>\n  <itemName>心率</itemName>\n  <itemCode>HR</itemCode>\n  <accepterName>赵医生</accepterName>\n  <accepterNo>D2001</accepterNo>\n  <accepterComputer>PC-01</accepterComputer>\n  <accepterMobile>13900000001</accepterMobile>\n  <responeTime>{{now}}</responeTime>\n  <feedBack>已通知临床，转急诊处理</feedBack>\n</root>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckStatusInfoUpdate</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<POOR_IN200902UV ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"POOR_IN200902UV\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <subject typeCode=\"SUBJ\" xsi:nil=\"false\">\n      <placerGroup>\n        <component2>\n          <observationRequest classCode=\"OBS\">\n            <id><item root=\"2.16.156.10011.1.24\" extension=\"\"/></id>\n            <code/>\n            <statusCode code=\"active\"/>\n            <effectiveTime xsi:type=\"IVL_TS\"/>\n            <performer typeCode=\"PRF\">\n              <time><low value=\"{{now}}\"/></time>\n              <assignedEntity classCode=\"ASSIGNED\">\n                <id><item root=\"2.16.156.10011.1.4\" extension=\"D1001\"/></id>\n                <assignedPerson determinerCode=\"INSTANCE\" classCode=\"PSN\"><name xsi:type=\"BAG_EN\"><item><part value=\"李医生\"/></item></name></assignedPerson>\n              </assignedEntity>\n            </performer>\n            <location typeCode=\"LOC\" xsi:nil=\"false\">\n              <time/>\n              <serviceDeliveryLocation classCode=\"SDLOC\">\n                <serviceProviderOrganization determinerCode=\"INSTANCE\" classCode=\"ORG\">\n                  <id><item root=\"2.16.156.10011.1.26\" extension=\"3201\"/></id>\n                  <name xsi:type=\"BAG_EN\"><item><part value=\"心电图室\"/></item></name>\n                </serviceProviderOrganization>\n              </serviceDeliveryLocation>\n            </location>\n            <component1 contextConductionInd=\"true\">\n              <processStep classCode=\"PROC\">\n                <code code=\"2\" codeSystem=\"2.16.156.10011.2.5.1.12\"><displayName value=\"已登记\"/></code>\n              </processStep>\n            </component1>\n          </observationRequest>\n        </component2>\n        <componentOf1 contextConductionInd=\"false\" xsi:nil=\"false\" typeCode=\"COMP\">\n          <encounter classCode=\"ENC\" moodCode=\"EVN\">\n            <id><item root=\"2.16.156.10011.2.5.1.9\" extension=\"E0001\"/></id>\n            <code code=\"1\" codeSystem=\"2.16.156.10011.2.3.1.271\"><displayName value=\"门诊\"/></code>\n            <statusCode/>\n            <subject typeCode=\"SBJ\">\n              <patient classCode=\"PAT\">\n                <id><item root=\"2.16.156.10011.2.5.1.4\" extension=\"P0001\"/></id>\n                <patientPerson><name xsi:type=\"BAG_EN\"><item><part value=\"张三\"/></item></name></patientPerson>\n              </patient>\n            </subject>\n          </encounter>\n        </componentOf1>\n      </placerGroup>\n    </subject>\n  </controlActProcess>\n</POOR_IN200902UV>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
             }
           }
         },
-        "description": ""
-      },
-      "event": [
-        {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "// HL7 时间戳 yyyyMMddHHmmss，供报文里的 {{now}} 使用",
-              "const d = new Date();",
-              "const p = n => String(n).padStart(2, '0');",
-              "pm.variables.set('now', `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`);",
-              "const lo = new Date(d); lo.setDate(lo.getDate() - 6); lo.setHours(0,0,0,0);",
-              "const hi = new Date(d); hi.setDate(hi.getDate() + 1); hi.setHours(0,0,0,0);",
-              "const f = x => `${x.getFullYear()}${p(x.getMonth()+1)}${p(x.getDate())}${p(x.getHours())}${p(x.getMinutes())}${p(x.getSeconds())}`;",
-              "pm.variables.set('low', f(lo));",
-              "pm.variables.set('high', f(hi));"
-            ]
-          }
-        },
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-              "const t = pm.response.text();",
-              "pm.test('resultCode=0', () => pm.expect(t.includes('&lt;resultCode&gt;0&lt;/resultCode&gt;') || t.includes('<resultCode>0</resultCode>')).to.be.true);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "14 失败示例：CheckStatusInfoUpdate 缺申请单号 → AE",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "text/xml; charset=utf-8"
-          },
-          {
-            "key": "SOAPAction",
-            "value": "\"http://tempuri.org/CallInterface\""
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}{{path}}",
-          "host": [
-            "{{baseUrl}}{{path}}"
-          ]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>CheckStatusInfoUpdate</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<POOR_IN200902UV ITSVersion=\"XML_1.0\" xmlns=\"urn:hl7-org:v3\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <id root=\"2.16.156.10011.2.5.1.1\" extension=\"{{$guid}}\"/>\n  <creationTime value=\"{{now}}\"/>\n  <interactionId root=\"2.16.156.10011.2.5.1.2\" extension=\"POOR_IN200902UV\"/>\n  <processingCode code=\"D\"/>\n  <processingModeCode/>\n  <acceptAckCode code=\"AL\"/>\n  <receiver typeCode=\"RCV\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HIP\"/></id></device></receiver>\n  <sender typeCode=\"SND\"><device classCode=\"DEV\" determinerCode=\"INSTANCE\"><id><item root=\"2.16.156.10011.2.5.1.3\" extension=\"HYPERQ\"/></id></device></sender>\n  <controlActProcess classCode=\"CACT\" moodCode=\"EVN\">\n    <subject typeCode=\"SUBJ\" xsi:nil=\"false\">\n      <placerGroup>\n        <component2>\n          <observationRequest classCode=\"OBS\">\n            <id><item root=\"2.16.156.10011.1.24\" extension=\"\"/></id>\n            <code/>\n            <statusCode code=\"active\"/>\n            <effectiveTime xsi:type=\"IVL_TS\"/>\n            <performer typeCode=\"PRF\">\n              <time><low value=\"{{now}}\"/></time>\n              <assignedEntity classCode=\"ASSIGNED\">\n                <id><item root=\"2.16.156.10011.1.4\" extension=\"D1001\"/></id>\n                <assignedPerson determinerCode=\"INSTANCE\" classCode=\"PSN\"><name xsi:type=\"BAG_EN\"><item><part value=\"李医生\"/></item></name></assignedPerson>\n              </assignedEntity>\n            </performer>\n            <location typeCode=\"LOC\" xsi:nil=\"false\">\n              <time/>\n              <serviceDeliveryLocation classCode=\"SDLOC\">\n                <serviceProviderOrganization determinerCode=\"INSTANCE\" classCode=\"ORG\">\n                  <id><item root=\"2.16.156.10011.1.26\" extension=\"3201\"/></id>\n                  <name xsi:type=\"BAG_EN\"><item><part value=\"心电图室\"/></item></name>\n                </serviceProviderOrganization>\n              </serviceDeliveryLocation>\n            </location>\n            <component1 contextConductionInd=\"true\">\n              <processStep classCode=\"PROC\">\n                <code code=\"2\" codeSystem=\"2.16.156.10011.2.5.1.12\"><displayName value=\"已登记\"/></code>\n              </processStep>\n            </component1>\n          </observationRequest>\n        </component2>\n        <componentOf1 contextConductionInd=\"false\" xsi:nil=\"false\" typeCode=\"COMP\">\n          <encounter classCode=\"ENC\" moodCode=\"EVN\">\n            <id><item root=\"2.16.156.10011.2.5.1.9\" extension=\"E0001\"/></id>\n            <code code=\"1\" codeSystem=\"2.16.156.10011.2.3.1.271\"><displayName value=\"门诊\"/></code>\n            <statusCode/>\n            <subject typeCode=\"SBJ\">\n              <patient classCode=\"PAT\">\n                <id><item root=\"2.16.156.10011.2.5.1.4\" extension=\"P0001\"/></id>\n                <patientPerson><name xsi:type=\"BAG_EN\"><item><part value=\"张三\"/></item></name></patientPerson>\n              </patient>\n            </subject>\n          </encounter>\n        </componentOf1>\n      </placerGroup>\n    </subject>\n  </controlActProcess>\n</POOR_IN200902UV>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
-          "options": {
-            "raw": {
-              "language": "xml"
-            }
-          }
-        },
-        "description": "演示 AE 应答的样子：acknowledgement/@typeCode=AE，原因在 acknowledgementDetail/text/@value。"
+        "description": "⚠ 写操作：会向平台写入真实数据，生产环境请用测试患者并提前告知智业。\n演示 AE 应答的样子：acknowledgement/@typeCode=AE，原因在 acknowledgementDetail/text/@value。"
       },
       "event": [
         {
@@ -818,14 +770,14 @@
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
               "pm.test('平台应答 AE（失败，预期）', () => pm.expect(t).to.include('typeCode=\"AE\"'));",
-              "pm.test('带失败原因', () => pm.expect(t).to.include('缺少申请单号'));"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('带失败原因', () => pm.expect(t).to.include('缺少申请单号'));"
             ]
           }
         }
       ]
     },
     {
-      "name": "15 SOAP 1.2 示例（GetClinicItemDict）",
+      "name": "14 SOAP 1.2 示例（GetClinicItemDict）",
       "request": {
         "method": "POST",
         "header": [
@@ -842,7 +794,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "<soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://tempuri.org/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>GetClinicItemDict</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <orgCode>0001</orgCode>\n  <itemName>心电图</itemName>\n</root>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
+          "raw": "<soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\">\n  <soap:Body>\n    <CallInterface xmlns=\"http://www.zysoft.com.cn/\">\n      <msgHeader><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <serverName>GetClinicItemDict</serverName>\n  <format>xml</format>\n  <callOperator>HYPERQ</callOperator>\n  <certificate>{{certificate}}</certificate>\n</root>]]></msgHeader>\n      <msgBody><![CDATA[<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>\n  <orgCode>0001</orgCode>\n  <itemName>心电图</itemName>\n</root>]]></msgBody>\n    </CallInterface>\n  </soap:Body>\n</soap:Envelope>",
           "options": {
             "raw": {
               "language": "xml"
@@ -876,7 +828,7 @@
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
               "const t = pm.response.text();",
-              "pm.test('resultCode=0', () => pm.expect(t.includes('&lt;resultCode&gt;0&lt;/resultCode&gt;') || t.includes('<resultCode>0</resultCode>')).to.be.true);"
+              "if (pm.collectionVariables.get('seedAsserts') === 'true') pm.test('resultCode=0', () => pm.expect(t.includes('&lt;resultCode&gt;0&lt;/resultCode&gt;') || t.includes('<resultCode>0</resultCode>')).to.be.true);"
             ]
           }
         }

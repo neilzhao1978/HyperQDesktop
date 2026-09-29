@@ -375,6 +375,13 @@ namespace ZoeHisConnector.Forms
                 return;
             }
 
+            if (string.IsNullOrWhiteSpace(Result.AbnormalFlag))
+            {
+                MessageBox.Show("请选择异常标志（0 正常 / 1 异常）。", "提示");
+                tabControl.SelectedTab = tabResult;
+                return;
+            }
+
             DialogResult = DialogResult.OK;
             Close();
         }

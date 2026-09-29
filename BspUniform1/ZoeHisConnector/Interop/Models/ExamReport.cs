@@ -107,7 +107,7 @@ public class ExamReport
     public string ExamResult { get; set; } = string.Empty;
 
     /// <summary>异常标志：0 正常、1 异常。</summary>
-    public string AbnormalFlag { get; set; } = "0";
+    public string AbnormalFlag { get; set; } = string.Empty;
 }
 
 /// <summary>报告参数明细（parmDetail）。</summary>

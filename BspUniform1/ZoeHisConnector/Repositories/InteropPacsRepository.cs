@@ -64,20 +64,43 @@ public class InteropPacsRepository : IPacsRepository
     public Task<bool> MarkApplyRegisteredByApplyNoAsync(string applyNo) =>
         UpdateRegisterStatusAsync(string.Empty, applyNo, "1");
 
-    public async Task<bool> SendReportAsync(ExamReport report)
+    public async Task<SendReportResult> SendReportAsync(ExamReport report)
     {
         if (string.IsNullOrWhiteSpace(report.SubjectClass))
             report.SubjectClass = _options.SubjectClass;
 
+        // TODO(智业)：拿到 SendEcgReport 出参格式后在这里解析，失败时抛异常而不是入库。
         var response = await _client.Reports.SendEcgReportAsync(report);
 
         var applyNo = report.ApplyNos.FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? string.Empty;
         _db.SaveReport(report, response);
         _lastList = null; // 让列表下次重新拉取
 
+        // 报告已发出：状态回写失败不算整体失败，交给界面单独提示 / 重试，避免用户重发报告。
+        try
+        {
+            var codes = _options.StatusCodes;
+            var ack = await SendStatusAsync(report.VisitNo, applyNo, codes.ReportedCode, codes.ReportedName);
+            return new SendReportResult(ack.Success, ack.Success ? string.Empty : ack.Message);
+        }
+        catch (Exception ex)
+        {
+            LogHelper.Error($"报告 {report.ReportNo} 已发送，但「已出报告」状态回写异常：{ex}");
+            return new SendReportResult(false, ex.Message);
+        }
+    }
+
+    public async Task<bool> ResendReportStatusAsync(string applyNo)
+    {
         var codes = _options.StatusCodes;
-        var ack = await SendStatusAsync(report.VisitNo, applyNo, codes.ReportedCode, codes.ReportedName);
+        var ack = await SendStatusAsync(string.Empty, applyNo, codes.ReportedCode, codes.ReportedName);
         return ack.Success;
+    }
+
+    public SentReportInfo? FindSentReport(string applyNo)
+    {
+        var last = _db.GetLastReport(applyNo);
+        return last is null ? null : new SentReportInfo(last.Value.ReportNo, last.Value.SentAt);
     }
 
     public Task<bool> ExistsReportAsync(string applyNo, string reportNo) =>
@@ -103,6 +126,12 @@ public class InteropPacsRepository : IPacsRepository
                 EffectiveHigh = DateTime.Today.AddDays(1)
             });
             _db.UpsertApplies(applies);
+
+            // 平台是唯一权威：窗口内平台不再返回的申请单（HIS 作废等）同步从本地缓存删掉。
+            var pruned = _db.PruneApplies(since, applies.Select(a => a.ApplyNo));
+            if (pruned > 0)
+                LogHelper.Info($"平台已不再返回 {pruned} 条窗口内申请单，已从本地缓存移除。");
+
             LastWarning = null;
         }
         catch (InteropException ex) when (_db.CountApplies() > 0)
@@ -210,7 +239,8 @@ public class InteropPacsRepository : IPacsRepository
             ExamPart = FirstNonEmpty(first?.BodyPartCode, a.BodyPart),
             ExamPartDesc = FirstNonEmpty(first?.BodyPartName, a.BodyPart),
             VisitStateDesc = apply?.ChiefComplaint ?? string.Empty,
-            ExamPurpose = apply?.ClinicalImpression ?? string.Empty,
+            // 平台申请单里没有「检查目的」；影像描述 / 检查结果 / 异常标志属于检查结论，
+            // 接口不提供，一律留空由医生填写，不预填任何编造内容。
             RegisterTime = now,
             RegisterOperator = examDoctor,
             ExamTime = now,
@@ -222,9 +252,6 @@ public class InteropPacsRepository : IPacsRepository
                 : new OperatorInfo(_config.ReportDoctorCode, _config.ReportDoctorName).ToString(),
             AuditTime = now,
             AuditOperator = new OperatorInfo(_config.AuditDoctorCode, _config.AuditDoctorName).ToString(),
-            ExamImgDesc = "窦性心律，心率72次/分，ST-T未见明显异常。",
-            ExamResult = "正常心电图",
-            AbnormalFlag = "0",
             ReportPdfUrl = a.ReportFile
         };
         report.ApplyNos.Add(a.ApplyNo);
@@ -243,6 +270,11 @@ public class InteropPacsRepository : IPacsRepository
     private async Task<AckResult> SendStatusAsync(string physicalExamNo, string applyNo, string code, string name)
     {
         var patient = _db.GetApply(applyNo)?.Patient ?? new PatientInfo { PatientId = physicalExamNo };
+
+        // 不发空患者的状态报文：平台可能拒收，更糟的是挂到错误的上下文上。
+        if (string.IsNullOrWhiteSpace(patient.PatientId))
+            throw new InteropException(InteropActions.CheckStatusInfoUpdate,
+                $"本地找不到申请单 {applyNo} 的患者信息，无法回写检查状态。请先刷新待检列表。");
 
         var status = new CheckStatusInfo
         {

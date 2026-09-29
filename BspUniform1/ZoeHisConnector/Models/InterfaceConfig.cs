@@ -18,6 +18,9 @@ public class InterfaceConfig
     /// <summary>内嵌 SQLite 库文件（患者、申请单、状态、已发报告），相对路径相对 exe 目录。</summary>
     public string LocalDbPath { get; set; } = "zoehis.db";
 
+    /// <summary>本地库数据保留天数（患者信息定期清理），0 表示永久保留。</summary>
+    public int LocalDbRetentionDays { get; set; } = 90;
+
     public string GetResolvedLocalDbPath()
     {
         var path = Environment.ExpandEnvironmentVariables(

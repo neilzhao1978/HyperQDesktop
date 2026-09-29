@@ -4,7 +4,8 @@ using ZoeHisConnector.Interop.Services;
 namespace ZoeHisConnector.Interop;
 
 /// <summary>
-/// 互联互通接口门面：一个实例覆盖说明书 v2.4 的全部 17 个服务。
+/// 互联互通接口门面：覆盖说明书 v2.4 中本平台实际启用的 14 个服务
+/// （预约信息交互服务 CheckAppointStatusInfo* 平台未启用，未实现）。
 /// 业务代码只依赖这个类，不必关心 SOAP 与 HL7 报文细节。
 /// </summary>
 public class InteropClient : IDisposable
@@ -33,7 +34,6 @@ public class InteropClient : IDisposable
         Dictionaries = new DictionaryService(transport, options);
         Directory = new DirectoryService(transport, options);
         CheckApplies = new CheckApplyService(transport, options);
-        Appointments = new AppointmentService(transport, options);
         CheckStatuses = new CheckStatusService(transport, options);
         Reports = new ExamReportService(transport, options);
         CriticalValues = new CriticalValueService(transport, options);
@@ -50,9 +50,6 @@ public class InteropClient : IDisposable
 
     /// <summary>检查申请（CheckAppInfoAdd / Update / Query）。</summary>
     public CheckApplyService CheckApplies { get; }
-
-    /// <summary>检查预约状态（CheckAppointStatusInfoAdd / Update / Query）。</summary>
-    public AppointmentService Appointments { get; }
 
     /// <summary>检查状态（CheckStatusInfoUpdate / Query）。</summary>
     public CheckStatusService CheckStatuses { get; }

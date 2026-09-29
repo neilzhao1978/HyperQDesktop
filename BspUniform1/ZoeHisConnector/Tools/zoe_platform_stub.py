@@ -16,7 +16,7 @@
 ZoeHisConnector 侧 appsettings.json / 接口配置：
     ServiceUrl        http://127.0.0.1:8883/UNITY2/CommonEntranceWs
     MethodName        CallInterface
-    ServiceNamespace  http://tempuri.org/   （桩不校验，照请求里的命名空间回）
+    ServiceNamespace  http://www.zysoft.com.cn/   （UNITY2 WSDL 实测；桩不校验，照请求里的命名空间回）
     SoapVersion       1.1 或 1.2 都支持
     Certificate       与 --certificate 一致；桩不带 --certificate 时不校验
 
@@ -53,7 +53,6 @@ OID = {
     "EncounterTimes": "2.16.156.10011.2.5.1.8",
     "EncounterNo": "2.16.156.10011.2.5.1.9",
     "DiagnosisCategory": "2.16.156.10011.2.5.1.10",
-    "AppointSortNo": "2.16.156.10011.2.5.1.11",
     "ExamStatus": "2.16.156.10011.2.5.1.12",
     "IdCardNo": "2.16.156.10011.1.3",
     "ProviderNo": "2.16.156.10011.1.4",
@@ -73,7 +72,6 @@ OID = {
 HL7_ACTIONS = {
     "OrganizationInfoQuery", "ProviderInfoQuery",
     "CheckAppInfoAdd", "CheckAppInfoUpdate", "CheckAppInfoQuery",
-    "CheckAppointStatusInfoAdd", "CheckAppointStatusInfoUpdate", "CheckAppointStatusInfoQuery",
     "CheckStatusInfoUpdate", "CheckStatusInfoQuery",
 }
 
@@ -182,7 +180,6 @@ class State:
         self.lock = threading.Lock()
         self.applies = {}        # applyNo -> dict
         self.statuses = {}       # applyNo -> list[dict]
-        self.appointments = {}   # appointNo -> dict
         self.reports = []        # dicts
         self.critical_values = []
         self.responses = []
@@ -262,10 +259,6 @@ class State:
 
         for s in seeds:
             self.applies[s["applyNo"]] = s
-            self.appointments["AP" + s["applyNo"][1:]] = dict(
-                appointNo="AP" + s["applyNo"][1:], applyNo=s["applyNo"], orderId=s["orderId"],
-                sortNo="1", time=s["orderTime"] + dt.timedelta(hours=1), deviceCode="ECG-01",
-                deviceName="心电图机 1 号", appointerCode="D3201", appointerName="周技师", apply=s)
 
     def add_log(self, entry):
         with self.lock:
@@ -549,62 +542,6 @@ def status_xml(s: dict) -> str:
     </subject>"""
 
 
-def appointment_xml(ap: dict) -> str:
-    a = ap["apply"]
-    return f"""
-    <subject typeCode="SUBJ">
-      <actAppointment classCode="ACT" moodCode="APT">
-        <id extension="{x(ap['appointNo'])}"/>
-        {code_xml("code", a["visitTypeCode"], a["visitTypeName"], OID["PatientType"])}
-        <effectiveTime xsi:type="IVL_TS"><any value="{ts(ap['time'])}"/></effectiveTime>
-        <subject typeCode="SBJ">
-          <patient classCode="PAT">
-            <id>
-              <item root="{OID['DomainId']}" extension="{x(a['domainId'])}"/>
-              <item root="{OID['PatientId']}" extension="{x(a['patientId'])}"/>
-              <item root="{OID['OutpatientNo']}" extension="{x(a['outpatientNo'])}"/>
-              <item root="{OID['InpatientNo']}" extension="{x(a['inpatientNo'])}"/>
-              <item root="{OID['EncounterTimes']}" extension="{x(a['encounterTimes'])}"/>
-              <item root="{OID['EncounterNo']}" extension="{x(a['encounterNo'])}"/>
-              <item root="{OID['AppointSortNo']}" extension="{x(ap['sortNo'])}"/>
-            </id>
-            <patientPerson>{name_xml("name", a["name"])}</patientPerson>
-            <providerOrganization classCode="ORG" determinerCode="INSTANCE">
-              <id><item root="{OID['DeptCode']}" extension="{x(a['deptId'])}"/></id>
-              {name_xml("name", a["deptName"])}
-            </providerOrganization>
-          </patient>
-        </subject>
-        <reusableDevice typeCode="RDV">
-          <manufacturedDevice classCode="MANU">
-            <manufacturedDevice classCode="DEV" determinerCode="INSTANCE">
-              <id extension="{x(ap['deviceCode'])}"/>
-              {name_xml("name", ap["deviceName"])}
-            </manufacturedDevice>
-          </manufacturedDevice>
-        </reusableDevice>
-        <performer typeCode="PRF">
-          <assignedPerson classCode="ASSIGNED">
-            <id><item root="{OID['ProviderNo']}" extension="{x(ap['appointerCode'])}"/></id>
-            <assignedPerson determinerCode="INSTANCE" classCode="PSN">{name_xml("name", ap["appointerName"])}</assignedPerson>
-          </assignedPerson>
-        </performer>
-        <location typeCode="LOC">
-          <serviceDeliveryLocation classCode="SDLOC">
-            <id><item root="{OID['DeptCode']}" extension="{x(a['execDeptCode'])}"/></id>
-            <addr xsi:type="BAG_AD"><item><part value="{x(a['execDeptName'])}"/></item></addr>
-          </serviceDeliveryLocation>
-        </location>
-        <referencedOrder typeCode="OREF">
-          <actOrder classCode="ACT" moodCode="RQO"><id root="{OID['ApplyNo']}" extension="{x(ap['applyNo'])}"/></actOrder>
-        </referencedOrder>
-        <referencedOrder typeCode="OREF">
-          <actOrder classCode="ACT" moodCode="RQO"><id root="{OID['OrderId']}" extension="{x(ap['orderId'])}"/></actOrder>
-        </referencedOrder>
-      </actAppointment>
-    </subject>"""
-
-
 def org_xml(o: dict) -> str:
     return f"""
     <subject typeCode="SUBJ">
@@ -862,60 +799,6 @@ class Dispatcher:
         hits.sort(key=lambda a: a["orderTime"], reverse=True)
         return query_response("QUMT_IN020040UV01", req, self.opts, "".join(apply_xml(a) for a in hits))
 
-    # ---- 预约 ----
-
-    def _appointment_from(self, req) -> dict:
-        act = find(req, "actAppointment")
-        ids = path(act, "subject", "patient", "id")
-        device = path(act, "reusableDevice", "manufacturedDevice", "manufacturedDevice")
-        performer = path(act, "performer", "assignedPerson")
-        apply_no = order_id = ""
-        for ro in findall(act, "referencedOrder"):
-            i = path(ro, "actOrder", "id")
-            if attr(i, "root") == OID["ApplyNo"]:
-                apply_no = attr(i, "extension")
-            elif attr(i, "root") == OID["OrderId"]:
-                order_id = attr(i, "extension")
-        base = self.state.applies.get(apply_no) or dict(
-            domainId="", patientId=ext_by_root(ids, OID["PatientId"]), outpatientNo="", inpatientNo="",
-            encounterTimes="", encounterNo="", visitTypeCode="", visitTypeName="",
-            name=attr(find(path(act, "subject", "patient", "patientPerson"), "part"), "value"),
-            deptId="", deptName="", execDeptCode="", execDeptName="")
-        return dict(
-            appointNo=attr(child(act, "id"), "extension"), applyNo=apply_no, orderId=order_id,
-            sortNo=ext_by_root(ids, OID["AppointSortNo"]),
-            time=parse_ts(attr(path(act, "effectiveTime", "any"), "value")) or dt.datetime.now(),
-            deviceCode=attr(child(device, "id"), "extension"), deviceName=attr(find(device, "part"), "value"),
-            appointerCode=ext_by_root(child(performer, "id"), OID["ProviderNo"]),
-            appointerName=attr(find(child(performer, "assignedPerson"), "part"), "value"),
-            apply=base)
-
-    def do_CheckAppointStatusInfoAdd(self, req, raw):
-        ap = self._appointment_from(req)
-        if not ap["appointNo"]:
-            return hl7_ack(req, self.opts, False, "缺少预约单流水号")
-        with self.state.lock:
-            self.state.appointments[ap["appointNo"]] = ap
-        return hl7_ack(req, self.opts, True)
-
-    def do_CheckAppointStatusInfoUpdate(self, req, raw):
-        ap = self._appointment_from(req)
-        with self.state.lock:
-            if ap["appointNo"] not in self.state.appointments:
-                return hl7_ack(req, self.opts, False, f"预约单不存在：{ap['appointNo']}")
-            self.state.appointments[ap["appointNo"]] = ap
-        return hl7_ack(req, self.opts, True)
-
-    def do_CheckAppointStatusInfoQuery(self, req, raw):
-        q = parse_query(req)
-        low, high = parse_ts(q["low"]), parse_ts(q["high"])
-        with self.state.lock:
-            hits = [ap for ap in self.state.appointments.values()
-                    if (not q["applyNos"] or ap["appointNo"] in q["applyNos"] or ap["applyNo"] in q["applyNos"])
-                    and (not q["patientIds"] or ap["apply"]["patientId"] in q["patientIds"])
-                    and (not low or ap["time"] >= low) and (not high or ap["time"] <= high)]
-        return query_response("QUMT_IN020040UV01", req, self.opts, "".join(appointment_xml(ap) for ap in hits))
-
     # ---- 检查状态 ----
 
     def do_CheckStatusInfoUpdate(self, req, raw):
@@ -1032,7 +915,12 @@ def wsdl(opts, base_url: str) -> str:
       </s:element>
       <s:element name="{opts.method}Response">
         <s:complexType><s:sequence>
-          <s:element minOccurs="0" maxOccurs="1" name="{opts.method}Result" type="s:string"/>
+          <s:element name="payload" type="s:string"/>
+        </s:sequence></s:complexType>
+      </s:element>
+      <s:element name="{opts.method}Fault">
+        <s:complexType><s:sequence>
+          <s:element name="payload" type="s:string"/>
         </s:sequence></s:complexType>
       </s:element>
     </s:schema>
@@ -1188,7 +1076,8 @@ class Handler(BaseHTTPRequestHandler):
         env_ns = SOAP12 if soap12 else SOAP11
         payload = (f'<?xml version="1.0" encoding="utf-8"?>'
                    f'<soap:Envelope xmlns:soap="{env_ns}"><soap:Body>'
-                   f'<{method}Response xmlns="{ns}"><{method}Result>{escape(result)}</{method}Result></{method}Response>'
+                   # 真实平台（UNITY2 WSDL）的响应包装是 {Method}Response/payload
+                   f'<{method}Response xmlns="{ns}"><payload>{escape(result)}</payload></{method}Response>'
                    f'</soap:Body></soap:Envelope>')
         ctype = "application/soap+xml; charset=utf-8" if soap12 else "text/xml; charset=utf-8"
         self._send(200, payload, ctype)
@@ -1225,7 +1114,7 @@ def main(argv=None):
     ap.add_argument("--bind", default="0.0.0.0", help="监听地址，默认 0.0.0.0")
     ap.add_argument("--port", type=int, default=8883, help="监听端口，默认 8883（与生产环境一致，只需改主机地址即可切换）")
     ap.add_argument("--path", default="/UNITY2/CommonEntranceWs", help="SOAP 路径（仅用于 WSDL 与状态页显示，任何路径的 POST 都会处理）")
-    ap.add_argument("--namespace", default="http://tempuri.org/", help="WSDL 里的命名空间")
+    ap.add_argument("--namespace", default="http://www.zysoft.com.cn/", help="WSDL 里的命名空间（UNITY2 实测值）")
     ap.add_argument("--method", default="CallInterface", help="SOAP 方法名")
     ap.add_argument("--certificate", default="", help="校验 msgHeader/certificate；留空不校验")
     ap.add_argument("--receiver-id", default="HIP", help="应答里 sender/device/id")

@@ -57,11 +57,23 @@ public class InterfaceSyncService
 
     /// <summary>
     /// 发送报告：先把本地报告文件上传到存储中心（启用时，reportPdfurl 改为存储中心路径），
-    /// 再调 SendEcgReport 并回写「已出报告」状态。
+    /// 再调 SendEcgReport 并回写「已出报告」状态。报告发送失败抛异常；状态回写结果见返回值。
     /// </summary>
-    public async Task<bool> UploadReportAsync(ExamReport report)
+    public async Task<SendReportResult> UploadReportAsync(ExamReport report)
     {
         _reportFileService.UploadToStorageCenter(report);
         return await _resultUploadService.UploadReportAsync(report);
+    }
+
+    /// <summary>只重发「已出报告」状态，不会重复发送报告。</summary>
+    public Task<bool> ResendReportStatusAsync(PacsApply apply)
+    {
+        return _repository.ResendReportStatusAsync(apply.ApplyNo);
+    }
+
+    /// <summary>该申请单最近一次已发送的报告（用于发送前提醒），没有则为 null。</summary>
+    public SentReportInfo? FindSentReport(PacsApply apply)
+    {
+        return _repository.FindSentReport(apply.ApplyNo);
     }
 }
