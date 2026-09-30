@@ -22,8 +22,9 @@ ILONLY = false, native entry point), not a pure .NET assembly:
   (`<CrtImplementationDetails>`), and raw C types (`_iobuf`, `_GUID`,
   `HWAVEOUT__`, `std::`), none of which are valid C#. The generated project
   does not even parse (C-style function-pointer signatures), let alone link.
-- The embedded native code imports **`BSP_Engine_Algorithm.dll`** (the pure
-  C++ algorithm engine) plus `WINMM.dll`, calling C++ member functions via
+- The embedded native code imports **`BSP_Engine_Algorithm.dll`** (itself a
+  mixed-mode C++/CLI DLL whose algorithm classes are IL — see
+  `BSP_Engine_Algorithm.Decompiled\`) plus `WINMM.dll`, calling C++ member functions via
   `thiscall` — vtable-level interop that has no C# equivalent.
 
 Rebuilding this DLL requires the original C++/CLI sources and the
