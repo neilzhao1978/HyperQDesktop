@@ -117,6 +117,33 @@ namespace HyperQAnalysisRest.Printouts
 			return 1;
 		}
 
+		// Headless counterpart of Execute for HyperQReportRestCli: PrintPlugin.Plugin.ExportReport
+		// writes the Excel report and, unless pdfOutputPath is null, the same single print job
+		// as 保存PDF into that PDF - no window. Bound by reflection like Execute, so the exe still
+		// has no compile-time reference to the plugin. Returns false when the PDF was not produced.
+		public static bool ExportReport(PrintForm hostPrintForm, string excelOutputPath, string pdfOutputPath)
+		{
+			Type pluginType = Assembly.LoadFrom(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PrintPlugin.dll")).GetType("PrintPlugin.Plugin");
+			MethodInfo methodInfo = ((pluginType != null) ? pluginType.GetMethod("ExportReport", BindingFlags.Static | BindingFlags.Public, null, new Type[3]
+			{
+				typeof(PrintForm),
+				typeof(string),
+				typeof(string)
+			}, null) : null);
+			if (methodInfo == null)
+			{
+				throw new InvalidOperationException("PrintPlugin.dll has no PrintPlugin.Plugin.ExportReport method (outdated plugin?)");
+			}
+			try
+			{
+				return (bool)methodInfo.Invoke(null, new object[3] { hostPrintForm, excelOutputPath, pdfOutputPath });
+			}
+			catch (TargetInvocationException ex) when (ex.InnerException != null)
+			{
+				throw ex.InnerException;
+			}
+		}
+
 		public virtual void PostPopulateData(BasePrintForm printForm)
 		{
 		}

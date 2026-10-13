@@ -174,7 +174,9 @@ public class RestExcelReportExporter
     // Main indicators, the "结果" row
     private void WriteTestParameters(ExcelWorksheet ws, RestReportTemplate layout)
     {
-        Set(ws, layout.RestingHrCell, patientData.RestingHeartRate);              // 静息心率（次/分）
+        // Saved Rest records can lack HR data. The form leaves that field blank;
+        // do not export the model's default zero as a measured heart rate.
+        Set(ws, layout.RestingHrCell, patientData.RestingHeartRate > 0 ? (object)patientData.RestingHeartRate : null);
         Set(ws, layout.HighFreqQrsDurationCell, patientData.HighFreqQRSDuration); // 高频QRS时限(ms)
         Set(ws, layout.PeakVoltageMaxCell, patientData.PeakVoltageMax);           // 最高峰值电压(μV)
         Set(ws, layout.PeakVoltageMinCell, patientData.PeakVoltageMin);           // 最低峰值电压(μV)

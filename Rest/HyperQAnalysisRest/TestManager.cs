@@ -255,10 +255,18 @@ namespace HyperQAnalysisRest
 
 		public void Load(string patientDatFile, RestTestHistory restTestHistory, bool bStartTime)
 		{
+			Load(patientDatFile, restTestHistory, bStartTime, saveHistory: true);
+		}
+
+		// saveHistory: false (HyperQReportRestCli) only reads the record. A normal open with the
+		// current settings (restTestHistory == null) appends them to the record's history and
+		// rewrites the _bsp; the results computed below are the same either way.
+		public void Load(string patientDatFile, RestTestHistory restTestHistory, bool bStartTime, bool saveHistory)
+		{
 			CurrentTestFile = patientDatFile;
 			DataManager.GetInstance().Init();
 			StoreTests.Load(patientDatFile, out _testInfo, out _patientInfo, out var restHQData, out var longAveECGData, out var restTestHistorys, out var leadResults);
-			if (restTestHistory == null)
+			if (restTestHistory == null && saveHistory)
 			{
 				if (restTestHistorys.Count == 0)
 				{

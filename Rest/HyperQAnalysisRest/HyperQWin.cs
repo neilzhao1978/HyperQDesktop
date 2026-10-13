@@ -318,7 +318,7 @@ namespace HyperQAnalysisRest
 			return nameBuilder.ToString();
 		}
 
-		private void LoadTest(string filename, RestTestHistory restTestHistory, bool bStartTime)
+		private void LoadTest(string filename, RestTestHistory restTestHistory, bool bStartTime, bool saveHistory = true)
 		{
 			if (bStartTime)
 			{
@@ -328,7 +328,7 @@ namespace HyperQAnalysisRest
 			{
 				Invoke((MethodInvoker)delegate
 				{
-					TestManager.GetInstance().Load(filename, restTestHistory, bStartTime);
+					TestManager.GetInstance().Load(filename, restTestHistory, bStartTime, saveHistory);
 					if (!bStartTime)
 					{
 						_handlerGUIHQ.Load("");
@@ -341,7 +341,7 @@ namespace HyperQAnalysisRest
 			}
 			else
 			{
-				TestManager.GetInstance().Load(filename, restTestHistory, bStartTime);
+				TestManager.GetInstance().Load(filename, restTestHistory, bStartTime, saveHistory);
 				if (!bStartTime)
 				{
 					_handlerGUIHQ.Load("");
@@ -587,6 +587,45 @@ namespace HyperQAnalysisRest
 			{
 				Close();
 			}
+		}
+
+		// True when 打开测试 would not just load this record but re-analyze the recording: the
+		// stored result is "QRS too wide" (diag code 1) and the current HQ_MaxQRSROI accepts
+		// the QRS. Such a record's stored values do not show what the GUI would print.
+		public static bool OpenRequiresReanalysis(string bspFile)
+		{
+			return StoreTests.GetDiagCode(bspFile) == 1 && BSPAppSettings.HQ_MaxQRSROI >= StoreTests.GetQRS(bspFile);
+		}
+
+		// Used by HyperQReportRestCli: opens a saved test the way 打开测试 does (the load branch,
+		// see OpenRequiresReanalysis), so the window's graphs, labels and summary are what the
+		// 打印 button would print. The record is only read - a normal open appends the current
+		// settings to its history and rewrites the _bsp.
+		public void OpenSavedTest(string bspFile)
+		{
+			_currBspFile = bspFile;
+			_dataLoaded = DATA_LOADED.None;
+			LoadTest(bspFile, null, bStartTime: false, saveHistory: false);
+			_qrsEditor.Refresh(DataManager.GetInstance().HQHandler.RelQRSPos, DataManager.GetInstance().HQHandler.LongAveECGData);
+		}
+
+		// The summary page of the 打印 job (HyperQSummaryForm, populated from this window),
+		// wrapped in the PrintForm that PrintPlugin chains its report pages into - as
+		// PrintManager.Execute builds it.
+		public PrintForm CreateSummaryPrintForm()
+		{
+			if (_dataLoaded != DATA_LOADED.Full)
+			{
+				throw new InvalidOperationException("No test is loaded");
+			}
+			if (_components.Count <= 0)
+			{
+				ParseControls(this);
+			}
+			BasePrintForm basePrintForm = new HyperQSummaryForm();
+			basePrintForm.UpdateComponents(this);
+			basePrintForm.GetPrintManager().PostPopulateData(basePrintForm);
+			return new PrintForm(basePrintForm, landscape: true, 1, 1, PrintManager.CurrentPrintController);
 		}
 
 		private void buttonPrintLeft_Click(object sender, EventArgs e)
