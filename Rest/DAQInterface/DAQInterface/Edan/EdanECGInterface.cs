@@ -133,7 +133,7 @@ namespace DAQInterface.Edan
 			{
 				return 0;
 			}
-			if (_readPos + base.RefreshBufferSize >= _bufferSize)
+			if (_readPos + base.RefreshBufferSize > _bufferSize)
 			{
 				StopDevice();
 				return 0;
@@ -158,13 +158,13 @@ namespace DAQInterface.Edan
 
 		protected override int GetWaitingSamples()
 		{
-			// Base Read() only calls ReadData when this is strictly greater than
-			// RefreshBufferSize (unlike the Stress-era base which used >=), so
-			// report the actual remaining sample count like SchillerECGInterface.
+			// Base Read() requires a value strictly greater than RefreshBufferSize.
+			// Signal readiness for any complete block, including the final one;
+			// an incomplete tail must not reach ReadData().
 			int remaining = _bufferSize - _readPos;
-			if (remaining > base.RefreshBufferSize)
+			if (remaining >= base.RefreshBufferSize)
 			{
-				return remaining;
+				return base.RefreshBufferSize + 1;
 			}
 			return 0;
 		}
