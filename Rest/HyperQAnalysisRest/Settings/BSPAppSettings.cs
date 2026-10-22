@@ -23,6 +23,7 @@ namespace HyperQAnalysisRest.Settings
 			public const string DATE_FORMAT = "yyyy-MM-dd";
 			public const int FILTER_Powerline = 50;
 			public const int HQ_MaxQRSROI = 200;
+			public const int PRINT_PAGES = 2;
 		}
 
 		private static readonly ILog _log;
@@ -42,6 +43,7 @@ namespace HyperQAnalysisRest.Settings
 		public static float MaxPeakRatio;
 		public static int HQ_MinPosLeads;
 		public static int HQ_MaxQRSROI;
+		public static int PRINT_PAGES;
 		public static int FILTER_Powerline;
 		public static int MinDiskSpaceMb;
 		public static int MinRAMMb;
@@ -524,6 +526,7 @@ namespace HyperQAnalysisRest.Settings
 
 		public static void InitSettings()
 		{
+			PRINT_PAGES = Defaults.PRINT_PAGES;
 			StreamReader streamReader = null;
 			try
 			{
@@ -584,6 +587,19 @@ namespace HyperQAnalysisRest.Settings
 							{
 								CURRENT_DATA_DIR = settingValue;
 							}
+							else if (settingName.ToUpper().Equals("PRINT_PAGES"))
+							{
+								int printPages;
+								if (int.TryParse(settingValue, out printPages) && (printPages == 1 || printPages == 2))
+								{
+									PRINT_PAGES = printPages;
+								}
+								else
+								{
+									PRINT_PAGES = Defaults.PRINT_PAGES;
+									_log.Warn("PRINT_PAGES must be 1 or 2; using 2.");
+								}
+							}
 							else if (settingName.ToUpper().Equals("LICENSE"))
 							{
 								LICENSE_ID = settingValue;
@@ -641,6 +657,7 @@ namespace HyperQAnalysisRest.Settings
 			MaxPeakRatio = 4f;
 			HQ_MinPosLeads = 4;
 			HQ_MaxQRSROI = 200;
+			PRINT_PAGES = Defaults.PRINT_PAGES;
 			FILTER_Powerline = 50;
 			MinDiskSpaceMb = 2;
 			MinRAMMb = 2;

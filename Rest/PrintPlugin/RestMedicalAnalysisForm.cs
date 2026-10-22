@@ -1583,9 +1583,9 @@ namespace PrintPlugin
             await RunReportAsync(sender as Button, pdfPath);
         }
 
-        // Builds the Excel report, renders its pages and sends them with the host
-        // form page as one print job: to the default printer when pdfOutputPath is
-        // null, otherwise into that PDF file. Returns true when the job succeeded.
+        // Always builds the Excel report. PRINT_PAGES controls whether its pages
+        // are appended to the host form page, for both the printer and PDF export.
+        // Returns true when the job succeeded.
         private async Task<bool> RunReportAsync(Button btn, string pdfOutputPath)
         {
             bool savePdf = !string.IsNullOrEmpty(pdfOutputPath);
@@ -1606,12 +1606,12 @@ namespace PrintPlugin
 
                 var exporter = new RestExcelReportExporter(_data, dataSource);
 
-                // Build the Excel report and prepare its PrintDocument in the
-                // background to keep the UI responsive.
+                // Build Excel and, when requested, prepare its PrintDocument in
+                // the background to keep the UI responsive.
                 ExcelReportPrintDocument reportDocument = await Task.Run(() =>
                 {
                     exporter.ExportToExcel(templatePath, outputPath);
-                    return exporter.CreatePrintDocument(outputPath);
+                    return BSPAppSettings.PRINT_PAGES == 1 ? null : exporter.CreatePrintDocument(outputPath);
                 });
 
                 // Pass the report's PrintDocument to the host print form, which
@@ -1867,9 +1867,9 @@ namespace PrintPlugin
         // load logic runs by hand, so the report carries exactly what the dialog would open
         // with. The Excel report is written to excelOutputPath and, unless pdfOutputPath is
         // null, the same single print job as 保存PDF - summary page followed by the rendered
-        // report pages - goes into that PDF. Existing output files are replaced. Errors are
-        // thrown rather than shown; returns false when the PDF printer is missing or the
-        // spooler never produced the file.
+        // report pages when PRINT_PAGES is 2 - goes into that PDF. Existing output
+        // files are replaced. Errors are thrown rather than shown; returns false
+        // when the PDF printer is missing or the spooler never produced the file.
         public bool ExportReport(string excelOutputPath, string pdfOutputPath)
         {
             _log.Info($"ExportReport started, Excel: {excelOutputPath}, PDF: {pdfOutputPath ?? "(none)"}");
@@ -1888,7 +1888,7 @@ namespace PrintPlugin
             }
 
             bool sent;
-            using (ExcelReportPrintDocument reportDocument = exporter.CreatePrintDocument(excelOutputPath))
+            using (ExcelReportPrintDocument reportDocument = BSPAppSettings.PRINT_PAGES == 1 ? null : exporter.CreatePrintDocument(excelOutputPath))
             {
                 if (File.Exists(pdfOutputPath))
                 {
@@ -1954,14 +1954,16 @@ namespace PrintPlugin
                     }
                 }
 
-                // 5. Export the report and render its pages to images, then chain
-                // them into the host print job (same single-job flow as the 打印
-                // button), so a PDF printer produces one file instead of two.
+                // 5. Always export Excel; append its pages to the host print job
+                // only when PRINT_PAGES is 2, as with the 打印 button.
                 ExcelReportPrintDocument reportDocument = null;
                 try
                 {
                     exporter.ExportToExcel(templatePath, outputPath);
-                    reportDocument = exporter.CreatePrintDocument(outputPath);
+                    if (BSPAppSettings.PRINT_PAGES != 1)
+                    {
+                        reportDocument = exporter.CreatePrintDocument(outputPath);
+                    }
                 }
                 catch (Exception renderEx)
                 {
