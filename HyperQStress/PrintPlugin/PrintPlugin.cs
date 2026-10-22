@@ -18,6 +18,13 @@ namespace PrintPlugin
                 f.AutoPrint();
         }
 
+        // Headless 保存PDF (HyperQReportCli): Excel report + PDF to the given paths, no window.
+        public static bool ExportReport(PrintForm hostPrintForm, string excelOutputPath, string pdfOutputPath)
+        {
+            using (var f = new MedicalAnalysisForm(hostPrintForm))
+                return f.ExportReport(excelOutputPath, pdfOutputPath);
+        }
+
         public static void ShowRest(HyperQAnalysisRest.Printouts.PrintForm hostPrintForm) {
             using (var f = new RestMedicalAnalysisForm(hostPrintForm))
                 f.ShowDialog();
@@ -37,6 +44,11 @@ namespace PrintPlugin
         public void AutoPrint(PrintForm hostPrintForm)
         {
             Plugin.AutoPrint(hostPrintForm);
+        }
+
+        public bool ExportReport(PrintForm hostPrintForm, string excelOutputPath, string pdfOutputPath)
+        {
+            return Plugin.ExportReport(hostPrintForm, excelOutputPath, pdfOutputPath);
         }
     }
 }

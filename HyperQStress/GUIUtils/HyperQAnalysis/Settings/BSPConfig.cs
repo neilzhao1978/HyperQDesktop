@@ -22,7 +22,8 @@ namespace HyperQAnalysis.Settings
 			{
 				if (ConfigurationManager.AppSettings["showPlotIndicators"] == null)
 				{
-					return false;
+					// Report hosts without this setting use the same indicators as the GUI.
+					return true;
 				}
 				return bool.Parse(ConfigurationManager.AppSettings["showPlotIndicators"]);
 			}

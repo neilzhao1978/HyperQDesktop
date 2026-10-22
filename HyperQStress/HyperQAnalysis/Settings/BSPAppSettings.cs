@@ -23,6 +23,7 @@ namespace HyperQAnalysis.Settings
 			public const int HQ_TimeFrameEndShift = 20;
 			public const int FILTER_Powerline = 50;
 			public const bool HQ_ColorCurves = true;
+			public const int PRINT_PAGES = 2;
 			public const string SHORT_DATE_FORMAT = "dd/MM/yyyy";
 		}
 
@@ -39,6 +40,7 @@ namespace HyperQAnalysis.Settings
 		public static int HQ_TimeFrameEndShift;
 		public static int FILTER_Powerline;
 		public static bool HQ_ColorCurves;
+		public static int PRINT_PAGES;
 		public static string SHORT_DATE_FORMAT;
 		public static string DEFAULT_DATA_DIR;
 		private static string CURRENT_DATA_DIR;
@@ -241,6 +243,7 @@ namespace HyperQAnalysis.Settings
 
 		public static void InitSettings()
 		{
+			PRINT_PAGES = Defaults.PRINT_PAGES;
 			StreamReader streamReader = null;
 			try
 			{
@@ -300,6 +303,19 @@ namespace HyperQAnalysis.Settings
 							else if (key.ToUpper().Equals("FILES_DIRECTORY"))
 							{
 								CURRENT_DATA_DIR = settingValue;
+							}
+							else if (key.ToUpper().Equals("PRINT_PAGES"))
+							{
+								int printPages;
+								if (int.TryParse(settingValue, out printPages) && (printPages == 1 || printPages == 2))
+								{
+									PRINT_PAGES = printPages;
+								}
+								else
+								{
+									PRINT_PAGES = Defaults.PRINT_PAGES;
+									_log.Warn("PRINT_PAGES must be 1 or 2; using 2.");
+								}
 							}
 							else if (key.ToUpper().Equals("LICENSE"))
 							{
@@ -443,6 +459,7 @@ namespace HyperQAnalysis.Settings
 			HQ_TimeFrameEndShift = 20;
 			FILTER_Powerline = 50;
 			HQ_ColorCurves = true;
+			PRINT_PAGES = Defaults.PRINT_PAGES;
 			SHORT_DATE_FORMAT = "dd/MM/yyyy";
 			DEFAULT_DATA_DIR = "C:\\Temp";
 			CURRENT_DATA_DIR = "C:\\Temp";

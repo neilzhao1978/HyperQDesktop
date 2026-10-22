@@ -121,6 +121,18 @@ namespace HyperQAnalysis.Printouts
 			return 1;
 		}
 
+		// Headless counterpart of Execute for HyperQReportCli: the same plugin, but the report
+		// goes into the given Excel/PDF files with no window. See IPrintPlugin.ExportReport.
+		public static bool ExportReport(PrintForm hostPrintForm, string excelOutputPath, string pdfOutputPath)
+		{
+			IPrintPlugin plugin = LoadPlugin();
+			if (plugin == null)
+			{
+				throw new InvalidOperationException("No IPrintPlugin implementation found in PrintPlugin.dll");
+			}
+			return plugin.ExportReport(hostPrintForm, excelOutputPath, pdfOutputPath);
+		}
+
 		private static IPrintPlugin LoadPlugin()
 		{
 			if (_plugin == null)

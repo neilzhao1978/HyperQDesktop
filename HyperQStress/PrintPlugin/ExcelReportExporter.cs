@@ -113,6 +113,12 @@ namespace PrintPlugin
         // (which makes a PDF printer create a second file).
         public ExcelReportPrintDocument CreatePrintDocument(string filePath)
         {
+            // ExportToExcel still writes the workbook in summary-only mode.
+            // A null continuation makes the host print just its first page.
+            if (HyperQAnalysis.Settings.BSPAppSettings.PRINT_PAGES == 1)
+            {
+                return null;
+            }
             return new ExcelReportPrintDocument(RenderToImages(filePath));
         }
 

@@ -5,6 +5,7 @@ obj/
 # IDE
 .vs/
 *.user
+UpgradeLog*.htm
 
 # Claude
 .claude/

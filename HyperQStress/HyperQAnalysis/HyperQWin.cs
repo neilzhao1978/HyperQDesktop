@@ -819,6 +819,34 @@ namespace HyperQAnalysis
 			basePrintForm.GetPrintManager().Execute(basePrintForm, landscape: true, 1, 1, this, PrintManager.CurrentPrintController);
 		}
 
+		// Used by HyperQReportCli: opens a saved test the way 打开测试 does, so the window's
+		// charts, tables and labels are what the 打印 button would print. Loaded as "history"
+		// so the record is only read - a normal open appends a settings-history entry and
+		// rewrites the _bsp. The engine still runs with the bsp.properties settings applied
+		// at startup, so the results match a normal open.
+		public void OpenSavedTest(string bspFile)
+		{
+			_currBspFile = bspFile;
+			_dataLoaded = DATA_LOADED.None;
+			LoadTest(bspFile, isHistory: true);
+		}
+
+		// The summary page of the 打印 job (HyperQSummaryForm, populated from this window),
+		// wrapped in the PrintForm that PrintPlugin chains its report pages into.
+		public PrintForm CreateSummaryPrintForm()
+		{
+			if (_dataLoaded != DATA_LOADED.Full)
+			{
+				throw new InvalidOperationException("No test is loaded");
+			}
+			if (_components.Count <= 0)
+			{
+				ParseControls(this);
+			}
+			BasePrintForm basePrintForm = new HyperQSummaryForm();
+			return basePrintForm.GetPrintManager().GetPrintForm(basePrintForm, landscape: true, 1, 1, this, PrintManager.CurrentPrintController);
+		}
+
 		public void CaptureShot(string outputFilename)
 		{
 			mainMenu1.Visible = false;

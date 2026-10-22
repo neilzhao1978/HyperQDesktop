@@ -1000,6 +1000,55 @@ namespace PrintPlugin
             }
         }
 
+        // Headless 保存PDF for HyperQReportCli. The form is never shown: like AutoPrint, the
+        // load logic runs by hand, so the report carries exactly what the dialog would open
+        // with (patient data, indicator rows, the PostgreSQL ST remark, or the values of an
+        // existing report under ..\reports). The Excel report is written to excelOutputPath
+        // and, unless pdfOutputPath is null, the same single print job as 保存PDF - summary
+        // page followed by the rendered report pages - goes into that PDF. Existing output
+        // files are replaced. Errors are thrown rather than shown; returns false when the
+        // PDF printer is missing or the spooler never produced the file.
+        public bool ExportReport(string excelOutputPath, string pdfOutputPath)
+        {
+            _log.Info($"ExportReport started, Excel: {excelOutputPath}, PDF: {pdfOutputPath ?? "(none)"}");
+            MedicalAnalysisForm_Load(this, EventArgs.Empty);
+
+            ExcelReportExporter exporter = new ExcelReportExporter(GetTemplatePath(), _data, dataSource);
+            exporter.OutputPath = excelOutputPath;
+            if (File.Exists(excelOutputPath))
+            {
+                File.Delete(excelOutputPath);
+            }
+            exporter.ExportToExcel();
+            if (string.IsNullOrEmpty(pdfOutputPath))
+            {
+                return true;
+            }
+
+            bool sent;
+            using (ExcelReportPrintDocument reportDocument = exporter.CreatePrintDocument(excelOutputPath))
+            {
+                if (File.Exists(pdfOutputPath))
+                {
+                    File.Delete(pdfOutputPath);
+                }
+                sent = _hostPrintForm.Execute(reportDocument, pdfOutputPath);
+            }
+            if (!sent)
+            {
+                _log.Error($"PDF not sent to '{PrintForm.PDF_PRINTER_NAME}': {pdfOutputPath}");
+                return false;
+            }
+            // The spooler writes the file after Print() returns; wait for it.
+            if (!WaitForFile(pdfOutputPath, TimeSpan.FromSeconds(60)))
+            {
+                _log.Error($"PDF file was not produced: {pdfOutputPath}");
+                return false;
+            }
+            _log.Info($"ExportReport finished, PDF saved: {pdfOutputPath}");
+            return true;
+        }
+
         private void RemoveLineFromConclusion(string line)
         {
             if (string.IsNullOrWhiteSpace(line)) return;
