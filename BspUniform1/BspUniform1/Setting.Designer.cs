@@ -1,478 +1,277 @@
-﻿
+using System;
+using System.ComponentModel;
+using System.Drawing;
+using System.Windows.Forms;
+
 namespace BspUniform1
 {
     partial class Setting
     {
-        /// <summary>
-        ///  Required designer variable.
-        /// </summary>
-        private System.ComponentModel.IContainer components = null;
+        private IContainer components = null;
+        private TextBox textBoxEdanPath;
+        private TextBox textBoxStressHyperQPath;
+        private TextBox textBoxRestHyperQPath;
+        private TextBox textBoxAcdPath;
+        private TextBox textBoxFilePath;
+        private TextBox textBoxHisConnectorPath;
+        private TextBox textBoxPdfFilesPath;
+        private ComboBox comboBoxUiType;
+        private ToolTip toolTipPath;
 
-        /// <summary>
-        ///  Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
-            if (disposing && (components != null))
+            if (disposing && components != null)
             {
                 components.Dispose();
             }
             base.Dispose(disposing);
         }
 
-        #region Windows Form Designer generated code
-
-        /// <summary>
-        ///  Required method for Designer support - do not modify
-        ///  the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            this.components = new System.ComponentModel.Container();
-            this.toolTipPath = new System.Windows.Forms.ToolTip(this.components);
-            this.toolTipPath.AutoPopDelay = 20000;
-            this.toolTipPath.InitialDelay = 300;
-            this.toolTipPath.ReshowDelay = 100;
-            this.EdanPath = new System.Windows.Forms.Button();
-            this.label1 = new System.Windows.Forms.Label();
-            this.textBoxEdanPath = new System.Windows.Forms.TextBox();
-            this.textBoxStressHyperQPath = new System.Windows.Forms.TextBox();
-            this.label2 = new System.Windows.Forms.Label();
-            this.HyperQPath = new System.Windows.Forms.Button();
-            this.textBoxFilePath = new System.Windows.Forms.TextBox();
-            this.label3 = new System.Windows.Forms.Label();
-            this.filePathSetting = new System.Windows.Forms.Button();
-            this.label4 = new System.Windows.Forms.Label();
-            this.button1 = new System.Windows.Forms.Button();
-            this.button2 = new System.Windows.Forms.Button();
-            this.label5 = new System.Windows.Forms.Label();
-            this.Edit = new System.Windows.Forms.Button();
-            this.button4 = new System.Windows.Forms.Button();
-            this.textBoxRestHyperQPath = new System.Windows.Forms.TextBox();
-            this.label6 = new System.Windows.Forms.Label();
-            this.button3 = new System.Windows.Forms.Button();
-            this.textBoxAcdPath = new System.Windows.Forms.TextBox();
-            this.label7 = new System.Windows.Forms.Label();
-            this.button5 = new System.Windows.Forms.Button();
-            this.button6 = new System.Windows.Forms.Button();
-            this.groupBox2 = new System.Windows.Forms.GroupBox();
-            this.label11 = new System.Windows.Forms.Label();
-            this.comboBoxUiType = new System.Windows.Forms.ComboBox();
-            this.groupBox3 = new System.Windows.Forms.GroupBox();
-            this.buttonHisConnectorPath = new System.Windows.Forms.Button();
-            this.textBoxHisConnectorPath = new System.Windows.Forms.TextBox();
-            this.label12 = new System.Windows.Forms.Label();
-            this.buttonPdfFilesPath = new System.Windows.Forms.Button();
-            this.textBoxPdfFilesPath = new System.Windows.Forms.TextBox();
-            this.label13 = new System.Windows.Forms.Label();
-            this.groupBox3.SuspendLayout();
+            this.components = new Container();
+            var resources = new ComponentResourceManager(typeof(Setting));
+            this.toolTipPath = new ToolTip(this.components)
+            {
+                AutoPopDelay = 20000, InitialDelay = 300, ReshowDelay = 100,
+                ShowAlways = true
+            };
             this.SuspendLayout();
-            // 
-            // EdanPath
-            // 
-            this.EdanPath.Location = new System.Drawing.Point(311, 24);
-            this.EdanPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.EdanPath.Name = "EdanPath";
-            this.EdanPath.Size = new System.Drawing.Size(133, 23);
-            this.EdanPath.TabIndex = 0;
-            this.EdanPath.Text = "设置";
-            this.EdanPath.UseVisualStyleBackColor = true;
-            this.EdanPath.Click += new System.EventHandler(this.EdanPath_Click);
-            // 
-            // label1
-            // 
-            this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(10, 28);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(103, 13);
-            this.label1.TabIndex = 1;
-            this.label1.Text = "心电工作站路径：";
-            // 
-            // textBoxEdanPath
-            // 
-            this.textBoxEdanPath.BackColor = System.Drawing.SystemColors.Control;
-            this.textBoxEdanPath.ReadOnly = true;
-            this.textBoxEdanPath.Location = new System.Drawing.Point(108, 24);
-            this.textBoxEdanPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxEdanPath.Name = "textBoxEdanPath";
-            this.textBoxEdanPath.Size = new System.Drawing.Size(196, 20);
-            this.textBoxEdanPath.TabIndex = 2;
-            // 
-            // textBoxStressHyperQPath
-            // 
-            this.textBoxStressHyperQPath.BackColor = System.Drawing.SystemColors.Control;
-            this.textBoxStressHyperQPath.ReadOnly = true;
-            this.textBoxStressHyperQPath.Location = new System.Drawing.Point(108, 51);
-            this.textBoxStressHyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxStressHyperQPath.Name = "textBoxStressHyperQPath";
-            this.textBoxStressHyperQPath.Size = new System.Drawing.Size(196, 20);
-            this.textBoxStressHyperQPath.TabIndex = 5;
-            // 
-            // label2
-            // 
-            this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(10, 55);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(103, 13);
-            this.label2.TabIndex = 4;
-            this.label2.Text = "运动HyperQ路径：";
-            // 
-            // HyperQPath
-            // 
-            this.HyperQPath.Location = new System.Drawing.Point(311, 51);
-            this.HyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.HyperQPath.Name = "HyperQPath";
-            this.HyperQPath.Size = new System.Drawing.Size(133, 22);
-            this.HyperQPath.TabIndex = 3;
-            this.HyperQPath.Text = "设置";
-            this.HyperQPath.UseVisualStyleBackColor = true;
-            this.HyperQPath.Click += new System.EventHandler(this.HyperQPath_Click);
-            // 
-            // textBoxFilePath
-            // 
-            this.textBoxFilePath.BackColor = System.Drawing.SystemColors.Control;
-            this.textBoxFilePath.ReadOnly = true;
-            this.textBoxFilePath.Location = new System.Drawing.Point(109, 107);
-            this.textBoxFilePath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxFilePath.Name = "textBoxFilePath";
-            this.textBoxFilePath.Size = new System.Drawing.Size(196, 20);
-            this.textBoxFilePath.TabIndex = 8;
-            // 
-            // label3
-            // 
-            this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(22, 113);
-            this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(91, 13);
-            this.label3.TabIndex = 7;
-            this.label3.Text = "数据文件路径：";
-            // 
-            // filePathSetting
-            // 
-            this.filePathSetting.Location = new System.Drawing.Point(312, 107);
-            this.filePathSetting.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.filePathSetting.Name = "filePathSetting";
-            this.filePathSetting.Size = new System.Drawing.Size(133, 23);
-            this.filePathSetting.TabIndex = 6;
-            this.filePathSetting.Text = "设置";
-            this.filePathSetting.UseVisualStyleBackColor = true;
-            this.filePathSetting.Click += new System.EventHandler(this.filePathSetting_Click);
-            // 
-            // label4
-            // 
-            this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(267, 345);
-            this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(175, 13);
-            this.label4.TabIndex = 9;
-            this.label4.Text = "修改设置后请保存并重启程序！";
-            this.label4.Click += new System.EventHandler(this.label4_Click);
-            this.label4.DoubleClick += new System.EventHandler(this.label4_DoubleClick);
-            // 
-            // button1
-            // 
-            this.button1.Location = new System.Drawing.Point(69, 315);
-            this.button1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.button1.Name = "button1";
-            this.button1.Size = new System.Drawing.Size(101, 26);
-            this.button1.TabIndex = 10;
-            this.button1.Text = "保存";
-            this.button1.UseVisualStyleBackColor = true;
-            this.button1.Click += new System.EventHandler(this.save_Click);
-            // 
-            // button2
-            // 
-            this.button2.Location = new System.Drawing.Point(176, 315);
-            this.button2.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.button2.Name = "button2";
-            this.button2.Size = new System.Drawing.Size(99, 26);
-            this.button2.TabIndex = 11;
-            this.button2.Text = "取消";
-            this.button2.UseVisualStyleBackColor = true;
-            this.button2.Click += new System.EventHandler(this.cancle_Click);
-            // 
-            // label5
-            // 
-            this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(18, 44);
-            this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(55, 13);
-            this.label5.TabIndex = 14;
-            this.label5.Text = "用户库：";
-            // 
-            // Edit
-            // 
-            this.Edit.Location = new System.Drawing.Point(95, 40);
-            this.Edit.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.Edit.Name = "Edit";
-            this.Edit.Size = new System.Drawing.Size(48, 23);
-            this.Edit.TabIndex = 17;
-            this.Edit.Text = "编辑";
-            this.Edit.UseVisualStyleBackColor = true;
-            this.Edit.Click += new System.EventHandler(this.Edit_Click);
-            // 
-            // button4
-            // 
-            this.button4.Location = new System.Drawing.Point(281, 315);
-            this.button4.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.button4.Name = "button4";
-            this.button4.Size = new System.Drawing.Size(102, 26);
-            this.button4.TabIndex = 18;
-            this.button4.Text = "恢复默认";
-            this.button4.UseVisualStyleBackColor = true;
-            this.button4.Click += new System.EventHandler(this.defaultValue_Click);
-            // 
-            // textBoxRestHyperQPath
-            // 
-            this.textBoxRestHyperQPath.BackColor = System.Drawing.SystemColors.Control;
-            this.textBoxRestHyperQPath.ReadOnly = true;
-            this.textBoxRestHyperQPath.Location = new System.Drawing.Point(108, 78);
-            this.textBoxRestHyperQPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxRestHyperQPath.Name = "textBoxRestHyperQPath";
-            this.textBoxRestHyperQPath.Size = new System.Drawing.Size(196, 20);
-            this.textBoxRestHyperQPath.TabIndex = 21;
-            // 
-            // label6
-            // 
-            this.label6.AutoSize = true;
-            this.label6.Location = new System.Drawing.Point(10, 82);
-            this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(103, 13);
-            this.label6.TabIndex = 20;
-            this.label6.Text = "静息HyperQ路径：";
-            // 
-            // button3
-            // 
-            this.button3.Location = new System.Drawing.Point(311, 78);
-            this.button3.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.button3.Name = "button3";
-            this.button3.Size = new System.Drawing.Size(133, 22);
-            this.button3.TabIndex = 19;
-            this.button3.Text = "设置";
-            this.button3.UseVisualStyleBackColor = true;
-            this.button3.Click += new System.EventHandler(this.restPathSetting);
-            // 
-            // textBoxAcdPath
-            // 
-            this.textBoxAcdPath.BackColor = System.Drawing.SystemColors.Control;
-            this.textBoxAcdPath.ReadOnly = true;
-            this.textBoxAcdPath.Location = new System.Drawing.Point(108, 134);
-            this.textBoxAcdPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxAcdPath.Name = "textBoxAcdPath";
-            this.textBoxAcdPath.Size = new System.Drawing.Size(196, 20);
-            this.textBoxAcdPath.TabIndex = 24;
-            // 
-            // label7
-            // 
-            this.label7.AutoSize = true;
-            this.label7.Location = new System.Drawing.Point(21, 140);
-            this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(98, 13);
-            this.label7.TabIndex = 23;
-            this.label7.Text = "Acd分析器路径：";
-            // 
-            // button5
-            // 
-            this.button5.Location = new System.Drawing.Point(311, 134);
-            this.button5.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.button5.Name = "button5";
-            this.button5.Size = new System.Drawing.Size(133, 23);
-            this.button5.TabIndex = 22;
-            this.button5.Text = "设置";
-            this.button5.UseVisualStyleBackColor = true;
-            this.button5.Click += new System.EventHandler(this.button5_Click);
-            // 
-            // button6
-            // 
-            this.button6.Location = new System.Drawing.Point(0, 0);
-            this.button6.Name = "button6";
-            this.button6.Size = new System.Drawing.Size(75, 23);
-            this.button6.TabIndex = 0;
-            // 
-            // groupBox2
-            // 
-            this.groupBox2.Location = new System.Drawing.Point(11, -1);
-            this.groupBox2.Name = "groupBox2";
-            this.groupBox2.Size = new System.Drawing.Size(441, 172);
-            this.groupBox2.TabIndex = 29;
-            this.groupBox2.TabStop = false;
-            this.groupBox2.Text = "基础设置";
-            this.groupBox2.Enter += new System.EventHandler(this.groupBox2_Enter);
-            // 
-            // label11
-            // 
-            this.label11.AutoSize = true;
-            this.label11.Location = new System.Drawing.Point(18, 20);
-            this.label11.Name = "label11";
-            this.label11.Size = new System.Drawing.Size(67, 13);
-            this.label11.TabIndex = 30;
-            this.label11.Text = "界面类型：";
-            // 
-            // comboBoxUiType
-            // 
-            this.comboBoxUiType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.comboBoxUiType.FormattingEnabled = true;
-            this.comboBoxUiType.Items.AddRange(new object[] {
-            "Changsha",
-            "Xiangxi"});
-            this.comboBoxUiType.Location = new System.Drawing.Point(95, 16);
-            this.comboBoxUiType.Name = "comboBoxUiType";
-            this.comboBoxUiType.Size = new System.Drawing.Size(196, 21);
-            this.comboBoxUiType.TabIndex = 31;
-            // 
-            // groupBox3
-            // 
-            this.groupBox3.Controls.Add(this.buttonPdfFilesPath);
-            this.groupBox3.Controls.Add(this.textBoxPdfFilesPath);
-            this.groupBox3.Controls.Add(this.label13);
-            this.groupBox3.Controls.Add(this.buttonHisConnectorPath);
-            this.groupBox3.Controls.Add(this.textBoxHisConnectorPath);
-            this.groupBox3.Controls.Add(this.label12);
-            this.groupBox3.Controls.Add(this.comboBoxUiType);
-            this.groupBox3.Controls.Add(this.label11);
-            this.groupBox3.Controls.Add(this.Edit);
-            this.groupBox3.Controls.Add(this.label5);
-            this.groupBox3.Location = new System.Drawing.Point(13, 177);
-            this.groupBox3.Name = "groupBox3";
-            this.groupBox3.Size = new System.Drawing.Size(432, 128);
-            this.groupBox3.TabIndex = 32;
-            this.groupBox3.TabStop = false;
-            this.groupBox3.Text = "其他";
-            // 
-            // buttonHisConnectorPath
-            // 
-            this.buttonHisConnectorPath.Location = new System.Drawing.Point(297, 66);
-            this.buttonHisConnectorPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.buttonHisConnectorPath.Name = "buttonHisConnectorPath";
-            this.buttonHisConnectorPath.Size = new System.Drawing.Size(128, 23);
-            this.buttonHisConnectorPath.TabIndex = 33;
-            this.buttonHisConnectorPath.Text = "设置";
-            this.buttonHisConnectorPath.UseVisualStyleBackColor = true;
-            this.buttonHisConnectorPath.Click += new System.EventHandler(this.buttonHisConnectorPath_Click);
-            // 
-            // textBoxHisConnectorPath
-            // 
-            this.textBoxHisConnectorPath.BackColor = System.Drawing.SystemColors.Control;
-            this.textBoxHisConnectorPath.ReadOnly = true;
-            this.textBoxHisConnectorPath.Location = new System.Drawing.Point(121, 66);
-            this.textBoxHisConnectorPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxHisConnectorPath.Name = "textBoxHisConnectorPath";
-            this.textBoxHisConnectorPath.Size = new System.Drawing.Size(170, 20);
-            this.textBoxHisConnectorPath.TabIndex = 34;
-            // 
-            // label12
-            // 
-            this.label12.AutoSize = true;
-            this.label12.Location = new System.Drawing.Point(18, 70);
-            this.label12.Name = "label12";
-            this.label12.Size = new System.Drawing.Size(103, 13);
-            this.label12.TabIndex = 35;
-            this.label12.Text = "HIS连接程序路径：";
-            // 
-            // buttonPdfFilesPath
-            // 
-            this.buttonPdfFilesPath.Location = new System.Drawing.Point(297, 93);
-            this.buttonPdfFilesPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.buttonPdfFilesPath.Name = "buttonPdfFilesPath";
-            this.buttonPdfFilesPath.Size = new System.Drawing.Size(128, 23);
-            this.buttonPdfFilesPath.TabIndex = 36;
-            this.buttonPdfFilesPath.Text = "设置";
-            this.buttonPdfFilesPath.UseVisualStyleBackColor = true;
-            this.buttonPdfFilesPath.Click += new System.EventHandler(this.buttonPdfFilesPath_Click);
-            // 
-            // textBoxPdfFilesPath
-            // 
-            this.textBoxPdfFilesPath.BackColor = System.Drawing.SystemColors.Control;
-            this.textBoxPdfFilesPath.ReadOnly = true;
-            this.textBoxPdfFilesPath.Location = new System.Drawing.Point(121, 93);
-            this.textBoxPdfFilesPath.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
-            this.textBoxPdfFilesPath.Name = "textBoxPdfFilesPath";
-            this.textBoxPdfFilesPath.Size = new System.Drawing.Size(170, 20);
-            this.textBoxPdfFilesPath.TabIndex = 37;
-            // 
-            // label13
-            // 
-            this.label13.AutoSize = true;
-            this.label13.Location = new System.Drawing.Point(18, 97);
-            this.label13.Name = "label13";
-            this.label13.Size = new System.Drawing.Size(85, 13);
-            this.label13.TabIndex = 38;
-            this.label13.Text = "PDF文件路径：";
-            // 
-            // Setting
-            // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(459, 377);
-            this.Controls.Add(this.groupBox3);
-            this.Controls.Add(this.textBoxAcdPath);
-            this.Controls.Add(this.label7);
-            this.Controls.Add(this.button5);
-            this.Controls.Add(this.textBoxRestHyperQPath);
-            this.Controls.Add(this.label6);
-            this.Controls.Add(this.button3);
-            this.Controls.Add(this.button4);
-            this.Controls.Add(this.button2);
-            this.Controls.Add(this.button1);
-            this.Controls.Add(this.label4);
-            this.Controls.Add(this.textBoxFilePath);
-            this.Controls.Add(this.label3);
-            this.Controls.Add(this.filePathSetting);
-            this.Controls.Add(this.textBoxStressHyperQPath);
-            this.Controls.Add(this.label2);
-            this.Controls.Add(this.HyperQPath);
-            this.Controls.Add(this.textBoxEdanPath);
-            this.Controls.Add(this.label1);
-            this.Controls.Add(this.EdanPath);
-            this.Controls.Add(this.groupBox2);
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
-            this.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.Font = new Font("Microsoft YaHei UI", 9F);
+            this.ForeColor = UserManagementStyle.Text;
+            this.BackColor = UserManagementStyle.Background;
+            this.AutoScaleDimensions = new SizeF(96F, 96F);
+            this.AutoScaleMode = AutoScaleMode.Dpi;
+            this.ClientSize = new Size(900, 752);
+            this.MinimumSize = new Size(780, 620);
             this.Name = "Setting";
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "设置";
-            this.Load += new System.EventHandler(this.Setting_Load);
-            this.groupBox3.ResumeLayout(false);
-            this.groupBox3.PerformLayout();
-            this.ResumeLayout(false);
-            this.PerformLayout();
+            this.Text = resources.GetString("SettingsTitle");
+            this.StartPosition = FormStartPosition.CenterParent;
+            this.MinimizeBox = false;
+            this.ShowInTaskbar = false;
 
+            var layout = new TableLayoutPanel
+            {
+                Name = "settingsLayout", Dock = DockStyle.Fill,
+                ColumnCount = 1, RowCount = 3, Margin = Padding.Empty
+            };
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
+
+            var header = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2,
+                BackColor = Color.White, Padding = new Padding(24, 10, 24, 10), Margin = Padding.Empty
+            };
+            header.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+            header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            header.Controls.Add(new Label
+            {
+                Text = this.Text, Dock = DockStyle.Fill, AutoSize = true,
+                Font = new Font(this.Font.FontFamily, 19F, FontStyle.Bold),
+                ForeColor = UserManagementStyle.Accent, TextAlign = ContentAlignment.MiddleLeft
+            }, 0, 0);
+            header.Controls.Add(new Label
+            {
+                Text = resources.GetString("SettingsSubtitle"), Dock = DockStyle.Fill,
+                AutoSize = true, ForeColor = UserManagementStyle.Muted,
+                TextAlign = ContentAlignment.MiddleLeft
+            }, 0, 1);
+            layout.Controls.Add(header, 0, 0);
+
+            var scroll = new Panel
+            {
+                Name = "settingsScroll", Dock = DockStyle.Fill, AutoScroll = true,
+                Padding = new Padding(20), Margin = Padding.Empty, TabIndex = 0
+            };
+            var sections = new TableLayoutPanel
+            {
+                Name = "settingsSections", Dock = DockStyle.Top, AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, RowCount = 3,
+                Margin = Padding.Empty, Padding = Padding.Empty
+            };
+            sections.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            for (int row = 0; row < 3; row++)
+            {
+                sections.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            }
+
+            TableLayoutPanel applicationPaths = CreateSettingsPathGrid("applicationPaths", 4);
+            AddSettingsPath(applicationPaths, 0, "textBoxEdanPath", resources.GetString("WorkstationPath"),
+                resources.GetString("Browse"), this.EdanPath_Click, out this.textBoxEdanPath);
+            AddSettingsPath(applicationPaths, 1, "textBoxStressHyperQPath", resources.GetString("StressPath"),
+                resources.GetString("Browse"), this.HyperQPath_Click, out this.textBoxStressHyperQPath);
+            AddSettingsPath(applicationPaths, 2, "textBoxRestHyperQPath", resources.GetString("RestPath"),
+                resources.GetString("Browse"), this.restPathSetting, out this.textBoxRestHyperQPath);
+            AddSettingsPath(applicationPaths, 3, "textBoxAcdPath", resources.GetString("AcdPath"),
+                resources.GetString("Browse"), this.button5_Click, out this.textBoxAcdPath);
+            sections.Controls.Add(CreateSettingsCard("applicationsCard", resources.GetString("ApplicationsTitle"),
+                applicationPaths, 0), 0, 0);
+
+            TableLayoutPanel storagePaths = CreateSettingsPathGrid("storagePaths", 3);
+            AddSettingsPath(storagePaths, 0, "textBoxFilePath", resources.GetString("DataPath"),
+                resources.GetString("Browse"), this.filePathSetting_Click, out this.textBoxFilePath);
+            AddSettingsPath(storagePaths, 1, "textBoxPdfFilesPath", resources.GetString("PdfPath"),
+                resources.GetString("Browse"), this.buttonPdfFilesPath_Click, out this.textBoxPdfFilesPath);
+            AddSettingsPath(storagePaths, 2, "textBoxHisConnectorPath", resources.GetString("HisPath"),
+                resources.GetString("Browse"), this.buttonHisConnectorPath_Click, out this.textBoxHisConnectorPath);
+            sections.Controls.Add(CreateSettingsCard("storageCard", resources.GetString("StorageTitle"),
+                storagePaths, 1), 0, 1);
+
+            var preferences = new TableLayoutPanel
+            {
+                Name = "preferences", Dock = DockStyle.Fill, AutoSize = true,
+                ColumnCount = 4, RowCount = 1, Margin = Padding.Empty
+            };
+            preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
+            preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
+            preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 108));
+            preferences.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            preferences.Controls.Add(CreateSettingsLabel(resources.GetString("InterfaceType")), 0, 0);
+            this.comboBoxUiType = new ComboBox
+            {
+                Name = "comboBoxUiType", DropDownStyle = ComboBoxStyle.DropDownList,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 4, 24, 4),
+                AccessibleName = resources.GetString("InterfaceType"), TabIndex = 0
+            };
+            this.comboBoxUiType.Items.AddRange(new object[] { Program.UiTypeChangsha, Program.UiTypeXiangxi });
+            preferences.Controls.Add(this.comboBoxUiType, 1, 0);
+            preferences.Controls.Add(CreateSettingsLabel(resources.GetString("UserDatabase")), 2, 0);
+            Button editUsers = CreateSettingsButton("editUsers", resources.GetString("ManageUsers"), this.Edit_Click);
+            editUsers.TabIndex = 1;
+            preferences.Controls.Add(editUsers, 3, 0);
+            TableLayoutPanel preferencesCard = CreateSettingsCard("preferencesCard", resources.GetString("PreferencesTitle"),
+                preferences, 2);
+            preferencesCard.Margin = Padding.Empty;
+            sections.Controls.Add(preferencesCard, 0, 2);
+            scroll.Controls.Add(sections);
+            layout.Controls.Add(scroll, 0, 1);
+
+            var footer = new TableLayoutPanel
+            {
+                Name = "settingsFooter", Dock = DockStyle.Fill, BackColor = Color.White,
+                ColumnCount = 2, RowCount = 2, Padding = new Padding(20, 6, 20, 12),
+                Margin = Padding.Empty, TabIndex = 1
+            };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 224));
+            footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+            footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            var restartNotice = new Label
+            {
+                Name = "restartNotice", Text = resources.GetString("RestartNotice"),
+                Dock = DockStyle.Fill, AutoSize = true, ForeColor = UserManagementStyle.Muted,
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+            restartNotice.Click += this.label4_Click;
+            restartNotice.DoubleClick += this.label4_DoubleClick;
+            footer.Controls.Add(restartNotice, 0, 0);
+            footer.SetColumnSpan(restartNotice, 2);
+            Button restoreDefaults = CreateSettingsButton("restoreDefaults", resources.GetString("RestoreDefaults"), this.defaultValue_Click);
+            restoreDefaults.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            restoreDefaults.TabIndex = 0;
+            footer.Controls.Add(restoreDefaults, 0, 1);
+
+            var actions = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft,
+                WrapContents = false, Margin = Padding.Empty, TabIndex = 1
+            };
+            Button save = CreateSettingsButton("saveSettings", resources.GetString("Save"), this.save_Click, true);
+            save.TabIndex = 1;
+            Button cancel = CreateSettingsButton("cancelSettings", resources.GetString("Cancel"), this.cancle_Click);
+            cancel.DialogResult = DialogResult.Cancel;
+            cancel.TabIndex = 0;
+            actions.Controls.Add(save);
+            actions.Controls.Add(cancel);
+            footer.Controls.Add(actions, 1, 1);
+            layout.Controls.Add(footer, 0, 2);
+            this.AcceptButton = save;
+            this.CancelButton = cancel;
+            this.Controls.Add(layout);
+            this.Load += this.Setting_Load;
+            this.ResumeLayout(false);
         }
 
-        #endregion
+        private TableLayoutPanel CreateSettingsCard(string name, string title, Control content, int tabIndex)
+        {
+            var card = new TableLayoutPanel
+            {
+                Name = name, Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = 2,
+                BackColor = Color.White, Padding = new Padding(18, 12, 18, 12),
+                Margin = new Padding(0, 0, 0, 12), TabIndex = tabIndex
+            };
+            card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            card.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+            card.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            card.Controls.Add(new Label
+            {
+                Text = title, AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty,
+                Font = new Font(this.Font, FontStyle.Bold), ForeColor = UserManagementStyle.Accent,
+                TextAlign = ContentAlignment.MiddleLeft
+            }, 0, 0);
+            card.Controls.Add(content, 0, 1);
+            return card;
+        }
 
-        private System.Windows.Forms.Button EdanPath;
-        private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.TextBox textBoxEdanPath;
-        private System.Windows.Forms.TextBox textBoxStressHyperQPath;
-        private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.Button HyperQPath;
-        private System.Windows.Forms.TextBox textBoxFilePath;
-        private System.Windows.Forms.Label label3;
-        private System.Windows.Forms.Button filePathSetting;
-        private System.Windows.Forms.Label label4;
-        private System.Windows.Forms.Button button1;
-        private System.Windows.Forms.Button button2;
-        private System.Windows.Forms.Label label5;
-        private System.Windows.Forms.Button Edit;
-        private System.Windows.Forms.Button button4;
-        private System.Windows.Forms.TextBox textBoxRestHyperQPath;
-        private System.Windows.Forms.Label label6;
-        private System.Windows.Forms.Button button3;
-        private System.Windows.Forms.TextBox textBoxAcdPath;
-        private System.Windows.Forms.Label label7;
-        private System.Windows.Forms.Button button5;
-        private System.Windows.Forms.Button button6;
-        private System.Windows.Forms.GroupBox groupBox2;
-        private System.Windows.Forms.Label label11;
-        private System.Windows.Forms.ComboBox comboBoxUiType;
-        private System.Windows.Forms.GroupBox groupBox3;
-        private System.Windows.Forms.Button buttonHisConnectorPath;
-        private System.Windows.Forms.TextBox textBoxHisConnectorPath;
-        private System.Windows.Forms.Label label12;
-        private System.Windows.Forms.Button buttonPdfFilesPath;
-        private System.Windows.Forms.TextBox textBoxPdfFilesPath;
-        private System.Windows.Forms.Label label13;
-        private System.Windows.Forms.ToolTip toolTipPath;
+        private TableLayoutPanel CreateSettingsPathGrid(string name, int rows)
+        {
+            var grid = new TableLayoutPanel
+            {
+                Name = name, Dock = DockStyle.Fill, AutoSize = true,
+                ColumnCount = 3, RowCount = rows, Margin = Padding.Empty
+            };
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 108));
+            for (int row = 0; row < rows; row++)
+            {
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            }
+            return grid;
+        }
+
+        private void AddSettingsPath(TableLayoutPanel grid, int row, string name, string label,
+            string browseText, EventHandler browseClick, out TextBox textBox)
+        {
+            Label fieldLabel = CreateSettingsLabel(label);
+            fieldLabel.TabIndex = row * 3;
+            grid.Controls.Add(fieldLabel, 0, row);
+            textBox = new TextBox
+            {
+                Name = name, ReadOnly = true, BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.FromArgb(247, 250, 253), ForeColor = UserManagementStyle.Text,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 4, 12, 4),
+                AccessibleName = label, TabIndex = row * 3 + 1
+            };
+            grid.Controls.Add(textBox, 1, row);
+            Button browse = CreateSettingsButton(name + "Browse", browseText, browseClick);
+            browse.AccessibleName = label + " " + browseText;
+            browse.TabIndex = row * 3 + 2;
+            grid.Controls.Add(browse, 2, row);
+        }
+
+        private Label CreateSettingsLabel(string text)
+        {
+            return new Label
+            {
+                Text = text, Dock = DockStyle.Fill, AutoSize = true,
+                TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty
+            };
+        }
+
+        private Button CreateSettingsButton(string name, string text, EventHandler click, bool primary = false)
+        {
+            var button = new Button
+            {
+                Name = name, Text = text, Anchor = AnchorStyles.Left,
+                Margin = new Padding(0, 4, 4, 4)
+            };
+            UserManagementStyle.StyleButton(button, primary);
+            button.Click += click;
+            return button;
+        }
     }
 }

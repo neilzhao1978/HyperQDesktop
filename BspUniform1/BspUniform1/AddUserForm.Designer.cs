@@ -1,217 +1,221 @@
-﻿
+using System.Drawing;
+using System.Windows.Forms;
+
 namespace BspUniform1
 {
     partial class AddUpdateUserForm
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
+        private Label titleLabel;
+        private Label subtitleLabel;
+        private TextBox userName;
+        private TextBox password;
+        private TextBox passwordConfirm;
+        private ComboBox role;
+        private Label passwordHelp;
+        private Label hint;
+        private PictureBox imagePreview;
+        private Label imageStatus;
+        private Label imageDestination;
+        private Button chooseImageButton;
+        private Button removeImageButton;
+        private Button saveUserButton;
+        private Button cancelButton;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
-            if (disposing && (components != null))
+            if (disposing)
             {
-                components.Dispose();
+                UserManagementStyle.SetPreview(imagePreview, null);
+                components?.Dispose();
             }
             base.Dispose(disposing);
         }
 
-        #region Windows Form Designer generated code
-
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            this.panel1 = new System.Windows.Forms.Panel();
-            this.hint = new System.Windows.Forms.Label();
-            this.role = new System.Windows.Forms.ComboBox();
-            this.passwordConfirm = new System.Windows.Forms.TextBox();
-            this.password = new System.Windows.Forms.TextBox();
-            this.userName = new System.Windows.Forms.TextBox();
-            this.label4 = new System.Windows.Forms.Label();
-            this.label3 = new System.Windows.Forms.Label();
-            this.label2 = new System.Windows.Forms.Label();
-            this.label1 = new System.Windows.Forms.Label();
-            this.addUserBtn = new System.Windows.Forms.Button();
-            this.closeAddUser = new System.Windows.Forms.Button();
-            this.updateBtn = new System.Windows.Forms.Button();
-            this.panel1.SuspendLayout();
             this.SuspendLayout();
-            // 
-            // panel1
-            // 
-            this.panel1.Controls.Add(this.hint);
-            this.panel1.Controls.Add(this.role);
-            this.panel1.Controls.Add(this.passwordConfirm);
-            this.panel1.Controls.Add(this.password);
-            this.panel1.Controls.Add(this.userName);
-            this.panel1.Controls.Add(this.label4);
-            this.panel1.Controls.Add(this.label3);
-            this.panel1.Controls.Add(this.label2);
-            this.panel1.Controls.Add(this.label1);
-            this.panel1.Location = new System.Drawing.Point(12, 12);
-            this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(329, 193);
-            this.panel1.TabIndex = 0;
-            // 
-            // hint
-            // 
-            this.hint.AutoSize = true;
-            this.hint.ForeColor = System.Drawing.Color.Red;
-            this.hint.Location = new System.Drawing.Point(59, 160);
-            this.hint.Name = "hint";
-            this.hint.Size = new System.Drawing.Size(0, 12);
-            this.hint.TabIndex = 8;
-            // 
-            // role
-            // 
-            this.role.FormattingEnabled = true;
-            this.role.Items.AddRange(new object[] {
-            "admin",
-            "doctor",
-            "nurse",
-            "other"});
-            this.role.Location = new System.Drawing.Point(104, 120);
-            this.role.Name = "role";
-            this.role.Size = new System.Drawing.Size(202, 20);
-            this.role.TabIndex = 7;
-            this.role.Text = "admin";
-            // 
-            // passwordConfirm
-            // 
-            this.passwordConfirm.Location = new System.Drawing.Point(104, 88);
-            this.passwordConfirm.Name = "passwordConfirm";
-            this.passwordConfirm.Size = new System.Drawing.Size(202, 21);
-            this.passwordConfirm.TabIndex = 6;
-            this.passwordConfirm.UseSystemPasswordChar = true;
-            this.passwordConfirm.TextChanged += new System.EventHandler(this.text_TextChanged);
-            // 
-            // password
-            // 
-            this.password.Location = new System.Drawing.Point(104, 55);
-            this.password.Name = "password";
-            this.password.Size = new System.Drawing.Size(202, 21);
-            this.password.TabIndex = 5;
-            this.password.UseSystemPasswordChar = true;
-            this.password.TextChanged += new System.EventHandler(this.text_TextChanged);
-            // 
-            // userName
-            // 
-            this.userName.Location = new System.Drawing.Point(104, 22);
-            this.userName.Name = "userName";
-            this.userName.Size = new System.Drawing.Size(202, 21);
-            this.userName.TabIndex = 4;
-            this.userName.TextChanged += new System.EventHandler(this.text_TextChanged);
-            // 
-            // label4
-            // 
-            this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(59, 124);
-            this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(41, 12);
-            this.label4.TabIndex = 3;
-            this.label4.Text = "角色：";
-            // 
-            // label3
-            // 
-            this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(35, 92);
-            this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(65, 12);
-            this.label3.TabIndex = 2;
-            this.label3.Text = "密码确认：";
-            // 
-            // label2
-            // 
-            this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(59, 60);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(41, 12);
-            this.label2.TabIndex = 1;
-            this.label2.Text = "密码：";
-            // 
-            // label1
-            // 
-            this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(59, 28);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(41, 12);
-            this.label1.TabIndex = 0;
-            this.label1.Text = "名称：";
-            // 
-            // addUserBtn
-            // 
-            this.addUserBtn.Enabled = false;
-            this.addUserBtn.Location = new System.Drawing.Point(12, 211);
-            this.addUserBtn.Name = "addUserBtn";
-            this.addUserBtn.Size = new System.Drawing.Size(111, 38);
-            this.addUserBtn.TabIndex = 1;
-            this.addUserBtn.Text = "新增";
-            this.addUserBtn.UseVisualStyleBackColor = true;
-            this.addUserBtn.Click += new System.EventHandler(this.addUserBtn_Click);
-            // 
-            // closeAddUser
-            // 
-            this.closeAddUser.Location = new System.Drawing.Point(234, 211);
-            this.closeAddUser.Name = "closeAddUser";
-            this.closeAddUser.Size = new System.Drawing.Size(111, 38);
-            this.closeAddUser.TabIndex = 2;
-            this.closeAddUser.Text = "退出";
-            this.closeAddUser.UseVisualStyleBackColor = true;
-            this.closeAddUser.Click += new System.EventHandler(this.closeAddUser_Click);
-            // 
-            // updateBtn
-            // 
-            this.updateBtn.Enabled = false;
-            this.updateBtn.Location = new System.Drawing.Point(123, 211);
-            this.updateBtn.Name = "updateBtn";
-            this.updateBtn.Size = new System.Drawing.Size(111, 38);
-            this.updateBtn.TabIndex = 3;
-            this.updateBtn.Text = "更新";
-            this.updateBtn.UseVisualStyleBackColor = true;
-            this.updateBtn.Click += new System.EventHandler(this.updateBtn_Click);
-            // 
-            // AddUpdateUserForm
-            // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(355, 261);
-            this.Controls.Add(this.updateBtn);
-            this.Controls.Add(this.closeAddUser);
-            this.Controls.Add(this.addUserBtn);
-            this.Controls.Add(this.panel1);
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedToolWindow;
+            this.Font = new Font("Microsoft YaHei UI", 9F);
+            this.ForeColor = UserManagementStyle.Text;
+            this.BackColor = UserManagementStyle.Background;
+            this.AutoScaleDimensions = new SizeF(96F, 96F);
+            this.AutoScaleMode = AutoScaleMode.Dpi;
+            this.ClientSize = new Size(780, 590);
+            this.MinimumSize = new Size(760, 610);
+            this.StartPosition = FormStartPosition.CenterParent;
+            this.FormBorderStyle = FormBorderStyle.Sizable;
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
             this.Name = "AddUpdateUserForm";
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-            this.Text = "新增用户";
-            this.Load += new System.EventHandler(this.AddUpdateUserForm_Load);
-            this.panel1.ResumeLayout(false);
-            this.panel1.PerformLayout();
-            this.ResumeLayout(false);
+            this.Text = UserManagementResources.Get("AddTitle");
 
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3
+            };
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+
+            var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = Padding.Empty };
+            titleLabel = new Label
+            {
+                Text = Text, Font = new Font(Font.FontFamily, 19F, FontStyle.Bold),
+                ForeColor = UserManagementStyle.Accent, AutoSize = true, Location = new Point(24, 12)
+            };
+            subtitleLabel = new Label
+            {
+                Text = UserManagementResources.Get("AddSubtitle"), AutoSize = true,
+                ForeColor = UserManagementStyle.Muted, Location = new Point(26, 53)
+            };
+            header.Controls.Add(titleLabel);
+            header.Controls.Add(subtitleLabel);
+            layout.Controls.Add(header, 0, 0);
+
+            var body = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(20), Margin = Padding.Empty
+            };
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 57));
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 43));
+
+            var account = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, BackColor = Color.White, ColumnCount = 2, RowCount = 8,
+                Padding = new Padding(18), Margin = new Padding(0, 0, 12, 0)
+            };
+            account.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 88));
+            account.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            account.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+            account.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+            account.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+            account.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+            account.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+            account.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            account.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+            account.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            var accountTitle = new Label
+            {
+                Text = UserManagementResources.Get("AccountDetails"), AutoSize = true,
+                Font = new Font(Font, FontStyle.Bold), Dock = DockStyle.Fill
+            };
+            account.Controls.Add(accountTitle, 0, 0);
+            account.SetColumnSpan(accountTitle, 2);
+            userName = new TextBox { Name = "userName", Dock = DockStyle.Fill, TabIndex = 0 };
+            password = new TextBox { Name = "password", Dock = DockStyle.Fill, UseSystemPasswordChar = true, TabIndex = 1 };
+            passwordConfirm = new TextBox { Name = "passwordConfirm", Dock = DockStyle.Fill, UseSystemPasswordChar = true, TabIndex = 2 };
+            role = new ComboBox
+            {
+                Name = "role", Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, TabIndex = 3
+            };
+            role.Items.AddRange(new object[] { "admin", "doctor", "nurse", "other" });
+            role.SelectedIndex = 0;
+            account.Controls.Add(CreateFieldLabel("UserName"), 0, 1);
+            account.Controls.Add(userName, 1, 1);
+            var nameHelp = new Label
+            {
+                Text = UserManagementResources.Get("NameHelp"), ForeColor = UserManagementStyle.Muted,
+                Dock = DockStyle.Fill, AutoSize = true
+            };
+            account.Controls.Add(nameHelp, 1, 2);
+            account.Controls.Add(CreateFieldLabel("Password"), 0, 3);
+            account.Controls.Add(password, 1, 3);
+            account.Controls.Add(CreateFieldLabel("PasswordConfirm"), 0, 4);
+            account.Controls.Add(passwordConfirm, 1, 4);
+            passwordHelp = new Label
+            {
+                Text = UserManagementResources.Get("PasswordHelp"), ForeColor = UserManagementStyle.Muted,
+                Dock = DockStyle.Fill, AutoSize = true
+            };
+            account.Controls.Add(passwordHelp, 0, 5);
+            account.SetColumnSpan(passwordHelp, 2);
+            account.Controls.Add(CreateFieldLabel("Role"), 0, 6);
+            account.Controls.Add(role, 1, 6);
+            hint = new Label { Name = "hint", Dock = DockStyle.Fill, ForeColor = Color.Firebrick, AutoSize = true };
+            account.Controls.Add(hint, 0, 7);
+            account.SetColumnSpan(hint, 2);
+            userName.TextChanged += this.text_TextChanged;
+            password.TextChanged += this.text_TextChanged;
+            passwordConfirm.TextChanged += this.text_TextChanged;
+            role.SelectedIndexChanged += this.text_TextChanged;
+            body.Controls.Add(account, 0, 0);
+
+            var imageCard = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, BackColor = Color.White, ColumnCount = 1, RowCount = 6,
+                Padding = new Padding(18), Margin = Padding.Empty
+            };
+            imageCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+            imageCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            imageCard.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            imageCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+            imageCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            imageCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
+            imageCard.Controls.Add(new Label
+            {
+                Text = UserManagementResources.Get("UserImage"), Font = new Font(Font, FontStyle.Bold),
+                AutoSize = true, Dock = DockStyle.Fill
+            }, 0, 0);
+            imageCard.Controls.Add(new Label
+            {
+                Text = UserManagementResources.Get("ImageHelp"), ForeColor = UserManagementStyle.Muted,
+                AutoSize = true, Dock = DockStyle.Fill
+            }, 0, 1);
+            imagePreview = new PictureBox
+            {
+                Name = "imagePreview", Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom,
+                BackColor = UserManagementStyle.Background, BorderStyle = BorderStyle.FixedSingle,
+                AccessibleName = UserManagementResources.Get("UserImage"), TabStop = false
+            };
+            imageCard.Controls.Add(imagePreview, 0, 2);
+            imageStatus = new Label
+            {
+                Text = UserManagementResources.Get("NoImage"), Dock = DockStyle.Fill, AutoEllipsis = true,
+                TextAlign = ContentAlignment.MiddleLeft, ForeColor = UserManagementStyle.Muted
+            };
+            imageCard.Controls.Add(imageStatus, 0, 3);
+            var imageActions = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
+            chooseImageButton = new Button { Name = "chooseImageButton", Text = UserManagementResources.Get("ChooseImage"), TabIndex = 0 };
+            removeImageButton = new Button { Name = "removeImageButton", Text = UserManagementResources.Get("RemoveImage"), Enabled = false, TabIndex = 1 };
+            UserManagementStyle.StyleButton(chooseImageButton);
+            UserManagementStyle.StyleButton(removeImageButton);
+            chooseImageButton.Click += this.chooseImageButton_Click;
+            removeImageButton.Click += this.removeImageButton_Click;
+            imageActions.Controls.Add(chooseImageButton);
+            imageActions.Controls.Add(removeImageButton);
+            imageCard.Controls.Add(imageActions, 0, 4);
+            imageDestination = new Label { Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = UserManagementStyle.Muted };
+            imageCard.Controls.Add(imageDestination, 0, 5);
+            body.Controls.Add(imageCard, 1, 0);
+            layout.Controls.Add(body, 0, 1);
+
+            var footer = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White,
+                Padding = new Padding(20, 12, 20, 10), Margin = Padding.Empty, WrapContents = false
+            };
+            cancelButton = new Button { Text = UserManagementResources.Get("Cancel"), DialogResult = DialogResult.Cancel, TabIndex = 1 };
+            saveUserButton = new Button { Name = "saveUserButton", Text = UserManagementResources.Get("Add"), Enabled = false, TabIndex = 0 };
+            UserManagementStyle.StyleButton(cancelButton);
+            UserManagementStyle.StyleButton(saveUserButton, true);
+            saveUserButton.Click += this.saveUserButton_Click;
+            footer.Controls.Add(cancelButton);
+            footer.Controls.Add(saveUserButton);
+            layout.Controls.Add(footer, 0, 2);
+            this.AcceptButton = saveUserButton;
+            this.CancelButton = cancelButton;
+            this.Controls.Add(layout);
+            this.Load += this.AddUpdateUserForm_Load;
+            this.ResumeLayout(false);
         }
 
-        #endregion
-
-        private System.Windows.Forms.Panel panel1;
-        private System.Windows.Forms.TextBox passwordConfirm;
-        private System.Windows.Forms.TextBox password;
-        private System.Windows.Forms.TextBox userName;
-        private System.Windows.Forms.Label label4;
-        private System.Windows.Forms.Label label3;
-        private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.Button addUserBtn;
-        private System.Windows.Forms.Button closeAddUser;
-        private System.Windows.Forms.ComboBox role;
-        private System.Windows.Forms.Label hint;
-        private System.Windows.Forms.Button updateBtn;
+        private Label CreateFieldLabel(string resourceName)
+        {
+            return new Label
+            {
+                Text = UserManagementResources.Get(resourceName), Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft, AutoSize = true
+            };
+        }
     }
 }
