@@ -87,6 +87,19 @@
     <MakeDir Directories="$(OutDir)..\Config;$(OutDir)..\Help;$(OutDir)..\reports" />
     <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed-&gt;'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
+  <!--
+    App-local x86 VC++ 2015-2022 runtime (2026-10-26): BSP_Engine_Algorithm.dll,
+    AlgorithmInterface.dll and BSPAccess.dll import MSVCP140/VCRUNTIME140, so without
+    these next to the exe a PC needs the VC++ redistributable installed. See
+    ..\libs\vcruntime\README.md.
+  -->
+  <ItemGroup>
+    <None Include="..\libs\vcruntime\*.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\License\License.csproj" />

@@ -4,6 +4,7 @@ using System.Configuration;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Windows.Forms;
 using BSPResources;
 using CommonUtils;
@@ -97,6 +98,7 @@ namespace HyperQAnalysis
 				XmlConfigurator.Configure(new FileInfo(Path.Combine(BSPAppSettings.GetRunDir(), "HyperQAnalysis.exe.config")));
 				ILog log = LogManager.GetLogger(typeof(Program));
 				log.Info($"HyperQAnalysis starting, args: [{string.Join(" ", args ?? new string[0])}]");
+				HookUnhandledExceptions(log);
 				_ = string.Empty;
 				string ecgFilename = string.Empty;
 				if (args != null && args.Length > 1)
@@ -206,6 +208,28 @@ namespace HyperQAnalysis
 				}
 				EventLog.WriteLogErrorEntry($"{fatalEx.Message}\r\nSOURCE: {fatalEx.Source}\r\nINNER EXCEPTION: {fatalEx.InnerException}");
 			}
+		}
+
+		// Writes crashes to the log. A UI-thread exception still gets the standard WinForms
+		// error dialog (Details / Continue / Quit), exactly as without a handler.
+		private static void HookUnhandledExceptions(ILog log)
+		{
+			Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
+			{
+				log.Error("Unhandled exception on the UI thread", e.Exception);
+				using (ThreadExceptionDialog threadExceptionDialog = new ThreadExceptionDialog(e.Exception))
+				{
+					if (threadExceptionDialog.ShowDialog() == DialogResult.Abort)
+					{
+						log.Info("User chose to quit after the unhandled exception");
+						Application.Exit();
+					}
+				}
+			};
+			AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e)
+			{
+				log.Fatal("Unhandled exception, terminating: " + e.IsTerminating, e.ExceptionObject as Exception);
+			};
 		}
 	}
 }

@@ -180,10 +180,11 @@ namespace HyperQAnalysis.Settings
 				StreamWriter streamWriter = new StreamWriter(new FileStream(propFile, FileMode.Truncate, FileAccess.Write));
 				streamWriter.Write(contentBuilder.ToString().Trim('\n'));
 				streamWriter.Close();
+				_log.Info("Setting changed: " + key + " = " + ((key == "PASSWORD" || key == "LICENSE") ? "(hidden)" : param) + " (" + propFile + ")");
 			}
 			catch (Exception message)
 			{
-				_log.Error(message);
+				_log.Error("Failed to save setting " + key, message);
 				success = false;
 			}
 			return success;
@@ -366,16 +367,16 @@ namespace HyperQAnalysis.Settings
 
 		public static bool MatchLogin(string password)
 		{
-			return Encryption.Sha256(password) == PASSWORD;
+			bool flag = Encryption.Sha256(password) == PASSWORD;
+			_log.Info(flag ? "Password check passed" : "Password check FAILED");
+			return flag;
 		}
 
 		public static bool MatchLogin(string username, string password)
 		{
-			if (USERNAME == username)
-			{
-				return Encryption.Sha256(password) == PASSWORD;
-			}
-			return false;
+			bool flag = USERNAME == username && Encryption.Sha256(password) == PASSWORD;
+			_log.Info((flag ? "Login succeeded" : "Login FAILED") + " for user '" + username + "'");
+			return flag;
 		}
 
 		public static void SetHistoryPropertyToEngine(StressTestHistory stressTestHistory)
