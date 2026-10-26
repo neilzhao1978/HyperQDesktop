@@ -90,6 +90,7 @@ namespace BspUniform1
             }
 
             Program.hasDb = testDbConnection();
+            DbConn.EnsureUserTable();
             LoginForm loginForm = new LoginForm();
             loginForm.ShowDialog();
 
