@@ -13,6 +13,8 @@ namespace BspUniform1
 {
     public partial class AddUpdateUserForm : Form
     {
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(AddUpdateUserForm));
+
         private DataTable m_dataTable;
         private SQLiteDataAdapter m_dataAdapter;
         private int USER_NAME_MAX_LENTH = 8;
@@ -109,6 +111,7 @@ namespace BspUniform1
             m_dataTable.Rows.Add(this.userName.Text, this.password.Text, this.role.Text);
             m_dataAdapter.Update(m_dataTable.GetChanges());
             m_dataTable.AcceptChanges();
+            _log.Info("User '" + this.userName.Text + "' added with role " + this.role.Text + " by '" + Program.currentUser.TelNum + "'");
             MessageBox.Show("新增成功！");
             this.userName.Text = "";
             this.password.Text = "";
@@ -133,6 +136,7 @@ namespace BspUniform1
             dataRowToUpdate.EndEdit();
             m_dataAdapter.Update(m_dataTable.GetChanges());
             m_dataTable.AcceptChanges();
+            _log.Info("User '" + this.userName.Text + "' updated (role " + this.role.Text + ") by '" + Program.currentUser.TelNum + "'");
             this.Close();
             
         }

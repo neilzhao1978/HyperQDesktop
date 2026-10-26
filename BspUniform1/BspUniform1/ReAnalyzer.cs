@@ -17,6 +17,7 @@ namespace BspUniform1
 
     public partial class ReAnalyzer : Form
     {
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(ReAnalyzer));
 
         public ReAnalyzer()
         {
@@ -172,6 +173,7 @@ namespace BspUniform1
             //     MessageBox.Show("没有足够的点数，请联系管理员");
             // }
             ECG_TYPE type = Util.Instance.GetFileType(abosulteFilePath);
+            _log.Info((isAnalyzed ? "Opening analyzed " : "Analyzing ") + type + " recording " + abosulteFilePath + " (user '" + Program.currentUser.TelNum + "')");
             int timeLimitation = 120;
             if (type == ECG_TYPE.REST)
             {
@@ -216,6 +218,7 @@ namespace BspUniform1
             if (!isAnalyzed)
             {
                 License.Instance.UseLicense();
+                _log.Info("License point used for " + abosulteFilePath);
             }
             Program.mainForm.CurrentXmlFileName = abosulteFilePath;
         }

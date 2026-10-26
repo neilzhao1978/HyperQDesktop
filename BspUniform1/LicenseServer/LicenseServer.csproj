@@ -142,7 +142,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\HyperQ\HyperQAnalysis\HyperQAnalysis.csproj" />
+    <ProjectReference Include="..\..\HyperQStress\HyperQAnalysis\HyperQAnalysis.csproj" />
     <ProjectReference Include="..\ECGViewer\ECGViewer.csproj" />
     <ProjectReference Include="..\RamerDouglasPeuckerNetV2\RamerDouglasPeuckerNetV2.csproj" />
   </ItemGroup>

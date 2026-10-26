@@ -112,6 +112,10 @@
     <Reference Include="Persistence">
       <HintPath>bin\Debug\net48\stresslib\Persistence.dll</HintPath>
     </Reference>
+    <!-- Same log4net 1.2.10 the Stress analyzer runs in-process with (2026-10-26). -->
+    <Reference Include="log4net">
+      <HintPath>..\..\HyperQStress\libs\log4net.dll</HintPath>
+    </Reference>
     <Reference Include="System.Configuration" />
     <Reference Include="System.Web" />
   </ItemGroup>
@@ -162,8 +166,21 @@
     <Folder Include="License\" />
   </ItemGroup>
 
+  <!--
+    App-local x86 VC++ 2015-2022 runtime (2026-10-26) for the in-process Stress engine
+    and the side tools started from this folder (bsp.exe, bsp_mi.exe, ...), so no VC++
+    redistributable has to be installed. See ..\libs\vcruntime\README.md.
+  -->
   <ItemGroup>
-    <ProjectReference Include="..\..\HyperQ\HyperQAnalysis\HyperQAnalysis.csproj" />
+    <None Include="..\libs\vcruntime\*.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperQStress\HyperQAnalysis\HyperQAnalysis.csproj" />
     <ProjectReference Include="..\ECGViewer\ECGViewer.csproj" />
     <ProjectReference Include="..\RamerDouglasPeuckerNetV2\RamerDouglasPeuckerNetV2.csproj" />
   </ItemGroup>

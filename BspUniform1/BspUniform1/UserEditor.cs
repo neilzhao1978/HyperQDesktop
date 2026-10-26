@@ -19,6 +19,8 @@ namespace BspUniform1
         private Button updateUser;
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(UserEditor));
+
         public UserEditor()
         {
             InitializeComponent();
@@ -145,13 +147,16 @@ namespace BspUniform1
             {
                 if(isChanged)
                 {
+                    int changedRows = mTable.GetChanges().Rows.Count;
                     dataAdapter.Update(mTable.GetChanges());
                     mTable.AcceptChanges();
+                    _log.Info("User list saved: " + changedRows + " changed row(s), by '" + Program.currentUser.TelNum + "'");
                     MessageBox.Show("保存成功。");
                 }
             }
             catch (Exception ex)
             {
+                _log.Error("Saving the user list failed", ex);
                 MessageBox.Show(btn.Text + "操作失败！" + ex.Message);
             }
             finally
@@ -264,6 +269,7 @@ namespace BspUniform1
                 dataGridView1.Rows.Remove(dataGridView1.Rows[rowIndex]);
                 dataAdapter.Update(mTable.GetChanges());
                 mTable.AcceptChanges();
+                _log.Warn("User '" + userName + "' deleted by '" + Program.currentUser.TelNum + "'");
             }
         }
 

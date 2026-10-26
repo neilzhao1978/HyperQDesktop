@@ -21,6 +21,8 @@ namespace BspUniform1
 
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(Setting));
+
         private void Setting_Load(object sender, EventArgs e)
         {
             bool hasEdanPath = cfg.AppSettings.Settings["EdanPath"] != null;
@@ -180,6 +182,11 @@ namespace BspUniform1
             // cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
             ConfigurationManager.RefreshSection("appSettings");
+            _log.Info("Settings saved by '" + Program.currentUser.TelNum + "': EdanPath=" + this.textBoxEdanPath.Text
+                + ", HyperQPath=" + this.textBoxStressHyperQPath.Text + ", HyperQRestPath=" + this.textBoxRestHyperQPath.Text
+                + ", FilePath=" + this.textBoxFilePath.Text + ", AcdAnalysisPath=" + this.textBoxAcdPath.Text
+                + ", UiType=" + this.comboBoxUiType.SelectedItem + ", HisConnectorPath=" + this.textBoxHisConnectorPath.Text
+                + ", PdfFilesPath=" + this.textBoxPdfFilesPath.Text);
             Program.mainForm.setLabelDataPath(cfg.AppSettings.Settings["FilePath"].Value);
             this.Close();
         }
@@ -238,9 +245,10 @@ namespace BspUniform1
         private void defaultValue_Click(object sender, EventArgs e)
         {
             this.textBoxEdanPath.Text = @"C:\SE-1515\ECG Workstation.exe";
-            this.textBoxStressHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\HyperQAnalysis.exe";
+            // Same package layout as App.config: analyzers beside this System folder.
+            this.textBoxStressHyperQPath.Text = @"..\Analyzer Stress\bin\HyperQAnalysis.exe";
             this.textBoxFilePath.Text = @"C:\SE-1515\Export";
-            this.textBoxRestHyperQPath.Text = @"C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Rest\bin\HyperQAnalysisRest.exe";
+            this.textBoxRestHyperQPath.Text = @"..\Analyzer Rest\bin\HyperQAnalysisRest.exe";
             this.textBoxAcdPath.Text = @".\bsp.exe";
             this.comboBoxUiType.SelectedItem = Program.UiTypeChangsha;
             this.textBoxHisConnectorPath.Text = @".\DongshengHisConnector.exe";
@@ -296,7 +304,7 @@ namespace BspUniform1
             {
                 return Path.GetDirectoryName(file);
             }
-            string fullFileName = cfg.AppSettings.Settings["HyperQPath"].Value;
+            string fullFileName = Util.ResolveAppPath(cfg.AppSettings.Settings["HyperQPath"].Value);
             if (String.IsNullOrEmpty(fullFileName))
             {
                 MessageBox.Show("Please select a valid HyperQ directory", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);

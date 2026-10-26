@@ -2,6 +2,7 @@
 using HyperQAnalysis;
 using LibGit2Sharp;
 using LinkDotNet.NUniqueHardwareID;
+using log4net;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -35,6 +36,63 @@ namespace BspUniform1
         public const int THRESHOLD_OF_EXE_ECG_FILE_SIZE = 30 * 1024 * 1024;
 
         public Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
+
+        private static readonly ILog _log = LogManager.GetLogger(typeof(Util));
+
+        // The path settings (HyperQPath, HyperQRestPath, AcdAnalysisPath, HisConnectorPath) may be
+        // relative to the launcher's own folder, e.g. "..\Analyzer Stress\bin\HyperQAnalysis.exe" in
+        // the shipped package, so a copied package works wherever it is unpacked. Resolved against
+        // the exe folder, never the working directory, which depends on how the launcher was started.
+        public static string ResolveAppPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || Path.IsPathRooted(path))
+            {
+                return path;
+            }
+            return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, path));
+        }
+
+        // Every helper program (analyzers, side tools, HIS connector) is started through here, so
+        // the log shows what ran with which arguments; with wait, also its exit code and run time.
+        internal static void StartProcess(Process pro, bool wait)
+        {
+            _log.Info("Starting " + pro.StartInfo.FileName + " " + pro.StartInfo.Arguments + " (working dir " + pro.StartInfo.WorkingDirectory + ")");
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            try
+            {
+                pro.Start();
+            }
+            catch (Exception ex)
+            {
+                _log.Error("Failed to start " + pro.StartInfo.FileName, ex);
+                throw;
+            }
+            if (wait)
+            {
+                pro.WaitForExit();
+                _log.Info(Path.GetFileName(pro.StartInfo.FileName) + " finished in " + stopwatch.Elapsed.TotalSeconds.ToString("0.0") + " s, " + ExitCodeText(pro));
+            }
+        }
+
+        private static void WaitAndLog(Process pro)
+        {
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            pro.WaitForExit();
+            _log.Info(Path.GetFileName(pro.StartInfo.FileName) + " finished after " + stopwatch.Elapsed.TotalSeconds.ToString("0.0") + " s of waiting, " + ExitCodeText(pro));
+        }
+
+        // An elevated ("runas") child may not let its exit code be read.
+        private static string ExitCodeText(Process pro)
+        {
+            try
+            {
+                return "exit code " + pro.ExitCode;
+            }
+            catch (Exception)
+            {
+                return "exit code unavailable";
+            }
+        }
 
         public ECG_TYPE GetFileType(string latestFile)
         {
@@ -221,7 +279,7 @@ namespace BspUniform1
             else
             {
                 string settingName = type == ECG_TYPE.REST ? "HyperQRestPath" : "HyperQPath";
-                string path = this.cfg.AppSettings.Settings[settingName].Value;
+                string path = ResolveAppPath(this.cfg.AppSettings.Settings[settingName].Value);
                 if (path.Length == 0)
                 {
                     MessageBox.Show("请先设置HyperQ.exe的路径");
@@ -298,7 +356,7 @@ namespace BspUniform1
             pro.StartInfo.Verb = "runas";
             string arguments = string.Format(" --xmlfile {0} ", targetFile);
             pro.StartInfo.Arguments = arguments;
-            pro.Start();
+            StartProcess(pro, false);
         }
 
         public string ChangeInputFilenameSuffix(string inputfileName, string newSuffix)
@@ -352,8 +410,7 @@ namespace BspUniform1
             pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = buildRestEngineArguments(targetFile, forPrint, quiet);
 
-            pro.Start();
-            pro.WaitForExit();
+            StartProcess(pro, true);
         }
 
         // 新版 HyperQAnalysisRest 直接读取原始 XML：Edan (FDA-XML) 文件本身同时
@@ -387,6 +444,10 @@ namespace BspUniform1
         public void KillProcess(string exeName)
         {
             Process[] arr = Process.GetProcessesByName(exeName);
+            if (arr.Length > 0)
+            {
+                _log.Warn("Closing " + arr.Length + " running " + exeName + " process(es)");
+            }
             for (int i = arr.Length - 1; i >= 0; i--)
             {
                 arr[i].Kill();
@@ -571,20 +632,30 @@ namespace BspUniform1
             lock(locker)
             {
                 string bspFile;
+                bool ok;
+                _log.Info("In-process stress analysis of " + targetFile);
                 TestManager.GetInstance().PrepareMetaData(targetFile);
                 if(isSchiller(targetFile))
                 {
-                    TestManager.GetInstance().Run(targetFile, GetFulFile(targetFile), null, 100, out bspFile);
+                    ok = TestManager.GetInstance().Run(targetFile, GetFulFile(targetFile), null, 100, out bspFile);
                 }else
                 {
-                    TestManager.GetInstance().Run(targetFile, targetFile, null, 100, out bspFile);
+                    ok = TestManager.GetInstance().Run(targetFile, targetFile, null, 100, out bspFile);
+                }
+                if (ok)
+                {
+                    _log.Info("In-process stress analysis finished: " + bspFile);
+                }
+                else
+                {
+                    _log.Warn("In-process stress analysis of " + targetFile + " produced no result");
                 }
             }
         }
 
         public void openStress(string targetFile, bool forPrint, bool hide)
         {
-            string hyperQStressExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
+            string hyperQStressExePath = ResolveAppPath(this.cfg.AppSettings.Settings["HyperQPath"].Value);
             bool isEdan = getExeFileName().Contains("edan");
             Process pro = new Process();//打开程序B
             string workpath = Path.GetDirectoryName(hyperQStressExePath);
@@ -611,13 +682,12 @@ namespace BspUniform1
             pro.StartInfo.Arguments = (isEdan ? " -edan " : " -bio ") + arguments + "\"" + targetFile + "\"";
             // KillProcess("HyperQAnalysis");
             
-            pro.Start();
-            pro.WaitForExit();
+            StartProcess(pro, true);
         }
 
         public void openStressOfSchiller(string targetFile, bool forPrint = false)
         {
-            string hyperQStressExePath = this.cfg.AppSettings.Settings["HyperQPath"].Value;
+            string hyperQStressExePath = ResolveAppPath(this.cfg.AppSettings.Settings["HyperQPath"].Value);
 
             Process pro = new Process();//打开程序B
             string workpath = Path.GetDirectoryName(hyperQStressExePath);
@@ -637,10 +707,10 @@ namespace BspUniform1
             {
                 KillProcess("HyperQAnalysis");
             }
-            pro.Start();
+            StartProcess(pro, false);
             if (forPrint)
             {
-                pro.WaitForExit();
+                WaitAndLog(pro);
             }
         }
 
@@ -658,8 +728,7 @@ namespace BspUniform1
             pro.StartInfo.FileName = "cmd.exe";
             pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = " /c " + hyperqStressExePath + " -x \"" + targetFile + "\"";
-            pro.Start();
-            pro.WaitForExit();
+            StartProcess(pro, true);
             // pro.Close();
         }
 
@@ -714,8 +783,7 @@ namespace BspUniform1
             // pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = string.Format(" --bspfile \"{0}\"", inputfile);
-            pro.Start();
-            pro.WaitForExit();
+            StartProcess(pro, true);
         }
 
         private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
@@ -733,8 +801,7 @@ namespace BspUniform1
             // pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = createExeArguments(inputfile, output);
-            pro.Start();
-            pro.WaitForExit();
+            StartProcess(pro, true);
         }
         
         private string createExeArguments(string input, string output)
@@ -1544,7 +1611,7 @@ namespace BspUniform1
         {
             get {
                 string acdPath = AcdPathConfiged() ?
-                    this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + Util.StressWaveAnalysisExeFileName;
+                    ResolveAppPath(this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value) : getCurrentExeFilePath() + Util.StressWaveAnalysisExeFileName;
                 return acdPath;
             }
         }
@@ -1685,7 +1752,7 @@ namespace BspUniform1
             get
             {
                 string miPath = Util.Instance.AcdPathConfiged() ?
-                    this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value : getCurrentExeFilePath() + Util.MiAnalysisExeFileName;
+                    ResolveAppPath(this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value) : getCurrentExeFilePath() + Util.MiAnalysisExeFileName;
                 return miPath;
             }
         }

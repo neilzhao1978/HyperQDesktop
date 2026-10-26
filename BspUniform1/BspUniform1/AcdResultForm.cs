@@ -1585,8 +1585,7 @@ namespace BspUniform1
             // pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = createExeArguments(inputfile, output);
-            pro.Start();
-            pro.WaitForExit();
+            Util.StartProcess(pro, true);
         }
 
         private string createExeArguments(string input, string output)

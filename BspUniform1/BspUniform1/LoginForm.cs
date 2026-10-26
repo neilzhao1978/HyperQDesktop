@@ -12,6 +12,8 @@ namespace BspUniform1
 {
     public partial class LoginForm : Form
     {
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(LoginForm));
+
         public LoginForm()
         {
             InitializeComponent();
@@ -261,9 +263,13 @@ namespace BspUniform1
             try
             {
                 cmd.Connection = connection;
-                string sql = @"SELECT * FROM user WHERE 用户名 like '{0}' and 密码 like '{1}' ";
-                sql = string.Format(sql, this.textBoxTelNum.Text.Trim(), this.textBoxVerifyCode.Text.Trim() );
-                cmd.CommandText = sql;
+                // Parameters, not string.Format: the typed text is never part of the SQL, so
+                // input such as ' or '1'='1 cannot change the query. Exact comparison instead
+                // of LIKE, where % or _ in the password would have matched any password; the
+                // user name stays case-insensitive as LIKE made it.
+                cmd.CommandText = @"SELECT * FROM user WHERE 用户名 = @userName COLLATE NOCASE AND 密码 = @password";
+                cmd.Parameters.AddWithValue("@userName", this.textBoxTelNum.Text.Trim());
+                cmd.Parameters.AddWithValue("@password", this.textBoxVerifyCode.Text.Trim());
                 sr = cmd.ExecuteReader();
                 if (sr.HasRows)
                 {
@@ -271,23 +277,26 @@ namespace BspUniform1
                     {
                         Program.currentUser.TelNum = sr.GetString(0);
                         Program.currentUser.Role = sr.GetString(2);
+                        _log.Info("Login succeeded for user '" + Program.currentUser.TelNum + "', role " + Program.currentUser.Role);
                         this.DialogResult = DialogResult.OK;
                         return;
                     }
                 }
                 else
                 {
+                    _log.Warn("Login FAILED for user '" + this.textBoxTelNum.Text.Trim() + "'");
                     MessageBox.Show("验证错误！");
                 }
             }
             catch (Exception e )
             {
+                _log.Error("Login: could not read the local user database " + DbConn.DBFile, e);
                 MessageBox.Show("读取本地用户出错，出错原因" + e.Message);
             }
             finally
             {
                 //datareader 必须要先关闭，否则 commandText 不能赋值
-                sr.Close();
+                sr?.Close();
                 connection.Close();
             }
         }

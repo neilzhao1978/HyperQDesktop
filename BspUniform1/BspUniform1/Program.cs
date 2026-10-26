@@ -1,13 +1,15 @@
 namespace BspUniform1
 {
     using BspUniform1.NpgSqlUtils;
-    using Microsoft.Extensions.Logging;
+    using log4net;
     using Npgsql;
     using NPOI.OpenXmlFormats.Dml;
     using System;
     using System.Configuration;
     using System.Diagnostics;
+    using System.Reflection;
     using System.Text;
+    using System.Threading;
     using System.Windows.Forms;
 
     static class Program
@@ -24,9 +26,11 @@ namespace BspUniform1
         public static MDIParent1 mdiHyperQ = null;
 
         public static bool hasDb = false;
-        
+
 
         private static System.Configuration.Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
+
+        private static readonly ILog _log = LogManager.GetLogger(typeof(Program));
 
         public static string GetUiType()
         {
@@ -60,13 +64,27 @@ namespace BspUniform1
         [STAThread]
         static void Main()
         {
-            
+            // Relative paths below - the Logs\ folder, .\template.xml, ./Resources - must mean
+            // this program's folder however it was started (a shortcut with another "Start in",
+            // a command prompt elsewhere). log4net 1.2.10 here resolves its file paths against
+            // the working directory, so without this the logs landed wherever the launch came from.
+            Environment.CurrentDirectory = AppDomain.CurrentDomain.BaseDirectory;
+
+            // log4net reads the <log4net> section of BspUniform1.exe.config: a new Logs\syslog
+            // file every day. Stress code run in-process (batch analysis) logs there as well.
+            // The config file is named explicitly, as the analyzers do: the bundled log4net
+            // 1.2.10 cannot locate it by itself (DllNotFoundException in GetModuleHandle).
+            log4net.Config.XmlConfigurator.Configure(new System.IO.FileInfo(AppDomain.CurrentDomain.SetupInformation.ConfigurationFile));
+            _log.Info("BspUniform1 starting, version " + Assembly.GetExecutingAssembly().GetName().Version + ", folder " + AppDomain.CurrentDomain.BaseDirectory);
+            HookUnhandledExceptions();
+
             //Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
             if(getProccessNum(bspUniform) >= 2)
             {
+                _log.Warn("Another BspUniform1 is already running; this one exits");
                 MessageBox.Show("程序已经启动。");
                 return;
             }
@@ -79,6 +97,7 @@ namespace BspUniform1
             {
                 loginForm.Dispose();
                 string newUI = Program.cfg.AppSettings.Settings["NewUI"].Value;
+                _log.Info("NewUI=" + newUI + ", UiType=" + GetUiType() + ", data folder " + Program.cfg.AppSettings.Settings["FilePath"]?.Value);
                 mainForm = new MainForm();
                 if (newUI.Equals("true"))
                 {
@@ -94,9 +113,33 @@ namespace BspUniform1
             }
             else if (loginForm.DialogResult == DialogResult.Cancel)
             {
+                _log.Info("Login cancelled; BspUniform1 exits");
                 loginForm.Dispose();
                 return;
             }
+            _log.Info("BspUniform1 exiting");
+        }
+
+        // Writes crashes to the log. A UI-thread exception still gets the standard WinForms
+        // error dialog (Details / Continue / Quit), exactly as without a handler.
+        private static void HookUnhandledExceptions()
+        {
+            Application.ThreadException += (object sender, ThreadExceptionEventArgs e) =>
+            {
+                _log.Error("Unhandled exception on the UI thread", e.Exception);
+                using (ThreadExceptionDialog dialog = new ThreadExceptionDialog(e.Exception))
+                {
+                    if (dialog.ShowDialog() == DialogResult.Abort)
+                    {
+                        _log.Info("User chose to quit after the unhandled exception");
+                        Application.Exit();
+                    }
+                }
+            };
+            AppDomain.CurrentDomain.UnhandledException += (object sender, UnhandledExceptionEventArgs e) =>
+            {
+                _log.Fatal("Unhandled exception, terminating: " + e.IsTerminating, e.ExceptionObject as Exception);
+            };
         }
 
         static private bool testDbConnection()
@@ -104,10 +147,12 @@ namespace BspUniform1
             try
             {
                 var dc = new NpgSqlDataContext();
+                _log.Info("ENS database (PostgreSQL) reachable");
                 return true;
             }
             catch(Exception e)
             {
+                _log.Warn("ENS database (PostgreSQL) not reachable: " + e.Message);
                 return false;
             }
         }

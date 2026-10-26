@@ -30,6 +30,8 @@ namespace BspUniform1
         private const int SAMPLE_NUM_OF_THREE_MIN = 3 * 60 * 1000;
         private static Hashtable ht = new Hashtable();
 
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(FileExtractor));
+
         private Tuple<int, int> excerciseRangeTuple;
 
         private XmlNamespaceManager nsmgr;
@@ -102,6 +104,7 @@ namespace BspUniform1
             string destinationFileName = path + sourceFileInfo.Name.Replace(".", suffix+".");
 
             sourceFileInfo.CopyTo(destinationFileName, true);
+            _log.Info("Copied " + sourceXmlFile + " to " + destinationFileName + " for the " + suffix + " part");
             return destinationFileName;
         }
 
@@ -157,6 +160,7 @@ namespace BspUniform1
 
             int exerciseBgn = excerciseRangeTuple.Item1 * SAMPLE_RATE;
             int exerciseEnd = excerciseRangeTuple.Item2 * SAMPLE_RATE;
+            _log.Info("Cutting " + sourceXmlFile + " down to its " + suffix + " part (exercise " + excerciseRangeTuple.Item1 + "-" + excerciseRangeTuple.Item2 + " s)");
 
             if(FileExtractor.REST_SUFFIX.Equals(suffix))
             {
@@ -229,6 +233,7 @@ namespace BspUniform1
             }
 
             List<FileInfo> largeFiles = new List<FileInfo>();
+            _log.Info("Batch split/analysis of the " + suffix + " part: " + files.Length + " xml file(s) in " + dataPath + ", overwrite=" + overwrite);
 
             foreach (FileInfo file in files)
             {
@@ -242,13 +247,19 @@ namespace BspUniform1
                         {
                             Util.Instance.openRest(partFileName, false, quiet);
                         }
+                        else
+                        {
+                            _log.Info("Skipped (" + suffix + " part already done): " + file.FullName);
+                        }
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _log.Error("Splitting " + file.FullName + " (" + suffix + ") failed", ex);
                     continue;
                 }
             }
+            _log.Info("Batch split/analysis of the " + suffix + " part finished");
             return;
         }
 

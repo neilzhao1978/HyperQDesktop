@@ -1,4 +1,5 @@
 ﻿using BspUniform1.bspFileFormat;
+using log4net;
 using NPOI.SS.UserModel;
 using System;
 using System.Collections.Generic;
@@ -19,6 +20,8 @@ namespace BspUniform1
             InitializeComponent();
             Control.CheckForIllegalCrossThreadCalls = false;
         }
+
+        private static readonly ILog _log = LogManager.GetLogger(typeof(BatchAnalyzer));
 
         private Thread analyzerThread;
         private Process pro = null;
@@ -65,8 +68,11 @@ namespace BspUniform1
             finishedMi = 0;
             this.progressBar1.Value = 0;
             string filePath = cfg.AppSettings.Settings["FilePath"].Value;
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            _log.Info("Batch analysis started, data folder " + filePath);
             this.labelInfo.Text = "正在产生BSP文件。";
             batchBspFileGenerate(filePath);
+            _log.Info("Batch phase 1 (_bsp results) done after " + stopwatch.Elapsed.TotalSeconds.ToString("0") + " s");
 
             String path = this.cfg.AppSettings.Settings["FilePath"].Value;
             DirectoryInfo info = new DirectoryInfo(path);
@@ -78,15 +84,26 @@ namespace BspUniform1
             if (File.Exists(Util.Instance.StressWaveExeFile))
             {
                 this.labelInfo.Text = "正在产生波形文件。";
+                _log.Info("Batch phase 2 (wave .json, " + Util.Instance.StressWaveExeFile + ") for " + bspFiles.Count + " stress result(s)");
                 batchWaveAnalysis(bspFiles);
             }
-            
+            else
+            {
+                _log.Info("Batch phase 2 skipped: " + Util.Instance.StressWaveExeFile + " not found");
+            }
+
             if (File.Exists(Util.Instance.MiAnnExeFile))
             {
                 this.labelInfo.Text = "正在使用人工智能分析缺血。";
+                _log.Info("Batch phase 3 (AI ischemia _mi.json, " + Util.Instance.MiAnnExeFile + ") for " + bspFiles.Count + " stress result(s)");
                 batchMiAnalysis(bspFiles);
             }
+            else
+            {
+                _log.Info("Batch phase 3 skipped: " + Util.Instance.MiAnnExeFile + " not found");
+            }
 
+            _log.Info("Batch analysis finished in " + stopwatch.Elapsed.TotalSeconds.ToString("0") + " s");
             this.labelInfo.Text = "搞完哒。";
             this.progressBar1.Value = 100;
             enableAllButton(sender, e);
@@ -276,11 +293,11 @@ namespace BspUniform1
                 {
                     ThreadPool.QueueUserWorkItem(new WaitCallback(startWaveAnalysis), bspFile);
                 }
-                
+
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                _log.Error("Batch wave analysis failed to queue", ex);
             }
             lock (lockerWave)
             {
@@ -319,6 +336,7 @@ namespace BspUniform1
 
                 totalFiles = xmlFiles.Count;
                 fileCount = xmlFiles.Count;
+                _log.Info("Batch phase 1: " + xmlFiles.Count + " stress/rest recording(s) in " + filePath);
                 int minWorkerThreads = 10;
                 int maxWorkerThreads = 10;
 
@@ -345,7 +363,7 @@ namespace BspUniform1
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                _log.Error("Batch _bsp generation failed in " + filePath, ex);
             }
             lock (locker)
             {
@@ -372,23 +390,36 @@ namespace BspUniform1
             FileInfo xmlFile = obj as FileInfo;
             string xmlFilePath = xmlFile.FullName;
 
-            ECG_TYPE type = getFileType(xmlFile);
-            if (type == ECG_TYPE.STRESS)
+            // A worker-thread exception would end the whole program and leave the batch
+            // waiting forever, so a failing file is logged and counted as done.
+            try
             {
-                string fileWithoutExtension = System.IO.Path.GetFileNameWithoutExtension(xmlFilePath);
-                bool isAnalyzed = getIsAnalyzed(fileWithoutExtension);
-                if (!isAnalyzed)
+                ECG_TYPE type = getFileType(xmlFile);
+                if (type == ECG_TYPE.STRESS)
                 {
-                    Util.Instance.openStress(xmlFile.FullName, false, true);
+                    string fileWithoutExtension = System.IO.Path.GetFileNameWithoutExtension(xmlFilePath);
+                    bool isAnalyzed = getIsAnalyzed(fileWithoutExtension);
+                    if (!isAnalyzed)
+                    {
+                        Util.Instance.openStress(xmlFile.FullName, false, true);
+                    }
+                    else
+                    {
+                        _log.Info("Skipped (already analyzed): " + xmlFilePath);
+                    }
+                }
+                else if (type == ECG_TYPE.REST)
+                {
+                    Util.Instance.openRest(xmlFile.FullName, false, true);
+                }
+                else
+                {
+                    // do nothing
                 }
             }
-            else if (type == ECG_TYPE.REST)
+            catch (Exception ex)
             {
-                Util.Instance.openRest(xmlFile.FullName, false, true);
-            }
-            else
-            {
-                // do nothing
+                _log.Error("Batch analysis of " + xmlFilePath + " failed", ex);
             }
             lock (locker)
             {
@@ -414,7 +445,7 @@ namespace BspUniform1
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                _log.Error("Batch AI ischemia analysis failed to queue", ex);
             }
 
             lock (lockerMi)
@@ -462,8 +493,14 @@ namespace BspUniform1
             // pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = createExeArguments(inputfile.FullName, miJsonFileName);
-            pro.Start();
-            pro.WaitForExit();
+            try
+            {
+                Util.StartProcess(pro, true);
+            }
+            catch (Exception ex)
+            {
+                _log.Error("AI ischemia analysis of " + inputfile.FullName + " failed", ex);
+            }
 
             lock (lockerMi)
             {
@@ -505,8 +542,14 @@ namespace BspUniform1
             // pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = createExeArguments(inputfile.FullName, wavejsonFileName);
-            pro.Start();
-            pro.WaitForExit();
+            try
+            {
+                Util.StartProcess(pro, true);
+            }
+            catch (Exception ex)
+            {
+                _log.Error("Wave analysis of " + inputfile.FullName + " failed", ex);
+            }
             lock (lockerWave)
             {
                 finishedWave++;
@@ -585,10 +628,14 @@ namespace BspUniform1
         {
             string filePath = cfg.AppSettings.Settings["FilePath"].Value;
 
+            int filesBefore = Directory.Exists(filePath) ? Directory.GetFiles(filePath).Length : 0;
+            _log.Warn("Deleting all generated files (_bsp results, wave / AI .json, converted new_* files) in " + filePath);
             clearBspFile(filePath);
             clearWaveFile(filePath);
             clearMiFile(filePath);
             clearCoventedFile(filePath);
+            int filesAfter = Directory.Exists(filePath) ? Directory.GetFiles(filePath).Length : 0;
+            _log.Info("Deleted " + (filesBefore - filesAfter) + " generated file(s) from " + filePath);
         }
         private void buttonExportStress_Click(object sender, EventArgs e)
         {
@@ -663,8 +710,10 @@ namespace BspUniform1
 
             if (!hasBspFile)
             {
+                _log.Info("Excel export (" + ecgType + "): no results in " + path);
                 return;
             }
+            _log.Info("Excel export (" + ecgType + ") of " + bspFiles.Count + " result(s) to " + Path.Combine(path, targetExcelFileName));
             if (ecgType == ECG_TYPE.STRESS)
             {
                 exportStressBsp(targetExcelFileName, bspFiles);
@@ -703,6 +752,7 @@ namespace BspUniform1
                     }
                     catch (Exception err)
                     {
+                        _log.Error("Excel export: could not read " + (fi == null ? "?" : fi.FullName), err);
                         writer.WriteLine("文件：" + fi.FullName + "存在问题。未能导出，确定后继续。错误消息："
                             + err.Message + "innerException:" + (err.InnerException == null ? "" : err.InnerException.Message));
                     }
@@ -711,6 +761,7 @@ namespace BspUniform1
             }
 
             WriteItems2File(excelItems, targetExcelFileName);
+            _log.Info("Rest Excel export finished: " + excelItems.Count + " of " + bspFiles.Count + " result(s) exported");
             MessageBox.Show(String.Format("导出完毕，共导出{0}条数据。", excelItems.Count));
         }
 
@@ -1101,6 +1152,7 @@ namespace BspUniform1
             }
             catch (Exception e)
             {
+                _log.Error("Excel export could not write " + targetExcelFileName + " (is it open in Excel?)", e);
                 labelInfo.Text = "我异常了，你是不是打开了目标excel文件?";
             }
             
@@ -1175,6 +1227,7 @@ namespace BspUniform1
                     }
                     catch (Exception err)
                     {
+                        _log.Error("Excel export: could not read " + (fi == null ? "?" : fi.FullName), err);
                         writer.WriteLine("文件：" + fi.FullName + "存在问题。未能导出，确定后继续。错误消息："
                             + err.Message + "innerException:" + (err.InnerException == null ? "" : err.InnerException.Message));
                     }
@@ -1182,6 +1235,7 @@ namespace BspUniform1
                 }
             }
             WriteItems2File(excelItems, targetExcelFileName);
+            _log.Info("Stress Excel export finished: " + excelItems.Count + " of " + bspFiles.Count + " result(s) exported");
             MessageBox.Show(String.Format("导出完毕，共导出{0}条数据。错误信息保存在error.txt中", excelItems.Count));
         }
 
@@ -1693,6 +1747,7 @@ namespace BspUniform1
                 }
                 catch (Exception e)
                 {
+                    _log.Error("Excel export could not write " + targetExcelFileName + " (is it open in Excel?)", e);
                     labelInfo.Text = "我异常了，你是不是打开了目标excel文件?";
                 }
         }

@@ -93,7 +93,7 @@ namespace BspUniform1
             pro.StartInfo.Verb = "runas";
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = exeFile; //启动的程序路径
-            pro.Start();
+            Util.StartProcess(pro, false);
         }
 
         private Button btnStartHyperQ => startHyperQ;  // alias for readability
@@ -165,8 +165,8 @@ namespace BspUniform1
             try
             {
                 var settings = cfg.AppSettings.Settings;
-                exePath = settings["HyperQPath"]?.Value;
-                restPath = settings["HyperQRestPath"]?.Value;
+                exePath = Util.ResolveAppPath(settings["HyperQPath"]?.Value);
+                restPath = Util.ResolveAppPath(settings["HyperQRestPath"]?.Value);
                 if (string.IsNullOrWhiteSpace(exePath) || string.IsNullOrWhiteSpace(restPath))
                     throw new ConfigurationErrorsException("HyperQ paths are not configured.");
                 return true;
@@ -281,8 +281,7 @@ namespace BspUniform1
             // pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.Verb = "runas";
             pro.StartInfo.Arguments = createExeArguments(inputfile, output);
-            pro.Start();
-            pro.WaitForExit();
+            Util.StartProcess(pro, true);
         }
 
         private string createExeArguments(string input, string output)
@@ -420,7 +419,7 @@ namespace BspUniform1
 
         private bool TryStartHisConnector()
         {
-            string hisConnectorPath = cfg.AppSettings.Settings[HisConnectorPathKey]?.Value;
+            string hisConnectorPath = Util.ResolveAppPath(cfg.AppSettings.Settings[HisConnectorPathKey]?.Value);
             if (string.IsNullOrWhiteSpace(hisConnectorPath))
             {
                 return false;
@@ -438,7 +437,7 @@ namespace BspUniform1
                     pro.StartInfo.WorkingDirectory = workPath;
                 }
 
-                pro.Start();
+                Util.StartProcess(pro, false);
             }
             catch (Exception ex)
             {

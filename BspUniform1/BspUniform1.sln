@@ -9,7 +9,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BspUniform1", "BspUniform1\
 		{F969B245-DCD2-4AF6-AE74-E95F778D2339} = {F969B245-DCD2-4AF6-AE74-E95F778D2339}
 	EndProjectSection
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HyperQAnalysis", "..\HyperQ\HyperQAnalysis\HyperQAnalysis.csproj", "{CC0216E5-53D0-47E9-B25D-F3AFA04CA747}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HyperQAnalysis", "..\HyperQStress\HyperQAnalysis\HyperQAnalysis.csproj", "{CC0216E5-53D0-47E9-B25D-F3AFA04CA747}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "解决方案项", "解决方案项", "{21B58059-5B00-410D-A692-83399748F1DF}"
 EndProject

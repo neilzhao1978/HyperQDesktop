@@ -178,6 +178,7 @@ namespace BspUniform1
             isInternetAvailable = internetTest.IsInternetAvailable();
             if (!isInternetAvailable)
             {
+                License.Log.Warn("License push to branch " + branchName + " skipped: license server not reachable");
                 return false;
             }
 
@@ -196,6 +197,7 @@ namespace BspUniform1
             {
                 Console.WriteLine("pull result:" + result.Status.ToString());
             }
+            License.Log.Info("License pull on branch " + branchName + ": " + result.Status);
 
             var filter = new CommitFilter
             {
@@ -203,10 +205,12 @@ namespace BspUniform1
                 IncludeReachableFrom = branch.Tip
             };
             var unpushedCommits = repo.Commits.QueryBy(filter);
-            if (unpushedCommits.ToArray().Length > 0)
+            int unpushedCount = unpushedCommits.ToArray().Length;
+            if (unpushedCount > 0)
             {
                 PushOptions pushOptions = new PushOptions { CredentialsProvider = credHandler };
                 repo.Network.Push(branch, pushOptions);
+                License.Log.Info("License pushed " + unpushedCount + " commit(s) on branch " + branchName);
             }
             return true;
 
@@ -216,6 +220,9 @@ namespace BspUniform1
 
     internal class License
     {
+        // Never log the repository credentials above or below - only branch names, counts and results.
+        internal static readonly log4net.ILog Log = log4net.LogManager.GetLogger(typeof(License));
+
         private int leftNum;
         private int newAddedLicense = 0;
         private string machineCode;
@@ -251,11 +258,13 @@ namespace BspUniform1
             var absoluteRepoPath = Util.Instance.getAssemblyPath() + repoPath;
             if (!Directory.Exists(absoluteRepoPath))
             {
+                Log.Info("Cloning the license repository into " + absoluteRepoPath);
                 Repository.Clone(repoUrl, absoluteRepoPath, co);
             }
 
             this.LoadFromFile();
             this.Parse();
+            Log.Info("License loaded: " + LeftNum + " point(s) left");
             return "success";
         }
 
@@ -323,6 +332,7 @@ namespace BspUniform1
                 bool isRemoteBranchExists = isRemoteBranchExsits(branchName);
                 if(!isRemoteBranchExists)
                 {
+                    Log.Warn("No license branch for machine code " + branchName + " on the license server");
                     MessageBox.Show("远程文件不存在，请与客服联系");
                     return false;
                 }
@@ -342,6 +352,7 @@ namespace BspUniform1
             });
             this.LoadFromFile();
             this.Parse();
+            Log.Info("License branch " + branchName + " checked out (pull " + result.Status + "), " + LeftNum + " point(s) left");
             return true;
         }
 
@@ -359,11 +370,13 @@ namespace BspUniform1
             bool rightLicenseFile = LicenseContext.RelatedMachineCode == Util.Instance.getMachineCode();
             if(!rightLicenseFile)
             {
+                Log.Warn("License check failed: the license file belongs to another machine code");
                 return false;
             }
             bool isAvaliable = License.instance.IsInited();
             if(!isAvaliable)
             {
+                Log.Warn("License check failed: the license repository has not been set up");
                 return false;
             }
             
@@ -413,11 +426,13 @@ namespace BspUniform1
                 }
                 AddNewCommit("add new license.",isIncrease:true);
                 new CommitPusher().Push(branchName);
+                Log.Info("License: " + addedNum + " point(s) added on branch " + branchName + ", " + LicenseContext.LeftNum + " left");
 
                 return "success";
             }
             catch (Exception ex)
             {
+                Log.Error("Adding " + addedNum + " license point(s) on branch " + branchName + " failed", ex);
                 return "increase failed";
             }
         }
@@ -456,10 +471,12 @@ namespace BspUniform1
             string resutl = this.DecreaseLeftNum();
             if (resutl != "success")
             {
+                Log.Warn("Using a license point failed: " + resutl);
                 return resutl;
             }
             this.SaveToFile();
             this.AddNewCommit("use license");
+            Log.Info("License point used, " + LeftNum + " left");
 
             return "success";
         }
