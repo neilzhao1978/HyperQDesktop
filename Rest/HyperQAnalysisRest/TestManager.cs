@@ -41,6 +41,8 @@ namespace HyperQAnalysisRest
 
 		public string Department { get; set; }
 
+		public string BedNo { get; set; }
+
 		// File the currently loaded test came from: the vendor XML for a fresh analysis, the
 		// "<name>_bsp" record when a saved test is opened. Transient only - not part of the
 		// _bsp serialization - and used to name exported files after the original recording.
@@ -296,6 +298,7 @@ namespace HyperQAnalysisRest
 			InpatientNo = string.Empty;
 			HospitalName = string.Empty;
 			Department = string.Empty;
+			BedNo = string.Empty;
 			if (_patientInfo == null)
 			{
 				return;
@@ -305,7 +308,8 @@ namespace HyperQAnalysisRest
 			InpatientNo = examInfo.InpatientNo;
 			HospitalName = examInfo.HospitalName;
 			Department = examInfo.Department;
-			_log.Info("ENS exam info for patient id '" + _patientInfo.Id + "': outpatient='" + OutpatientNo + "', inpatient='" + InpatientNo + "', hospital='" + HospitalName + "', department='" + Department + "'");
+			BedNo = examInfo.BedNo;
+			_log.Info("ENS exam info for patient id '" + _patientInfo.Id + "': outpatient='" + OutpatientNo + "', inpatient='" + InpatientNo + "', bed='" + BedNo + "', hospital='" + HospitalName + "', department='" + Department + "'");
 		}
 #endif
 

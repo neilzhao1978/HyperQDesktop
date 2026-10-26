@@ -79,6 +79,18 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <!--
+    App-local x86 VC++ 2015-2022 runtime (2026-10-26): BSP_Engine_Algorithm.dll and
+    AlgorithmInterface.dll import MSVCP140/VCRUNTIME140, so without these next to the
+    exe a PC needs the VC++ redistributable installed. See ..\libs\vcruntime\README.md.
+  -->
+  <ItemGroup>
+    <None Include="..\libs\vcruntime\*.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
   <ItemGroup>
     <!-- DAQInterface comes from the in-solution decompiled project (not the
          libs\ binary): the Edan reader added 2026-08 only exists in the

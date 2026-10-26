@@ -24,6 +24,9 @@ namespace HyperQAnalysisRest.Ens
 
 		/// <summary>申请科室.</summary>
 		public string Department { get; set; } = string.Empty;
+
+		/// <summary>病床号 (exam_master.sickbed_no) — normally set only for an inpatient record.</summary>
+		public string BedNo { get; set; } = string.Empty;
 	}
 
 	/// <summary>
@@ -63,6 +66,7 @@ namespace HyperQAnalysisRest.Ens
 		private const string MOCK_INPATIENT_NO = "ZY20260903001";
 		private const string MOCK_HOSPITAL_NAME = "示范人民医院";
 		private const string MOCK_DEPARTMENT = "心血管内科门诊";
+		private const string MOCK_BED_NO = "12";
 
 		private static readonly EnsDbReader _instance = new EnsDbReader();
 
@@ -200,13 +204,15 @@ namespace HyperQAnalysisRest.Ens
 				if (_mockMode == "inpatient" || _mockMode == "both")
 				{
 					examInfo.InpatientNo = MOCK_INPATIENT_NO;
+					examInfo.BedNo = MOCK_BED_NO;
 				}
 				examInfo.HospitalName = MOCK_HOSPITAL_NAME;
 				examInfo.Department = MOCK_DEPARTMENT;
 				return examInfo;
 			}
-			if (TryGetExamRow(patientId, out var patientSource, out var visitId, out var department))
+			if (TryGetExamRow(patientId, out var patientSource, out var visitId, out var department, out var bedNo))
 			{
+				examInfo.BedNo = bedNo;
 				if (patientSource == SOURCE_OUTPATIENT)
 				{
 					examInfo.OutpatientNo = visitId;
@@ -227,13 +233,15 @@ namespace HyperQAnalysisRest.Ens
 		/// (the 门诊号 for an outpatient, the 住院号 for an inpatient) and requesting department
 		/// (申请科室). The department is resolved through req_dept_dict exactly as the ENS
 		/// view_case_information view does, falling back to the denormalized req_dept_name column.
+		/// The bed number (病床号) is exam_master.sickbed_no, trimmed.
 		/// Returns false when the id is unknown or the database is unreachable.
 		/// </summary>
-		public bool TryGetExamRow(string patientId, out string patientSource, out string visitId, out string department)
+		public bool TryGetExamRow(string patientId, out string patientSource, out string visitId, out string department, out string bedNo)
 		{
 			patientSource = string.Empty;
 			visitId = string.Empty;
 			department = string.Empty;
+			bedNo = string.Empty;
 			if (string.IsNullOrWhiteSpace(patientId) || string.IsNullOrEmpty(_connectionString))
 			{
 				return false;
@@ -244,7 +252,8 @@ namespace HyperQAnalysisRest.Ens
 				{
 					connection.Open();
 					string query = "SELECT em.patient_source, em.visit_id, " +
-						"COALESCE(NULLIF(btrim(rd.dept_name), ''), NULLIF(btrim(em.req_dept_name), ''), '') AS department " +
+						"COALESCE(NULLIF(btrim(rd.dept_name), ''), NULLIF(btrim(em.req_dept_name), ''), '') AS department, " +
+						"COALESCE(btrim(em.sickbed_no), '') AS bed_no " +
 						"FROM exam_master em " +
 						"LEFT JOIN req_dept_dict rd ON rd.dept_code = em.req_dept " +
 						"WHERE em.patient_id = @patientId OR em.patient_id = @ensPatientId " +
@@ -269,6 +278,10 @@ namespace HyperQAnalysisRest.Ens
 								if (!reader.IsDBNull(2))
 								{
 									department = reader.GetString(2);
+								}
+								if (!reader.IsDBNull(3))
+								{
+									bedNo = reader.GetString(3);
 								}
 								return true;
 							}

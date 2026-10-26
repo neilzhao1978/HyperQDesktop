@@ -51,9 +51,11 @@ namespace HyperQAnalysisRest
 				autoPrintMode = args.Any((string a) => a == "-p");
 				hiddenMode = args.Any((string a) => a == "-h");
 			}
-			logger.Info("Starting HyperQAnalysisRest " + Texts.ProductVersion);
+			logger.Info("Starting HyperQAnalysisRest " + Texts.ProductVersion + ", args: [" + string.Join(" ", args ?? new string[0]) + "]");
+			HookUnhandledExceptions(logger);
 			if (!CheckFreeSpace(drive))
 			{
+				logger.Warn("Not started: free disk space or RAM is below the MIN_DISK_SPACE_MB / MIN_RAM_SPACE_MB settings");
 				return;
 			}
 			// Opens the ENS connection on a background thread, so the first exam-info lookup is
@@ -102,6 +104,28 @@ namespace HyperQAnalysisRest
 			}
 			Application.Run(MainWinHandle);
 			logger.Info("HyperQRest ended");
+		}
+
+		// Writes crashes to the log. A UI-thread exception still gets the standard WinForms
+		// error dialog (Details / Continue / Quit), exactly as without a handler.
+		private static void HookUnhandledExceptions(ILog logger)
+		{
+			Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
+			{
+				logger.Error("Unhandled exception on the UI thread", e.Exception);
+				using (ThreadExceptionDialog threadExceptionDialog = new ThreadExceptionDialog(e.Exception))
+				{
+					if (threadExceptionDialog.ShowDialog() == DialogResult.Abort)
+					{
+						logger.Info("User chose to quit after the unhandled exception");
+						Application.Exit();
+					}
+				}
+			};
+			AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e)
+			{
+				logger.Fatal("Unhandled exception, terminating: " + e.IsTerminating, e.ExceptionObject as Exception);
+			};
 		}
 
 		private static string sha256(string input)

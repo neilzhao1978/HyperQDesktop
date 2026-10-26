@@ -11,11 +11,20 @@ namespace PrintPlugin
     ///   Legacy ("Rprint_template_old.xlsx") - no exam-info header, parameter row 7,
     ///           indicator rows 11-16, and two conclusions: 1、常规心电图报告 (A19) plus
     ///           2、高频QRS静息检测报告 (A22).
-    ///   Current ("Rprint_template.xlsx")    - hospital name in the title, ID / 门诊号 /
+    ///   Previous - hospital name in the title, ID / 门诊号 /
     ///           住院号 / 申请科室 / 检查时间, height/weight/BMI on their own row 3 with the
     ///           units inside the captions (身高(cm)：) rather than in cells of their own,
     ///           everything below shifted down two rows (parameters in row 9, indicators in
     ///           13-18), and a single 高频QRS静息检测结论 (A20) - the ECG report block is gone.
+    ///   Current (2026-10-26, "Rprint_template.xlsx") - A1 holds the hospital name on its
+    ///           own and the report title moved to its own row 2; the exam info is regrouped
+    ///           (row 3 姓名/性别/年龄, row 4 申请科室/门诊号/住院号/病床号, row 5 身高/体重/BMI,
+    ///           row 6 用药) with no ID field and a new 病床号; everything below is one row
+    ///           lower than Previous (parameters in row 10, indicators 14-19) and the
+    ///           conclusion caption is now 检测结论： (A20) with its text in A21.
+    ///
+    /// Current is recognised first, by the report title in A2 (every older flavour has
+    /// 姓名： there); the other two by their conclusion labels.
     ///
     /// A null cell address means "this flavour has no such field" - the writers skip it,
     /// which is how the 常规心电图报告 conclusion is filled on the old template only.
@@ -43,9 +52,18 @@ namespace PrintPlugin
         private const int LABEL_SCAN_FIRST_ROW = 15;
         private const int LABEL_SCAN_LAST_ROW = 30;
 
-        // Title
+        // The current template has the report title on its own row 2 (A1 is the hospital).
+        private const string REPORT_TITLE_PREFIX = "高频QRS检查与分析报告";
+        private const string REPORT_TITLE_ROW2_CELL = "A2";
+
+        /// <summary>Layout name, for logging.</summary>
+        public string Name { get; private set; }
+
+        // Title. Older flavours prefix the hospital name to the title in TitleCell; the
+        // current one has a cell of its own for it (HospitalCell) and a fixed title row.
         public string TitleCell { get; private set; }
         public string ReportTitle { get; private set; }
+        public string HospitalCell { get; private set; }
 
         // Patient information / exam info
         public string PatientNameCell { get; private set; }
@@ -54,6 +72,7 @@ namespace PrintPlugin
         public string PatientIdCell { get; private set; }
         public string OutpatientNoCell { get; private set; }
         public string InpatientNoCell { get; private set; }
+        public string BedNoCell { get; private set; }
         public string DepartmentCell { get; private set; }
         public string PatientHeightCell { get; private set; }
         public string PatientWeightCell { get; private set; }
@@ -97,6 +116,8 @@ namespace PrintPlugin
 
         public static readonly RestReportTemplate Legacy = new RestReportTemplate
         {
+            Name = "Legacy",
+
             PatientNameCell = "B2",
             PatientGenderCell = "D2",
             PatientAgeCell = "F2",
@@ -121,8 +142,10 @@ namespace PrintPlugin
             FinalConclusionCell = "A22"  // 2、高频QRS静息检测报告
         };
 
-        public static readonly RestReportTemplate Current = new RestReportTemplate
+        public static readonly RestReportTemplate Previous = new RestReportTemplate
         {
+            Name = "Previous",
+
             TitleCell = "A1",
             ReportTitle = "高频QRS检查与分析报告（Rest）",
 
@@ -155,11 +178,49 @@ namespace PrintPlugin
             FinalConclusionCell = "A20"  // 高频QRS静息检测结论
         };
 
+        public static readonly RestReportTemplate Current = new RestReportTemplate
+        {
+            Name = "Current",
+
+            HospitalCell = "A1",        // A1:O1, the hospital name alone; title fixed in A2
+
+            PatientNameCell = "B3",     // caption 姓名： A3
+            PatientGenderCell = "D3",   // caption 性别： C3
+            PatientAgeCell = "G3",      // caption 年龄： F3
+            DepartmentCell = "B4",      // caption 申请科室： A4
+            OutpatientNoCell = "D4",    // caption 门诊号： C4
+            InpatientNoCell = "G4",     // caption 住院号： F4
+            BedNoCell = "J4",           // caption 病床号： I4
+            PatientHeightCell = "B5",   // caption 身高(cm)： A5
+            PatientWeightCell = "D5",   // caption 体重(kg)： C5
+            PatientBmiCell = "G5",      // caption BMI(kg/m2)： F5
+            MedicationCell = "B6",      // B6:O6, caption 用药(48h)： A6
+            ExamTimeCell = "I22",       // I22:K22, caption 检查时间： H22
+
+            RestingHrCell = "B10",      // the "结果" row; captions in row 9
+            HighFreqQrsDurationCell = "C10",
+            PeakVoltageMaxCell = "E10",
+            PeakVoltageMinCell = "G10",
+            PeakVoltageAvg12Cell = "I10",
+            PeakVoltageAvgLimbCell = "K10",
+            PeakVoltageAvgChestCell = "M10",
+            VoltageRatioCell = "O10",
+
+            LeadTableStartRow = 14,     // lead header row 13
+            LeadTableCols = new[] { "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N" },
+
+            EcgConclusionCell = null,    // no 常规心电图报告 section on this template
+            FinalConclusionCell = "A21"  // A21:O21, caption A20 检测结论：
+        };
+
         /// <summary>
         /// Recognises the flavour of a template from its conclusion labels.
         /// </summary>
         public static RestReportTemplate Detect(ExcelWorksheet ws)
         {
+            if (GetText(ws, REPORT_TITLE_ROW2_CELL).StartsWith(REPORT_TITLE_PREFIX, StringComparison.Ordinal))
+                return Current;
+
             for (int row = LABEL_SCAN_FIRST_ROW; row <= LABEL_SCAN_LAST_ROW; row++)
             {
                 string label = GetText(ws, "A" + row);
@@ -168,7 +229,7 @@ namespace PrintPlugin
                 if (label.StartsWith(ECG_REPORT_LABEL, StringComparison.Ordinal))
                     return Legacy;
                 if (label.StartsWith(HQ_CONCLUSION_LABEL, StringComparison.Ordinal))
-                    return Current;
+                    return Previous;
             }
 
             _log.Warn("Report sheet carries neither a 1、常规心电图报告 nor a 高频QRS静息检测结论 label; assuming the current template");

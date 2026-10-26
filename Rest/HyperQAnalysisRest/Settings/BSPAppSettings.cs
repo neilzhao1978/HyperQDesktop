@@ -190,10 +190,11 @@ namespace HyperQAnalysisRest.Settings
 				streamWriter.Write(stringBuilder.ToString().Trim('\r', '\n'));
 				streamWriter.Close();
 				fileStream.Close();
+				_log.Info("Setting changed: " + propertyKey + " = " + ((propertyKey == "LICENSE") ? "(hidden)" : param) + " (" + GetPropFile() + ")");
 			}
 			catch (Exception ex)
 			{
-				_log.Error(ex);
+				_log.Error("Failed to save setting " + propertyKey, ex);
 				success = false;
 			}
 			return success;

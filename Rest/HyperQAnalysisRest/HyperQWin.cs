@@ -449,6 +449,7 @@ namespace HyperQAnalysisRest
 			bool haspValid = ChecksValidHasp(BSPMessageBox.MessageBoxIcon.Error);
 			if (!haspValid && !ChecksValidSoftHasp(BSPMessageBox.MessageBoxIcon.Error))
 			{
+				_log.Warn("Analysis of " + filename + " cancelled: no valid license");
 				return;
 			}
 			int numberOfTests = (haspValid ? 1000 : 0);
@@ -458,9 +459,15 @@ namespace HyperQAnalysisRest
 				{
 					if (!GetNewLicense())
 					{
+						_log.Warn("Analysis of " + filename + " cancelled: no license tests left and no new key entered");
 						return;
 					}
 				}
+				_log.Info("License test used for " + filename + "; tests remaining: " + numberOfTests);
+			}
+			else
+			{
+				_log.Info("HASP dongle license used for " + filename);
 			}
 			if (restTestHistorys == null)
 			{
@@ -523,6 +530,7 @@ namespace HyperQAnalysisRest
 			string fulFile = StoreTests.GetFulFile(xmlFile);
 			StoreTests.LoadTestHistorys(_currBspFile, out var restTestHistorys);
 			restTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(restTestHistorys[restTestHistorys.Count - 1].Index + 1));
+			_log.Info("Re-analyzing " + xmlFile + " with the current settings; replacing " + _currBspFile);
 			File.Delete(_currBspFile);
 			CalcAnalysis(xmlFile, fulFile, restTestHistorys);
 		}
@@ -855,6 +863,7 @@ namespace HyperQAnalysisRest
 				licenseWin.Title = licenseTitle;
 			}
 			licenseWin.Icon = BSPMessageBox.MessageBoxIcon.Error;
+			_log.Info("License dialog shown" + ((licenseTitle != null) ? (": " + licenseTitle) : ""));
 			if (base.InvokeRequired)
 			{
 				Invoke((MethodInvoker)delegate
@@ -879,6 +888,7 @@ namespace HyperQAnalysisRest
 			{
 				valid = false;
 			}
+			_log.Info(valid ? "New license key applied" : "License dialog closed without a valid key");
 			return valid;
 		}
 

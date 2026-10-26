@@ -117,7 +117,7 @@ public class RestExcelReportExporter
         // Which flavour of the template is installed - the cell addresses differ, and
         // only the old one has a 常规心电图报告 conclusion to fill.
         RestReportTemplate layout = RestReportTemplate.Detect(ws);
-        _log.Info($"Report template layout: {(layout.HasEcgReport ? "常规心电图报告 + 高频QRS静息检测报告" : "高频QRS静息检测结论")}");
+        _log.Info($"Report template layout: {layout.Name} ({(layout.HasEcgReport ? "常规心电图报告 + 高频QRS静息检测报告" : "高频QRS静息检测结论")})");
 
         WritePatientInfo(ws, layout);
         WriteExamInfo(ws, layout);
@@ -155,20 +155,31 @@ public class RestExcelReportExporter
 
         Set(ws, layout.OutpatientNoCell, testManager.OutpatientNo);
         Set(ws, layout.InpatientNoCell, testManager.InpatientNo);
+        Set(ws, layout.BedNoCell, testManager.BedNo);
         Set(ws, layout.DepartmentCell, testManager.Department);
 
         Persistence.DataObj.AnalysisTestInfo testInfo = testManager.AnalysisTestInfo;
         if (testInfo != null && testInfo.StartTime != DateTime.MinValue)
             Set(ws, layout.ExamTimeCell, testInfo.StartTime.ToString("yyyy-MM-dd"));
 
-        // The template ships with one hospital's name in the title, so the title is always
-        // rewritten: prefixed with the name the ENS record carries when there is one, and with
-        // the bare report title when there is none (no custom_title row and no "ensHospitalName"
-        // setting), rather than leaving another site's name in the printout.
-        string hospitalName = testManager.HospitalName;
-        Set(ws, layout.TitleCell, string.IsNullOrWhiteSpace(hospitalName)
-            ? layout.ReportTitle
-            : hospitalName.Trim() + "  " + layout.ReportTitle);
+        // The current template keeps the hospital name alone in A1 (the title has a row of
+        // its own), so it is written as is - empty when ENS and the "ensHospitalName"
+        // setting have none, never another site's name left in the template.
+        // Older templates ship with one hospital's name in the title, so there the title is
+        // always rewritten: prefixed with the name when there is one, the bare title if not.
+        string hospitalName = (testManager.HospitalName ?? string.Empty).Trim();
+        if (layout.HospitalCell != null)
+        {
+            Set(ws, layout.HospitalCell, hospitalName);
+        }
+        else
+        {
+            Set(ws, layout.TitleCell, hospitalName.Length == 0
+                ? layout.ReportTitle
+                : hospitalName + "  " + layout.ReportTitle);
+        }
+        if (hospitalName.Length == 0)
+            _log.Warn("No hospital name (ENS custom_title or the ensHospitalName setting); the report header is left without one");
     }
 
     // Main indicators, the "结果" row
