@@ -251,7 +251,7 @@ namespace BspUniform1
             this.textBoxRestHyperQPath.Text = @"..\Analyzer Rest\bin\HyperQAnalysisRest.exe";
             this.textBoxAcdPath.Text = @".\bsp.exe";
             this.comboBoxUiType.SelectedItem = Program.UiTypeChangsha;
-            this.textBoxHisConnectorPath.Text = @".\DongshengHisConnector.exe";
+            this.textBoxHisConnectorPath.Text = @".\DongShengHisConnector\DongshengHisConnector.exe";
             this.textBoxPdfFilesPath.Text = @"C:\SE-1515\Export";
         }
 
