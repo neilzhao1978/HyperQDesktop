@@ -989,6 +989,7 @@ namespace PrintPlugin
 
                 using (reportDocument)
                 {
+                    PrepareHostPage();
                     if (this._hostPrintForm != null)
                     {
                         this._hostPrintForm.Execute(reportDocument);
@@ -1040,6 +1041,7 @@ namespace PrintPlugin
                 {
                     File.Delete(pdfOutputPath);
                 }
+                PrepareHostPage();
                 sent = _hostPrintForm.Execute(reportDocument, pdfOutputPath);
             }
             if (!sent)
@@ -2045,6 +2047,7 @@ namespace PrintPlugin
                     {
                         File.Delete(pdfOutputPath);   // the dialog already confirmed the overwrite
                     }
+                    PrepareHostPage();
                     sent = this._hostPrintForm.Execute(reportDocument, pdfOutputPath);
                 }
                 if (!savePdf)

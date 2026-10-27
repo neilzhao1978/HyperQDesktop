@@ -81,7 +81,6 @@ namespace HyperQAnalysis.Printouts
 			labelHeight.Text = heightText;
 			int sec = testManager.StartRecovery - testManager.StartStress;
 			labelDuration.Text = DateUtils.TimeToString(sec) + " " + Texts.LabelMinutes;
-			topLabelProtocol_off.Text = testManager.AnalysisTestInfo.Protocol;
 			int maxHR = DataManager.GetInstance().HRHandler.GetMaxHR();
 			int maxHRPercent = -1;
 			if (float.TryParse(labelAge.Text, out var ageValue) && ageValue > 0f)
@@ -109,12 +108,25 @@ namespace HyperQAnalysis.Printouts
 			labelSummaryDesc.Visible = false;
 			labelSummaryDesc.Text = "";
 			labelQRS.Text = TestManager.GetInstance().GetQRSDuration() + $" {Texts.Milliseconds}";
-			// ENS exam info. The values are transient on TestManager (not part of the _bsp record),
-			// and stay empty when the ENS lookup found nothing - the caption is still printed.
-			labelHospitalName.Text = testManager.HospitalName ?? "";
-			labelDepartment.Text = testManager.Department ?? "";
-			labelOutpatientNo.Text = testManager.OutpatientNo ?? "";
-			labelInpatientNo.Text = testManager.InpatientNo ?? "";
+			RefreshExamInfo();
+		}
+
+		/// <summary>
+		/// The exam info the print plugin published (TestManager.ExamInfo): hospital,
+		/// department, visit numbers and 运动方案. The page is drawn from these labels when it
+		/// prints, so the plugin calls this (through PrintForm.RefreshExamInfo) right before
+		/// printing - the page was populated before the plugin had its values. Empty values
+		/// leave the label blank; the caption is still printed.
+		/// </summary>
+		public void RefreshExamInfo()
+		{
+			TestManager testManager = TestManager.GetInstance();
+			ExamInfo examInfo = testManager.ExamInfo;
+			labelHospitalName.Text = examInfo.HospitalName;
+			labelDepartment.Text = examInfo.Department;
+			labelOutpatientNo.Text = examInfo.OutpatientNo;
+			labelInpatientNo.Text = examInfo.InpatientNo;
+			topLabelProtocol_off.Text = (examInfo.Protocol.Length > 0) ? examInfo.Protocol : (testManager.AnalysisTestInfo?.Protocol ?? "");
 		}
 
 		protected override void Dispose(bool disposing)

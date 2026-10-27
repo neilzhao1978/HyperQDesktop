@@ -217,17 +217,9 @@ namespace HyperQAnalysis.TestMetaDataParsers
 				{
 					_testInfo.TestType = "Rest";
 				}
-#if !HEADLESS
 				// The outpatient (门诊号) / inpatient (住院号) numbers, hospital name (医院名称) and
-				// requesting department (申请科室) are not present in the Edan XML, so they are looked
-				// up in the ENS database by the patient id parsed above. Only for the test being
-				// opened: listing the saved tests parses every meta file in the folder, which
-				// would turn one database round trip into one per file.
-				if (!isSavedTest)
-				{
-					TestManager.GetInstance().RefreshEnsExamInfo();
-				}
-#endif
+				// requesting department (申请科室) are not in the Edan XML; the print plugin looks
+				// them up in the ENS database and hands them to TestManager (SetExamInfo).
 			}
 			catch (Exception ex)
 			{

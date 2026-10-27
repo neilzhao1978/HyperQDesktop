@@ -16,10 +16,18 @@ namespace PrintPlugin
     // format comes from bsp.properties, see StressReportFactories), so a format with other
     // fields gets other boxes without touching the form. ENS values only fill what is still
     // empty: what the recording, the analysis or a saved report already gives stays.
+    //
+    // This form is the only place that reads ENS. What it ends up with is published to the
+    // analyzer (TestManager.SetExamInfo): the main window's patient panel shows it, and the
+    // printout's page is refreshed from it right before printing.
     public partial class MedicalAnalysisForm
     {
         private const int EXAM_INFO_PANEL_WIDTH = 270;
         private const int EXAM_INFO_ROW_HEIGHT = 30;
+
+        // Longest the form waits for the ENS lookup; the lookup's own connect and command
+        // timeouts (5 s / 10 s) normally end it sooner when the server is unreachable.
+        private const int ENS_WAIT_SECONDS = 15;
 
         private IStressReportFactory _reportFactory;
         private IReadOnlyList<ReportField> _examInfoFields = new List<ReportField>();
@@ -41,6 +49,8 @@ namespace PrintPlugin
             BuildExamInfoPanel();
             txtHeight.TextChanged += (s, e) => UpdateBmi();
             txtWeight.TextChanged += (s, e) => UpdateBmi();
+            // Edits made on the form reach the main window even without printing.
+            this.FormClosed += (s, e) => PublishExamInfo();
         }
 
         // One caption + box per field, in a group to the right of the existing form.
@@ -156,8 +166,19 @@ namespace PrintPlugin
 
         // ---------------------------------------------------------------- ENS -------------
 
-        // Dialog: waits for TestManager's lookup without blocking the window; 打印 / 保存PDF
-        // stay disabled until it has answered or timed out.
+        // The ENS exam of the loaded test, looked up on a worker thread. Keyed on the exam id
+        // the recording carries (see EnsExamKey); the task never faults.
+        private Task<EnsExamRecord> StartEnsLookup()
+        {
+            EnsExamKey key = EnsExamKey.FromTest(testManager.CurrentTestFile,
+                                                 testManager.PatientInfo?.Id,
+                                                 testManager.AnalysisTestInfo?.StartTime ?? DateTime.MinValue);
+            _log.Info("ENS lookup started for " + key);
+            return EnsDbReader.Instance.GetExamRecordAsync(key);
+        }
+
+        // Dialog: runs the lookup without blocking the window; 打印 / 保存PDF stay disabled
+        // until it has answered or timed out.
         private async void BeginApplyEnsExam()
         {
             _ensLoading = true;
@@ -165,9 +186,8 @@ namespace PrintPlugin
             lblEnsStatus.Text = "正在读取ENS数据库…";
             try
             {
-                testManager.RefreshEnsExamInfo(retryIfNotFound: true);
-                Task<EnsExamRecord> lookup = testManager.GetEnsExamAsync();
-                Task finished = await Task.WhenAny(lookup, Task.Delay(TimeSpan.FromSeconds(PrintManager.ENS_WAIT_SECONDS)));
+                Task<EnsExamRecord> lookup = StartEnsLookup();
+                Task finished = await Task.WhenAny(lookup, Task.Delay(TimeSpan.FromSeconds(ENS_WAIT_SECONDS)));
                 if (IsDisposed) return;
                 if (finished == lookup)
                 {
@@ -175,8 +195,9 @@ namespace PrintPlugin
                 }
                 else
                 {
-                    _log.Warn("ENS lookup did not answer within " + PrintManager.ENS_WAIT_SECONDS + " s; the form keeps its own values");
+                    _log.Warn("ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the form keeps its own values");
                     lblEnsStatus.Text = "ENS数据库无响应，相关项目请手动填写。";
+                    PublishExamInfo();
                 }
             }
             catch (Exception ex)
@@ -197,8 +218,39 @@ namespace PrintPlugin
         // Headless paths (AutoPrint, ExportReport): wait for the lookup on the calling thread.
         private EnsExamRecord WaitForEnsExam()
         {
-            testManager.RefreshEnsExamInfo(retryIfNotFound: true);
-            return testManager.WaitForEnsExam(TimeSpan.FromSeconds(PrintManager.ENS_WAIT_SECONDS));
+            Task<EnsExamRecord> lookup = StartEnsLookup();
+            if (lookup.Wait(TimeSpan.FromSeconds(ENS_WAIT_SECONDS)))
+            {
+                return lookup.Result;
+            }
+            _log.Warn("ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the report keeps its own values");
+            return new EnsExamRecord();
+        }
+
+        /// <summary>
+        /// Hands the form's exam information - ENS values plus the operator's edits - to the
+        /// analyzer, which shows it in the main window and on the printout.
+        /// </summary>
+        private void PublishExamInfo()
+        {
+            if (testManager == null) return;   // the form never loaded a test
+            testManager.SetExamInfo(new HyperQAnalysis.ExamInfo
+            {
+                HospitalName = _data.GetExamInfo(ExamInfoField.HospitalName),
+                Department = _data.GetExamInfo(ExamInfoField.Department),
+                OutpatientNo = _data.GetExamInfo(ExamInfoField.OutpatientNo),
+                InpatientNo = _data.GetExamInfo(ExamInfoField.InpatientNo),
+                BedNo = _data.GetExamInfo(ExamInfoField.BedNo),
+                Protocol = _data.GetExamInfo(ExamInfoField.Protocol)
+            });
+        }
+
+        // Right before the host page prints: publish the form's current values and redraw the
+        // page's exam-info labels from them (the page was built before the plugin had them).
+        private void PrepareHostPage()
+        {
+            PublishExamInfo();
+            _hostPrintForm?.RefreshExamInfo();
         }
 
         /// <summary>
@@ -216,6 +268,7 @@ namespace PrintPlugin
             {
                 lblEnsStatus.Text = "ENS数据库中未找到本次检查，相关项目请手动填写。";
                 _log.Info("No ENS exam for this test; the exam information stays as it is");
+                PublishExamInfo();
                 return;
             }
 
@@ -261,6 +314,7 @@ namespace PrintPlugin
 
             lblEnsStatus.Text = "已匹配ENS检查 " + exam.ExamId + "（" + DescribeMatch(exam.MatchedBy) + "）";
             _log.Info("Print form filled from " + exam);
+            PublishExamInfo();
         }
 
         private void FillIfEmpty(ExamInfoField key, string value)

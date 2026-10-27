@@ -17,9 +17,10 @@ namespace DAQInterface.Edan
 	/// decompiled assembly.
 	///
 	/// Lives in DAQInterface (retargeted net40 -> net48 so it can reference Npgsql 3.2.7) alongside
-	/// the other Edan device code. TestManager starts a lookup in the background whenever a test
-	/// is opened (<see cref="GetExamRecordAsync"/>); the patient panel, the printout and the print
-	/// plugin all use its result.
+	/// the other Edan device code. Only the print plugin uses it: its form looks the exam up when
+	/// it opens (<see cref="GetExamRecordAsync"/>) and publishes the result to the analyzer
+	/// (TestManager.SetExamInfo), whose patient panel and printout then show it. The analyzer
+	/// itself never connects to ENS.
 	/// </summary>
 	public sealed class EnsDbReader
 	{

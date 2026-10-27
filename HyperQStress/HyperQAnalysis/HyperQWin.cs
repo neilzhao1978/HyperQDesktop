@@ -93,7 +93,7 @@ namespace HyperQAnalysis
 			InitializeComponent();
 			InitResources();
 			InitLabels();
-			TestManager.GetInstance().EnsExamChanged += TestManager_EnsExamChanged;
+			TestManager.GetInstance().ExamInfoChanged += TestManager_ExamInfoChanged;
 			if (AppType.CurrentAppType == AppType.ApplicationType.HyperBio || AppType.CurrentAppType == AppType.ApplicationType.HyperQCQ)
 			{
 				pictureBox6.Image = HyperQAnalysis.Properties.Resources.HyperBio_logo;
@@ -254,23 +254,27 @@ namespace HyperQAnalysis
 			}
 			patientTestInfoControl.Info.PatientHeight = Localization.CultureHeightStr(patientInfo.Height);
 			patientTestInfoControl.Info.PatientWeight = Localization.CultureWeightStr(patientInfo.Weight);
-			patientTestInfoControl.Info.Protocol = analysisTestInfo.Protocol;
 			int sec = TestManager.GetInstance().StartRecovery - TestManager.GetInstance().StartStress;
 			patientTestInfoControl.Info.Duration = DateUtils.TimeToString(sec) + " " + Texts.LabelMinutes;
-			UpdateEnsLabels();
+			UpdateExamInfoLabels();
 		}
 
-		// The ENS values arrive from a background lookup, usually after the test is shown.
-		private void UpdateEnsLabels()
+		// The exam info comes from the print plugin (its ENS lookup and form), so these stay
+		// blank until the plugin has been opened for this test. 运动方案 shows the plugin's
+		// value once it has one, the recording's own protocol until then.
+		private void UpdateExamInfoLabels()
 		{
-			patientTestInfoControl.Info.OutpatientNo = TestManager.GetInstance().OutpatientNo ?? "";
-			patientTestInfoControl.Info.InpatientNo = TestManager.GetInstance().InpatientNo ?? "";
-			patientTestInfoControl.Info.HospitalName = TestManager.GetInstance().HospitalName ?? "";
-			patientTestInfoControl.Info.Department = TestManager.GetInstance().Department ?? "";
+			TestManager testManager = TestManager.GetInstance();
+			ExamInfo examInfo = testManager.ExamInfo;
+			patientTestInfoControl.Info.Protocol = (examInfo.Protocol.Length > 0) ? examInfo.Protocol : (testManager.AnalysisTestInfo?.Protocol ?? "");
+			patientTestInfoControl.Info.OutpatientNo = examInfo.OutpatientNo;
+			patientTestInfoControl.Info.InpatientNo = examInfo.InpatientNo;
+			patientTestInfoControl.Info.HospitalName = examInfo.HospitalName;
+			patientTestInfoControl.Info.Department = examInfo.Department;
 		}
 
-		// Raised on a worker thread when TestManager's ENS lookup finishes.
-		private void TestManager_EnsExamChanged(object sender, EventArgs e)
+		// Raised when the plugin publishes exam info, or a new test clears it.
+		private void TestManager_ExamInfoChanged(object sender, EventArgs e)
 		{
 			if (base.IsDisposed || !base.IsHandleCreated)
 			{
@@ -280,9 +284,9 @@ namespace HyperQAnalysis
 			{
 				BeginInvoke((MethodInvoker)delegate
 				{
-					if (!base.IsDisposed && patientTestInfoControl.IsShown)
+					if (!base.IsDisposed && patientTestInfoControl.IsShown && TestManager.GetInstance().AnalysisTestInfo != null)
 					{
-						UpdateEnsLabels();
+						UpdateExamInfoLabels();
 					}
 				});
 			}

@@ -90,7 +90,6 @@ namespace HyperQAnalysis
 				Application.EnableVisualStyles();
 				Application.SetCompatibleTextRenderingDefault(defaultValue: false);
 				BSPAppSettings.InitSettings();
-				EnsDbReader.Instance.BeginWarmUp();
 				if (AppType.LoginRequired && new LoginWin().ShowDialog() != DialogResult.OK)
 				{
 					return;

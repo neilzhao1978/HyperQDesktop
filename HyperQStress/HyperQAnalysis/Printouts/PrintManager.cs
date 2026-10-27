@@ -40,11 +40,6 @@ namespace HyperQAnalysis.Printouts
 		}
 
 		private static readonly ILog _log;
-
-		// Longest the print path waits for the ENS lookup; it is bounded by the lookup's own
-		// connect and command timeouts anyway.
-		public const int ENS_WAIT_SECONDS = 15;
-
 		private static PrintControllerHolder _printControllerHolder;
 		private static IPrintPlugin _plugin;
 		protected BasePrintForm _printForm;
@@ -89,10 +84,6 @@ namespace HyperQAnalysis.Printouts
 
 		public virtual int Execute(BasePrintForm printForm, bool landscape, int pageCount, int totalNumReport, HyperQWin appWin, PrintController controller)
 		{
-			// The printout's header shows the ENS values (hospital, department, visit numbers),
-			// which a background lookup fetches when the test is opened. It is normally long
-			// done by now; a print right after opening waits a moment for it.
-			TestManager.GetInstance().WaitForEnsExam(TimeSpan.FromSeconds(ENS_WAIT_SECONDS));
 			try
 			{
 				_printForm = printForm;
