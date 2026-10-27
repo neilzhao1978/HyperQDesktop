@@ -116,7 +116,6 @@
     <PackageReference Include="System.ValueTuple" Version="4.6.1" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="PostgreSQLReader.cs" />
     <Compile Include="StressExcelReportImporter.cs" />
     <Compile Include="StressReportTemplate.cs" />
     <Compile Include="StressPatientData.cs" />

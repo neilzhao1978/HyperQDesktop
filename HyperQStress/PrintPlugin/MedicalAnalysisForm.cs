@@ -5,7 +5,6 @@ using HyperQAnalysis.Printouts;
 using HyperQAnalysis.Settings;
 using Org.BouncyCastle.Bcpg.OpenPgp;
 using Persistence.DataObj;
-using PgReader;
 using PrintPlugin;
 using System;
 using System.Collections.Generic;
