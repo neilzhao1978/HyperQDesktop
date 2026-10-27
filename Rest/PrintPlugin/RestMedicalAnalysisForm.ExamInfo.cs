@@ -14,7 +14,9 @@ namespace PrintPlugin
     // gets other boxes without touching the form. ENS values only fill what is still empty:
     // what the recording or the analysis already gives stays.
     //
-    // This form is the only place that reads ENS. What it ends up with is published to the
+    // The ENS exam itself is looked up by the analyzer when its main window opens the test
+    // (TestManager.StartEnsLookup, over the connection the window keeps open); this form uses
+    // that result. What the form ends up with, edits included, is published back to the
     // analyzer (TestManager.SetExamInfo): the main window's patient panel shows it, and the
     // printout's page is refreshed from it right before printing.
     public partial class RestMedicalAnalysisForm
@@ -121,15 +123,12 @@ namespace PrintPlugin
 
         // ---------------------------------------------------------------- ENS -------------
 
-        // The ENS exam of the loaded test, looked up on a worker thread. Keyed on the exam id
-        // the recording carries (see EnsExamKey); the task never faults.
+        // The ENS exam of the loaded test: the lookup the main window started when it opened
+        // the test, usually long finished by now. Asked again when that one found nothing (the
+        // database may have been down then). The task never faults.
         private Task<EnsExamRecord> StartEnsLookup()
         {
-            EnsExamKey key = EnsExamKey.FromTest(testManager.CurrentTestFile,
-                                                 testManager.PatientInfo?.Id,
-                                                 testManager.AnalysisTestInfo?.StartTime ?? DateTime.MinValue);
-            _log.Info("ENS lookup started for " + key);
-            return EnsDbReader.Instance.GetExamRecordAsync(key);
+            return testManager.GetEnsExamAsync(retryIfNotFound: true);
         }
 
         // Dialog: runs the lookup without blocking the window; 打印 / 保存PDF stay disabled
@@ -230,7 +229,9 @@ namespace PrintPlugin
             if (txtSTAnalysisRemark.Text.Trim().Length == 0 && exam.DiagnosisResult.Length > 0)
                 txtSTAnalysisRemark.Text = exam.DiagnosisResult;
 
-            lblEnsStatus.Text = "已匹配ENS检查 " + exam.ExamId + "（" + DescribeMatch(exam.MatchedBy) + "）";
+            // A copy cached in the _bsp stands in when the database gave no answer.
+            lblEnsStatus.Text = "已匹配ENS检查 " + exam.ExamId + "（" + DescribeMatch(exam.MatchedBy)
+                + (exam.CachedAt.HasValue ? "，本地缓存 " + exam.CachedAt.Value.ToString("yyyy-MM-dd HH:mm") : string.Empty) + "）";
             _log.Info("Print form filled from " + exam);
             PublishExamInfo();
         }

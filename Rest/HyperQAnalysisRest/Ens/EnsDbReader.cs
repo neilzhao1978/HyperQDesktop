@@ -1,5 +1,6 @@
 using System;
 using System.Configuration;
+using System.Data;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,12 +17,12 @@ namespace HyperQAnalysisRest.Ens
 	/// (License.StringCipher, "printplugin") so the database password is not exposed in a
 	/// decompiled assembly.
 	///
-	/// The same reader as the Stress analyzer's (DAQInterface.Edan there). It sits in this exe's
+	/// The same reader as the Stress analyzer's (DAQInterface.Edan there); it sits in this exe's
 	/// assembly for history - when the exe targeted net40 the net451 Npgsql could not go into a
-	/// net40 DAQInterface - but the analyzer itself never calls it: only the print plugin does.
-	/// Its form looks the exam up when it opens (<see cref="GetExamRecordAsync"/>) and publishes
-	/// the result to the analyzer (TestManager.SetExamInfo), whose patient panel and printout
-	/// then show it.
+	/// net40 DAQInterface. The main window opens its connection (<see cref="OpenAsync"/>) and
+	/// keeps it until the window closes (<see cref="Close"/>); TestManager looks each test up
+	/// on it as soon as the test is opened (<see cref="GetExamRecordAsync"/>), and the print
+	/// plugin uses that result.
 	/// </summary>
 	public sealed class EnsDbReader
 	{
@@ -33,6 +34,8 @@ namespace HyperQAnalysisRest.Ens
 		// rather than the print dialog waiting half a minute for them.
 		private const int LOOKUP_CONNECT_TIMEOUT_SECONDS = 5;
 		private const int LOOKUP_COMMAND_TIMEOUT_SECONDS = 10;
+		private const int KEEP_ALIVE_SECONDS = 60;
+		private const int RECONNECT_BACKOFF_SECONDS = 10;
 
 		// How far exam_date_time may be from the recording's time and still count as the same
 		// exam. ENS stores the time the recording started, to the second; the margin only
@@ -91,10 +94,28 @@ namespace HyperQAnalysisRest.Ens
 
 		private readonly object _hospitalNameLock = new object();
 
+		// The connection kept open while the main window is (OpenAsync / Close), guarded by
+		// _connectionLock; _keepOpen says whether it outlives a single lookup.
+		private NpgsqlConnection _connection;
+
+		private readonly object _connectionLock = new object();
+
+		private volatile bool _keepOpen;
+
+		// When the last connect attempt failed; guarded by _connectionLock.
+		private DateTime? _lastConnectFailure;
+
 		public static EnsDbReader Instance => _instance;
 
-		/// <summary>True once a background connection has succeeded at least once.</summary>
+		/// <summary>True once a connection has succeeded at least once.</summary>
 		public bool IsAvailable { get; private set; }
+
+		/// <summary>
+		/// True between <see cref="OpenAsync"/> and <see cref="Close"/>: an analyzer main window is
+		/// open and wants exam info. Code that also runs elsewhere - the launcher's in-process
+		/// batch analysis - looks nothing up when this is false.
+		/// </summary>
+		public bool IsOpenForMainWindow => _keepOpen;
 
 		/// <summary>
 		/// "off" (default) queries the real database; "outpatient", "inpatient" or "both" return
@@ -120,10 +141,15 @@ namespace HyperQAnalysisRest.Ens
 			{
 				try
 				{
+					// No pooling: the reader keeps its own connection open while the main window
+					// is, and closing it must really close it rather than park it in a pool.
+					// KeepAlive sends a probe on an idle connection, so a dead one is noticed.
 					NpgsqlConnectionStringBuilder builder = new NpgsqlConnectionStringBuilder(connectionString)
 					{
 						Timeout = LOOKUP_CONNECT_TIMEOUT_SECONDS,
-						CommandTimeout = LOOKUP_COMMAND_TIMEOUT_SECONDS
+						CommandTimeout = LOOKUP_COMMAND_TIMEOUT_SECONDS,
+						Pooling = false,
+						KeepAlive = KEEP_ALIVE_SECONDS
 					};
 					_lookupConnectionString = builder.ConnectionString;
 				}
@@ -155,40 +181,144 @@ namespace HyperQAnalysisRest.Ens
 		}
 
 		/// <summary>
-		/// Opens the ENS connection on a background thread so the first query is fast and the
-		/// main window is never blocked by DNS / TCP / auth latency at launch. Safe to call once
-		/// at startup; failures are logged and leave <see cref="IsAvailable"/> false.
+		/// Opens the connection the analyzer keeps for as long as its main window is open, on a
+		/// worker thread so the window never waits for DNS / TCP / authentication. Called when
+		/// the main window loads; <see cref="Close"/> ends it when the window closes. Every
+		/// lookup in between runs on this one connection. Failures are logged; the next lookup
+		/// tries to connect again.
 		/// </summary>
-		public void BeginWarmUp()
+		public Task OpenAsync()
 		{
+			_keepOpen = true;
 			if (string.IsNullOrEmpty(_connectionString) || IsMocked)
+			{
+				return Task.FromResult(0);
+			}
+			return Task.Run(delegate
+			{
+				lock (_connectionLock)
+				{
+					try
+					{
+						EnsureOpen();
+					}
+					catch (Exception ex)
+					{
+						IsAvailable = false;
+						_log.Warn("ENS database not reachable; exam info will be looked up again when a test is opened", ex);
+					}
+				}
+			});
+		}
+
+		/// <summary>
+		/// Closes the kept connection; called when the main window closes. When a lookup is
+		/// still using it, that lookup closes it as soon as it has finished, so closing the
+		/// window never waits for the database.
+		/// </summary>
+		public void Close()
+		{
+			_keepOpen = false;
+			if (Monitor.TryEnter(_connectionLock, TimeSpan.FromSeconds(2)))
+			{
+				try
+				{
+					CloseConnection();
+				}
+				finally
+				{
+					Monitor.Exit(_connectionLock);
+				}
+			}
+		}
+
+		// Runs work on the kept connection, one query at a time (an NpgsqlConnection serves a
+		// single command). The connection is opened when needed; one that was already open but
+		// has since dropped - server restart, network - fails on use, so it is reopened and the
+		// work tried once more. Without a main window keeping it (_keepOpen false: a CLI, a test)
+		// the connection lives only for this one call.
+		private T RunOnConnection<T>(Func<NpgsqlConnection, T> work)
+		{
+			lock (_connectionLock)
+			{
+				try
+				{
+					bool reused = _connection != null && _connection.State == ConnectionState.Open;
+					try
+					{
+						return work(EnsureOpen());
+					}
+					catch (Exception ex) when (reused && !(ex is PostgresException))
+					{
+						_log.Warn("ENS database connection lost; reconnecting", ex);
+						CloseConnection();
+						return work(EnsureOpen());
+					}
+				}
+				finally
+				{
+					if (!_keepOpen)
+					{
+						CloseConnection();
+					}
+				}
+			}
+		}
+
+		// The kept connection, opened first when there is none or it is no longer open.
+		// Called with _connectionLock held.
+		private NpgsqlConnection EnsureOpen()
+		{
+			if (_connection != null && _connection.State == ConnectionState.Open)
+			{
+				return _connection;
+			}
+			CloseConnection();
+			// A server that just failed to answer is not asked again at once: without this,
+			// each step of one lookup (exam, hospital name) and the window's own open would
+			// each wait out the connect timeout in turn.
+			if (_lastConnectFailure.HasValue && DateTime.Now - _lastConnectFailure.Value < TimeSpan.FromSeconds(RECONNECT_BACKOFF_SECONDS))
+			{
+				throw new InvalidOperationException("The ENS database was not reachable a moment ago; not retrying yet");
+			}
+			NpgsqlConnection connection = new NpgsqlConnection(_lookupConnectionString);
+			try
+			{
+				connection.Open();
+			}
+			catch
+			{
+				connection.Dispose();
+				_lastConnectFailure = DateTime.Now;
+				throw;
+			}
+			_lastConnectFailure = null;
+			_connection = connection;
+			IsAvailable = true;
+			if (_keepOpen)
+			{
+				_log.Info("ENS database connection opened; kept until the main window closes");
+			}
+			return connection;
+		}
+
+		// Called with _connectionLock held.
+		private void CloseConnection()
+		{
+			if (_connection == null)
 			{
 				return;
 			}
-			Thread warmUpThread = new Thread(WarmUp)
-			{
-				IsBackground = true,
-				Name = "EnsDbWarmUp"
-			};
-			warmUpThread.Start();
-		}
-
-		private void WarmUp()
-		{
 			try
 			{
-				using (NpgsqlConnection connection = new NpgsqlConnection(_connectionString))
-				{
-					connection.Open();
-				}
-				IsAvailable = true;
-				_log.Info("ENS database connection warmed up successfully");
+				_connection.Dispose();
 			}
 			catch (Exception ex)
 			{
-				IsAvailable = false;
-				_log.Warn("ENS database connection warm-up failed; visit info will be unavailable", ex);
+				_log.Warn("Closing the ENS database connection failed", ex);
 			}
+			_connection = null;
+			_log.Debug("ENS database connection closed");
 		}
 
 		/// <summary>
@@ -241,45 +371,27 @@ namespace HyperQAnalysisRest.Ens
 				return CreateMockRecord(key);
 			}
 			EnsExamRecord record = new EnsExamRecord();
+			bool databaseReached = true;
 			if (key != null && !key.IsEmpty && !string.IsNullOrEmpty(_connectionString))
 			{
 				try
 				{
-					using (NpgsqlConnection connection = new NpgsqlConnection(_lookupConnectionString))
+					record = RunOnConnection(delegate(NpgsqlConnection connection)
 					{
-						connection.Open();
-						bool found = key.ExamId.Length > 0
-							&& TryReadExam(connection, record, EnsExamMatch.ExamId, "WHERE em.exam_id = @examId LIMIT 1;", key);
-						if (found && key.PatientId.Length > 0 && record.PatientId != key.PatientId && record.PatientId != key.RawPatientId)
-						{
-							_log.Warn("ENS exam '" + record.ExamId + "' belongs to patient id '" + record.PatientId + "', the recording says '" + key.PatientId + "'; the exam id is trusted");
-						}
-						if (!found && key.PatientId.Length > 0 && key.ExamTime.HasValue)
-						{
-							found = TryReadExam(connection, record, EnsExamMatch.PatientAndTime,
-								"WHERE em.patient_id IN (@patientId, @rawPatientId) AND em.exam_date_time BETWEEN @fromTime AND @toTime " +
-								"ORDER BY abs(extract(epoch FROM (em.exam_date_time - @examTime))) LIMIT 1;", key);
-						}
-						if (!found && key.PatientId.Length > 0)
-						{
-							found = TryReadExam(connection, record, EnsExamMatch.PatientOnly,
-								"WHERE em.patient_id IN (@patientId, @rawPatientId) ORDER BY " +
-								(key.ExamTime.HasValue ? "abs(extract(epoch FROM (em.exam_date_time - @examTime))) NULLS LAST, " : string.Empty) +
-								"em.exam_date_time DESC NULLS LAST, em.req_date_time DESC NULLS LAST LIMIT 1;", key);
-							if (found)
-							{
-								_log.Warn("ENS exam for " + key + " matched by patient id only (no exam id, no exam at that time); it may be another exam of the same patient");
-							}
-						}
-					}
+						EnsExamRecord exam = new EnsExamRecord();
+						FindExam(connection, exam, key);
+						return exam;
+					});
 				}
 				catch (Exception ex)
 				{
 					record = new EnsExamRecord();
+					databaseReached = false;
 					_log.Error("Failed to read the ENS exam for " + key, ex);
 				}
 			}
-			string hospitalName = GetHospitalName();
+			// The database that just failed is not asked for the hospital name as well.
+			string hospitalName = GetHospitalName(databaseReached);
 			if (hospitalName.Length == 0 && key != null && key.SiteName.Length > 0)
 			{
 				hospitalName = key.SiteName;
@@ -288,6 +400,34 @@ namespace HyperQAnalysisRest.Ens
 			record.HospitalName = hospitalName;
 			_log.Info("ENS lookup for " + key + ": " + record);
 			return record;
+		}
+
+		// The match steps of GetExamRecord, on an open connection; fills record when one finds a row.
+		private static void FindExam(NpgsqlConnection connection, EnsExamRecord record, EnsExamKey key)
+		{
+			bool found = key.ExamId.Length > 0
+				&& TryReadExam(connection, record, EnsExamMatch.ExamId, "WHERE em.exam_id = @examId LIMIT 1;", key);
+			if (found && key.PatientId.Length > 0 && record.PatientId != key.PatientId && record.PatientId != key.RawPatientId)
+			{
+				_log.Warn("ENS exam '" + record.ExamId + "' belongs to patient id '" + record.PatientId + "', the recording says '" + key.PatientId + "'; the exam id is trusted");
+			}
+			if (!found && key.PatientId.Length > 0 && key.ExamTime.HasValue)
+			{
+				found = TryReadExam(connection, record, EnsExamMatch.PatientAndTime,
+					"WHERE em.patient_id IN (@patientId, @rawPatientId) AND em.exam_date_time BETWEEN @fromTime AND @toTime " +
+					"ORDER BY abs(extract(epoch FROM (em.exam_date_time - @examTime))) LIMIT 1;", key);
+			}
+			if (!found && key.PatientId.Length > 0)
+			{
+				found = TryReadExam(connection, record, EnsExamMatch.PatientOnly,
+					"WHERE em.patient_id IN (@patientId, @rawPatientId) ORDER BY " +
+					(key.ExamTime.HasValue ? "abs(extract(epoch FROM (em.exam_date_time - @examTime))) NULLS LAST, " : string.Empty) +
+					"em.exam_date_time DESC NULLS LAST, em.req_date_time DESC NULLS LAST LIMIT 1;", key);
+				if (found)
+				{
+					_log.Warn("ENS exam for " + key + " matched by patient id only (no exam id, no exam at that time); it may be another exam of the same patient");
+				}
+			}
 		}
 
 		// Runs EXAM_SELECT + whereClause and, when a row comes back, fills record from it.
@@ -398,42 +538,43 @@ namespace HyperQAnalysisRest.Ens
 		/// <summary>
 		/// The hospital name (医院名称), taken from custom_title code "1". Falls back to the
 		/// "ensHospitalName" app setting when ENS has no title configured, which is the case on
-		/// every instance seen so far. Resolved once and cached, since it does not vary per exam.
+		/// every instance seen so far. Resolved once and cached, since it does not vary per exam -
+		/// but only once the database has actually answered: while it is unreachable (or
+		/// <paramref name="askDatabase"/> is false) the setting stands in and the database is
+		/// asked again next time.
 		/// </summary>
-		public string GetHospitalName()
+		public string GetHospitalName(bool askDatabase = true)
 		{
 			// Lookups run on worker threads; one resolves the name, the others wait for it.
 			lock (_hospitalNameLock)
 			{
-				return ResolveHospitalName();
+				return ResolveHospitalName(askDatabase);
 			}
 		}
 
-		private string ResolveHospitalName()
+		private string ResolveHospitalName(bool askDatabase)
 		{
 			if (_hospitalNameResolved)
 			{
 				return _cachedHospitalName;
 			}
 			string hospitalName = string.Empty;
-			if (!string.IsNullOrEmpty(_connectionString))
+			bool answered = false;
+			if (askDatabase && !string.IsNullOrEmpty(_connectionString))
 			{
 				try
 				{
-					using (NpgsqlConnection connection = new NpgsqlConnection(_lookupConnectionString))
+					hospitalName = RunOnConnection(delegate(NpgsqlConnection connection)
 					{
-						connection.Open();
 						string query = "SELECT custom_title_name FROM custom_title WHERE custom_title_code = @code LIMIT 1;";
 						using (NpgsqlCommand command = new NpgsqlCommand(query, connection))
 						{
 							command.Parameters.AddWithValue("@code", HOSPITAL_TITLE_CODE);
 							object result = command.ExecuteScalar();
-							if (result != null && result != DBNull.Value)
-							{
-								hospitalName = result.ToString().Trim();
-							}
+							return (result != null && result != DBNull.Value) ? result.ToString().Trim() : string.Empty;
 						}
-					}
+					});
+					answered = true;
 				}
 				catch (Exception ex)
 				{
@@ -443,13 +584,16 @@ namespace HyperQAnalysisRest.Ens
 			if (string.IsNullOrEmpty(hospitalName))
 			{
 				hospitalName = _configuredHospitalName;
-				if (!string.IsNullOrEmpty(hospitalName))
+				if (answered && !string.IsNullOrEmpty(hospitalName))
 				{
 					_log.Info("ENS has no custom_title entry; using the configured hospital name");
 				}
 			}
-			_cachedHospitalName = hospitalName;
-			_hospitalNameResolved = true;
+			if (answered)
+			{
+				_cachedHospitalName = hospitalName;
+				_hospitalNameResolved = true;
+			}
 			return hospitalName;
 		}
 	}

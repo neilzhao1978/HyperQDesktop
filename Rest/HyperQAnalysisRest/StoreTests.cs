@@ -3,9 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
+using HyperQAnalysisRest.Ens;
 using log4net;
 using Persistence;
 using Persistence.DataObj;
@@ -20,7 +22,20 @@ namespace HyperQAnalysisRest
 		public static string VIS_FILE_EXT = "_vis.xml";
 		private static string TEST_TAG = "HyperQTest";
 
+		// One writer at a time for the _bsp files of this process: Save and the ENS cache
+		// (SaveEnsExamCache, written from a worker thread) each rewrite a whole file, and the
+		// two interleaved would lose one's changes.
+		private static readonly object _fileLock = new object();
+
 		public static bool Save(AnalysisTestInfo testInfo, PatientInfo patientInfo, RestHQData restHQData, LongAveECGData longAveECGData, string patientMetaFile, List<RestTestHistory> restTestHistorys, List<LeadResult> leadResults, out string bspFile)
+		{
+			lock (_fileLock)
+			{
+				return SaveLocked(testInfo, patientInfo, restHQData, longAveECGData, patientMetaFile, restTestHistorys, leadResults, out bspFile);
+			}
+		}
+
+		private static bool SaveLocked(AnalysisTestInfo testInfo, PatientInfo patientInfo, RestHQData restHQData, LongAveECGData longAveECGData, string patientMetaFile, List<RestTestHistory> restTestHistorys, List<LeadResult> leadResults, out string bspFile)
 		{
 			bool success = true;
 			bspFile = string.Empty;
@@ -36,6 +51,10 @@ namespace HyperQAnalysisRest
 				{
 					string directoryName = Path.GetDirectoryName(patientMetaFile);
 					bspFile = Path.Combine(directoryName, GetFileName(patientMetaFile));
+					// The ENS exam cached in the record being replaced (re-analysis, a history
+					// entry appended) is not part of the analysis data; it is carried over. Read
+					// before the writer below truncates the file.
+					EnsExamRecord cachedExam = EnsExamCache.Read(bspFile);
 					using (XmlWriter xmlWriter = XmlWriter.Create(bspFile, xmlWriterSettings))
 					{
 						xmlWriter.WriteStartElement(TEST_TAG);
@@ -78,6 +97,10 @@ namespace HyperQAnalysisRest
 							leadResults[j].Export(xmlWriter);
 						}
 						xmlWriter.WriteEndElement();
+						if (cachedExam != null)
+						{
+							EnsExamCache.Write(xmlWriter, cachedExam, cachedExam.CachedAt ?? DateTime.Now);
+						}
 						xmlWriter.Close();
 					}
 				}
@@ -88,6 +111,95 @@ namespace HyperQAnalysisRest
 				success = false;
 			}
 			return success;
+		}
+
+		/// <summary>
+		/// Stores <paramref name="record"/> as the ENS exam cached in <paramref name="bspFile"/>
+		/// (see <see cref="EnsExamCache"/>), replacing any earlier copy; the analysis data is
+		/// left as it is. Written to a temp file and swapped in, so the record is never seen
+		/// half-written. Returns false, after logging, when the file cannot be rewritten.
+		/// </summary>
+		public static bool SaveEnsExamCache(string bspFile, EnsExamRecord record)
+		{
+			lock (_fileLock)
+			{
+				string tempFile = bspFile + ".tmp";
+				try
+				{
+					XmlDocument xmlDocument = new XmlDocument();
+					xmlDocument.Load(bspFile);
+					XmlElement root = xmlDocument.DocumentElement;
+					foreach (XmlNode oldCache in root.SelectNodes(EnsExamCache.ELEMENT).Cast<XmlNode>().ToList())
+					{
+						root.RemoveChild(oldCache);
+					}
+					using (XmlWriter cacheWriter = root.CreateNavigator().AppendChild())
+					{
+						EnsExamCache.Write(cacheWriter, record, DateTime.Now);
+					}
+					// The same layout Save writes.
+					XmlWriterSettings xmlWriterSettings = new XmlWriterSettings
+					{
+						Indent = true,
+						OmitXmlDeclaration = true,
+						NewLineOnAttributes = true,
+						Encoding = Encoding.UTF8
+					};
+					using (XmlWriter xmlWriter = XmlWriter.Create(tempFile, xmlWriterSettings))
+					{
+						xmlDocument.Save(xmlWriter);
+					}
+					ReplaceFile(tempFile, bspFile);
+					return true;
+				}
+				catch (Exception ex)
+				{
+					_log.Error("Failed to save the ENS exam cache in " + bspFile, ex);
+					try
+					{
+						if (File.Exists(tempFile))
+						{
+							File.Delete(tempFile);
+						}
+					}
+					catch (Exception)
+					{
+					}
+					return false;
+				}
+			}
+		}
+
+		// Moves a fully written temp file over the target, retrying while the target is locked
+		// by a concurrent reader. The target either keeps its previous content or is the
+		// complete new file -- never a partial one. (The Stress analyzer's StoreTests has the same.)
+		private static void ReplaceFile(string tempFile, string targetFile)
+		{
+			int attempt = 0;
+			while (true)
+			{
+				try
+				{
+					if (File.Exists(targetFile))
+					{
+						File.Replace(tempFile, targetFile, null);
+					}
+					else
+					{
+						File.Move(tempFile, targetFile);
+					}
+					return;
+				}
+				catch (IOException)
+				{
+					attempt++;
+					if (attempt > 10)
+					{
+						throw;
+					}
+					System.Threading.Thread.Sleep(500);
+				}
+			}
 		}
 
 		public static bool GetLastAnalysisTime(string filename, out DateTime lastAnalysisDate)

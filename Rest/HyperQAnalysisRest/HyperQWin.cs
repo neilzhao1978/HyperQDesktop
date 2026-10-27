@@ -95,6 +95,14 @@ namespace HyperQAnalysisRest
 			base.FormBorderStyle = FormBorderStyle.None;
 			InitializeComponent();
 			InitResources();
+			// The ENS connection lives as long as this window: opened now, in the background,
+			// before the first test is opened (the analysis below may start right away), and
+			// closed when the window closes. Every test opened meanwhile is looked up on it.
+			EnsDbReader.Instance.OpenAsync();
+			base.FormClosed += delegate
+			{
+				EnsDbReader.Instance.Close();
+			};
 			TestManager.GetInstance().ExamInfoChanged += TestManager_ExamInfoChanged;
 			if (IsHyperBio)
 			{
@@ -228,8 +236,9 @@ namespace HyperQAnalysisRest
 			UpdateExamInfoLabels();
 		}
 
-		// The exam info comes from the print plugin (its ENS lookup and form), so these stay
-		// blank until the plugin has been opened for this test.
+		// The exam info comes from the ENS lookup started when the test was opened, and later
+		// from the print plugin's form (with the operator's edits), so these stay blank until
+		// the lookup has answered.
 		private void UpdateExamInfoLabels()
 		{
 			ExamInfo examInfo = TestManager.GetInstance().ExamInfo;
@@ -239,7 +248,8 @@ namespace HyperQAnalysisRest
 			patientTestInfoControl.Info.Department = examInfo.Department;
 		}
 
-		// Raised when the plugin publishes exam info, or a new test clears it.
+		// Raised when the ENS lookup answers (on a worker thread), the plugin publishes exam
+		// info, or a new test clears it.
 		private void TestManager_ExamInfoChanged(object sender, EventArgs e)
 		{
 			if (base.IsDisposed || !base.IsHandleCreated)

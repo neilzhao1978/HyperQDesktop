@@ -58,7 +58,7 @@ namespace HyperQAnalysisRest
 				logger.Warn("Not started: free disk space or RAM is below the MIN_DISK_SPACE_MB / MIN_RAM_SPACE_MB settings");
 				return;
 			}
-			// No ENS connection here: the print plugin reads the exam info when its form opens.
+			// The ENS connection is opened by the main window and kept until it closes (HyperQWin).
 			string patientFile = string.Empty;
 			string ecgFile = string.Empty;
 			if (args != null && args.Length > 1)
