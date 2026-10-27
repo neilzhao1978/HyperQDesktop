@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Xml;
 using CommonUtils;
+using DAQInterface.Edan;
 using Persistence;
 using Persistence.DataObj;
 using log4net;
@@ -21,7 +23,20 @@ namespace HyperQAnalysis
 		public static string VIS_FILE_EXT;
 		private static string TEST_TAG;
 
+		// One writer at a time for the _bsp files of this process: Save, AddHQData and the
+		// ENS cache (SaveEnsExamCache, written from a worker thread) each rewrite a whole file,
+		// and two of them interleaved would lose one's changes.
+		private static readonly object _fileLock = new object();
+
 		public static bool Save(ref AnalysisTestInfo testInfo, ref PatientInfo patientInfo, ref ClinicInfo clinicInfo, ref HQTrend hqTrend, ref HRTrend hrTrend, string patientMetaFile, List<StressTestHistory> stressTestHistorys, LongAveECGData longAveECGData, ExerciseEcg exerciseECG, List<LeadResult> leadResults, out string bspFile)
+		{
+			lock (_fileLock)
+			{
+				return SaveLocked(ref testInfo, ref patientInfo, ref clinicInfo, ref hqTrend, ref hrTrend, patientMetaFile, stressTestHistorys, longAveECGData, exerciseECG, leadResults, out bspFile);
+			}
+		}
+
+		private static bool SaveLocked(ref AnalysisTestInfo testInfo, ref PatientInfo patientInfo, ref ClinicInfo clinicInfo, ref HQTrend hqTrend, ref HRTrend hrTrend, string patientMetaFile, List<StressTestHistory> stressTestHistorys, LongAveECGData longAveECGData, ExerciseEcg exerciseECG, List<LeadResult> leadResults, out string bspFile)
 		{
 			bool success = true;
 			bspFile = string.Empty;
@@ -44,6 +59,9 @@ namespace HyperQAnalysis
 					// file's existence (CalcAnalysisWork's cache check, external
 					// watchers) could pick up an incomplete file.
 					tempFile = bspFile + ".tmp";
+					// The ENS exam cached in the record being replaced (re-analysis, a history
+					// entry appended) is not part of the analysis data; it is carried over.
+					EnsExamRecord cachedExam = EnsExamCache.Read(bspFile);
 					using (XmlWriter xmlWriter = XmlWriter.Create(tempFile, xmlWriterSettings))
 					{
 						xmlWriter.WriteStartElement(TEST_TAG);
@@ -85,6 +103,10 @@ namespace HyperQAnalysis
 							xmlWriter.WriteStartElement(typeof(ExerciseEcg).Name + "s");
 							exerciseECG.Export(xmlWriter);
 							xmlWriter.WriteEndElement();
+						}
+						if (cachedExam != null)
+						{
+							EnsExamCache.Write(xmlWriter, cachedExam, cachedExam.CachedAt ?? DateTime.Now);
 						}
 						xmlWriter.Close();
 					}
@@ -146,7 +168,62 @@ namespace HyperQAnalysis
 			}
 		}
 
+		/// <summary>
+		/// Stores <paramref name="record"/> as the ENS exam cached in <paramref name="bspFile"/>
+		/// (see <see cref="EnsExamCache"/>), replacing any earlier copy; the analysis data is
+		/// left as it is. Returns false, after logging, when the file cannot be rewritten.
+		/// </summary>
+		public static bool SaveEnsExamCache(string bspFile, EnsExamRecord record)
+		{
+			lock (_fileLock)
+			{
+				string tempFile = bspFile + ".tmp";
+				try
+				{
+					XmlDocument xmlDocument = new XmlDocument();
+					xmlDocument.Load(bspFile);
+					XmlElement root = xmlDocument.DocumentElement;
+					foreach (XmlNode oldCache in root.SelectNodes(EnsExamCache.ELEMENT).Cast<XmlNode>().ToList())
+					{
+						root.RemoveChild(oldCache);
+					}
+					using (XmlWriter cacheWriter = root.CreateNavigator().AppendChild())
+					{
+						EnsExamCache.Write(cacheWriter, record, DateTime.Now);
+					}
+					// The same layout Save writes, and the same temp-then-swap.
+					XmlWriterSettings xmlWriterSettings = new XmlWriterSettings
+					{
+						Indent = true,
+						OmitXmlDeclaration = true,
+						NewLineOnAttributes = true,
+						Encoding = Encoding.UTF8
+					};
+					using (XmlWriter xmlWriter = XmlWriter.Create(tempFile, xmlWriterSettings))
+					{
+						xmlDocument.Save(xmlWriter);
+					}
+					ReplaceFile(tempFile, bspFile);
+					return true;
+				}
+				catch (Exception ex)
+				{
+					_log.Error("Failed to save the ENS exam cache in " + bspFile, ex);
+					DeleteQuietly(tempFile);
+					return false;
+				}
+			}
+		}
+
 		public static void AddHQData(string filename, string xmlData)
+		{
+			lock (_fileLock)
+			{
+				AddHQDataLocked(filename, xmlData);
+			}
+		}
+
+		private static void AddHQDataLocked(string filename, string xmlData)
 		{
 			try
 			{

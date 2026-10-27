@@ -33,6 +33,12 @@ namespace DAQInterface.Edan
 
 		public bool Found => MatchedBy != EnsExamMatch.None;
 
+		/// <summary>
+		/// When the record was saved in the test's _bsp file, for a record read back from there
+		/// (<see cref="EnsExamCache"/>); null for one that came straight from the database.
+		/// </summary>
+		public DateTime? CachedAt { get; set; }
+
 		// --- identification -------------------------------------------------------------
 		public string ExamId { get; set; } = string.Empty;
 
