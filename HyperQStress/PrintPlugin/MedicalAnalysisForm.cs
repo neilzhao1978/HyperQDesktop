@@ -93,8 +93,6 @@ namespace PrintPlugin
         private TextBox txtHeight;
         private TextBox txtWeight;
 
-        private PostgreSQLReader postgreSQLReader;
-
         // Fields
         private Form adviceForm;
         private Button btnShowAdvice; // if you declared it as 'var', make it a field so handlers can access it
@@ -113,6 +111,7 @@ namespace PrintPlugin
         {
             SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY"); // or your key
             InitializeComponent();
+            InitReportFormat();   // report format from bsp.properties + its 检查信息 panel
             this.Move += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
             this.Resize += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
             this.Load += new EventHandler(this.MedicalAnalysisForm_Load);
@@ -406,7 +405,12 @@ namespace PrintPlugin
         // “是” or “否” has been chosen
         private void UpdatePrintButtonState()
         {
-            if (rbMedYes.Checked)
+            if (_ensLoading)
+            {
+                // Wait for the ENS values, or the report would go out without them.
+                btnPrint.Enabled = false;
+            }
+            else if (rbMedYes.Checked)
             {
                 // “是” → must supply a drug name
                 btnPrint.Enabled = !string.IsNullOrWhiteSpace(txtMedName.Text);
@@ -432,6 +436,10 @@ namespace PrintPlugin
         {
             // Show / hide the medication-name textbox
             txtMedName.Visible = rbMedYes.Checked;
+
+            // 否 prints no medication, even when a name was typed (or prefilled from ENS)
+            // before; 是 prints what the box holds.
+            _data.MedName = rbMedYes.Checked ? txtMedName.Text.Trim() : string.Empty;
 
             // Re-evaluate the Print button state
             UpdatePrintButtonState();
@@ -920,15 +928,14 @@ namespace PrintPlugin
         {
             _log.Info("AutoPrint started");
 
-            // Manually trigger the load logic to populate _data and dataSource
-            // because ShowDialog() isn't being called.
-            MedicalAnalysisForm_Load(this, EventArgs.Empty);
+            // Manually run the load logic to populate _data and dataSource because
+            // ShowDialog() isn't being called; the ENS values are waited for here, since
+            // nothing can fill them in afterwards.
+            LoadFormData();
+            ApplyEnsExam(WaitForEnsExam());
 
             try
             {
-                // 1. Get Excel template path
-                string templatePath = GetTemplatePath();
-
                 // 2. Create the target reports folder
                 string parentDir = Directory.GetParent(Application.StartupPath).FullName;
                 string reportsDir = Path.Combine(parentDir, "reports");
@@ -945,8 +952,8 @@ namespace PrintPlugin
 
                 string outputPath = Path.Combine(reportsDir, $"{safeName}_{timeStamp}.xlsx");
 
-                // 4. Create exporter and set the path
-                ExcelReportExporter exporter = new ExcelReportExporter(templatePath, _data, dataSource);
+                // 4. Create the report format's writer and set the path
+                IStressReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
                 exporter.OutputPath = outputPath;
 
                 if (File.Exists(outputPath))
@@ -1011,9 +1018,10 @@ namespace PrintPlugin
         public bool ExportReport(string excelOutputPath, string pdfOutputPath)
         {
             _log.Info($"ExportReport started, Excel: {excelOutputPath}, PDF: {pdfOutputPath ?? "(none)"}");
-            MedicalAnalysisForm_Load(this, EventArgs.Empty);
+            LoadFormData();
+            ApplyEnsExam(WaitForEnsExam());
 
-            ExcelReportExporter exporter = new ExcelReportExporter(GetTemplatePath(), _data, dataSource);
+            IStressReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
             exporter.OutputPath = excelOutputPath;
             if (File.Exists(excelOutputPath))
             {
@@ -1697,22 +1705,32 @@ namespace PrintPlugin
             return DataItemExtensions.TryGetMinNumericValue(item).GetValueOrDefault(float.NaN);
         }
 
+        // The dialog opens at once with the analysis values; the ENS values follow when the
+        // background lookup TestManager started on opening the test has finished.
         private void MedicalAnalysisForm_Load(object sender, EventArgs e)
+        {
+            LoadFormData();
+            BeginApplyEnsExam();
+        }
+
+        // Everything the form shows except the ENS values: an existing report under ..\reports
+        // when there is one, the loaded test's analysis otherwise. Shared by the dialog and the
+        // headless AutoPrint / ExportReport paths.
+        private void LoadFormData()
         {
             testManager = TestManager.GetInstance();
             dataManager = DataManager.GetInstance();
 
-            _reportTemplate = StressReportTemplate.ForFile(GetTemplatePath());
             _log.Info($"Report template layout: {_reportTemplate.Name} ({_reportTemplate.IndicatorNames[0]}/{_reportTemplate.IndicatorNames[1]})");
 
             string excelFile = GetReportOutputPath(testManager);
             if (File.Exists(excelFile)) // try to load existing report data
             {
                 _log.Info($"Loading form data from existing report {excelFile}");
-                StressExcelReportImporter stressExcelReportImporter = new StressExcelReportImporter();
-                StressImportResult stressImportResult = stressExcelReportImporter.ImportFromExcel(excelFile);
+                StressImportResult stressImportResult = _reportFactory.CreateReader().ImportFromExcel(excelFile);
                 if (stressImportResult != null && stressImportResult.PatientData != null)
                 {
+                    _loadedFromReport = true;
                     _data = stressImportResult.PatientData;
 
                     PopulatePatientInfo(stressImportResult.PatientData);
@@ -1821,6 +1839,7 @@ namespace PrintPlugin
                             break;
                     }
                     RefreshPositiveCriticalLeads();
+                    ShowExamInfo();
                 }
 
             }
@@ -1835,20 +1854,9 @@ namespace PrintPlugin
                     dgvIndicators.DataSource = this.dataSource;
                 }
 
-
-                string fullName = (testManager.PatientInfo.FirstName ?? string.Empty).Trim() +
-                  " " +
-                  (testManager.PatientInfo.LastName ?? string.Empty).Trim();
-                fullName = fullName.Trim();
-
-
-                if(this.postgreSQLReader == null)
-                {
-                    this.postgreSQLReader = new PostgreSQLReader();
-                }
-
-                var diagResult = this.postgreSQLReader.GetLatestExerciseEcgResultByPatientName(fullName);
-                this.txtSTAnalysisRemark.Text = diagResult;
+                // The remark starts as the template's pointer to the ECG report; the ENS ST
+                // results replace it when the exam has any (ApplyEnsExam).
+                _data.STAnalysisResult = txtSTAnalysisRemark.Text;
 
                 RefreshQrsDuration();
                 RefreshExerciseDuration();
@@ -1857,8 +1865,9 @@ namespace PrintPlugin
                 RefreshPositiveCriticalLeads();
                 RefreshMaxVoltage();
                 RefreshMinInitVoltage();
-                this.txtSTAnalysisRemark.Text = diagResult;
+                FillExamInfoFromTest();
             }
+            UpdateBmi();
         }
 
         private string FormatExerciseDuration(int exerciseDuration)
@@ -1916,13 +1925,6 @@ namespace PrintPlugin
 
             // you can copy more properties (Weight, Height, …) when you add matching controls
             RecalcTargetHeartRate();
-        }
-
-        // The report template installed under Templates\ in the EXE folder. Either flavour
-        // ships under this one name; StressReportTemplate recognises which one it is.
-        private static string GetTemplatePath()
-        {
-            return Path.Combine(Application.StartupPath, "Templates", "Sprint_template.xlsx");
         }
 
         public string GetReportOutputPath(TestManager testManager)
@@ -1992,9 +1994,6 @@ namespace PrintPlugin
 
             try
             {
-                // (1) Excel template under “Templates” in the EXE folder
-                string templatePath = GetTemplatePath();
-
                 // (2) ===== target folder  ..\repors  =================================
                 string parentDir = Directory.GetParent(Application.StartupPath).FullName;
                 string reportsDir = Path.Combine(parentDir, "reports");
@@ -2007,10 +2006,8 @@ namespace PrintPlugin
 
                 string outputPath = Path.Combine(reportsDir, GetReportBaseName() + ".xlsx");
 
-                // (4) create exporter and write the file
-                ExcelReportExporter exporter = new ExcelReportExporter(templatePath,
-                                                                       _data,
-                                                                       dataSource);
+                // (4) the report format's writer (template from bsp.properties) writes the file
+                IStressReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
                 exporter.OutputPath = outputPath;  // <-- set the output path explicitly
 
                 // test if there is an excel file already
@@ -2236,5 +2233,19 @@ namespace PrintPlugin
         public float Weight { get; set; }
         public float BMI { get; set; }
 
+        // 检查信息 - 医院名称, 申请科室, 门诊号, ... - as shown and edited on the form.
+        private readonly Dictionary<ExamInfoField, string> _examInfo = new Dictionary<ExamInfoField, string>();
+
+        /// <summary>The value of an exam-information field; empty when it has none.</summary>
+        public string GetExamInfo(ExamInfoField field)
+        {
+            string value;
+            return _examInfo.TryGetValue(field, out value) && value != null ? value : string.Empty;
+        }
+
+        public void SetExamInfo(ExamInfoField field, string value)
+        {
+            _examInfo[field] = (value ?? string.Empty).Trim();
+        }
     }
 }

@@ -28,7 +28,7 @@ namespace PrintPlugin
     ///           row 5 身高/体重/BMI, row 6 用药) with no ID field and a new 病床号; and
     ///           everything from the parameter table down is one row lower than Previous
     ///           (parameters 9-15, lead header A16, indicators 17-23, conclusions A26 / G26,
-    ///           检查时间 J28).
+    ///           检查时间 J28, 检查医生 N28).
     ///
     /// Graded and Previous only differ in a handful of addresses; they are told apart by
     /// the label of the first indicator row. Current is recognised first, by the report
@@ -86,6 +86,7 @@ namespace PrintPlugin
         public string TestProtocolCell { get; private set; }
         public string MedicationCell { get; private set; }
         public string ExamTimeCell { get; private set; }
+        public string DoctorCell { get; private set; }
 
         // Test parameters
         public string RestingHrCell { get; private set; }
@@ -262,6 +263,7 @@ namespace PrintPlugin
             PatientBmiCell = "G5",       // caption BMI(kg/m2)： F5
             MedicationCell = "B6",       // B6:O6, caption 用药(48h)： A6
             ExamTimeCell = "J28",        // J28:K28, caption 检查时间： I28
+            DoctorCell = "N28",          // N28:O28, caption 检查医生: M28
 
             RestingHrCell = "C9",
             MaxHrCell = "C11",           // caption 心率（次/分） C10

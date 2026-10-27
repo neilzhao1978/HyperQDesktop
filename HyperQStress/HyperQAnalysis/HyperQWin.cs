@@ -93,6 +93,7 @@ namespace HyperQAnalysis
 			InitializeComponent();
 			InitResources();
 			InitLabels();
+			TestManager.GetInstance().EnsExamChanged += TestManager_EnsExamChanged;
 			if (AppType.CurrentAppType == AppType.ApplicationType.HyperBio || AppType.CurrentAppType == AppType.ApplicationType.HyperQCQ)
 			{
 				pictureBox6.Image = HyperQAnalysis.Properties.Resources.HyperBio_logo;
@@ -256,10 +257,39 @@ namespace HyperQAnalysis
 			patientTestInfoControl.Info.Protocol = analysisTestInfo.Protocol;
 			int sec = TestManager.GetInstance().StartRecovery - TestManager.GetInstance().StartStress;
 			patientTestInfoControl.Info.Duration = DateUtils.TimeToString(sec) + " " + Texts.LabelMinutes;
+			UpdateEnsLabels();
+		}
+
+		// The ENS values arrive from a background lookup, usually after the test is shown.
+		private void UpdateEnsLabels()
+		{
 			patientTestInfoControl.Info.OutpatientNo = TestManager.GetInstance().OutpatientNo ?? "";
 			patientTestInfoControl.Info.InpatientNo = TestManager.GetInstance().InpatientNo ?? "";
 			patientTestInfoControl.Info.HospitalName = TestManager.GetInstance().HospitalName ?? "";
 			patientTestInfoControl.Info.Department = TestManager.GetInstance().Department ?? "";
+		}
+
+		// Raised on a worker thread when TestManager's ENS lookup finishes.
+		private void TestManager_EnsExamChanged(object sender, EventArgs e)
+		{
+			if (base.IsDisposed || !base.IsHandleCreated)
+			{
+				return;
+			}
+			try
+			{
+				BeginInvoke((MethodInvoker)delegate
+				{
+					if (!base.IsDisposed && patientTestInfoControl.IsShown)
+					{
+						UpdateEnsLabels();
+					}
+				});
+			}
+			catch (InvalidOperationException)
+			{
+				// The window closed between the check and the invoke.
+			}
 		}
 
 		private void ArrangeLayout()

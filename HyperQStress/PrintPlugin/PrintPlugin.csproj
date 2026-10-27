@@ -85,6 +85,10 @@
       <Project>{545DC138-2523-4276-AA6B-6EE3E5551A28}</Project>
       <Name>HyperQAnalysis</Name>
     </ProjectReference>
+    <ProjectReference Include="..\DAQInterface\DAQInterface.csproj">
+      <Project>{3E7A9C41-B85D-4F26-A1C8-94E60D7B3F52}</Project>
+      <Name>DAQInterface</Name>
+    </ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.4.0" />
@@ -127,6 +131,12 @@
     <Compile Include="MedicalAnalysisForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="MedicalAnalysisForm.ExamInfo.cs">
+      <DependentUpon>MedicalAnalysisForm.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="BspProperties.cs" />
+    <Compile Include="StressReportFactory.cs" />
     <Compile Include="PdfSaveLocation.cs" />
     <Compile Include="PrintPlugin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

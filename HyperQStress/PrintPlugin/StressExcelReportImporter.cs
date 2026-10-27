@@ -9,11 +9,19 @@ using System.Globalization;
 
 namespace PrintPlugin
 {
-    public sealed class StressExcelReportImporter
+    public sealed class StressExcelReportImporter : IStressReportReader
     {
+        // The exam-information fields of the report format, per layout (see IStressReportFactory).
+        private readonly Func<StressReportTemplate, IReadOnlyList<ReportField>> _examInfoFields;
+
         static StressExcelReportImporter()
         {
             SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY");
+        }
+
+        public StressExcelReportImporter(Func<StressReportTemplate, IReadOnlyList<ReportField>> examInfoFields)
+        {
+            _examInfoFields = examInfoFields;
         }
 
         public StressImportResult ImportFromExcel(string filePath, int worksheetIndex = 0)
@@ -65,6 +73,19 @@ namespace PrintPlugin
                 RiskLevel = null,
                 STFlag = null
             };
+
+            // The exam information as it was printed, so edits made on the form come back.
+            // Not the hospital of an older layout, whose cell is the whole title, and not BMI,
+            // which is recalculated.
+            if (_examInfoFields != null)
+            {
+                foreach (ReportField field in _examInfoFields(layout))
+                {
+                    if (field.IsCalculated) continue;
+                    if (field.Key == ExamInfoField.HospitalName && layout.HospitalCell == null) continue;
+                    p.SetExamInfo(field.Key, GetCellString(ws, field.Cell));
+                }
+            }
 
             return p;
         }

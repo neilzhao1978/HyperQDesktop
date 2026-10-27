@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using CommonUtils;
 using DAQInterface.Edan;
 using HyperQAnalysis.Settings;
@@ -41,18 +43,33 @@ namespace HyperQAnalysis
 
 		public DeviceType DeviceType { get; set; }
 
-		// Exam info (门诊号 / 住院号 / 医院名称 / 申请科室) fetched from the ENS database.
+		// Exam info (门诊号 / 住院号 / 医院名称 / 申请科室 / 病床号, ...) fetched from the ENS database
+		// in the background when a test is opened; empty until that lookup has finished.
 		// Transient only — deliberately NOT part of PatientInfo, so the _bsp serialization schema
 		// is unchanged and old records still load.
-		public string OutpatientNo { get; set; }
+		public string OutpatientNo => EnsExam.OutpatientNo;
 
-		public string InpatientNo { get; set; }
+		public string InpatientNo => EnsExam.InpatientNo;
 
-		public string HospitalName { get; set; }
+		public string HospitalName => EnsExam.HospitalName;
 
-		public string Department { get; set; }
+		public string Department => EnsExam.Department;
 
-		public string BedNo { get; set; }
+		public string BedNo => EnsExam.BedNo;
+
+		/// <summary>The ENS exam of the open test, or an empty record while the lookup runs or when there is none.</summary>
+		public EnsExamRecord EnsExam { get; private set; } = new EnsExamRecord();
+
+#if !HEADLESS
+		/// <summary>Raised on a worker thread when a lookup for the open test has finished.</summary>
+		public event EventHandler EnsExamChanged;
+
+		private EnsExamKey _ensExamKey;
+
+		private Task<EnsExamRecord> _ensExamTask = Task.FromResult(new EnsExamRecord());
+
+		private readonly object _ensExamLock = new object();
+#endif
 
 		// File the currently loaded test came from: the vendor XML for a fresh analysis, the
 		// "<name>_bsp" record when a saved test is opened. Transient only - not part of the
@@ -288,25 +305,69 @@ namespace HyperQAnalysis
 		public string ShortPatientId => EnsDbReader.ExtractEnsPatientId(_patientInfo?.Id);
 
 		// The ENS values are not part of the _bsp record, so they are re-fetched every time the
-		// patient data changes: after a fresh parse and after loading a saved test.
-		public void RefreshEnsExamInfo()
+		// patient data changes: after a fresh parse and after loading a saved test. The lookup
+		// runs in the background - opening a test never waits for the database - and is matched
+		// on the exam id the recording carries (EnsExamKey). Opening the same exam again, as the
+		// analysis does when it loads its own fresh result, reuses the running lookup;
+		// retryIfNotFound (the print form) asks again when that lookup found nothing - the
+		// database may have been down, or the exam not yet registered, when the test was opened.
+		public void RefreshEnsExamInfo(bool retryIfNotFound = false)
 		{
-			OutpatientNo = string.Empty;
-			InpatientNo = string.Empty;
-			HospitalName = string.Empty;
-			Department = string.Empty;
-			BedNo = string.Empty;
 			if (_patientInfo == null)
 			{
 				return;
 			}
-			EnsExamInfo examInfo = EnsDbReader.Instance.GetExamInfo(_patientInfo.Id);
-			OutpatientNo = examInfo.OutpatientNo;
-			InpatientNo = examInfo.InpatientNo;
-			HospitalName = examInfo.HospitalName;
-			Department = examInfo.Department;
-			BedNo = examInfo.BedNo;
-			_log.Info("ENS exam info for patient id '" + _patientInfo.Id + "': outpatient='" + OutpatientNo + "', inpatient='" + InpatientNo + "', bed='" + BedNo + "', hospital='" + HospitalName + "', department='" + Department + "'");
+			EnsExamKey key = EnsExamKey.FromTest(CurrentTestFile, _patientInfo.Id, _testInfo?.StartTime ?? DateTime.MinValue);
+			lock (_ensExamLock)
+			{
+				bool lookupFailed = _ensExamTask.IsCompleted && !_ensExamTask.Result.Found;
+				if (key.Equals(_ensExamKey) && !(retryIfNotFound && lookupFailed))
+				{
+					return;
+				}
+				_ensExamKey = key;
+				EnsExam = new EnsExamRecord();
+				_ensExamTask = EnsDbReader.Instance.GetExamRecordAsync(key);
+			}
+			_log.Info("ENS lookup started for " + key);
+			_ensExamTask.ContinueWith(delegate(Task<EnsExamRecord> finished)
+			{
+				lock (_ensExamLock)
+				{
+					// A later test may have been opened meanwhile; its own lookup wins.
+					if (!key.Equals(_ensExamKey))
+					{
+						return;
+					}
+					EnsExam = finished.Result;
+				}
+				EnsExamChanged?.Invoke(this, EventArgs.Empty);
+			}, TaskContinuationOptions.OnlyOnRanToCompletion);
+		}
+
+		/// <summary>The running (or finished) ENS lookup of the open test. Never faults.</summary>
+		public Task<EnsExamRecord> GetEnsExamAsync()
+		{
+			lock (_ensExamLock)
+			{
+				return _ensExamTask;
+			}
+		}
+
+		/// <summary>
+		/// Waits up to <paramref name="timeout"/> for the open test's ENS lookup - for the
+		/// printout and headless report paths, which cannot fill in values later - and returns
+		/// whatever is known by then (an empty record when the lookup has not finished).
+		/// </summary>
+		public EnsExamRecord WaitForEnsExam(TimeSpan timeout)
+		{
+			Task<EnsExamRecord> task = GetEnsExamAsync();
+			if (task.Wait(timeout))
+			{
+				return task.Result;
+			}
+			_log.Warn("ENS lookup not finished after " + timeout.TotalSeconds + " s; continuing without its values");
+			return new EnsExamRecord();
 		}
 #endif
 

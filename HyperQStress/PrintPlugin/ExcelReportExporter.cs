@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 namespace PrintPlugin
 {
-    public class ExcelReportExporter
+    public class ExcelReportExporter : IStressReportWriter
     {
         private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(ExcelReportExporter));
 
@@ -22,6 +22,10 @@ namespace PrintPlugin
         private readonly string _templatePath;
         private readonly PatientData _patientData;
         private readonly List<DataItem> _dataSource;
+
+        // The exam-information fields the report format prints for a given layout - supplied
+        // by the format's factory, so the writer and the form always agree on them.
+        private readonly Func<StressReportTemplate, IReadOnlyList<ReportField>> _examInfoFields;
 
         private string _outputPath;          // Optional output path, can be set externally
         public string OutputPath
@@ -37,11 +41,13 @@ namespace PrintPlugin
 
         public ExcelReportExporter(string templatePath,
                                    PatientData patientData,
-                                   List<DataItem> dataSource)
+                                   List<DataItem> dataSource,
+                                   Func<StressReportTemplate, IReadOnlyList<ReportField>> examInfoFields)
         {
             _templatePath = templatePath;
             _patientData = patientData;
             _dataSource = dataSource;
+            _examInfoFields = examInfoFields;
         }
 
         public string ExportToExcel()
@@ -196,38 +202,37 @@ namespace PrintPlugin
             Set(ws, layout.MedicationCell, _patientData.MedName);
         }
 
-        // ID / 门诊号 / 住院号 / 申请科室 / 医院名称 / 运动方案 / 检查时间 are not part of
-        // PatientData (the form has no editable field for them), so they are taken straight
-        // from the loaded test - the ENS exam info TestManager holds plus the test info.
-        // The old template has no header for any of them; there its cells are null and every
-        // Set below is a no-op.
-        private static void WriteExamInfo(ExcelWorksheet ws, StressReportTemplate layout)
+        // 医院名称 / ID / 申请科室 / 门诊号 / 住院号 / 病床号 / 运动方案 / 检查时间 / 检查医生: the
+        // values the form's 检查信息 panel holds (filled from ENS and the test, then editable),
+        // written to the cells the report format names for this layout. A field the layout
+        // has no cell for is not in the list; an empty value leaves its cell blank.
+        private void WriteExamInfo(ExcelWorksheet ws, StressReportTemplate layout)
         {
-            TestManager testManager = TestManager.GetInstance();
-            if (testManager == null) return;
-
-            // The short id, the one the patient panel shows, not Edan's whole four-part string.
-            Set(ws, layout.PatientIdCell, testManager.ShortPatientId);
-
-            Set(ws, layout.OutpatientNoCell, testManager.OutpatientNo);
-            Set(ws, layout.InpatientNoCell, testManager.InpatientNo);
-            Set(ws, layout.BedNoCell, testManager.BedNo);
-            Set(ws, layout.DepartmentCell, testManager.Department);
-
-            AnalysisTestInfo testInfo = testManager.AnalysisTestInfo;
-            if (testInfo != null)
+            IReadOnlyList<ReportField> fields = _examInfoFields != null
+                ? _examInfoFields(layout)
+                : new List<ReportField>();
+            foreach (ReportField field in fields)
             {
-                Set(ws, layout.TestProtocolCell, testInfo.Protocol);
-                if (testInfo.StartTime != DateTime.MinValue)
-                    Set(ws, layout.ExamTimeCell, testInfo.StartTime.ToString("yyyy-MM-dd"));
-            }
+                // BMI is calculated from height and weight in WritePatientInfo.
+                if (field.IsCalculated) continue;
 
-            // The current template keeps the hospital name alone in A1 (the title has a row of
-            // its own), so it is written as is - empty when ENS and the "ensHospitalName"
-            // setting have none, never another site's name left in the template.
-            // Older templates ship with one hospital's name in the title, so there the title is
-            // always rewritten: prefixed with the name when there is one, the bare title if not.
-            string hospitalName = (testManager.HospitalName ?? string.Empty).Trim();
+                string value = _patientData.GetExamInfo(field.Key);
+                if (field.Key == ExamInfoField.HospitalName)
+                {
+                    WriteHospitalName(ws, layout, value);
+                    continue;
+                }
+                Set(ws, field.Cell, value);
+            }
+        }
+
+        // The current template keeps the hospital name alone in A1 (the title has a row of
+        // its own), so it is written as is - empty when ENS and the "ensHospitalName"
+        // setting have none, never another site's name left in the template.
+        // Older templates ship with one hospital's name in the title, so there the title is
+        // always rewritten: prefixed with the name when there is one, the bare title if not.
+        private static void WriteHospitalName(ExcelWorksheet ws, StressReportTemplate layout, string hospitalName)
+        {
             if (layout.HospitalCell != null)
             {
                 Set(ws, layout.HospitalCell, hospitalName);
@@ -239,7 +244,7 @@ namespace PrintPlugin
                     : hospitalName + "  " + layout.ReportTitle);
             }
             if (hospitalName.Length == 0)
-                _log.Warn("No hospital name (ENS custom_title or the ensHospitalName setting); the report header is left without one");
+                _log.Warn("No hospital name (ENS custom_title, the ensHospitalName setting or the recording); the report header is left without one");
         }
 
         private void WriteTestParameters(ExcelWorksheet ws, StressReportTemplate layout)
