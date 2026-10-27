@@ -24,9 +24,6 @@ namespace PrintPlugin
     // printout's page is refreshed from it right before printing.
     public partial class MedicalAnalysisForm
     {
-        private const int EXAM_INFO_PANEL_WIDTH = 270;
-        private const int EXAM_INFO_ROW_HEIGHT = 30;
-
         // Longest the form waits for the ENS lookup; the lookup's own connect and command
         // timeouts (5 s / 10 s) normally end it sooner when the server is unreachable.
         private const int ENS_WAIT_SECONDS = 15;
@@ -34,7 +31,7 @@ namespace PrintPlugin
         private IStressReportFactory _reportFactory;
         private IReadOnlyList<ReportField> _examInfoFields = new List<ReportField>();
         private readonly Dictionary<ExamInfoField, TextBox> _examInfoBoxes = new Dictionary<ExamInfoField, TextBox>();
-        private GroupBox grpExamInfo;
+        private TableLayoutPanel grpExamInfo;
         private Label lblEnsStatus;
 
         // True while the dialog waits for the ENS lookup; printing is held back meanwhile.
@@ -55,46 +52,40 @@ namespace PrintPlugin
             this.FormClosed += (s, e) => PublishExamInfo();
         }
 
-        // One caption + box per field, in a group to the right of the existing form.
+        // One caption + box per field, in the 检查信息 card InitializeComponent keeps room for
+        // at the top of the right column; the ENS status under the fields.
         private void BuildExamInfoPanel()
         {
-            grpExamInfo = new GroupBox
-            {
-                Text = "检查信息",
-                Location = new Point(this.ClientSize.Width - 5, 10),
-                Size = new Size(EXAM_INFO_PANEL_WIDTH - 15, 75 + _examInfoFields.Count * EXAM_INFO_ROW_HEIGHT)
-            };
-            int y = 25;
+            TableLayoutPanel fields = PrintFormStyle.CreateFieldGrid("examInfoFields", _examInfoFields.Count, 100);
+            int row = 0;
             foreach (ReportField field in _examInfoFields)
             {
-                Label caption = new Label
-                {
-                    Text = field.Caption + ":",
-                    Location = new Point(10, y + 3),
-                    Size = new Size(80, 20)
-                };
                 TextBox box = new TextBox
                 {
-                    Location = new Point(92, y),
-                    Size = new Size(150, 20),
                     Tag = field.Key,
                     ReadOnly = field.IsCalculated
                 };
                 box.TextChanged += ExamInfoBox_TextChanged;
                 _examInfoBoxes[field.Key] = box;
-                grpExamInfo.Controls.Add(caption);
-                grpExamInfo.Controls.Add(box);
-                y += EXAM_INFO_ROW_HEIGHT;
+                PrintFormStyle.AddField(fields, 0, row++, field.Caption + ":", box);
             }
             lblEnsStatus = new Label
             {
-                Location = new Point(10, y + 5),
-                Size = new Size(EXAM_INFO_PANEL_WIDTH - 35, 36),
-                ForeColor = SystemColors.GrayText
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 8, 0, 0),
+                ForeColor = PrintFormStyle.Muted
             };
-            grpExamInfo.Controls.Add(lblEnsStatus);
-            this.Width += EXAM_INFO_PANEL_WIDTH;
-            this.Controls.Add(grpExamInfo);
+            var content = new TableLayoutPanel
+            {
+                Name = "examInfo", ColumnCount = 1, RowCount = 2, Margin = Padding.Empty
+            };
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            content.Controls.Add(fields, 0, 0);
+            content.Controls.Add(lblEnsStatus, 0, 1);
+            grpExamInfo = PrintFormStyle.CreateCard(this.Font, "grpExamInfo", "检查信息", content, true);
+            examInfoColumn.Controls.Add(grpExamInfo, 0, 0);
         }
 
         private void ExamInfoBox_TextChanged(object sender, EventArgs e)

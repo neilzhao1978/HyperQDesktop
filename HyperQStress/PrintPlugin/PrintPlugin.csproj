@@ -137,6 +137,7 @@
     <Compile Include="BspProperties.cs" />
     <Compile Include="StressReportFactory.cs" />
     <Compile Include="PdfSaveLocation.cs" />
+    <Compile Include="PrintFormStyle.cs" />
     <Compile Include="PrintPlugin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Util.cs" />
