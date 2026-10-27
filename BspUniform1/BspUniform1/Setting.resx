@@ -117,4 +117,24 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="SettingsTitle" xml:space="preserve"><value>设置</value></data>
+  <data name="SettingsSubtitle" xml:space="preserve"><value>管理应用程序、数据存储和系统偏好设置</value></data>
+  <data name="ApplicationsTitle" xml:space="preserve"><value>应用程序</value></data>
+  <data name="WorkstationPath" xml:space="preserve"><value>心电工作站路径</value></data>
+  <data name="StressPath" xml:space="preserve"><value>运动 HyperQ 路径</value></data>
+  <data name="RestPath" xml:space="preserve"><value>静息 HyperQ 路径</value></data>
+  <data name="AcdPath" xml:space="preserve"><value>Acd 分析器路径</value></data>
+  <data name="StorageTitle" xml:space="preserve"><value>数据与系统连接</value></data>
+  <data name="DataPath" xml:space="preserve"><value>数据文件路径</value></data>
+  <data name="PdfPath" xml:space="preserve"><value>PDF 文件路径</value></data>
+  <data name="HisPath" xml:space="preserve"><value>HIS 连接程序路径</value></data>
+  <data name="PreferencesTitle" xml:space="preserve"><value>界面与用户</value></data>
+  <data name="InterfaceType" xml:space="preserve"><value>界面类型</value></data>
+  <data name="UserDatabase" xml:space="preserve"><value>用户库</value></data>
+  <data name="ManageUsers" xml:space="preserve"><value>用户管理</value></data>
+  <data name="Browse" xml:space="preserve"><value>浏览…</value></data>
+  <data name="RestoreDefaults" xml:space="preserve"><value>恢复默认</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Save" xml:space="preserve"><value>保存设置</value></data>
+  <data name="RestartNotice" xml:space="preserve"><value>修改后请保存设置，并重启程序以应用更改。</value></data>
 </root>

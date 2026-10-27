@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ManageTitle" xml:space="preserve"><value>用户管理</value></data>
+  <data name="ManageSubtitle" xml:space="preserve"><value>管理用户账号、角色及用户签名图片</value></data>
+  <data name="AddTitle" xml:space="preserve"><value>新增用户</value></data>
+  <data name="EditTitle" xml:space="preserve"><value>修改用户</value></data>
+  <data name="AddSubtitle" xml:space="preserve"><value>填写账号信息，可选择一张用户签名图片</value></data>
+  <data name="EditSubtitle" xml:space="preserve"><value>更新账号信息、角色或用户签名图片</value></data>
+  <data name="AccountDetails" xml:space="preserve"><value>账号信息</value></data>
+  <data name="UserName" xml:space="preserve"><value>用户名</value></data>
+  <data name="Password" xml:space="preserve"><value>密码</value></data>
+  <data name="PasswordConfirm" xml:space="preserve"><value>确认密码</value></data>
+  <data name="Role" xml:space="preserve"><value>角色</value></data>
+  <data name="NameHelp" xml:space="preserve"><value>最多 8 个字符，用户名不可重复</value></data>
+  <data name="PasswordHelp" xml:space="preserve"><value>密码最多 8 个字符</value></data>
+  <data name="EditPasswordHelp" xml:space="preserve"><value>两项均留空可保留原密码；新密码最多 8 个字符</value></data>
+  <data name="UserImage" xml:space="preserve"><value>用户签名图片</value></data>
+  <data name="ImageHelp" xml:space="preserve"><value>可选 · JPEG (.jpg / .jpeg) · 小于 100 KB</value></data>
+  <data name="NoImage" xml:space="preserve"><value>未设置图片</value></data>
+  <data name="ImageSet" xml:space="preserve"><value>已设置图片</value></data>
+  <data name="ImageUnavailable" xml:space="preserve"><value>图片无法读取，请重新选择</value></data>
+  <data name="ChooseImage" xml:space="preserve"><value>选择图片…</value></data>
+  <data name="RemoveImage" xml:space="preserve"><value>移除图片</value></data>
+  <data name="ImageSelected" xml:space="preserve"><value>{0} · {1:0.0} KB</value></data>
+  <data name="ImageDestination" xml:space="preserve"><value>默认保存位置：{0}</value></data>
+  <data name="ImageDialogTitle" xml:space="preserve"><value>选择 JPEG 图片（小于 100 KB）</value></data>
+  <data name="ImageFilter" xml:space="preserve"><value>JPEG 图片 (*.jpg;*.jpeg)|*.jpg;*.jpeg</value></data>
+  <data name="JpegOnly" xml:space="preserve"><value>请选择真实的 JPEG 图片（.jpg 或 .jpeg）。</value></data>
+  <data name="ImageTooLarge" xml:space="preserve"><value>图片不能为空，且必须小于 100 KB（102,400 字节）。</value></data>
+  <data name="InvalidImage" xml:space="preserve"><value>图片已损坏或不是有效的 JPEG 文件。</value></data>
+  <data name="ImageReadFailed" xml:space="preserve"><value>无法使用这张图片：{0}</value></data>
+  <data name="Add" xml:space="preserve"><value>新增用户</value></data>
+  <data name="Edit" xml:space="preserve"><value>修改用户</value></data>
+  <data name="Save" xml:space="preserve"><value>保存修改</value></data>
+  <data name="Delete" xml:space="preserve"><value>删除用户</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="UserCount" xml:space="preserve"><value>用户列表 · {0} 位用户</value></data>
+  <data name="SelectionHelp" xml:space="preserve"><value>选择用户查看图片，双击用户进行修改</value></data>
+  <data name="NoSelection" xml:space="preserve"><value>请选择一位用户</value></data>
+  <data name="EnterName" xml:space="preserve"><value>请输入用户名。</value></data>
+  <data name="DuplicateName" xml:space="preserve"><value>用户名已存在。</value></data>
+  <data name="NameTooLong" xml:space="preserve"><value>用户名不能超过 8 个字符。</value></data>
+  <data name="PasswordMismatch" xml:space="preserve"><value>两次输入的密码不一致。</value></data>
+  <data name="PasswordTooLong" xml:space="preserve"><value>密码不能超过 8 个字符。</value></data>
+  <data name="SelectRole" xml:space="preserve"><value>请选择角色。</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>保存失败：{0}</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>无法加载用户：{0}</value></data>
+  <data name="DeleteConfirm" xml:space="preserve"><value>确定要删除用户“{0}”吗？</value></data>
+  <data name="DeleteAdminConfirm" xml:space="preserve"><value>即将删除管理员账号“{0}”，确定继续吗？</value></data>
+  <data name="DeleteFailed" xml:space="preserve"><value>删除失败：{0}</value></data>
+</root>
