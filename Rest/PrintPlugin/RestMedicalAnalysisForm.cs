@@ -2103,6 +2103,11 @@ namespace PrintPlugin
         public float Weight { get; set; }
         public float BMI { get; set; }
 
+        // The launcher's logged-in user (LoginSession) and that user's signature (JPEG), printed
+        // in place of the 检查医生 name; null when nobody is logged in or the user has none.
+        public string SignedBy { get; set; }
+        public byte[] SignatureJpeg { get; set; }
+
         // New voltage summary fields: store as string for flexible formatting
         public string PeakVoltageMax { get; set; }
         public string PeakVoltageMin { get; set; }

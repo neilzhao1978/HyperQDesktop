@@ -203,6 +203,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="PdfSaveLocation.cs" />
+    <Compile Include="LoginSession.cs" />
     <Compile Include="PrintFormStyle.cs" />
     <Compile Include="PrintPlugin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

@@ -128,7 +128,9 @@ public class RestExcelReportExporter : IRestReportWriter
         _log.Info($"Report template layout: {layout.Name} ({(layout.HasEcgReport ? "常规心电图报告 + 高频QRS静息检测报告" : "高频QRS静息检测结论")})");
 
         WritePatientInfo(ws, layout);
-        WriteExamInfo(ws, layout);
+        // The logged-in user's signature takes the place of the 检查医生 name.
+        bool signed = ReportSignature.Place(ws, layout.DoctorCell, patientData.SignatureJpeg);
+        WriteExamInfo(ws, layout, signed);
         WriteTestParameters(ws, layout);
         WriteLeadData(ws, layout);
         WriteAnalysisResults(ws, layout);
@@ -152,13 +154,16 @@ public class RestExcelReportExporter : IRestReportWriter
     // form's 检查信息 panel holds (filled from ENS and the test, then editable), written to
     // the cells the report format names for this layout. A field the layout has no cell for
     // is not in the list; an empty value leaves its cell blank.
-    private void WriteExamInfo(ExcelWorksheet ws, RestReportTemplate layout)
+    private void WriteExamInfo(ExcelWorksheet ws, RestReportTemplate layout, bool signed)
     {
         IReadOnlyList<ReportField> fields = examInfoFields != null
             ? examInfoFields(layout)
             : new List<ReportField>();
         foreach (ReportField field in fields)
         {
+            // A signed report shows the signature there, not the name.
+            if (signed && field.Key == ExamInfoField.Doctor) continue;
+
             string value = patientData.GetExamInfo(field.Key);
             if (field.Key == ExamInfoField.HospitalName)
             {
