@@ -56,19 +56,21 @@ namespace PrintPlugin
 
         private DataGridView dgvIndicators;
 
-        private GroupBox grpSTAnalysis;
+        private TableLayoutPanel grpPatientInfo;
+        private TableLayoutPanel grpMeasurements;
+        private TableLayoutPanel grpSTAnalysis;
         private RadioButton rbPositive;
         private RadioButton rbNegative;
         private RadioButton rbSuspectedPositive;
         private TextBox txtSTAnalysisRemark;
         private TextBox finalAnalysisConclusion;
 
-        private GroupBox grpQRSAnalysis;
+        private TableLayoutPanel grpQRSAnalysis;
         private TextBox txtPositiveCritical;
 
         private TextBox txtMedName;
 
-        private GroupBox grpRiskLevel;
+        private TableLayoutPanel grpRiskLevel;
         private Label lblRiskLevel;
         private RadioButton rbLowRisk;
         private RadioButton rbRiskExists;
@@ -86,6 +88,17 @@ namespace PrintPlugin
         private Button btnClose;
 
         private ComboBox cmbPrinters;
+
+        // Layout (InitializeComponent), in the style of the launcher's settings dialog
+        // (PrintFormStyle): the title band; cards on the left - 患者信息, 检测指标, the lead
+        // table, 常规心电图报告, 高频QRS静息检测报告 - and the 检查信息 card on the right
+        // (ExamInfo.cs); the button bar along the bottom. The cards scroll when the screen is
+        // too small for them. The same layout as the Stress form's.
+        private const string RISK_LEVEL_TITLE = "高频QRS静息检测报告";   // also the remark's prefix
+        private const int EXAM_INFO_COLUMN_WIDTH = 300;
+        private const int LEAD_COLUMN_WIDTH = 40;
+        private TableLayoutPanel examInfoColumn;    // right column: 检查信息
+        private FlowLayoutPanel riskLevelOptions;   // the risk radio group
 
         // state
         private bool _suspendEvents = false;
@@ -126,51 +139,46 @@ namespace PrintPlugin
 
         private void InitializeComponent()
         {
-            this.Text = "数据显示";
-            this.Size = new Size(710, 860);
+            this.SuspendLayout();
+            this.Text = "报告打印";
+            PrintFormStyle.StyleForm(this);
+            this.ClientSize = new Size(1060, 980);
+            this.MinimumSize = new Size(960, 640);
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
+            this.MinimizeBox = false;
 
-            Action<TextBox, string, Point, Size> Wire = delegate (TextBox tb, string tag, Point loc, Size size)
+            Action<TextBox, string> Wire = delegate (TextBox tb, string tag)
             {
-                tb.Location = loc;
-                tb.Size = size;
                 tb.Tag = tag;
                 tb.TextChanged += TextBox_TextChanged;
             };
 
-            // Patient info
-            Label lblName = new Label { Text = "姓名:", Location = new Point(20, 20), Size = new Size(40, 20) };
+            // Caption + box into one pair column of a field grid, the box wired to _data.
+            Action<TableLayoutPanel, int, int, string, TextBox, string> Field = delegate (TableLayoutPanel grid, int pair, int row, string caption, TextBox tb, string tag)
+            {
+                Wire(tb, tag);
+                PrintFormStyle.AddField(grid, pair, row, caption, tb);
+            };
+
+            // ---- 患者信息: who, BMI, and the 48-hour medication ----
+            TableLayoutPanel patientFields = PrintFormStyle.CreateFieldGrid("patientFields", 1, 24, 12, 12, 17, 17, 18);
             txtName = new TextBox();
-            Wire(txtName, "Name", new Point(65, 18), new Size(80, 20));
-
-            Label lblAge = new Label { Text = "年龄:", Location = new Point(150, 20), Size = new Size(40, 20) };
-            txtAge = new TextBox();
-            Wire(txtAge, "Age", new Point(195, 18), new Size(35, 20));
-
-            Label lblGender = new Label { Text = "性别:", Location = new Point(235, 20), Size = new Size(40, 20) };
+            Field(patientFields, 0, 0, "姓名:", txtName, "Name");
             txtGender = new TextBox();
-            Wire(txtGender, "Gender", new Point(280, 18), new Size(25, 20));
-
-            Label lblHeight = new Label { Text = "身高(cm):", Location = new Point(315, 20), Size = new Size(60, 20) };
+            Field(patientFields, 1, 0, "性别:", txtGender, "Gender");
+            txtAge = new TextBox();
+            Field(patientFields, 2, 0, "年龄:", txtAge, "Age");
             txtHeight = new TextBox();
-            Wire(txtHeight, "Height", new Point(380, 18), new Size(50, 20));
-
-            Label lblWeight = new Label { Text = "体重(kg):", Location = new Point(450, 20), Size = new Size(60, 20) };
+            Field(patientFields, 3, 0, "身高(cm):", txtHeight, "Height");
             txtWeight = new TextBox();
-            Wire(txtWeight, "Weight", new Point(520, 18), new Size(50, 20));
-
-            // New BMI controls (replace 目标心率 position)
-            Label lblBMI = new Label { Text = "BMI:", Location = new Point(580, 20), Size = new Size(40, 20) };
+            Field(patientFields, 4, 0, "体重(kg):", txtWeight, "Weight");
+            // BMI is calculated from height and weight
             txtBMI = new TextBox { ReadOnly = true };
-            Wire(txtBMI, "BMI", new Point(620, 18), new Size(60, 20));
+            Field(patientFields, 5, 0, "BMI:", txtBMI, "BMI");
 
-            // 48小时内用药(必选)
-            Label lblMedName = new Label { Text = "48小时内用药(必选):", Location = new Point(20, 50), Size = new Size(120, 20) };
-
-            rbMedYes = new RadioButton { Text = "是", Location = new Point(140, 50), Size = new Size(40, 20) };
-            rbMedNo = new RadioButton { Text = "否", Location = new Point(180, 50), Size = new Size(40, 20), Checked = false };
+            // 48小时内用药(必选) - a choice is required before printing; the name box shows for 是.
+            rbMedYes = new RadioButton { Text = "是" };
+            rbMedNo = new RadioButton { Text = "否", Checked = false };
 
             rbMedYes.CheckedChanged += (s, e) => { if (rbMedYes.Checked) txtMedName.Visible = true; };
             rbMedNo.CheckedChanged += (s, e) => { if (rbMedNo.Checked) txtMedName.Visible = false; };
@@ -178,77 +186,64 @@ namespace PrintPlugin
             rbMedNo.CheckedChanged += MedRadio_CheckedChanged;
 
             txtMedName = new TextBox { Visible = false };
-            Wire(txtMedName, "MedName", new Point(250, 48), new Size(200, 20));
+            Wire(txtMedName, "MedName");
+            PrintFormStyle.StyleTextBox(txtMedName);
+            txtMedName.Margin = new Padding(0, 4, 0, 4);
 
-            // Two-column, left-aligned layout for voltage summary + HR/QRS
-            int startY = 80;
-            int xLeft = 20;
-            int labelW = 160;
-            int boxW = 140;
-            int rowH = 28; // label height + vertical spacing
-            int h = 22; // control height
-            int gapX = 6; // label-to-textbox gap
-            int colGap = 40; // gap between left and right columns
-            int xRight = xLeft + labelW + boxW + gapX + colGap;
+            TableLayoutPanel medication = PrintFormStyle.CreateFieldGrid("medication", 1, 100);
+            medication.ColumnCount = 3;
+            medication.ColumnStyles.Insert(1, new ColumnStyle(SizeType.AutoSize));
+            medication.Controls.Add(PrintFormStyle.CreateCaption("48小时内用药(必选):"), 0, 0);
+            medication.Controls.Add(PrintFormStyle.CreateOptions("medicationOptions", rbMedYes, rbMedNo), 1, 0);
+            medication.Controls.Add(txtMedName, 2, 0);
 
-            // Row 0
-            int y = startY;
-            Label lblPeakMax = new Label { Text = "最高峰值电压:", Location = new Point(xLeft, y), Size = new Size(labelW, h), TextAlign = ContentAlignment.MiddleLeft };
-            txtPeakVoltageMax = new TextBox();
-            Wire(txtPeakVoltageMax, "PeakVoltageMax", new Point(xLeft + labelW + gapX, y), new Size(boxW, h));
+            grpPatientInfo = PrintFormStyle.CreateCard(this.Font, "grpPatientInfo", "患者信息",
+                PrintFormStyle.CreateStack("patientInfo", patientFields, medication));
 
-            Label lblPeakMin = new Label { Text = "最低峰值电压:", Location = new Point(xRight, y), Size = new Size(labelW, h), TextAlign = ContentAlignment.MiddleLeft };
-            txtPeakVoltageMin = new TextBox();
-            Wire(txtPeakVoltageMin, "PeakVoltageMin", new Point(xRight + labelW + gapX, y), new Size(boxW, h));
-
-            // Row 1
-            y += rowH;
-            Label lblAvg12 = new Label { Text = "12导峰值电压平均值:", Location = new Point(xLeft, y), Size = new Size(labelW, h), TextAlign = ContentAlignment.MiddleLeft };
-            txtPeakVoltageAvg12 = new TextBox();
-            Wire(txtPeakVoltageAvg12, "PeakVoltageAvg12", new Point(xLeft + labelW + gapX, y), new Size(boxW, h));
-
-            Label lblAvgLimb = new Label { Text = "肢导峰值电压平均值:", Location = new Point(xRight, y), Size = new Size(labelW, h), TextAlign = ContentAlignment.MiddleLeft };
-            txtPeakVoltageAvgLimb = new TextBox();
-            Wire(txtPeakVoltageAvgLimb, "PeakVoltageAvgLimb", new Point(xRight + labelW + gapX, y), new Size(boxW, h));
-
-            // Row 2
-            y += rowH;
-            Label lblAvgChest = new Label { Text = "胸导峰值电压平均值:", Location = new Point(xLeft, y), Size = new Size(labelW, h), TextAlign = ContentAlignment.MiddleLeft };
-            txtPeakVoltageAvgChest = new TextBox();
-            Wire(txtPeakVoltageAvgChest, "PeakVoltageAvgChest", new Point(xLeft + labelW + gapX, y), new Size(boxW, h));
-
-            Label lblRatio = new Label { Text = "电压比值（肢导/胸导）:", Location = new Point(xRight, y), Size = new Size(labelW, h), TextAlign = ContentAlignment.MiddleLeft };
-            txtVoltageRatioLimbChest = new TextBox();
-            Wire(txtVoltageRatioLimbChest, "VoltageRatioLimbChest", new Point(xRight + labelW + gapX, y), new Size(boxW, h));
-
-            // Row 3
-            y += rowH;
-            Label lblRestingHR = new Label { Text = "静息心率:", Location = new Point(xLeft, y), Size = new Size(labelW, h), TextAlign = ContentAlignment.MiddleLeft };
+            // ---- 检测指标: three columns, in the order the report's 结果 row prints them ----
+            TableLayoutPanel measurementFields = PrintFormStyle.CreateFieldGrid("measurementFields", 3, 1, 1, 1);
             txtRestingHeartRate = new TextBox();
-            Wire(txtRestingHeartRate, "RestingHeartRate", new Point(xLeft + labelW + gapX, y), new Size(boxW, h));
-
-            Label lblHighFreqQRS = new Label { Text = "高频QRS时限(ms):", Location = new Point(xRight, y), Size = new Size(labelW, h), TextAlign = ContentAlignment.MiddleLeft };
+            Field(measurementFields, 0, 0, "静息心率:", txtRestingHeartRate, "RestingHeartRate");
             txtHighFreqQRSDuration = new TextBox();
-            Wire(txtHighFreqQRSDuration, "HighFreqQRSDuration", new Point(xRight + labelW + gapX, y), new Size(boxW, h));
+            Field(measurementFields, 1, 0, "高频QRS时限(ms):", txtHighFreqQRSDuration, "HighFreqQRSDuration");
+            txtPeakVoltageMax = new TextBox();
+            Field(measurementFields, 2, 0, "最高峰值电压:", txtPeakVoltageMax, "PeakVoltageMax");
 
-            // DataGridView
+            txtPeakVoltageMin = new TextBox();
+            Field(measurementFields, 0, 1, "最低峰值电压:", txtPeakVoltageMin, "PeakVoltageMin");
+            txtPeakVoltageAvg12 = new TextBox();
+            Field(measurementFields, 1, 1, "12导峰值电压平均值:", txtPeakVoltageAvg12, "PeakVoltageAvg12");
+            txtPeakVoltageAvgLimb = new TextBox();
+            Field(measurementFields, 2, 1, "肢导峰值电压平均值:", txtPeakVoltageAvgLimb, "PeakVoltageAvgLimb");
+
+            txtPeakVoltageAvgChest = new TextBox();
+            Field(measurementFields, 0, 2, "胸导峰值电压平均值:", txtPeakVoltageAvgChest, "PeakVoltageAvgChest");
+            txtVoltageRatioLimbChest = new TextBox();
+            Field(measurementFields, 1, 2, "电压比值(肢导/胸导):", txtVoltageRatioLimbChest, "VoltageRatioLimbChest");
+
+            grpMeasurements = PrintFormStyle.CreateCard(this.Font, "grpMeasurements", "检测指标", measurementFields);
+
+            // ---- 12-lead indicator table ----
             dgvIndicators = new DataGridView
             {
-                Location = new Point(20, 200),
-                Size = new Size(650, 210),
+                Height = 200,
                 ReadOnly = true,
                 EditMode = DataGridViewEditMode.EditProgrammatically,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
                 RowHeadersWidth = 40
             };
+            PrintFormStyle.StyleGrid(dgvIndicators);
             dgvIndicators.CellClick += DgvIndicators_CellClick;
             dgvIndicators.Columns.Add("Indicator", "指标");
-            dgvIndicators.Columns[0].Width = 80;
+            // The indicator column takes what the 12 lead columns and the row headers leave.
+            dgvIndicators.Columns[0].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            dgvIndicators.Columns[0].MinimumWidth = 120;
             foreach (string lead in new[] { "I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6" })
             {
                 dgvIndicators.Columns.Add(lead, lead);
-                dgvIndicators.Columns[lead].Width = 40;
+                dgvIndicators.Columns[lead].Width = LEAD_COLUMN_WIDTH;
             }
             dgvIndicators.AutoGenerateColumns = false;
             dgvIndicators.Columns["Indicator"].DataPropertyName = "Name";
@@ -265,54 +260,60 @@ namespace PrintPlugin
             dgvIndicators.Columns["V5"].DataPropertyName = "V5Value";
             dgvIndicators.Columns["V6"].DataPropertyName = "V6Value";
 
-            // ST Analysis
-            grpSTAnalysis = new GroupBox
-            {
-                Text = "常规心电图报告",
-                Location = new Point(20, 420),
-                Size = new Size(650, 130)
-            };
+            TableLayoutPanel grpIndicators = PrintFormStyle.CreateCard(this.Font, "grpIndicators", "导联指标", dgvIndicators);
 
+            // ---- 常规心电图报告 ----
             // Filled with the matched ENS exam's diag_result once the lookup answers (ApplyEnsExam).
             txtSTAnalysisRemark = new TextBox();
             txtSTAnalysisRemark.Text = "";
             txtSTAnalysisRemark.Multiline = true;
             txtSTAnalysisRemark.ScrollBars = ScrollBars.Vertical;
-            Wire(txtSTAnalysisRemark, "STAnalysisResult", new Point(20, 20), new Size(630, 90));
-            grpSTAnalysis.Controls.AddRange(new Control[] { txtSTAnalysisRemark });
+            txtSTAnalysisRemark.Height = 84;
+            Wire(txtSTAnalysisRemark, "STAnalysisResult");
+            PrintFormStyle.StyleTextBox(txtSTAnalysisRemark);
+            txtSTAnalysisRemark.Margin = Padding.Empty;
+            grpSTAnalysis = PrintFormStyle.CreateCard(this.Font, "grpSTAnalysis", "常规心电图报告", txtSTAnalysisRemark);
 
-
-            // Risk Level group
-            grpRiskLevel = new GroupBox
-            {
-                Text = "高频QRS静息检测报告",
-                Location = new Point(20, 565),
-                Size = new Size(650, 200)
-            };
-            rbLowRisk = new RadioButton { Text = "低风险", Location = new Point(20, 28), Size = new Size(80, 20) };
-            rbRiskExists = new RadioButton { Text = "存在风险", Location = new Point(100, 28), Size = new Size(80, 20) };
-            rbMediumRisk = new RadioButton { Text = "中风险", Location = new Point(180, 28), Size = new Size(80, 20) };
-            rbHighRisk = new RadioButton { Text = "高风险", Location = new Point(260, 28), Size = new Size(80, 20) };
-            rbExtremelyHighRisk = new RadioButton { Text = "极高风险", Location = new Point(340, 28), Size = new Size(80, 20) };
+            // ---- 高频QRS静息检测报告 (risk level) ----
+            rbLowRisk = new RadioButton { Text = "低风险" };
+            rbRiskExists = new RadioButton { Text = "存在风险" };
+            rbMediumRisk = new RadioButton { Text = "中风险" };
+            rbHighRisk = new RadioButton { Text = "高风险" };
+            rbExtremelyHighRisk = new RadioButton { Text = "极高风险" };
+            riskLevelOptions = PrintFormStyle.CreateOptions("riskLevelOptions", rbLowRisk, rbRiskExists, rbMediumRisk, rbHighRisk, rbExtremelyHighRisk);
 
             btnShowAdvice = new Button
             {
                 Name = "btnShowAdvice",
-                Text = "显示建议>>",
-                AutoSize = true,
-                Location = new Point(
-                    rbExtremelyHighRisk.Location.X + rbExtremelyHighRisk.Width + 140, // 10px gap to the right
-                    rbExtremelyHighRisk.Location.Y - 2 // slight vertical align tweak
-                )
+                Text = "显示建议>>"
             };
+            PrintFormStyle.StyleButton(btnShowAdvice);
+            // right-aligned with the conclusion box below it
+            btnShowAdvice.Anchor = AnchorStyles.Right;
+            btnShowAdvice.Margin = Padding.Empty;
             btnShowAdvice.Click += BtnShowAdvice_Click;
+
+            var riskLevelRow = new TableLayoutPanel
+            {
+                Name = "riskLevelRow", Dock = DockStyle.Fill, AutoSize = true,
+                ColumnCount = 2, RowCount = 1, Margin = Padding.Empty
+            };
+            riskLevelRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            riskLevelRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            riskLevelRow.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            riskLevelRow.Controls.Add(riskLevelOptions, 0, 0);
+            riskLevelRow.Controls.Add(btnShowAdvice, 1, 0);
 
             finalAnalysisConclusion = new TextBox();
             finalAnalysisConclusion.Multiline = true;
             finalAnalysisConclusion.ScrollBars = ScrollBars.Vertical;
-            Wire(finalAnalysisConclusion, "FinalAnalysisConclusion", new Point(20, 60), new Size(630, 105));
+            finalAnalysisConclusion.Height = 84;
+            Wire(finalAnalysisConclusion, "FinalAnalysisConclusion");
+            PrintFormStyle.StyleTextBox(finalAnalysisConclusion);
 
-            grpRiskLevel.Controls.AddRange(new Control[] { rbLowRisk, rbRiskExists, rbMediumRisk, rbHighRisk, rbExtremelyHighRisk, btnShowAdvice, finalAnalysisConclusion });
+            grpRiskLevel = PrintFormStyle.CreateCard(this.Font, "grpRiskLevel", RISK_LEVEL_TITLE,
+                PrintFormStyle.CreateStack("riskLevel", riskLevelRow, finalAnalysisConclusion));
+            grpRiskLevel.Margin = Padding.Empty;
 
             rbLowRisk.CheckedChanged += Radio_CheckedChanged;
             rbRiskExists.CheckedChanged += Radio_CheckedChanged;
@@ -320,21 +321,55 @@ namespace PrintPlugin
             rbHighRisk.CheckedChanged += Radio_CheckedChanged;
             rbExtremelyHighRisk.CheckedChanged += Radio_CheckedChanged;
 
-            // Buttons
-            btnSavePdf = new Button { Text = "保存PDF", Location = new Point(350, 790), Size = new Size(95, 30) };
-            btnSavePdf.Click += async (sender, e) => await BtnSavePdf_ClickAsync(sender, e);
-            btnPrint = new Button { Text = "打印", Location = new Point(450, 790), Size = new Size(100, 30) };
-            btnPrint.Click += async (sender, e) => await BtnPrint_ClickAsync(sender, e);
-            btnClose = new Button { Text = "关闭", Location = new Point(550, 790), Size = new Size(100, 30) };
-            btnClose.Click += BtnClose_Click;
+            // ---- The two columns of cards, scrolling between the title band and the button bar ----
+            TableLayoutPanel leftColumn = PrintFormStyle.CreateStack("leftColumn",
+                grpPatientInfo, grpMeasurements, grpIndicators, grpSTAnalysis, grpRiskLevel);
+            leftColumn.Margin = new Padding(0, 0, PrintFormStyle.CardGap, 0);
 
-            Label chooseDefaultPrinter = new Label { Text = "修改系统默认打印机：", Location = new Point(70, 798), Size = new Size(130, 20) };
+            // InitReportFormat puts the 检查信息 card into it.
+            examInfoColumn = new TableLayoutPanel
+            {
+                Name = "examInfoColumn", Dock = DockStyle.Fill,
+                ColumnCount = 1, RowCount = 1, Margin = Padding.Empty
+            };
+            examInfoColumn.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            examInfoColumn.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            var columns = new TableLayoutPanel
+            {
+                Name = "columns", Dock = DockStyle.Top, AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 2, RowCount = 1,
+                Margin = Padding.Empty
+            };
+            columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            columns.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, EXAM_INFO_COLUMN_WIDTH));
+            columns.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            columns.Controls.Add(leftColumn, 0, 0);
+            columns.Controls.Add(examInfoColumn, 1, 0);
+
+            var scroll = new Panel
+            {
+                Name = "contentScroll", Dock = DockStyle.Fill, AutoScroll = true,
+                Padding = new Padding(16, 12, 16, 12), Margin = Padding.Empty
+            };
+            scroll.Controls.Add(columns);
+
+            // ---- Button bar: printer choice on the left, actions on the right ----
+            Label chooseDefaultPrinter = new Label
+            {
+                Text = "修改系统默认打印机：",
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+                ForeColor = PrintFormStyle.Muted,
+                Margin = new Padding(0, 0, 6, 0)
+            };
 
             cmbPrinters = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new Point(200, 794),
-                Size = new Size(140, 24)
+                Anchor = AnchorStyles.Left,
+                Width = 260,
+                Margin = Padding.Empty
             };
             foreach (string p in PrinterSettings.InstalledPrinters)
                 cmbPrinters.Items.Add(p);
@@ -347,22 +382,58 @@ namespace PrintPlugin
 
             cmbPrinters.SelectedIndexChanged += CmbPrinters_SelectedIndexChanged;
 
-            // Add to form
-            this.Controls.AddRange(new Control[]
+            btnPrint = new Button { Name = "btnPrint", Text = "打印" };
+            PrintFormStyle.StyleButton(btnPrint, true);
+            btnPrint.Click += async (sender, e) => await BtnPrint_ClickAsync(sender, e);
+            btnSavePdf = new Button { Name = "btnSavePdf", Text = "保存PDF" };
+            PrintFormStyle.StyleButton(btnSavePdf);
+            btnSavePdf.Click += async (sender, e) => await BtnSavePdf_ClickAsync(sender, e);
+            btnClose = new Button { Name = "btnClose", Text = "关闭" };
+            PrintFormStyle.StyleButton(btnClose);
+            btnClose.Click += BtnClose_Click;
+
+            var actions = new FlowLayoutPanel
             {
-                lblName, txtName, lblAge, txtAge, lblGender, txtGender,
-                lblHeight, txtHeight, lblWeight, txtWeight, lblBMI, txtBMI, lblMedName,
-                rbMedYes, rbMedNo, txtMedName,
-                lblPeakMax, txtPeakVoltageMax, lblPeakMin, txtPeakVoltageMin,
-                lblAvg12, txtPeakVoltageAvg12, lblAvgLimb, txtPeakVoltageAvgLimb,
-                lblAvgChest, txtPeakVoltageAvgChest, lblRatio, txtVoltageRatioLimbChest,
-                lblRestingHR, txtRestingHeartRate, lblHighFreqQRS, txtHighFreqQRSDuration,
-                dgvIndicators,
-                grpSTAnalysis,
-                grpQRSAnalysis, chooseDefaultPrinter,
-                grpRiskLevel, cmbPrinters,
-                btnSavePdf, btnPrint, btnClose
-            });
+                Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft,
+                WrapContents = false, Margin = Padding.Empty
+            };
+            foreach (Button action in new[] { btnPrint, btnSavePdf, btnClose })
+            {
+                action.Margin = new Padding(8, 0, 0, 0);
+                actions.Controls.Add(action);
+            }
+
+            var footer = new TableLayoutPanel
+            {
+                Name = "buttonBar", Dock = DockStyle.Fill, BackColor = Color.White,
+                ColumnCount = 3, RowCount = 1, Padding = new Padding(20, 10, 20, 10), Margin = Padding.Empty
+            };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            footer.Controls.Add(chooseDefaultPrinter, 0, 0);
+            footer.Controls.Add(cmbPrinters, 1, 0);
+            footer.Controls.Add(actions, 2, 0);
+
+            // Add to form
+            var layout = new TableLayoutPanel
+            {
+                Name = "printLayout", Dock = DockStyle.Fill,
+                ColumnCount = 1, RowCount = 3, Margin = Padding.Empty
+            };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+            layout.Controls.Add(PrintFormStyle.CreateHeader(this.Font, this.Text,
+                "静息高频QRS检测报告：核对检测数据与检查信息，然后打印或保存PDF。"), 0, 0);
+            layout.Controls.Add(scroll, 0, 1);
+            layout.Controls.Add(footer, 0, 2);
+            this.Controls.Add(layout);
+            this.CancelButton = btnClose;
+            PrintFormStyle.FitToScreen(this);
+            this.ResumeLayout(false);
         }
 
         private void BtnShowAdvice_Click(object sender, EventArgs e)
@@ -1138,9 +1209,9 @@ namespace PrintPlugin
             else if (rb == rbHighRisk) _data.RiskLevel = "HighRisk";
             else if (rb == rbExtremelyHighRisk) _data.RiskLevel = "ExtremelyHighRisk";
 
-            if (rb.Parent == grpRiskLevel)
+            if (rb.Parent == riskLevelOptions)
             {
-                string remark = grpRiskLevel.Text + "：" + rb.Text;
+                string remark = RISK_LEVEL_TITLE + "：" + rb.Text;
                 SetTextSilently(finalAnalysisConclusion, remark);
                 ClearAllAdviceChecks();
                 _data.FinalAnalysisConclusion = remark;
