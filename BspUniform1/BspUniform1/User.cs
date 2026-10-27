@@ -31,6 +31,10 @@ namespace BspUniform1
             }
         }
 
+        // The user's 用户签名图片 as user.db stores it (relative to user.db, see
+        // UserImageStore); empty when the user has none.
+        public string ImagePath { get; set; } = "";
+
         public User(string telNum, string role)
         {
             this.telNum = telNum;

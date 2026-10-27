@@ -97,19 +97,29 @@ namespace BspUniform1
             if (loginForm.DialogResult == DialogResult.OK)
             {
                 loginForm.Dispose();
-                string newUI = Program.cfg.AppSettings.Settings["NewUI"].Value;
-                _log.Info("NewUI=" + newUI + ", UiType=" + GetUiType() + ", data folder " + Program.cfg.AppSettings.Settings["FilePath"]?.Value);
-                mainForm = new MainForm();
-                if (newUI.Equals("true"))
+                // Who is logged in: a login_log row in user.db, and the session the analyzers'
+                // print plugins read for the user's signature. Withdrawn when the launcher exits.
+                LoginSession.Start(currentUser);
+                try
                 {
-                    mdiHyperQ = new MDIParent1();
-                    mdiHyperQ.MainFormForExport = mainForm; 
-                    Application.Run(mdiHyperQ);
-                }
-                else
-                {
+                    string newUI = Program.cfg.AppSettings.Settings["NewUI"].Value;
+                    _log.Info("NewUI=" + newUI + ", UiType=" + GetUiType() + ", data folder " + Program.cfg.AppSettings.Settings["FilePath"]?.Value);
                     mainForm = new MainForm();
-                    Application.Run(mainForm);
+                    if (newUI.Equals("true"))
+                    {
+                        mdiHyperQ = new MDIParent1();
+                        mdiHyperQ.MainFormForExport = mainForm;
+                        Application.Run(mdiHyperQ);
+                    }
+                    else
+                    {
+                        mainForm = new MainForm();
+                        Application.Run(mainForm);
+                    }
+                }
+                finally
+                {
+                    LoginSession.End();
                 }
             }
             else if (loginForm.DialogResult == DialogResult.Cancel)

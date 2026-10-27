@@ -277,6 +277,7 @@ namespace BspUniform1
                     {
                         Program.currentUser.TelNum = sr.GetString(0);
                         Program.currentUser.Role = sr.GetString(2);
+                        Program.currentUser.ImagePath = ReadImagePath(sr);
                         _log.Info("Login succeeded for user '" + Program.currentUser.TelNum + "', role " + Program.currentUser.Role);
                         this.DialogResult = DialogResult.OK;
                         return;
@@ -299,6 +300,20 @@ namespace BspUniform1
                 sr?.Close();
                 connection.Close();
             }
+        }
+
+        // The ImagePath column (用户签名图片) of the user row; a database the user editor has not
+        // yet opened has no such column.
+        private static string ReadImagePath(SQLiteDataReader reader)
+        {
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+                if (string.Equals(reader.GetName(i), UserManagementData.ImagePathColumn, StringComparison.OrdinalIgnoreCase))
+                {
+                    return reader.IsDBNull(i) ? "" : reader.GetValue(i).ToString();
+                }
+            }
+            return "";
         }
 
         private void LoginOnline()

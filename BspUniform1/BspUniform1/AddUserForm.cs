@@ -199,6 +199,13 @@ namespace BspUniform1
                 UserManagementData.SaveUser(m_dataTable, m_dataAdapter, editedRow,
                     userName.Text, password.Text, role.Text, imageChanged, selectedImageBytes, imageStore);
                 _log.Info("User '" + userName.Text.Trim() + "' " + action + " (role " + role.Text + ") by '" + Program.currentUser.TelNum + "'");
+                // A new signature of the logged-in user signs the reports from now on.
+                if (imageChanged && editedRow != null &&
+                    string.Equals(userName.Text.Trim(), Program.currentUser.TelNum, StringComparison.OrdinalIgnoreCase))
+                {
+                    Program.currentUser.ImagePath = editedRow[UserManagementData.ImagePathColumn].ToString();
+                    LoginSession.Refresh(Program.currentUser);
+                }
                 DialogResult = DialogResult.OK;
                 Close();
             }
