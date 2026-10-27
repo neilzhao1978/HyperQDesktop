@@ -58,9 +58,7 @@ namespace HyperQAnalysisRest
 				logger.Warn("Not started: free disk space or RAM is below the MIN_DISK_SPACE_MB / MIN_RAM_SPACE_MB settings");
 				return;
 			}
-			// Opens the ENS connection on a background thread, so the first exam-info lookup is
-			// fast and the main window never waits on DNS / TCP / auth latency here.
-			EnsDbReader.Instance.BeginWarmUp();
+			// No ENS connection here: the print plugin reads the exam info when its form opens.
 			string patientFile = string.Empty;
 			string ecgFile = string.Empty;
 			if (args != null && args.Length > 1)

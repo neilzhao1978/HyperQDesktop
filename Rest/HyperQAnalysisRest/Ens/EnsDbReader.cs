@@ -1,6 +1,8 @@
 using System;
 using System.Configuration;
+using System.Globalization;
 using System.Threading;
+using System.Threading.Tasks;
 using License;
 using Npgsql;
 using log4net;
@@ -8,41 +10,18 @@ using log4net;
 namespace HyperQAnalysisRest.Ens
 {
 	/// <summary>
-	/// The set of ENS-sourced values shown on the patient info panel. Every property is a non-null
-	/// string; a value that could not be resolved stays empty so the panel simply renders a blank.
-	/// </summary>
-	public sealed class EnsExamInfo
-	{
-		/// <summary>门诊号 — set only for an outpatient record.</summary>
-		public string OutpatientNo { get; set; } = string.Empty;
-
-		/// <summary>住院号 — set only for an inpatient record.</summary>
-		public string InpatientNo { get; set; } = string.Empty;
-
-		/// <summary>医院名称.</summary>
-		public string HospitalName { get; set; } = string.Empty;
-
-		/// <summary>申请科室.</summary>
-		public string Department { get; set; } = string.Empty;
-
-		/// <summary>病床号 (exam_master.sickbed_no) — normally set only for an inpatient record.</summary>
-		public string BedNo { get; set; } = string.Empty;
-	}
-
-	/// <summary>
-	/// Reads exam information (outpatient / inpatient number, hospital name, requesting department)
-	/// from the hospital ENS PostgreSQL database. The connection string is stored AES-encrypted
-	/// (License.StringCipher, "printplugin") so the database password is not exposed in a decompiled
-	/// assembly.
+	/// Reads everything the hospital ENS PostgreSQL database holds about the exam a recording
+	/// belongs to (<see cref="EnsExamRecord"/>): visit numbers, department, bed, hospital,
+	/// doctor, Edan's diagnosis and heart rate. The connection string is stored AES-encrypted
+	/// (License.StringCipher, "printplugin") so the database password is not exposed in a
+	/// decompiled assembly.
 	///
-	/// Invoked from TestManager.Run and TestManager.Load, where the patient id is known.
-	///
-	/// Unlike the Stress analyzer, where the same reader sits in DAQInterface next to the other Edan
-	/// device code, here it lives in the exe. That placement dates from when this exe targeted
-	/// net40: Npgsql 3.2.7 is a net451 assembly, and a net40 DAQInterface carrying it would have been
-	/// unresolved wholesale by its referencing projects (MSB3275), so the dependency had to stop at
-	/// the exe. Since the net48 retarget (2026-09-23) Npgsql is an ordinary reference in
-	/// HyperQAnalysisRest.csproj and the placement is just history.
+	/// The same reader as the Stress analyzer's (DAQInterface.Edan there). It sits in this exe's
+	/// assembly for history - when the exe targeted net40 the net451 Npgsql could not go into a
+	/// net40 DAQInterface - but the analyzer itself never calls it: only the print plugin does.
+	/// Its form looks the exam up when it opens (<see cref="GetExamRecordAsync"/>) and publishes
+	/// the result to the analyzer (TestManager.SetExamInfo), whose patient panel and printout
+	/// then show it.
 	/// </summary>
 	public sealed class EnsDbReader
 	{
@@ -50,9 +29,33 @@ namespace HyperQAnalysisRest.Ens
 
 		private const string _connectionCipher = "leuRsZVj1GTmcagqcTQNzLNTLTz5Q53+XFzUmtCGbCEEJv/pahbJWZsTg4ijc3rgpbIKJYg9OpnW/7jYVfSTFUCjxUdsGT1y+QS6FAxfGkAILjDbJcQ1BvdKo/HHwZVfyEI5mgXyML8chJbUJUUWgSx8zX66jvVvpBzmyv91CKi01v3Cl9dvQeMz477EuV24O/xX7p3afSITF8/bhGzQkw==";
 
+		// A lookup gives up quickly on an unreachable server: the test opens without ENS values
+		// rather than the print dialog waiting half a minute for them.
+		private const int LOOKUP_CONNECT_TIMEOUT_SECONDS = 5;
+		private const int LOOKUP_COMMAND_TIMEOUT_SECONDS = 10;
+
+		// How far exam_date_time may be from the recording's time and still count as the same
+		// exam. ENS stores the time the recording started, to the second; the margin only
+		// absorbs rounding between the two programs.
+		private const int SAME_EXAM_SECONDS = 120;
+
+		// Every column the record is filled from; the WHERE / ORDER BY of each match step follows.
+		private const string EXAM_SELECT = "SELECT em.exam_id, em.patient_id, em.exam_date_time, em.patient_source, em.visit_id, em.sickbed_no, " +
+			"COALESCE(NULLIF(btrim(rd.dept_name), ''), NULLIF(btrim(em.req_dept_name), ''), '') AS department, " +
+			"COALESCE(NULLIF(btrim(ut.user_name), ''), NULLIF(btrim(ur.user_name), ''), '') AS doctor, " +
+			"em.req_physician, em.age, em.age_unit, em.body_height, em.body_weight, em.medicine_history, em.clin_diag, em.diag_result, em.heart_rate, " +
+			"em.stress_project_name, em.stress_total_time, em.stress_exercise_total_time, em.stress_resting_hr, em.stress_hr_max, " +
+			"em.stress_resting_sbp, em.stress_resting_dbp, em.stress_sbp_max, em.stress_dbp_max, em.stress_rpp_max, em.stress_stop_reason, " +
+			"em.stress_st_max, em.stress_st_max_time, em.stress_st_min, em.stress_st_min_time, em.stress_st_change, em.stress_st_change_time, " +
+			"em.stress_mets_max, em.stress_duke " +
+			"FROM exam_master em " +
+			"LEFT JOIN req_dept_dict rd ON rd.dept_code = em.req_dept " +
+			"LEFT JOIN users ut ON ut.user_id = em.technician " +
+			"LEFT JOIN users ur ON ur.user_id = em.reporter ";
+
 		// patient_source_dict: 1 = Inpatient (住院), 2 = Outpatient (门诊), 3 = Physical Exam.
-		public const string SOURCE_INPATIENT = "1";
-		public const string SOURCE_OUTPATIENT = "2";
+		public const string SOURCE_INPATIENT = EnsExamRecord.SOURCE_INPATIENT;
+		public const string SOURCE_OUTPATIENT = EnsExamRecord.SOURCE_OUTPATIENT;
 
 		// custom_title holds the report title lines keyed by a single character; code "1" is the
 		// hospital name. The table exists in every ENS instance seen so far but is unpopulated in
@@ -67,10 +70,15 @@ namespace HyperQAnalysisRest.Ens
 		private const string MOCK_HOSPITAL_NAME = "示范人民医院";
 		private const string MOCK_DEPARTMENT = "心血管内科门诊";
 		private const string MOCK_BED_NO = "12";
+		private const string MOCK_DOCTOR = "王医生";
+		private const string MOCK_PROTOCOL = "女(30-70)";
 
 		private static readonly EnsDbReader _instance = new EnsDbReader();
 
 		private readonly string _connectionString;
+
+		// _connectionString with the short lookup timeouts.
+		private readonly string _lookupConnectionString;
 
 		private readonly string _mockMode;
 
@@ -80,6 +88,8 @@ namespace HyperQAnalysisRest.Ens
 		private string _cachedHospitalName;
 
 		private bool _hospitalNameResolved;
+
+		private readonly object _hospitalNameLock = new object();
 
 		public static EnsDbReader Instance => _instance;
 
@@ -105,6 +115,23 @@ namespace HyperQAnalysisRest.Ens
 				connectionString = string.Empty;
 			}
 			_connectionString = connectionString;
+			_lookupConnectionString = connectionString;
+			if (connectionString.Length > 0)
+			{
+				try
+				{
+					NpgsqlConnectionStringBuilder builder = new NpgsqlConnectionStringBuilder(connectionString)
+					{
+						Timeout = LOOKUP_CONNECT_TIMEOUT_SECONDS,
+						CommandTimeout = LOOKUP_COMMAND_TIMEOUT_SECONDS
+					};
+					_lookupConnectionString = builder.ConnectionString;
+				}
+				catch (Exception ex)
+				{
+					_log.Warn("Could not set the ENS lookup timeouts; using the connection defaults", ex);
+				}
+			}
 			_mockMode = ReadSetting("ensMockVisitInfo", "off").ToLowerInvariant();
 			_configuredHospitalName = ReadSetting("ensHospitalName", string.Empty);
 			if (_mockMode != "off")
@@ -173,7 +200,7 @@ namespace HyperQAnalysisRest.Ens
 		/// Also used to shorten the id for display, so that the patient panel shows the number the
 		/// hospital knows rather than the whole four-part string.
 		/// </summary>
-		internal static string ExtractEnsPatientId(string patientId)
+		public static string ExtractEnsPatientId(string patientId)
 		{
 			if (string.IsNullOrWhiteSpace(patientId))
 			{
@@ -188,112 +215,184 @@ namespace HyperQAnalysisRest.Ens
 		}
 
 		/// <summary>
-		/// Resolves everything the patient info panel shows from ENS. A record is only ever an
-		/// outpatient or an inpatient one, so at most one of the two numbers comes back set; the
-		/// rest stay empty when the lookup fails or the database is unreachable. Never returns null.
+		/// <see cref="GetExamRecord"/> on a worker thread, so opening a test never waits for the
+		/// database. The task always completes with a record (never faults, never null).
 		/// </summary>
-		public EnsExamInfo GetExamInfo(string patientId)
+		public Task<EnsExamRecord> GetExamRecordAsync(EnsExamKey key)
 		{
-			EnsExamInfo examInfo = new EnsExamInfo();
-			if (IsMocked)
-			{
-				if (_mockMode == "outpatient" || _mockMode == "both")
-				{
-					examInfo.OutpatientNo = MOCK_OUTPATIENT_NO;
-				}
-				if (_mockMode == "inpatient" || _mockMode == "both")
-				{
-					examInfo.InpatientNo = MOCK_INPATIENT_NO;
-					examInfo.BedNo = MOCK_BED_NO;
-				}
-				examInfo.HospitalName = MOCK_HOSPITAL_NAME;
-				examInfo.Department = MOCK_DEPARTMENT;
-				return examInfo;
-			}
-			if (TryGetExamRow(patientId, out var patientSource, out var visitId, out var department, out var bedNo))
-			{
-				examInfo.BedNo = bedNo;
-				if (patientSource == SOURCE_OUTPATIENT)
-				{
-					examInfo.OutpatientNo = visitId;
-				}
-				else if (patientSource == SOURCE_INPATIENT)
-				{
-					examInfo.InpatientNo = visitId;
-				}
-				examInfo.Department = department;
-			}
-			examInfo.HospitalName = GetHospitalName();
-			return examInfo;
+			return Task.Run(() => GetExamRecord(key));
 		}
 
 		/// <summary>
-		/// Looks up the most recent exam for the given patient id and returns its patient source
-		/// code (<see cref="SOURCE_INPATIENT"/> / <see cref="SOURCE_OUTPATIENT"/> / ...), visit id
-		/// (the 门诊号 for an outpatient, the 住院号 for an inpatient) and requesting department
-		/// (申请科室). The department is resolved through req_dept_dict exactly as the ENS
-		/// view_case_information view does, falling back to the denormalized req_dept_name column.
-		/// The bed number (病床号) is exam_master.sickbed_no, trimmed.
-		/// Returns false when the id is unknown or the database is unreachable.
+		/// Finds the recording's exam in ENS and reads it whole. The match is tried strongest
+		/// first, and the first step that finds a row wins:
+		///   1. exam_id = the recording's timepointEvent code (exact);
+		///   2. same patient id and exam_date_time within <see cref="SAME_EXAM_SECONDS"/> of the
+		///      recording's time (as good as exact: one patient, one recording start);
+		///   3. same patient id only - the exam nearest the recording's time, else the latest.
+		///      Logged as a warning, since a patient id can hold several exams.
+		/// The hospital name is filled even when no exam matches. Never returns null; when the
+		/// database is unreachable the record comes back with <see cref="EnsExamRecord.Found"/> false.
 		/// </summary>
-		public bool TryGetExamRow(string patientId, out string patientSource, out string visitId, out string department, out string bedNo)
+		public EnsExamRecord GetExamRecord(EnsExamKey key)
 		{
-			patientSource = string.Empty;
-			visitId = string.Empty;
-			department = string.Empty;
-			bedNo = string.Empty;
-			if (string.IsNullOrWhiteSpace(patientId) || string.IsNullOrEmpty(_connectionString))
+			if (IsMocked)
 			{
-				return false;
+				return CreateMockRecord(key);
 			}
-			try
+			EnsExamRecord record = new EnsExamRecord();
+			if (key != null && !key.IsEmpty && !string.IsNullOrEmpty(_connectionString))
 			{
-				using (NpgsqlConnection connection = new NpgsqlConnection(_connectionString))
+				try
 				{
-					connection.Open();
-					string query = "SELECT em.patient_source, em.visit_id, " +
-						"COALESCE(NULLIF(btrim(rd.dept_name), ''), NULLIF(btrim(em.req_dept_name), ''), '') AS department, " +
-						"COALESCE(btrim(em.sickbed_no), '') AS bed_no " +
-						"FROM exam_master em " +
-						"LEFT JOIN req_dept_dict rd ON rd.dept_code = em.req_dept " +
-						"WHERE em.patient_id = @patientId OR em.patient_id = @ensPatientId " +
-						"ORDER BY em.exam_date_time DESC NULLS LAST, em.req_date_time DESC NULLS LAST " +
-						"LIMIT 1;";
-					using (NpgsqlCommand command = new NpgsqlCommand(query, connection))
+					using (NpgsqlConnection connection = new NpgsqlConnection(_lookupConnectionString))
 					{
-						command.Parameters.AddWithValue("@patientId", patientId);
-						command.Parameters.AddWithValue("@ensPatientId", ExtractEnsPatientId(patientId));
-						using (NpgsqlDataReader reader = command.ExecuteReader())
+						connection.Open();
+						bool found = key.ExamId.Length > 0
+							&& TryReadExam(connection, record, EnsExamMatch.ExamId, "WHERE em.exam_id = @examId LIMIT 1;", key);
+						if (found && key.PatientId.Length > 0 && record.PatientId != key.PatientId && record.PatientId != key.RawPatientId)
 						{
-							if (reader.Read())
+							_log.Warn("ENS exam '" + record.ExamId + "' belongs to patient id '" + record.PatientId + "', the recording says '" + key.PatientId + "'; the exam id is trusted");
+						}
+						if (!found && key.PatientId.Length > 0 && key.ExamTime.HasValue)
+						{
+							found = TryReadExam(connection, record, EnsExamMatch.PatientAndTime,
+								"WHERE em.patient_id IN (@patientId, @rawPatientId) AND em.exam_date_time BETWEEN @fromTime AND @toTime " +
+								"ORDER BY abs(extract(epoch FROM (em.exam_date_time - @examTime))) LIMIT 1;", key);
+						}
+						if (!found && key.PatientId.Length > 0)
+						{
+							found = TryReadExam(connection, record, EnsExamMatch.PatientOnly,
+								"WHERE em.patient_id IN (@patientId, @rawPatientId) ORDER BY " +
+								(key.ExamTime.HasValue ? "abs(extract(epoch FROM (em.exam_date_time - @examTime))) NULLS LAST, " : string.Empty) +
+								"em.exam_date_time DESC NULLS LAST, em.req_date_time DESC NULLS LAST LIMIT 1;", key);
+							if (found)
 							{
-								if (!reader.IsDBNull(0))
-								{
-									patientSource = reader.GetString(0);
-								}
-								if (!reader.IsDBNull(1))
-								{
-									visitId = reader.GetString(1);
-								}
-								if (!reader.IsDBNull(2))
-								{
-									department = reader.GetString(2);
-								}
-								if (!reader.IsDBNull(3))
-								{
-									bedNo = reader.GetString(3);
-								}
-								return true;
+								_log.Warn("ENS exam for " + key + " matched by patient id only (no exam id, no exam at that time); it may be another exam of the same patient");
 							}
 						}
 					}
 				}
+				catch (Exception ex)
+				{
+					record = new EnsExamRecord();
+					_log.Error("Failed to read the ENS exam for " + key, ex);
+				}
 			}
-			catch (Exception ex)
+			string hospitalName = GetHospitalName();
+			if (hospitalName.Length == 0 && key != null && key.SiteName.Length > 0)
 			{
-				_log.Error("Failed to read ENS exam info for patient id '" + patientId + "'", ex);
+				hospitalName = key.SiteName;
+				_log.Info("No hospital name in ENS or the settings; using the recording's site name");
 			}
-			return false;
+			record.HospitalName = hospitalName;
+			_log.Info("ENS lookup for " + key + ": " + record);
+			return record;
+		}
+
+		// Runs EXAM_SELECT + whereClause and, when a row comes back, fills record from it.
+		private static bool TryReadExam(NpgsqlConnection connection, EnsExamRecord record, EnsExamMatch match, string whereClause, EnsExamKey key)
+		{
+			using (NpgsqlCommand command = new NpgsqlCommand(EXAM_SELECT + whereClause, connection))
+			{
+				command.Parameters.AddWithValue("@examId", key.ExamId);
+				command.Parameters.AddWithValue("@patientId", key.PatientId);
+				command.Parameters.AddWithValue("@rawPatientId", key.RawPatientId.Length > 0 ? key.RawPatientId : key.PatientId);
+				DateTime examTime = key.ExamTime ?? DateTime.MinValue;
+				command.Parameters.AddWithValue("@examTime", examTime);
+				command.Parameters.AddWithValue("@fromTime", examTime.AddSeconds(-SAME_EXAM_SECONDS));
+				command.Parameters.AddWithValue("@toTime", examTime.AddSeconds(SAME_EXAM_SECONDS));
+				using (NpgsqlDataReader reader = command.ExecuteReader())
+				{
+					if (!reader.Read())
+					{
+						return false;
+					}
+					record.MatchedBy = match;
+					record.ExamId = Text(reader, "exam_id");
+					record.PatientId = Text(reader, "patient_id");
+					object examTimeValue = reader["exam_date_time"];
+					record.ExamTime = examTimeValue is DateTime ? (DateTime?)(DateTime)examTimeValue : null;
+					record.PatientSource = Text(reader, "patient_source");
+					record.VisitId = Text(reader, "visit_id");
+					record.BedNo = Text(reader, "sickbed_no");
+					record.Department = Text(reader, "department");
+					record.Doctor = Text(reader, "doctor");
+					record.RequestingPhysician = Text(reader, "req_physician");
+					string ageUnit = Text(reader, "age_unit");
+					if (ageUnit.Length == 0 || ageUnit.Equals("Y", StringComparison.OrdinalIgnoreCase))
+					{
+						record.AgeYears = Number(reader, "age");
+					}
+					record.Height = Number(reader, "body_height");
+					record.Weight = Number(reader, "body_weight");
+					record.MedicineHistory = Text(reader, "medicine_history");
+					record.ClinicalDiagnosis = Text(reader, "clin_diag");
+					record.DiagnosisResult = Text(reader, "diag_result");
+					record.HeartRate = Number(reader, "heart_rate");
+					record.StressProtocol = Text(reader, "stress_project_name");
+					record.StressTotalTime = Text(reader, "stress_total_time");
+					record.StressExerciseTime = Text(reader, "stress_exercise_total_time");
+					record.RestingHr = Text(reader, "stress_resting_hr");
+					record.MaxHr = Text(reader, "stress_hr_max");
+					record.RestingSbp = Text(reader, "stress_resting_sbp");
+					record.RestingDbp = Text(reader, "stress_resting_dbp");
+					record.MaxSbp = Text(reader, "stress_sbp_max");
+					record.MaxDbp = Text(reader, "stress_dbp_max");
+					record.MaxRpp = Text(reader, "stress_rpp_max");
+					record.StopReason = Text(reader, "stress_stop_reason");
+					record.StMax = Text(reader, "stress_st_max");
+					record.StMaxTime = Text(reader, "stress_st_max_time");
+					record.StMin = Text(reader, "stress_st_min");
+					record.StMinTime = Text(reader, "stress_st_min_time");
+					record.StChange = Text(reader, "stress_st_change");
+					record.StChangeTime = Text(reader, "stress_st_change_time");
+					record.MaxMets = Text(reader, "stress_mets_max");
+					record.DukeScore = Text(reader, "stress_duke");
+					return true;
+				}
+			}
+		}
+
+		private static string Text(NpgsqlDataReader reader, string column)
+		{
+			object value = reader[column];
+			return value == null || value is DBNull ? string.Empty : Convert.ToString(value, CultureInfo.InvariantCulture).Trim();
+		}
+
+		private static int Number(NpgsqlDataReader reader, string column)
+		{
+			int.TryParse(Text(reader, column), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number);
+			return number;
+		}
+
+		// The "ensMockVisitInfo" preview: canned values, the database is not queried.
+		private EnsExamRecord CreateMockRecord(EnsExamKey key)
+		{
+			EnsExamRecord record = new EnsExamRecord
+			{
+				MatchedBy = EnsExamMatch.Mock,
+				ExamId = key?.ExamId ?? string.Empty,
+				PatientId = key?.PatientId ?? string.Empty,
+				ExamTime = key?.ExamTime,
+				HospitalName = MOCK_HOSPITAL_NAME,
+				Department = MOCK_DEPARTMENT,
+				Doctor = MOCK_DOCTOR,
+				StressProtocol = MOCK_PROTOCOL
+			};
+			if (_mockMode == "outpatient" || _mockMode == "both")
+			{
+				record.PatientSource = SOURCE_OUTPATIENT;
+				record.VisitId = MOCK_OUTPATIENT_NO;
+			}
+			if (_mockMode == "inpatient" || _mockMode == "both")
+			{
+				// "both" is a layout preview only; a real record is one or the other.
+				record.PatientSource = SOURCE_INPATIENT;
+				record.VisitId = MOCK_INPATIENT_NO;
+				record.BedNo = MOCK_BED_NO;
+			}
+			return record;
 		}
 
 		/// <summary>
@@ -302,6 +401,15 @@ namespace HyperQAnalysisRest.Ens
 		/// every instance seen so far. Resolved once and cached, since it does not vary per exam.
 		/// </summary>
 		public string GetHospitalName()
+		{
+			// Lookups run on worker threads; one resolves the name, the others wait for it.
+			lock (_hospitalNameLock)
+			{
+				return ResolveHospitalName();
+			}
+		}
+
+		private string ResolveHospitalName()
 		{
 			if (_hospitalNameResolved)
 			{
@@ -312,7 +420,7 @@ namespace HyperQAnalysisRest.Ens
 			{
 				try
 				{
-					using (NpgsqlConnection connection = new NpgsqlConnection(_connectionString))
+					using (NpgsqlConnection connection = new NpgsqlConnection(_lookupConnectionString))
 					{
 						connection.Open();
 						string query = "SELECT custom_title_name FROM custom_title WHERE custom_title_code = @code LIMIT 1;";

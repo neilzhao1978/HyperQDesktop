@@ -98,16 +98,28 @@ namespace HyperQAnalysisRest.Printouts
 			labelSummaryDesc.Text = HyperQWin.LastHQSummaryDescriptionText;
 			labelQRS.Text = TestManager.GetInstance().GetQRSDuration() + $" {Texts.Milliseconds}";
 			// ENS exam info. The values are transient on TestManager (not part of the _bsp record),
-			// and stay empty when the ENS lookup found nothing - the caption is still printed.
+			// and stay empty until the print plugin has published them - the caption is still printed.
 			bspLabelHospital.Text = EnsTexts.HospitalName + ENS_CAPTION_SEPARATOR;
 			bspLabelDept.Text = EnsTexts.Department + ENS_CAPTION_SEPARATOR;
 			bspLabelOutpatient.Text = EnsTexts.OutpatientNo + ENS_CAPTION_SEPARATOR;
 			bspLabelInpatient.Text = EnsTexts.InpatientNo + ENS_CAPTION_SEPARATOR;
-			labelHospitalName.Text = testManager.HospitalName ?? "";
-			labelDepartment.Text = testManager.Department ?? "";
-			labelOutpatientNo.Text = testManager.OutpatientNo ?? "";
-			labelInpatientNo.Text = testManager.InpatientNo ?? "";
+			RefreshExamInfo();
 			LayoutEnsLabels();
+		}
+
+		/// <summary>
+		/// The exam info the print plugin published (TestManager.ExamInfo): hospital,
+		/// department and visit numbers. The page is drawn from these labels when it prints, so
+		/// the plugin calls this (through PrintForm.RefreshExamInfo) right before printing - the
+		/// page was populated before the plugin had its values.
+		/// </summary>
+		public void RefreshExamInfo()
+		{
+			ExamInfo examInfo = TestManager.GetInstance().ExamInfo;
+			labelHospitalName.Text = examInfo.HospitalName;
+			labelDepartment.Text = examInfo.Department;
+			labelOutpatientNo.Text = examInfo.OutpatientNo;
+			labelInpatientNo.Text = examInfo.InpatientNo;
 		}
 
 		// The eight ENS labels have no HeaderForm.resx entries, so unlike every other label here

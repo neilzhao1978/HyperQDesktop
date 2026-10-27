@@ -95,6 +95,7 @@ namespace HyperQAnalysisRest
 			base.FormBorderStyle = FormBorderStyle.None;
 			InitializeComponent();
 			InitResources();
+			TestManager.GetInstance().ExamInfoChanged += TestManager_ExamInfoChanged;
 			if (IsHyperBio)
 			{
 				pictureBox6.Image = HyperQAnalysisRest.Properties.Resources.HyperBio_logo;
@@ -224,10 +225,41 @@ namespace HyperQAnalysisRest
 			patientTestInfoControl.Info.PatientWeight = Localization.CultureWeightStr(patientInfo.Weight);
 			_ = TestManager.GetInstance().StartRecovery;
 			_ = TestManager.GetInstance().StartStress;
-			patientTestInfoControl.Info.OutpatientNo = TestManager.GetInstance().OutpatientNo ?? "";
-			patientTestInfoControl.Info.InpatientNo = TestManager.GetInstance().InpatientNo ?? "";
-			patientTestInfoControl.Info.HospitalName = TestManager.GetInstance().HospitalName ?? "";
-			patientTestInfoControl.Info.Department = TestManager.GetInstance().Department ?? "";
+			UpdateExamInfoLabels();
+		}
+
+		// The exam info comes from the print plugin (its ENS lookup and form), so these stay
+		// blank until the plugin has been opened for this test.
+		private void UpdateExamInfoLabels()
+		{
+			ExamInfo examInfo = TestManager.GetInstance().ExamInfo;
+			patientTestInfoControl.Info.OutpatientNo = examInfo.OutpatientNo;
+			patientTestInfoControl.Info.InpatientNo = examInfo.InpatientNo;
+			patientTestInfoControl.Info.HospitalName = examInfo.HospitalName;
+			patientTestInfoControl.Info.Department = examInfo.Department;
+		}
+
+		// Raised when the plugin publishes exam info, or a new test clears it.
+		private void TestManager_ExamInfoChanged(object sender, EventArgs e)
+		{
+			if (base.IsDisposed || !base.IsHandleCreated)
+			{
+				return;
+			}
+			try
+			{
+				BeginInvoke((MethodInvoker)delegate
+				{
+					if (!base.IsDisposed && patientTestInfoControl.IsShown && TestManager.GetInstance().AnalysisTestInfo != null)
+					{
+						UpdateExamInfoLabels();
+					}
+				});
+			}
+			catch (InvalidOperationException)
+			{
+				// The window closed between the check and the invoke.
+			}
 		}
 
 		private void UpdateHQSummary(bool bHist)

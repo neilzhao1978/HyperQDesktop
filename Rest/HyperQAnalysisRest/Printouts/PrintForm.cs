@@ -47,6 +47,18 @@ namespace HyperQAnalysisRest.Printouts
 			_controller = controller;
 		}
 
+		// The page's exam-info labels (hospital, department, visit numbers) were filled when the
+		// page was built, before the print plugin had its values; the plugin publishes them to
+		// TestManager and calls this right before Execute.
+		public void RefreshExamInfo()
+		{
+			HeaderForm headerForm = _frm as HeaderForm;
+			if (headerForm != null)
+			{
+				headerForm.RefreshExamInfo();
+			}
+		}
+
 		public void Execute()
 		{
 			Execute(null);

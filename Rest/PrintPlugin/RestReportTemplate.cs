@@ -79,6 +79,7 @@ namespace PrintPlugin
         public string PatientBmiCell { get; private set; }
         public string MedicationCell { get; private set; }
         public string ExamTimeCell { get; private set; }
+        public string DoctorCell { get; private set; }
 
         // Test parameters (the "结果" row)
         public string RestingHrCell { get; private set; }
@@ -196,6 +197,7 @@ namespace PrintPlugin
             PatientBmiCell = "G5",      // caption BMI(kg/m2)： F5
             MedicationCell = "B6",      // B6:O6, caption 用药(48h)： A6
             ExamTimeCell = "I22",       // I22:K22, caption 检查时间： H22
+            DoctorCell = "N22",         // N22:O22, caption 检查医生: M22
 
             RestingHrCell = "B10",      // the "结果" row; captions in row 9
             HighFreqQrsDurationCell = "C10",

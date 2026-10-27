@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 #if !HEADLESS
@@ -30,18 +31,25 @@ namespace HyperQAnalysisRest
 		private int _startStress;
 		public ClinicInfo ClinicInfo => _clinicInfo;
 
-		// Exam info (门诊号 / 住院号 / 医院名称 / 申请科室) fetched from the ENS database.
-		// Transient only — deliberately NOT part of PatientInfo, so the _bsp serialization schema
-		// is unchanged and old records still load.
-		public string OutpatientNo { get; set; }
+		// Exam info (门诊号 / 住院号 / 医院名称 / 申请科室 / 病床号) of the open test. The analyzer does
+		// not read it itself: the print plugin looks it up in the ENS database and publishes what
+		// its form ends up with (SetExamInfo). Empty until then, and cleared whenever another test
+		// is opened. Transient only — deliberately NOT part of PatientInfo, so the _bsp
+		// serialization schema is unchanged and old records still load.
+		public string OutpatientNo => ExamInfo.OutpatientNo;
 
-		public string InpatientNo { get; set; }
+		public string InpatientNo => ExamInfo.InpatientNo;
 
-		public string HospitalName { get; set; }
+		public string HospitalName => ExamInfo.HospitalName;
 
-		public string Department { get; set; }
+		public string Department => ExamInfo.Department;
 
-		public string BedNo { get; set; }
+		public string BedNo => ExamInfo.BedNo;
+
+		public ExamInfo ExamInfo { get; private set; } = new ExamInfo();
+
+		/// <summary>Raised when the exam info changes: published by the plugin, or cleared for a new test.</summary>
+		public event EventHandler ExamInfoChanged;
 
 		// File the currently loaded test came from: the vendor XML for a fresh analysis, the
 		// "<name>_bsp" record when a saved test is opened. Transient only - not part of the
@@ -98,7 +106,7 @@ namespace HyperQAnalysisRest
 
 		public bool PrepareMetaData(string patientMetaFile)
 		{
-			CurrentTestFile = patientMetaFile;
+			SetCurrentTestFile(patientMetaFile);
 			_testInfo = new AnalysisTestInfo();
 			_patientInfo = new PatientInfo();
 			_clinicInfo = new ClinicInfo();
@@ -112,7 +120,7 @@ namespace HyperQAnalysisRest
 #if !HEADLESS
 		public bool Run(string patientMetaFile, string ecgFile, List<RestTestHistory> restTestHistorys, int numberOfTestsLeft, out string bspFile)
 		{
-			CurrentTestFile = patientMetaFile;
+			SetCurrentTestFile(patientMetaFile);
 			bspFile = string.Empty;
 			_testInfo = new AnalysisTestInfo();
 			_patientInfo = new PatientInfo();
@@ -161,7 +169,6 @@ namespace HyperQAnalysisRest
 						BSPLicense.TestPerformed();
 					}
 					Cursor.Current = previousCursor;
-					RefreshEnsExamInfo();
 				}
 			}
 			else
@@ -179,7 +186,7 @@ namespace HyperQAnalysisRest
 		// was removed, and the registry counter is consumed by the caller.
 		public bool RunSync(string patientMetaFile, string ecgFile, List<RestTestHistory> restTestHistorys, out string bspFile)
 		{
-			CurrentTestFile = patientMetaFile;
+			SetCurrentTestFile(patientMetaFile);
 			bspFile = string.Empty;
 			_testInfo = new AnalysisTestInfo();
 			_patientInfo = new PatientInfo();
@@ -265,7 +272,7 @@ namespace HyperQAnalysisRest
 		// rewrites the _bsp; the results computed below are the same either way.
 		public void Load(string patientDatFile, RestTestHistory restTestHistory, bool bStartTime, bool saveHistory)
 		{
-			CurrentTestFile = patientDatFile;
+			SetCurrentTestFile(patientDatFile);
 			DataManager.GetInstance().Init();
 			StoreTests.Load(patientDatFile, out _testInfo, out _patientInfo, out var restHQData, out var longAveECGData, out var restTestHistorys, out var leadResults);
 			if (restTestHistory == null && saveHistory)
@@ -279,9 +286,6 @@ namespace HyperQAnalysisRest
 			}
 			int[] qrs = new int[2] { _testInfo.QRSPos1, _testInfo.QRSPos2 };
 			DataManager.GetInstance().Load(ref restHQData, ref longAveECGData, qrs, restTestHistory, bStartTime, ref leadResults);
-#if !HEADLESS
-			RefreshEnsExamInfo();
-#endif
 		}
 
 #if !HEADLESS
@@ -289,29 +293,33 @@ namespace HyperQAnalysisRest
 		// "1.202607240009.20260724.173505" shortened to "202607240009", any other format passed
 		// through unchanged. Used wherever the id is shown - the patient panel and the report.
 		public string ShortPatientId => EnsDbReader.ExtractEnsPatientId(_patientInfo?.Id);
-
-		// The ENS values are not part of the _bsp record, so they are re-fetched every time the
-		// patient data changes: after a fresh analysis and after loading a saved test.
-		public void RefreshEnsExamInfo()
-		{
-			OutpatientNo = string.Empty;
-			InpatientNo = string.Empty;
-			HospitalName = string.Empty;
-			Department = string.Empty;
-			BedNo = string.Empty;
-			if (_patientInfo == null)
-			{
-				return;
-			}
-			EnsExamInfo examInfo = EnsDbReader.Instance.GetExamInfo(_patientInfo.Id);
-			OutpatientNo = examInfo.OutpatientNo;
-			InpatientNo = examInfo.InpatientNo;
-			HospitalName = examInfo.HospitalName;
-			Department = examInfo.Department;
-			BedNo = examInfo.BedNo;
-			_log.Info("ENS exam info for patient id '" + _patientInfo.Id + "': outpatient='" + OutpatientNo + "', inpatient='" + InpatientNo + "', bed='" + BedNo + "', hospital='" + HospitalName + "', department='" + Department + "'");
-		}
 #endif
+
+		/// <summary>
+		/// Called by the print plugin with the exam info its form holds - after its ENS lookup,
+		/// and again with the operator's edits when it prints. The patient panel and the
+		/// printout show these values.
+		/// </summary>
+		public void SetExamInfo(ExamInfo examInfo)
+		{
+			ExamInfo = examInfo ?? new ExamInfo();
+			_log.Info("Exam info from the print plugin: " + ExamInfo);
+			ExamInfoChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		// Records the file a test comes from. Opening another recording drops the previous
+		// exam info - it belongs to another patient - until the plugin has looked the new one
+		// up; the same recording again (its XML, then its _bsp, or a re-analysis) keeps it.
+		private void SetCurrentTestFile(string testFile)
+		{
+			string previousTest = CurrentTestBaseName;
+			CurrentTestFile = testFile;
+			if (!string.Equals(previousTest, CurrentTestBaseName, StringComparison.OrdinalIgnoreCase))
+			{
+				ExamInfo = new ExamInfo();
+				ExamInfoChanged?.Invoke(this, EventArgs.Empty);
+			}
+		}
 
 		public int GetPatientAge()
 		{

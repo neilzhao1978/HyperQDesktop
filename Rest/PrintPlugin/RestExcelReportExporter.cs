@@ -6,17 +6,25 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Windows.Forms;
 
-public class RestExcelReportExporter
+public class RestExcelReportExporter : IRestReportWriter
 {
     private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(RestExcelReportExporter));
 
+    private readonly string templatePath;
     private RestPatientData patientData;
     private List<DataItem> dataSource;
 
-    public RestExcelReportExporter(RestPatientData patientData, List<DataItem> dataSource)
+    // The exam-information fields the report format prints for a given layout - supplied by
+    // the format's factory, so the writer and the form always agree on them.
+    private readonly Func<RestReportTemplate, IReadOnlyList<ReportField>> examInfoFields;
+
+    public RestExcelReportExporter(string templatePath, RestPatientData patientData, List<DataItem> dataSource,
+                                   Func<RestReportTemplate, IReadOnlyList<ReportField>> examInfoFields)
     {
+        this.templatePath = templatePath;
         this.patientData = patientData;
         this.dataSource = dataSource;
+        this.examInfoFields = examInfoFields;
     }
 
     // Added documentName parameter
@@ -105,7 +113,7 @@ public class RestExcelReportExporter
         return pages;
     }
 
-    public void ExportToExcel(string templatePath, string outputPath)
+    public void ExportToExcel(string outputPath)
     {
         // If you use the free, public version
         SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY");
@@ -140,34 +148,34 @@ public class RestExcelReportExporter
         Set(ws, layout.MedicationCell, string.IsNullOrEmpty(patientData.MedName) ? "无" : patientData.MedName);
     }
 
-    // ID / 门诊号 / 住院号 / 申请科室 / 医院名称 / 检查时间 are not part of RestPatientData
-    // (the form has no editable field for them), so they are taken straight from the
-    // loaded test - the ENS exam info TestManager holds plus the test info. The old
-    // template has no header for any of them; there its cells are null and every Set
-    // below is a no-op.
-    private static void WriteExamInfo(ExcelWorksheet ws, RestReportTemplate layout)
+    // 医院名称 / ID / 申请科室 / 门诊号 / 住院号 / 病床号 / 检查时间 / 检查医生: the values the
+    // form's 检查信息 panel holds (filled from ENS and the test, then editable), written to
+    // the cells the report format names for this layout. A field the layout has no cell for
+    // is not in the list; an empty value leaves its cell blank.
+    private void WriteExamInfo(ExcelWorksheet ws, RestReportTemplate layout)
     {
-        HyperQAnalysisRest.TestManager testManager = HyperQAnalysisRest.TestManager.GetInstance();
-        if (testManager == null) return;
+        IReadOnlyList<ReportField> fields = examInfoFields != null
+            ? examInfoFields(layout)
+            : new List<ReportField>();
+        foreach (ReportField field in fields)
+        {
+            string value = patientData.GetExamInfo(field.Key);
+            if (field.Key == ExamInfoField.HospitalName)
+            {
+                WriteHospitalName(ws, layout, value);
+                continue;
+            }
+            Set(ws, field.Cell, value);
+        }
+    }
 
-        // The short id, the one the patient panel shows, not Edan's whole four-part string.
-        Set(ws, layout.PatientIdCell, testManager.ShortPatientId);
-
-        Set(ws, layout.OutpatientNoCell, testManager.OutpatientNo);
-        Set(ws, layout.InpatientNoCell, testManager.InpatientNo);
-        Set(ws, layout.BedNoCell, testManager.BedNo);
-        Set(ws, layout.DepartmentCell, testManager.Department);
-
-        Persistence.DataObj.AnalysisTestInfo testInfo = testManager.AnalysisTestInfo;
-        if (testInfo != null && testInfo.StartTime != DateTime.MinValue)
-            Set(ws, layout.ExamTimeCell, testInfo.StartTime.ToString("yyyy-MM-dd"));
-
-        // The current template keeps the hospital name alone in A1 (the title has a row of
-        // its own), so it is written as is - empty when ENS and the "ensHospitalName"
-        // setting have none, never another site's name left in the template.
-        // Older templates ship with one hospital's name in the title, so there the title is
-        // always rewritten: prefixed with the name when there is one, the bare title if not.
-        string hospitalName = (testManager.HospitalName ?? string.Empty).Trim();
+    // The current template keeps the hospital name alone in A1 (the title has a row of
+    // its own), so it is written as is - empty when ENS and the "ensHospitalName"
+    // setting have none, never another site's name left in the template.
+    // Older templates ship with one hospital's name in the title, so there the title is
+    // always rewritten: prefixed with the name when there is one, the bare title if not.
+    private static void WriteHospitalName(ExcelWorksheet ws, RestReportTemplate layout, string hospitalName)
+    {
         if (layout.HospitalCell != null)
         {
             Set(ws, layout.HospitalCell, hospitalName);
@@ -179,7 +187,7 @@ public class RestExcelReportExporter
                 : hospitalName + "  " + layout.ReportTitle);
         }
         if (hospitalName.Length == 0)
-            _log.Warn("No hospital name (ENS custom_title or the ensHospitalName setting); the report header is left without one");
+            _log.Warn("No hospital name (ENS custom_title, the ensHospitalName setting or the recording); the report header is left without one");
     }
 
     // Main indicators, the "结果" row

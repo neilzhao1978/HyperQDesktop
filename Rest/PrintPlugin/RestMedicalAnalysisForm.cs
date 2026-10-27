@@ -102,8 +102,6 @@ namespace PrintPlugin
         // in-memory object updated live
         private readonly RestPatientData _data = new RestPatientData();
 
-        private PostgreSQLReader postgreSQLReader = new PostgreSQLReader();
-
         class AdviceFormState
 
         {
@@ -118,6 +116,7 @@ namespace PrintPlugin
 
             SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY"); // or your key
             InitializeComponent();
+            InitReportFormat();   // report format from bsp.properties + its 检查信息 panel
             this.Move += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
             this.Resize += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
             this.Load += new EventHandler(this.RestMedicalAnalysisForm_Load);
@@ -275,13 +274,12 @@ namespace PrintPlugin
                 Size = new Size(650, 130)
             };
 
+            // Filled with the matched ENS exam's diag_result once the lookup answers (ApplyEnsExam).
             txtSTAnalysisRemark = new TextBox();
-            var diagResult = this.postgreSQLReader.GetLatestDiagResultByPatientName(TestManager.GetInstance().PatientInfo.FirstName);
             txtSTAnalysisRemark.Text = "";
             txtSTAnalysisRemark.Multiline = true;
             txtSTAnalysisRemark.ScrollBars = ScrollBars.Vertical;
             Wire(txtSTAnalysisRemark, "STAnalysisResult", new Point(20, 20), new Size(630, 90));
-            txtSTAnalysisRemark.Text = diagResult;
             grpSTAnalysis.Controls.AddRange(new Control[] { txtSTAnalysisRemark });
 
 
@@ -662,7 +660,12 @@ namespace PrintPlugin
 
         private void UpdatePrintButtonState()
         {
-            if (rbMedYes.Checked)
+            if (_ensLoading)
+            {
+                // Wait for the ENS values, or the report would go out without them.
+                btnPrint.Enabled = false;
+            }
+            else if (rbMedYes.Checked)
             {
                 btnPrint.Enabled = !string.IsNullOrWhiteSpace(txtMedName.Text);
             }
@@ -683,6 +686,9 @@ namespace PrintPlugin
         private void MedRadio_CheckedChanged(object sender, EventArgs e)
         {
             txtMedName.Visible = rbMedYes.Checked;
+            // 否 prints no medication (无), even when a name was typed (or prefilled from ENS)
+            // before; 是 prints what the box holds.
+            _data.MedName = rbMedYes.Checked ? txtMedName.Text.Trim() : string.Empty;
             UpdatePrintButtonState();
         }
 
@@ -1391,7 +1397,17 @@ namespace PrintPlugin
             return count == 0 ? 0f : (float)(sum / count);
         }
 
+        // The dialog opens at once with the analysis values; the ENS values follow when the
+        // background lookup has answered.
         private void RestMedicalAnalysisForm_Load(object sender, EventArgs e)
+        {
+            LoadFormData();
+            BeginApplyEnsExam();
+        }
+
+        // Everything the form shows except the ENS values. Shared by the dialog and the
+        // headless AutoPrint / ExportReport paths.
+        private void LoadFormData()
         {
             testManager = TestManager.GetInstance();
             dataManager = DataManager.GetInstance();
@@ -1414,6 +1430,7 @@ namespace PrintPlugin
             RefreshVoltageAvgLimb();
             RefreshVoltageAvgChest();
             RefreshVoltageRatioLimbChest();
+            FillExamInfoFromTest();
         }
 
         private void PopulatePatientInfo(PatientInfo p)
@@ -1597,20 +1614,20 @@ namespace PrintPlugin
 
             try
             {
-                string templatePath = Path.Combine(Application.StartupPath, "Templates", "Rprint_template.xlsx");
                 string reportsDir = GetReportsDir();
 
                 // The intermediate report carries the same name as the PDF 保存PDF offers,
                 // so the two files of one test sit next to each other in ..\reports.
                 string outputPath = Path.Combine(reportsDir, GetReportBaseName() + ".xlsx");
 
-                var exporter = new RestExcelReportExporter(_data, dataSource);
+                // The report format's writer (template from bsp.properties).
+                IRestReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
 
                 // Build Excel and, when requested, prepare its PrintDocument in
                 // the background to keep the UI responsive.
                 ExcelReportPrintDocument reportDocument = await Task.Run(() =>
                 {
-                    exporter.ExportToExcel(templatePath, outputPath);
+                    exporter.ExportToExcel(outputPath);
                     return BSPAppSettings.PRINT_PAGES == 1 ? null : exporter.CreatePrintDocument(outputPath);
                 });
 
@@ -1624,6 +1641,7 @@ namespace PrintPlugin
                     {
                         File.Delete(pdfOutputPath);   // the dialog already confirmed the overwrite
                     }
+                    PrepareHostPage();
                     sent = this._hostPrintForm.Execute(reportDocument, pdfOutputPath);
                 }
                 if (!savePdf)
@@ -1873,15 +1891,15 @@ namespace PrintPlugin
         public bool ExportReport(string excelOutputPath, string pdfOutputPath)
         {
             _log.Info($"ExportReport started, Excel: {excelOutputPath}, PDF: {pdfOutputPath ?? "(none)"}");
-            RestMedicalAnalysisForm_Load(this, EventArgs.Empty);
+            LoadFormData();
+            ApplyEnsExam(WaitForEnsExam());
 
-            string templatePath = Path.Combine(Application.StartupPath, "Templates", "Rprint_template.xlsx");
-            var exporter = new RestExcelReportExporter(_data, dataSource);
+            IRestReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
             if (File.Exists(excelOutputPath))
             {
                 File.Delete(excelOutputPath);
             }
-            exporter.ExportToExcel(templatePath, excelOutputPath);
+            exporter.ExportToExcel(excelOutputPath);
             if (string.IsNullOrEmpty(pdfOutputPath))
             {
                 return true;
@@ -1894,6 +1912,7 @@ namespace PrintPlugin
                 {
                     File.Delete(pdfOutputPath);
                 }
+                PrepareHostPage();
                 sent = _hostPrintForm.Execute(reportDocument, pdfOutputPath);
             }
             if (!sent)
@@ -1913,15 +1932,14 @@ namespace PrintPlugin
 
         public void AutoPrint()
         {
-            // Manually trigger the load logic to populate _data and dataSource 
-            // because ShowDialog() isn't being called.
-            RestMedicalAnalysisForm_Load(this, EventArgs.Empty);
+            // Manually run the load logic to populate _data and dataSource because
+            // ShowDialog() isn't being called; the ENS values are waited for here, since
+            // nothing can fill them in afterwards.
+            LoadFormData();
+            ApplyEnsExam(WaitForEnsExam());
 
             try
             {
-                // 1. Get Excel template path
-                string templatePath = Path.Combine(Application.StartupPath, "Templates", "Rprint_template.xlsx");
-
                 // 2. Create the target reports folder
                 string parentDir = Directory.GetParent(Application.StartupPath).FullName;
                 string reportsDir = Path.Combine(parentDir, "reports");
@@ -1938,8 +1956,8 @@ namespace PrintPlugin
 
                 string outputPath = Path.Combine(reportsDir, $"{safeName}_{timeStamp}.xlsx");
 
-                // 4. Create exporter and export
-                var exporter = new RestExcelReportExporter(_data, dataSource);
+                // 4. Create the report format's writer and export
+                IRestReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
 
                 if (File.Exists(outputPath))
                 {
@@ -1959,7 +1977,7 @@ namespace PrintPlugin
                 ExcelReportPrintDocument reportDocument = null;
                 try
                 {
-                    exporter.ExportToExcel(templatePath, outputPath);
+                    exporter.ExportToExcel(outputPath);
                     if (BSPAppSettings.PRINT_PAGES != 1)
                     {
                         reportDocument = exporter.CreatePrintDocument(outputPath);
@@ -1974,6 +1992,7 @@ namespace PrintPlugin
 
                 using (reportDocument)
                 {
+                    PrepareHostPage();
                     if (this._hostPrintForm != null)
                     {
                         this._hostPrintForm.Execute(reportDocument); // Silent print to default printer
@@ -2022,6 +2041,21 @@ namespace PrintPlugin
         public string PeakVoltageAvgChest { get; set; }
         public string VoltageRatioLimbChest { get; set; }
         public string EcgReport { get; set; }
+
+        // 检查信息 - 医院名称, 申请科室, 门诊号, ... - as shown and edited on the form.
+        private readonly Dictionary<ExamInfoField, string> _examInfo = new Dictionary<ExamInfoField, string>();
+
+        /// <summary>The value of an exam-information field; empty when it has none.</summary>
+        public string GetExamInfo(ExamInfoField field)
+        {
+            string value;
+            return _examInfo.TryGetValue(field, out value) && value != null ? value : string.Empty;
+        }
+
+        public void SetExamInfo(ExamInfoField field, string value)
+        {
+            _examInfo[field] = (value ?? string.Empty).Trim();
+        }
     }
 }
 

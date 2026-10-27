@@ -28,6 +28,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\HyperQAnalysisRest\TestManager.cs" Link="Core\TestManager.cs" />
+    <Compile Include="..\HyperQAnalysisRest\ExamInfo.cs" Link="Core\ExamInfo.cs" />
     <Compile Include="..\HyperQAnalysisRest\DataManager.cs" Link="Core\DataManager.cs" />
     <Compile Include="..\HyperQAnalysisRest\StoreTests.cs" Link="Core\StoreTests.cs" />
     <Compile Include="..\HyperQAnalysisRest\TestMetaData.cs" Link="Core\TestMetaData.cs" />
