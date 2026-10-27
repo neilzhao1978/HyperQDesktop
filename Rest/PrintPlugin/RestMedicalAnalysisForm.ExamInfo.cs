@@ -123,34 +123,40 @@ namespace PrintPlugin
 
         // ---------------------------------------------------------------- ENS -------------
 
-        // The ENS exam of the loaded test: the lookup the main window started when it opened
-        // the test, usually long finished by now. Asked again when that one found nothing (the
-        // database may have been down then). The task never faults.
-        private Task<EnsExamRecord> StartEnsLookup()
+        // The ENS exam of the loaded test as the main window loaded it when it opened the test
+        // (TestManager.StartEnsLookup); the plugin reads nothing from ENS itself. The task
+        // never faults.
+        private Task<EnsExamRecord> GetMainWindowEnsExam()
         {
-            return testManager.GetEnsExamAsync(retryIfNotFound: true);
+            return testManager.GetLoadedEnsExam();
         }
 
-        // Dialog: runs the lookup without blocking the window; 打印 / 保存PDF stay disabled
-        // until it has answered or timed out.
+        // Dialog: fills the form at once from what the main window loaded. Only when the main
+        // window is still reading this test - the dialog opened right after the test - does
+        // the form wait for that same answer, with 打印 / 保存PDF disabled meanwhile.
         private async void BeginApplyEnsExam()
         {
+            Task<EnsExamRecord> loaded = GetMainWindowEnsExam();
+            if (loaded.IsCompleted)
+            {
+                ApplyEnsExam(loaded.Result);
+                return;
+            }
             _ensLoading = true;
             UpdatePrintButtonState();
-            lblEnsStatus.Text = "正在读取ENS数据库…";
+            lblEnsStatus.Text = "主界面正在读取ENS数据…";
             try
             {
-                Task<EnsExamRecord> lookup = StartEnsLookup();
-                Task finished = await Task.WhenAny(lookup, Task.Delay(TimeSpan.FromSeconds(ENS_WAIT_SECONDS)));
+                Task finished = await Task.WhenAny(loaded, Task.Delay(TimeSpan.FromSeconds(ENS_WAIT_SECONDS)));
                 if (IsDisposed) return;
-                if (finished == lookup)
+                if (finished == loaded)
                 {
-                    ApplyEnsExam(lookup.Result);
+                    ApplyEnsExam(loaded.Result);
                 }
                 else
                 {
-                    _log.Warn("ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the form keeps its own values");
-                    lblEnsStatus.Text = "ENS数据库无响应，相关项目请手动填写。";
+                    _log.Warn("The main window's ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the form keeps its own values");
+                    lblEnsStatus.Text = "主界面未取得ENS数据，相关项目请手动填写。";
                     PublishExamInfo();
                 }
             }
@@ -169,15 +175,16 @@ namespace PrintPlugin
             }
         }
 
-        // Headless paths (AutoPrint, ExportReport): wait for the lookup on the calling thread.
+        // Headless paths (AutoPrint, ExportReport): the main window's lookup, waited for on the
+        // calling thread when it has not answered yet.
         private EnsExamRecord WaitForEnsExam()
         {
-            Task<EnsExamRecord> lookup = StartEnsLookup();
-            if (lookup.Wait(TimeSpan.FromSeconds(ENS_WAIT_SECONDS)))
+            Task<EnsExamRecord> loaded = GetMainWindowEnsExam();
+            if (loaded.Wait(TimeSpan.FromSeconds(ENS_WAIT_SECONDS)))
             {
-                return lookup.Result;
+                return loaded.Result;
             }
-            _log.Warn("ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the report keeps its own values");
+            _log.Warn("The main window's ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the report keeps its own values");
             return new EnsExamRecord();
         }
 

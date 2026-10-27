@@ -185,7 +185,6 @@
   <ItemGroup>
     <Compile Include="WaveTools\DentAreaCalculator.cs" />
     <Compile Include="WaveTools\EcgDataProcessor.cs" />
-    <Compile Include="PostgreSQLReader.cs" />
     <Compile Include="RamerDouglasPeucker.cs" />
     <Compile Include="WaveTools\TrendDetection.cs" />
     <Compile Include="WaveUtilities.cs" />

@@ -2,9 +2,9 @@ using System;
 using System.Configuration;
 using System.Data;
 using System.Globalization;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using License;
 using Npgsql;
 using log4net;
 
@@ -13,9 +13,9 @@ namespace HyperQAnalysisRest.Ens
 	/// <summary>
 	/// Reads everything the hospital ENS PostgreSQL database holds about the exam a recording
 	/// belongs to (<see cref="EnsExamRecord"/>): visit numbers, department, bed, hospital,
-	/// doctor, Edan's diagnosis and heart rate. The connection string is stored AES-encrypted
-	/// (License.StringCipher, "printplugin") so the database password is not exposed in a
-	/// decompiled assembly.
+	/// doctor, Edan's diagnosis and heart rate. The connection string is the
+	/// ENS_CONNECTION_STRING line of Config\bsp.properties, in plain text (see
+	/// <see cref="CONNECTION_KEY"/>); without it nothing is read from ENS.
 	///
 	/// The same reader as the Stress analyzer's (DAQInterface.Edan there); it sits in this exe's
 	/// assembly for history - when the exe targeted net40 the net451 Npgsql could not go into a
@@ -28,7 +28,11 @@ namespace HyperQAnalysisRest.Ens
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(EnsDbReader));
 
-		private const string _connectionCipher = "leuRsZVj1GTmcagqcTQNzLNTLTz5Q53+XFzUmtCGbCEEJv/pahbJWZsTg4ijc3rgpbIKJYg9OpnW/7jYVfSTFUCjxUdsGT1y+QS6FAxfGkAILjDbJcQ1BvdKo/HHwZVfyEI5mgXyML8chJbUJUUWgSx8zX66jvVvpBzmyv91CKi01v3Cl9dvQeMz477EuV24O/xX7p3afSITF8/bhGzQkw==";
+		/// <summary>
+		/// The bsp.properties key holding the ENS connection string, the value running to the end
+		/// of the line: "ENS_CONNECTION_STRING Host=localhost;Port=5432;Database=ENS;Username=...;Password=...".
+		/// </summary>
+		public const string CONNECTION_KEY = "ENS_CONNECTION_STRING";
 
 		// A lookup gives up quickly on an unreachable server: the test opens without ENS values
 		// rather than the print dialog waiting half a minute for them.
@@ -125,15 +129,15 @@ namespace HyperQAnalysisRest.Ens
 
 		private EnsDbReader()
 		{
-			string connectionString;
-			try
+			string propertiesFile = GetPropertiesFile();
+			string connectionString = ReadProperty(propertiesFile, CONNECTION_KEY) ?? string.Empty;
+			if (connectionString.Length == 0)
 			{
-				connectionString = StringCipher.Decrypt(_connectionCipher, "printplugin");
+				_log.Warn("No " + CONNECTION_KEY + " in " + propertiesFile + "; exam information is not read from ENS");
 			}
-			catch (Exception ex)
+			else
 			{
-				_log.Error("Failed to decrypt ENS connection string", ex);
-				connectionString = string.Empty;
+				LogConnectionTarget(connectionString, propertiesFile);
 			}
 			_connectionString = connectionString;
 			_lookupConnectionString = connectionString;
@@ -163,6 +167,55 @@ namespace HyperQAnalysisRest.Ens
 			if (_mockMode != "off")
 			{
 				_log.Warn("ENS visit info is MOCKED (ensMockVisitInfo=" + _mockMode + "); the database is not queried");
+			}
+		}
+
+		// The analyzer's Config\bsp.properties, one folder above the exe's - the file
+		// BSPAppSettings.GetPropFile reads and the settings window writes.
+		private static string GetPropertiesFile()
+		{
+			return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "config", "bsp.properties"));
+		}
+
+		// The value of key in a bsp.properties file ("KEY value" lines, the value running to the
+		// end of the line); null when the key, its value or the file is missing.
+		private static string ReadProperty(string propertiesFile, string key)
+		{
+			try
+			{
+				if (!File.Exists(propertiesFile))
+				{
+					return null;
+				}
+				foreach (string line in File.ReadAllLines(propertiesFile))
+				{
+					string trimmed = line.Trim();
+					int end = trimmed.IndexOfAny(new char[] { ' ', '\t' });
+					if (end > 0 && string.Equals(trimmed.Substring(0, end), key, StringComparison.OrdinalIgnoreCase))
+					{
+						string value = trimmed.Substring(end).Trim();
+						return value.Length == 0 ? null : value;
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				_log.Warn("Could not read " + key + " from " + propertiesFile, ex);
+			}
+			return null;
+		}
+
+		// Which server and database the string points at - never the password.
+		private static void LogConnectionTarget(string connectionString, string propertiesFile)
+		{
+			try
+			{
+				NpgsqlConnectionStringBuilder builder = new NpgsqlConnectionStringBuilder(connectionString);
+				_log.Info("ENS database " + builder.Host + ":" + builder.Port + "/" + builder.Database + " as " + builder.Username + " (" + CONNECTION_KEY + " in " + propertiesFile + ")");
+			}
+			catch (Exception ex)
+			{
+				_log.Error(CONNECTION_KEY + " in " + propertiesFile + " is not a valid connection string", ex);
 			}
 		}
 

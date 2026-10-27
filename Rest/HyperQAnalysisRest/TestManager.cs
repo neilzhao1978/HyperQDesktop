@@ -330,10 +330,10 @@ namespace HyperQAnalysisRest
 		// once; the database answer replaces it and is cached in turn, and when the database
 		// has no answer (down, unreachable, exam gone) the cached copy stands. The same exam
 		// again (the analysis loading its own fresh result) reuses the running lookup and only
-		// makes sure the answer is cached in the now existing _bsp; retryIfNotFound (the print
-		// plugin) asks the database again when it gave no answer the first time. The main
-		// window shows the result - unless the plugin has meanwhile published its own values.
-		public void StartEnsLookup(bool retryIfNotFound = false)
+		// makes sure the answer is cached in the now existing _bsp. The main window shows the
+		// result - unless the plugin has meanwhile published its own values - and the print
+		// plugin takes it from here (GetLoadedEnsExam) instead of reading ENS itself.
+		public void StartEnsLookup()
 		{
 			// Only with a main window open, which is what wants the exam info.
 			if (_patientInfo == null || !EnsDbReader.Instance.IsOpenForMainWindow)
@@ -348,9 +348,7 @@ namespace HyperQAnalysisRest
 			EnsExamRecord cached;
 			lock (_ensExamLock)
 			{
-				// "No answer" includes a cached copy standing in for the database.
-				bool noDatabaseAnswer = _ensExamTask.IsCompleted && (!_ensExamTask.Result.Found || _ensExamTask.Result.CachedAt.HasValue);
-				if (key.Equals(_ensExamKey) && !(retryIfNotFound && noDatabaseAnswer))
+				if (key.Equals(_ensExamKey))
 				{
 					// This key's own lookup (key and task are only ever set together, here).
 					if (_ensExamTask.IsCompleted)
@@ -479,12 +477,13 @@ namespace HyperQAnalysisRest
 		}
 
 		/// <summary>
-		/// The open test's ENS exam, for the print plugin: the lookup started when the test was
-		/// opened (started now if there is none yet, or again if it found nothing). Never faults.
+		/// The open test's ENS exam as the main window loaded it, for the print plugin: the
+		/// lookup started when the test was opened - normally finished long before the plugin
+		/// opens. Starts no lookup of its own; an empty record when the main window has none for
+		/// this test. Never faults.
 		/// </summary>
-		public Task<EnsExamRecord> GetEnsExamAsync(bool retryIfNotFound = false)
+		public Task<EnsExamRecord> GetLoadedEnsExam()
 		{
-			StartEnsLookup(retryIfNotFound);
 			lock (_ensExamLock)
 			{
 				return _ensExamTask;
@@ -526,6 +525,9 @@ namespace HyperQAnalysisRest
 				{
 					_examInfoFromPlugin = false;
 					ExamInfo = new ExamInfo();
+					// The previous test's lookup is not this one's (GetLoadedEnsExam).
+					_ensExamKey = null;
+					_ensExamTask = Task.FromResult(new EnsExamRecord());
 				}
 #else
 				ExamInfo = new ExamInfo();

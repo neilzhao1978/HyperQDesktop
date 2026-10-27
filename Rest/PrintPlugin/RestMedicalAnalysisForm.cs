@@ -8,7 +8,6 @@ using HyperQAnalysisRest;
 using HyperQAnalysisRest.Printouts;
 using HyperQAnalysisRest.Settings;
 using Persistence.DataObj;
-using PgReader;
 using PrintPlugin;
 using System;
 using System.Collections.Generic;
