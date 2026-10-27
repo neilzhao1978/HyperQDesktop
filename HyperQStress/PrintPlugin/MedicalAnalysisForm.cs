@@ -1797,6 +1797,7 @@ namespace PrintPlugin
                 {
                     _loadedFromReport = true;
                     _data = stressImportResult.PatientData;
+                    ApplyLoginSession();   // signed by who is logged in now, not who printed it before
 
                     PopulatePatientInfo(stressImportResult.PatientData);
 
@@ -2298,6 +2299,11 @@ namespace PrintPlugin
         public float Height { get; set; }
         public float Weight { get; set; }
         public float BMI { get; set; }
+
+        // The launcher's logged-in user (LoginSession) and that user's signature (JPEG), printed
+        // in place of the 检查医生 name; null when nobody is logged in or the user has none.
+        public string SignedBy { get; set; }
+        public byte[] SignatureJpeg { get; set; }
 
         // 检查信息 - 医院名称, 申请科室, 门诊号, ... - as shown and edited on the form.
         private readonly Dictionary<ExamInfoField, string> _examInfo = new Dictionary<ExamInfoField, string>();

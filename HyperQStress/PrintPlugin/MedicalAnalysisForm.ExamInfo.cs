@@ -34,6 +34,12 @@ namespace PrintPlugin
         private TableLayoutPanel grpExamInfo;
         private Label lblEnsStatus;
 
+        // Who is logged in to the launcher; their signature replaces the 检查医生 name on the
+        // report. Null when nobody is (the analyzer was started on its own).
+        private LoginSession _loginSession;
+        private PictureBox picSignature;
+        private Label lblSignedBy;
+
         // True while the dialog waits for the ENS lookup; printing is held back meanwhile.
         private bool _ensLoading;
 
@@ -45,7 +51,9 @@ namespace PrintPlugin
             _reportFactory = StressReportFactories.FromSettings();
             _reportTemplate = _reportFactory.CreateLayout();
             _examInfoFields = _reportFactory.CreateExamInfoFields(_reportTemplate);
+            _loginSession = LoginSession.ReadCurrent();
             BuildExamInfoPanel();
+            ApplyLoginSession();
             txtHeight.TextChanged += (s, e) => UpdateBmi();
             txtWeight.TextChanged += (s, e) => UpdateBmi();
             // Edits made on the form reach the main window even without printing.
@@ -77,15 +85,83 @@ namespace PrintPlugin
             };
             var content = new TableLayoutPanel
             {
-                Name = "examInfo", ColumnCount = 1, RowCount = 2, Margin = Padding.Empty
+                Name = "examInfo", ColumnCount = 1, RowCount = 3, Margin = Padding.Empty
             };
             content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             content.Controls.Add(fields, 0, 0);
-            content.Controls.Add(lblEnsStatus, 0, 1);
+            content.Controls.Add(BuildSignaturePanel(), 0, 1);
+            content.Controls.Add(lblEnsStatus, 0, 2);
             grpExamInfo = PrintFormStyle.CreateCard(this.Font, "grpExamInfo", "检查信息", content, true);
             examInfoColumn.Controls.Add(grpExamInfo, 0, 0);
+        }
+
+        // 签名 under the exam fields: the logged-in user's signature as the report prints it,
+        // and who that is.
+        private Control BuildSignaturePanel()
+        {
+            picSignature = new PictureBox
+            {
+                Name = "picSignature",
+                Height = 56,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top,
+                SizeMode = PictureBoxSizeMode.Zoom,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.White,
+                Margin = new Padding(0, 4, 0, 0)
+            };
+            lblSignedBy = new Label
+            {
+                AutoSize = true,
+                ForeColor = PrintFormStyle.Muted,
+                Margin = new Padding(0, 4, 0, 0)
+            };
+            var signature = new TableLayoutPanel
+            {
+                Name = "signature", Dock = DockStyle.Fill, AutoSize = true,
+                ColumnCount = 2, RowCount = 2, Margin = new Padding(0, 4, 0, 0)
+            };
+            signature.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            signature.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            signature.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            signature.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            Label caption = PrintFormStyle.CreateCaption("签名:");
+            caption.Dock = DockStyle.None;
+            caption.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            caption.Margin = new Padding(0, 6, 6, 0);
+            signature.Controls.Add(caption, 0, 0);
+            signature.Controls.Add(picSignature, 1, 0);
+            signature.Controls.Add(lblSignedBy, 1, 1);
+            this.FormClosed += (s, e) => picSignature.Image?.Dispose();
+            return signature;
+        }
+
+        // The logged-in user's signature into _data (the report prints it) and onto the form.
+        // Again after a saved report was imported: that replaced _data, and a reprint is
+        // signed by who is logged in now.
+        private void ApplyLoginSession()
+        {
+            _data.SignedBy = _loginSession?.UserName;
+            _data.SignatureJpeg = _loginSession?.SignatureJpeg;
+            if (picSignature == null) return;
+
+            Image previous = picSignature.Image;
+            picSignature.Image = _loginSession?.CreateSignatureImage();
+            previous?.Dispose();
+            if (_loginSession == null)
+            {
+                lblSignedBy.Text = "未从启动程序登录，报告不带签名";
+            }
+            else if (picSignature.Image == null)
+            {
+                lblSignedBy.Text = "当前用户：" + _loginSession.UserName + "（未设置签名图片）";
+            }
+            else
+            {
+                lblSignedBy.Text = "当前用户：" + _loginSession.UserName + "，签名印在检查医生处";
+            }
         }
 
         private void ExamInfoBox_TextChanged(object sender, EventArgs e)

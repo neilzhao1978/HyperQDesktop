@@ -69,7 +69,9 @@ namespace PrintPlugin
             try
             {
                 WritePatientInfo(ws, layout);
-                WriteExamInfo(ws, layout);
+                // The logged-in user's signature takes the place of the 检查医生 name.
+                bool signed = ReportSignature.Place(ws, layout.DoctorCell, _patientData.SignatureJpeg);
+                WriteExamInfo(ws, layout, signed);
                 WriteTestParameters(ws, layout);
                 WriteLeadData(ws, layout);
                 WriteAnalysisResults(ws, layout);
@@ -206,7 +208,7 @@ namespace PrintPlugin
         // values the form's 检查信息 panel holds (filled from ENS and the test, then editable),
         // written to the cells the report format names for this layout. A field the layout
         // has no cell for is not in the list; an empty value leaves its cell blank.
-        private void WriteExamInfo(ExcelWorksheet ws, StressReportTemplate layout)
+        private void WriteExamInfo(ExcelWorksheet ws, StressReportTemplate layout, bool signed)
         {
             IReadOnlyList<ReportField> fields = _examInfoFields != null
                 ? _examInfoFields(layout)
@@ -215,6 +217,8 @@ namespace PrintPlugin
             {
                 // BMI is calculated from height and weight in WritePatientInfo.
                 if (field.IsCalculated) continue;
+                // A signed report shows the signature there, not the name.
+                if (signed && field.Key == ExamInfoField.Doctor) continue;
 
                 string value = _patientData.GetExamInfo(field.Key);
                 if (field.Key == ExamInfoField.HospitalName)
