@@ -139,6 +139,7 @@
     <Compile Include="PdfSaveLocation.cs" />
     <Compile Include="LoginSession.cs" />
     <Compile Include="PrintFormStyle.cs" />
+    <Compile Include="ReportLogo.cs" />
     <Compile Include="PrintPlugin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Util.cs" />

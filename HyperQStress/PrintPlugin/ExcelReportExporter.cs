@@ -72,6 +72,7 @@ namespace PrintPlugin
                 // The logged-in user's signature takes the place of the 检查医生 name.
                 bool signed = ReportSignature.Place(ws, layout.DoctorCell, _patientData.SignatureJpeg);
                 WriteExamInfo(ws, layout, signed);
+                ReportLogo.Place(ws, _templatePath);
                 WriteTestParameters(ws, layout);
                 WriteLeadData(ws, layout);
                 WriteAnalysisResults(ws, layout);
