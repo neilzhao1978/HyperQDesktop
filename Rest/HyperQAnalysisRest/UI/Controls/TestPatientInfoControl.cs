@@ -32,6 +32,27 @@ namespace HyperQAnalysis.UI.Controls
 		private Label labelDepartment;
 		private Label department;
 		private TableLayoutPanel tableLayoutPanel;
+		private readonly Label bedNo = new Label { Name = "bedNo" };
+		private readonly Label heartRate = new Label { Name = "heartRate" };
+
+		public string BedNo { get => bedNo.Text; set => bedNo.Text = value; }
+		public string HeartRate { get => heartRate.Text; set => heartRate.Text = value; }
+
+		internal void AttachInformationFields(InfoControl layout)
+		{
+			layout.AddField(label1, patientAge, 2, 0);
+			layout.AddField(label2, patientGender, 3, 0);
+			layout.AddField(labelHospitalName, hospitalName, 0, 1);
+			layout.AddField(labelDepartment, department, 1, 1);
+			layout.AddField(labelOutpatientNo, outpatientNo, 2, 1);
+			layout.AddField(labelInpatientNo, inpatientNo, 3, 1);
+			layout.AddField(new Label { Text = EnsTexts.BedNo }, bedNo, 4, 1);
+			layout.AddField(label3, patientHeight, 0, 2);
+			layout.AddField(label4, patientWeight, 1, 2);
+			layout.AddField(new Label { Text = EnsTexts.HeartRate }, heartRate, 2, 2);
+			label8.Text = EnsTexts.HfQrsDuration;
+			layout.AddField(label8, testQRSDuration, 3, 2);
+		}
 
 		public string Age
 		{
@@ -189,6 +210,8 @@ namespace HyperQAnalysis.UI.Controls
 			inpatientNo.Text = "";
 			hospitalName.Text = "";
 			department.Text = "";
+			bedNo.Text = "";
+			heartRate.Text = "";
 		}
 
 		protected override void Dispose(bool disposing)

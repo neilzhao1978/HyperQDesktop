@@ -16,6 +16,8 @@ namespace HyperQAnalysis.UI.Controls
 		private Label hqResultLabel;
 		private Label label2;
 		private TableLayoutPanel tableLayoutPanel;
+		internal event System.EventHandler DisplayChanged;
+		internal Color ResultColor => hqResult.ForeColor;
 
 		public string HQResult
 		{
@@ -27,6 +29,7 @@ namespace HyperQAnalysis.UI.Controls
 			{
 				hqResultLabel.Visible = !HyperQWin.IsHyperBio && !string.IsNullOrEmpty(value);
 				hqResult.Text = value;
+				DisplayChanged?.Invoke(this, System.EventArgs.Empty);
 			}
 		}
 
@@ -39,6 +42,7 @@ namespace HyperQAnalysis.UI.Controls
 			set
 			{
 				hqDescription.Text = value;
+				DisplayChanged?.Invoke(this, System.EventArgs.Empty);
 			}
 		}
 
@@ -52,6 +56,7 @@ namespace HyperQAnalysis.UI.Controls
 			{
 				hqPositiveLeadsLabel.Visible = !string.IsNullOrEmpty(value);
 				hqPositiveLeads.Text = value;
+				DisplayChanged?.Invoke(this, System.EventArgs.Empty);
 			}
 		}
 
@@ -80,11 +85,13 @@ namespace HyperQAnalysis.UI.Controls
 			hqResult.Text = "";
 			hqDescription.Text = "";
 			hqPositiveLeads.Text = "";
+			DisplayChanged?.Invoke(this, System.EventArgs.Empty);
 		}
 
 		public void SetHQResultColor(Color resultLabelColor)
 		{
 			hqResult.ForeColor = resultLabelColor;
+			DisplayChanged?.Invoke(this, System.EventArgs.Empty);
 		}
 
 		protected override void Dispose(bool disposing)

@@ -54,6 +54,7 @@ namespace HyperQAnalysisRest
 		private IContainer components;
 		private Panel panelTop_Offline;
 		private BSPImageButton buttonClose_off;
+		private Button btnMinimize;
 		private PictureBox pictureBox6;
 		private Panel panelButtom;
 		private Panel panelSeperator;
@@ -169,20 +170,7 @@ namespace HyperQAnalysisRest
 
 		private void InitLabels()
 		{
-			patientTestInfoControl.PatientName = string.Empty;
-			patientTestInfoControl.Info.Age = string.Empty;
-			patientTestInfoControl.Info.Gender = string.Empty;
-			patientTestInfoControl.Info.PatientHeight = string.Empty;
-			patientTestInfoControl.Info.PatientWeight = string.Empty;
-			patientTestInfoControl.Result.HQResult = string.Empty;
-			patientTestInfoControl.Info.QRSDuration = string.Empty;
-			patientTestInfoControl.Result.HQDescription = string.Empty;
-			patientTestInfoControl.Result.HQPositiveLeads = string.Empty;
-			patientTestInfoControl.Result.HQResult = string.Empty;
-			patientTestInfoControl.Info.OutpatientNo = string.Empty;
-			patientTestInfoControl.Info.InpatientNo = string.Empty;
-			patientTestInfoControl.Info.HospitalName = string.Empty;
-			patientTestInfoControl.Info.Department = string.Empty;
+			patientTestInfoControl.InitLabels();
 			_dataLoaded = DATA_LOADED.None;
 		}
 
@@ -209,6 +197,7 @@ namespace HyperQAnalysisRest
 		private void UpdateQRSLabel()
 		{
 			patientTestInfoControl.Info.QRSDuration = TestManager.GetInstance().GetQRSDuration() + $" {Texts.Milliseconds}";
+			UpdateHeartRateLabel();
 		}
 
 		private void UpdateCalculatedLabels()
@@ -216,11 +205,17 @@ namespace HyperQAnalysisRest
 			patientTestInfoControl.IsShown = true;
 			AnalysisTestInfo analysisTestInfo = TestManager.GetInstance().AnalysisTestInfo;
 			PatientInfo patientInfo = TestManager.GetInstance().PatientInfo;
-			string startTimeText = analysisTestInfo.StartTime.ToString(BSPAppSettings.DATE_FORMAT + " HH:mm");
+			string startTimeText = analysisTestInfo.StartTime.ToString("yyyy-MM-dd HH:mm");
 			string patientName = GetPatientName(patientInfo);
 			int patientAge = TestManager.GetInstance().GetPatientAge();
 			patientTestInfoControl.Info.Age = ((patientAge <= 150) ? patientAge.ToString() : "");
 			patientTestInfoControl.PatientName = patientName + "      " + startTimeText + "  ";
+			patientTestInfoControl.PatientId = EnsDbReader.ExtractEnsPatientId(patientInfo.Id);
+			string firstName = (patientInfo.FirstName ?? "").Trim();
+			string lastName = (patientInfo.LastName ?? "").Trim();
+			patientTestInfoControl.DisplayName = string.Equals(firstName, lastName, StringComparison.OrdinalIgnoreCase)
+				? firstName : (firstName + " " + lastName).Trim();
+			patientTestInfoControl.ExaminationTime = startTimeText;
 			if (patientInfo.IsMale)
 			{
 				patientTestInfoControl.Info.Gender = Texts.Male;
@@ -246,6 +241,37 @@ namespace HyperQAnalysisRest
 			patientTestInfoControl.Info.InpatientNo = examInfo.InpatientNo;
 			patientTestInfoControl.Info.HospitalName = examInfo.HospitalName;
 			patientTestInfoControl.Info.Department = examInfo.Department;
+			patientTestInfoControl.Info.BedNo = examInfo.BedNo;
+			UpdateHeartRateLabel();
+		}
+
+		private void UpdateHeartRateLabel()
+		{
+			// Match the report's average of the first 100 valid analyzed HR samples.
+			var trend = DataManager.GetInstance()._hRHandler?.HRTrend;
+			double sum = 0;
+			int count = 0;
+			if (trend?.ValData != null)
+			{
+				int length = Math.Min(100, Math.Min(trend.NumOfSamples, trend.ValData.Length));
+				for (int i = 0; i < length; i++)
+				{
+					float value = trend.ValData[i];
+					if (float.IsNaN(value) || float.IsInfinity(value) || value < 30 || value > 230) continue;
+					sum += value;
+					count++;
+				}
+			}
+			if (count > 0)
+			{
+				patientTestInfoControl.Info.HeartRate = Math.Round(sum / count).ToString() + " bpm";
+				return;
+			}
+			// Read only the already completed lookup for this test; never block the UI.
+			var lookup = TestManager.GetInstance().GetLoadedEnsExam();
+			int ensRate = lookup != null && lookup.Status == System.Threading.Tasks.TaskStatus.RanToCompletion
+				? lookup.Result?.HeartRate ?? 0 : 0;
+			patientTestInfoControl.Info.HeartRate = ensRate > 0 ? ensRate + " bpm" : string.Empty;
 		}
 
 		// Raised when the ENS lookup answers (on a worker thread), the plugin publishes exam
@@ -697,18 +723,6 @@ namespace HyperQAnalysisRest
 				}
 				return;
 			}
-			if (PrintManager.DefaultPrinterOffline)
-			{
-				if (HiddenMode)
-				{
-					Console.WriteLine(Texts.NoPrinter);
-				}
-				else
-				{
-					BSPMessageBox.Show(Texts.NoPrinter, Texts.Print, BSPMessageBox.MessageBoxButtons.OK, BSPMessageBox.MessageBoxIcon.Info);
-				}
-				return;
-			}
 			if (_components.Count <= 0)
 			{
 				ParseControls(this);
@@ -990,6 +1004,11 @@ namespace HyperQAnalysisRest
 			btnRestoreMenu.Visible = true;
 		}
 
+		private void btnMinimize_Click(object sender, EventArgs e)
+		{
+			base.WindowState = FormWindowState.Minimized;
+		}
+
 		private void btnRestoreMenu_Click(object sender, EventArgs e)
 		{
 			panelUpperButtons_Offline.Visible = true;
@@ -1030,6 +1049,7 @@ namespace HyperQAnalysisRest
 			this.tableLayoutUpperButtons = new System.Windows.Forms.TableLayoutPanel();
 			this.panelUpperButtons_Offline = new System.Windows.Forms.Panel();
 			this.buttonClose_off = new GUIUtils.BSPImageButton();
+			this.btnMinimize = new System.Windows.Forms.Button();
 			this.mainMenu1 = new HyperQAnalysis.UI.Controls.MainMenu();
 			this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
 			this.tableLayoutResult.SuspendLayout();
@@ -1119,9 +1139,7 @@ namespace HyperQAnalysisRest
 			this.hqRestResultGraphs1.Name = "hqRestResultGraphs1";
 			this.hqRestResultGraphs1.Size = new System.Drawing.Size(1266, 488);
 			this.hqRestResultGraphs1.TabIndex = 0;
-			this.panelTop_Offline.BackColor = System.Drawing.Color.FromArgb(200, 200, 200);
-			this.panelTop_Offline.BackgroundImage = (System.Drawing.Image)resources.GetObject("panelTop_Offline.BackgroundImage");
-			this.panelTop_Offline.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
+			this.panelTop_Offline.BackColor = System.Drawing.Color.FromArgb(253, 253, 255);
 			this.tableLayoutResult.SetColumnSpan(this.panelTop_Offline, 2);
 			this.panelTop_Offline.Controls.Add(this.patientTestInfoControl);
 			this.panelTop_Offline.Controls.Add(this.btnRestoreMenu);
@@ -1136,7 +1154,7 @@ namespace HyperQAnalysisRest
 			this.panelTop_Offline.Size = new System.Drawing.Size(1272, 188);
 			this.panelTop_Offline.TabIndex = 252;
 			this.panelTop_Offline.Paint += new System.Windows.Forms.PaintEventHandler(panelTop_Offline_Paint);
-			this.patientTestInfoControl.BackColor = System.Drawing.Color.Transparent;
+			this.patientTestInfoControl.BackColor = System.Drawing.Color.FromArgb(253, 253, 255);
 			this.patientTestInfoControl.Dock = System.Windows.Forms.DockStyle.Fill;
 			this.patientTestInfoControl.IsShown = true;
 			this.patientTestInfoControl.Location = new System.Drawing.Point(0, 54);
@@ -1204,7 +1222,7 @@ namespace HyperQAnalysisRest
 			this.buttonToggleScreen.ImageNormal = (System.Drawing.Image)resources.GetObject("buttonToggleScreen.ImageNormal");
 			this.buttonToggleScreen.ImagePressed = (System.Drawing.Image)resources.GetObject("buttonToggleScreen.ImagePressed");
 			this.buttonToggleScreen.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-			this.buttonToggleScreen.Location = new System.Drawing.Point(1181, 3);
+			this.buttonToggleScreen.Location = new System.Drawing.Point(1134, 3);
 			this.buttonToggleScreen.Name = "buttonToggleScreen";
 			this.buttonToggleScreen.OffsetPressedContent = true;
 			this.buttonToggleScreen.PressedDisable = 0;
@@ -1239,12 +1257,14 @@ namespace HyperQAnalysisRest
 			this.panelSelectMiddleLead.TabIndex = 280;
 			this.tableLayoutUpperButtons.BackColor = System.Drawing.Color.Transparent;
 			this.tableLayoutUpperButtons.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
-			this.tableLayoutUpperButtons.ColumnCount = 3;
+			this.tableLayoutUpperButtons.ColumnCount = 4;
 			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 5.357143f));
-			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 87.26415f));
-			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 7.389937f));
+			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 94.64286f));
+			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 47f));
+			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 47f));
 			this.tableLayoutUpperButtons.Controls.Add(this.panelUpperButtons_Offline, 1, 0);
-			this.tableLayoutUpperButtons.Controls.Add(this.buttonClose_off, 2, 0);
+			this.tableLayoutUpperButtons.Controls.Add(this.btnMinimize, 2, 0);
+			this.tableLayoutUpperButtons.Controls.Add(this.buttonClose_off, 3, 0);
 			this.tableLayoutUpperButtons.Dock = System.Windows.Forms.DockStyle.Top;
 			this.tableLayoutUpperButtons.Location = new System.Drawing.Point(0, 0);
 			this.tableLayoutUpperButtons.Margin = new System.Windows.Forms.Padding(0);
@@ -1293,11 +1313,26 @@ namespace HyperQAnalysisRest
 			this.toolTip1.SetToolTip(this.buttonClose_off, "Exit");
 			this.buttonClose_off.UseVisualStyleBackColor = true;
 			this.buttonClose_off.Click += new System.EventHandler(button_Close_Click);
+			this.btnMinimize.AccessibleName = "Minimize";
+			this.btnMinimize.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+			this.btnMinimize.BackColor = System.Drawing.Color.Transparent;
+			this.btnMinimize.Cursor = System.Windows.Forms.Cursors.Hand;
+			this.btnMinimize.FlatAppearance.BorderSize = 0;
+			this.btnMinimize.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(225, 235, 245);
+			this.btnMinimize.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+			this.btnMinimize.Font = new System.Drawing.Font("Segoe UI", 12f);
+			this.btnMinimize.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
+			this.btnMinimize.Name = "btnMinimize";
+			this.btnMinimize.Size = new System.Drawing.Size(41, 25);
+			this.btnMinimize.TabIndex = 250;
+			this.btnMinimize.Text = "\u2014";
+			this.btnMinimize.UseVisualStyleBackColor = false;
+			this.btnMinimize.Click += new System.EventHandler(btnMinimize_Click);
 			this.mainMenu1.Anchor = System.Windows.Forms.AnchorStyles.None;
 			this.mainMenu1.BackColor = System.Drawing.Color.Transparent;
 			this.mainMenu1.Location = new System.Drawing.Point(82, 3);
 			this.mainMenu1.Name = "mainMenu1";
-			this.mainMenu1.Size = new System.Drawing.Size(876, 37);
+			this.mainMenu1.Size = new System.Drawing.Size(730, 37);
 			this.mainMenu1.TabIndex = 252;
 			base.AutoScaleDimensions = new System.Drawing.SizeF(6f, 13f);
 			base.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;

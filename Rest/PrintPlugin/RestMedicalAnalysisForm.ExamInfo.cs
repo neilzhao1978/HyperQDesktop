@@ -1,4 +1,5 @@
 using HyperQAnalysisRest.Ens;
+using GemBox.Spreadsheet;
 using Persistence.DataObj;
 using System;
 using System.Collections.Generic;
@@ -21,10 +22,6 @@ namespace PrintPlugin
     // printout's page is refreshed from it right before printing.
     public partial class RestMedicalAnalysisForm
     {
-        // Longest the form waits for the ENS lookup; the lookup's own connect and command
-        // timeouts (5 s / 10 s) normally end it sooner when the server is unreachable.
-        private const int ENS_WAIT_SECONDS = 15;
-
         private IRestReportFactory _reportFactory;
         private RestReportTemplate _reportTemplate;
         private IReadOnlyList<ReportField> _examInfoFields = new List<ReportField>();
@@ -38,19 +35,71 @@ namespace PrintPlugin
         private PictureBox picSignature;
         private Label lblSignedBy;
 
-        // True while the dialog waits for the ENS lookup; printing is held back meanwhile.
-        private bool _ensLoading;
+        private Task<ReportFormatState> _reportFormatTask;
+        private bool _reportReady;
+        private bool _reportInProgress;
+        private bool _mainWindowExamApplied;
+        private EnsExamRecord _deferredMainWindowExam;
 
-        private void InitReportFormat()
+        private sealed class ReportFormatState
         {
-            _reportFactory = RestReportFactories.FromSettings();
-            _reportTemplate = _reportFactory.CreateLayout();
-            _examInfoFields = _reportFactory.CreateExamInfoFields(_reportTemplate);
-            _loginSession = LoginSession.ReadCurrent();
+            internal IRestReportFactory Factory;
+            internal RestReportTemplate Template;
+            internal IReadOnlyList<ReportField> Fields;
+            internal LoginSession Session;
+        }
+
+        // Runs on the worker thread. No controls or live patient data are accessed here.
+        private static ReportFormatState LoadReportFormat()
+        {
+            SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY");
+            IRestReportFactory factory = RestReportFactories.FromSettings();
+            RestReportTemplate template = factory.CreateLayout();
+            return new ReportFormatState
+            {
+                Factory = factory,
+                Template = template,
+                Fields = factory.CreateExamInfoFields(template),
+                Session = LoginSession.ReadCurrent()
+            };
+        }
+
+        private void InitReportShell()
+        {
+            lblEnsStatus = new Label { Text = "正在加载报告模板…", Dock = DockStyle.Fill, AutoSize = true };
+            grpExamInfo = PrintFormStyle.CreateCard(Font, "grpExamInfo", "检查信息", lblEnsStatus, true);
+            grpExamInfo.Margin = Padding.Empty;
+            examInfoColumn.Controls.Add(grpExamInfo, 0, 0);
+            // Closing while the template loads must not publish an empty examination.
+            FormClosed += (s, e) => { if (_reportReady) PublishExamInfo(); };
+        }
+
+        private void CompleteReportInitialization(ReportFormatState format)
+        {
+            if (_reportReady) return;
+            _reportFactory = format.Factory;
+            _reportTemplate = format.Template;
+            _examInfoFields = format.Fields;
+            _loginSession = format.Session;
+            examInfoColumn.SuspendLayout();
+            examInfoColumn.Controls.Remove(grpExamInfo);
+            grpExamInfo.Dispose();
             BuildExamInfoPanel();
             ApplyLoginSession();
-            // Edits made on the form reach the main window even without printing.
-            this.FormClosed += (s, e) => PublishExamInfo();
+            examInfoColumn.ResumeLayout(true);
+            LoadFormData();
+            ApplyAvailableMainWindowExam();
+            _reportReady = true;
+            Controls.Find("contentScroll", true)[0].Enabled = true;
+            UpdatePrintButtonState();
+        }
+
+        // Synchronous entry points (AutoPrint/ExportReport) have no dialog message loop.
+        // Waiting for this worker task cannot capture the caller's UI synchronization context.
+        private void EnsureReportInitialized()
+        {
+            if (!_reportReady)
+                CompleteReportInitialization(_reportFormatTask.GetAwaiter().GetResult());
         }
 
         // One caption + box per field, in the 检查信息 card InitializeComponent keeps room for
@@ -197,61 +246,63 @@ namespace PrintPlugin
             return testManager.GetLoadedEnsExam();
         }
 
-        // Dialog: fills the form at once from what the main window loaded. Only when the main
-        // window is still reading this test - the dialog opened right after the test - does
-        // the form wait for that same answer, with 打印 / 保存PDF disabled meanwhile.
-        private async void BeginApplyEnsExam()
+        // Only in-memory data supplied by the main window is read here. The plugin never
+        // starts a database lookup, opens a connection, or waits for ENS before printing.
+        private void ApplyAvailableMainWindowExam()
         {
             Task<EnsExamRecord> loaded = GetMainWindowEnsExam();
-            if (loaded.IsCompleted)
+            if (loaded != null && loaded.Status == TaskStatus.RanToCompletion)
             {
                 ApplyEnsExam(loaded.Result);
-                return;
+                _mainWindowExamApplied = true;
             }
-            _ensLoading = true;
-            UpdatePrintButtonState();
-            lblEnsStatus.Text = "主界面正在读取ENS数据…";
+            else
+            {
+                lblEnsStatus.Text = "使用主界面已加载的检查信息，缺失项目可手动填写。";
+            }
+
+            // The main window also holds edits published by an earlier print dialog;
+            // these take precedence over the original ENS record, including cleared fields.
+            var exam = testManager.ExamInfo;
+            SetExamInfoValue(ExamInfoField.HospitalName, exam.HospitalName);
+            SetExamInfoValue(ExamInfoField.Department, exam.Department);
+            SetExamInfoValue(ExamInfoField.OutpatientNo, exam.OutpatientNo);
+            SetExamInfoValue(ExamInfoField.InpatientNo, exam.InpatientNo);
+            SetExamInfoValue(ExamInfoField.BedNo, exam.BedNo);
+        }
+
+        // If the main window's existing task finishes later, fill only missing values.
+        // This does not gate Print/Save PDF, query ENS, or start a timeout/retry timer.
+        private async void BeginApplyMainWindowExam()
+        {
+            Task<EnsExamRecord> loaded = GetMainWindowEnsExam();
+            if (loaded == null || _mainWindowExamApplied) return;
             try
             {
-                Task finished = await Task.WhenAny(loaded, Task.Delay(TimeSpan.FromSeconds(ENS_WAIT_SECONDS)));
-                if (IsDisposed) return;
-                if (finished == loaded)
+                EnsExamRecord exam = await loaded;
+                if (IsDisposed || Disposing) return;
+                if (_reportInProgress)
                 {
-                    ApplyEnsExam(loaded.Result);
+                    _deferredMainWindowExam = exam;
+                    return;
                 }
-                else
-                {
-                    _log.Warn("The main window's ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the form keeps its own values");
-                    lblEnsStatus.Text = "主界面未取得ENS数据，相关项目请手动填写。";
-                    PublishExamInfo();
-                }
+                ApplyEnsExam(exam);
+                _mainWindowExamApplied = true;
             }
             catch (Exception ex)
             {
-                _log.Error("Applying the ENS exam to the print form failed", ex);
-                if (!IsDisposed) lblEnsStatus.Text = "读取ENS数据库出错，相关项目请手动填写。";
-            }
-            finally
-            {
-                if (!IsDisposed)
-                {
-                    _ensLoading = false;
-                    UpdatePrintButtonState();
-                }
+                _log.Error("Applying the main window's cached examination failed", ex);
+                if (!IsDisposed && !Disposing)
+                    lblEnsStatus.Text = "主界面未提供完整检查信息，缺失项目请手动填写。";
             }
         }
 
-        // Headless paths (AutoPrint, ExportReport): the main window's lookup, waited for on the
-        // calling thread when it has not answered yet.
-        private EnsExamRecord WaitForEnsExam()
+        private void ApplyDeferredMainWindowExam()
         {
-            Task<EnsExamRecord> loaded = GetMainWindowEnsExam();
-            if (loaded.Wait(TimeSpan.FromSeconds(ENS_WAIT_SECONDS)))
-            {
-                return loaded.Result;
-            }
-            _log.Warn("The main window's ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the report keeps its own values");
-            return new EnsExamRecord();
+            if (_deferredMainWindowExam == null) return;
+            ApplyEnsExam(_deferredMainWindowExam);
+            _deferredMainWindowExam = null;
+            _mainWindowExamApplied = true;
         }
 
         /// <summary>
@@ -269,7 +320,6 @@ namespace PrintPlugin
             {
                 lblEnsStatus.Text = "ENS数据库中未找到本次检查，相关项目请手动填写。";
                 _log.Info("No ENS exam for this test; the exam information stays as it is");
-                PublishExamInfo();
                 return;
             }
 
@@ -306,7 +356,6 @@ namespace PrintPlugin
             lblEnsStatus.Text = "已匹配ENS检查 " + exam.ExamId + "（" + DescribeMatch(exam.MatchedBy)
                 + (exam.CachedAt.HasValue ? "，本地缓存 " + exam.CachedAt.Value.ToString("yyyy-MM-dd HH:mm") : string.Empty) + "）";
             _log.Info("Print form filled from " + exam);
-            PublishExamInfo();
         }
 
         private void FillIfEmpty(ExamInfoField key, string value)

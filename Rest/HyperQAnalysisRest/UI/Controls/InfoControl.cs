@@ -1,152 +1,130 @@
+using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
-using HyperQAnalysisRest.Properties;
+using HyperQAnalysisRest;
 
 namespace HyperQAnalysis.UI.Controls
 {
 	public class InfoControl : UserControl
 	{
-		private IContainer components;
-		private TableLayoutPanel tableLayoutPanel;
-		private Label patientName;
-		private PictureBox pictureBoxPatient_off;
-		private TestPatientInfoControl testPatientInfoControl;
-		private HQResultControl hqResultControl;
+		private readonly IContainer components = new Container();
+		private readonly TableLayoutPanel tableLayoutPanel = new TableLayoutPanel();
+		// Retain the original controls and names for report component lookup.
+		private readonly Label patientName = new Label { Name = "patientName", Visible = false };
+		private readonly TestPatientInfoControl testPatientInfoControl = new TestPatientInfoControl();
+		private readonly HQResultControl hqResultControl = new HQResultControl();
+		private readonly Label patientId = new Label { Name = "patientId" };
+		private readonly Label displayName = new Label { Name = "patientDisplayName" };
+		private readonly Label examinationTime = new Label { Name = "examinationTime" };
+		private readonly Label resultSummary = new Label { Name = "resultSummary" };
+		private readonly ToolTip valueToolTip;
 
-		public string PatientName
-		{
-			get
-			{
-				return patientName.Text;
-			}
-			set
-			{
-				patientName.Text = value.ToString();
-			}
-		}
-
+		public string PatientName { get => patientName.Text; set => patientName.Text = value; }
+		public string PatientId { get => patientId.Text; set => patientId.Text = value; }
+		public string DisplayName { get => displayName.Text; set => displayName.Text = value; }
+		public string ExaminationTime { get => examinationTime.Text; set => examinationTime.Text = value; }
 		public TestPatientInfoControl Info => testPatientInfoControl;
 		public HQResultControl Result => hqResultControl;
-
-		public bool IsShown
-		{
-			get
-			{
-				return tableLayoutPanel.Visible;
-			}
-			set
-			{
-				tableLayoutPanel.Visible = value;
-			}
-		}
+		public bool IsShown { get => tableLayoutPanel.Visible; set => tableLayoutPanel.Visible = value; }
 
 		public InfoControl()
 		{
-			InitializeComponent();
+			valueToolTip = new ToolTip(components);
+			SuspendLayout();
+			AutoScaleMode = AutoScaleMode.None;
+			Name = "InfoControl";
+			Size = new Size(1272, 134);
+			BackColor = Color.FromArgb(253, 253, 255);
+			Font = new Font("Microsoft YaHei UI", 9f);
+			tableLayoutPanel.Name = "patientInformationGrid";
+			tableLayoutPanel.Dock = DockStyle.Fill;
+			tableLayoutPanel.Padding = new Padding(14, 0, 14, 0);
+			tableLayoutPanel.Margin = Padding.Empty;
+			tableLayoutPanel.ColumnCount = 10;
+			tableLayoutPanel.RowCount = 4;
+			for (int column = 0; column < 5; column++)
+			{
+				tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+				tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, column == 4 ? 26f : 18.5f));
+			}
+			for (int row = 0; row < 4; row++)
+				tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 25f));
+			tableLayoutPanel.CellPaint += PaintRowSeparator;
+			Controls.Add(tableLayoutPanel);
+			Controls.Add(patientName);
+			testPatientInfoControl.Name = "testPatientInfoControl";
+			testPatientInfoControl.Visible = false;
+			Controls.Add(testPatientInfoControl);
+			hqResultControl.Name = "hqResultControl";
+			hqResultControl.Visible = false;
+			Controls.Add(hqResultControl);
+
+			AddField(new Label { Text = "ID" }, patientId, 0, 0);
+			AddField(new Label { Text = EnsTexts.PatientName }, displayName, 1, 0);
+			AddField(new Label { Text = EnsTexts.ExaminationTime }, examinationTime, 4, 0);
+			testPatientInfoControl.AttachInformationFields(this);
+			AddField(new Label { Text = EnsTexts.ExaminationResult }, resultSummary, 0, 3);
+			tableLayoutPanel.SetColumnSpan(resultSummary, 9);
+			resultSummary.Font = new Font(Font, FontStyle.Bold);
+			hqResultControl.DisplayChanged += delegate { UpdateResultSummary(); };
+			InitLabels();
+			ResumeLayout(true);
+		}
+
+		// One table owns all caption/value pairs, so every row shares column boundaries.
+		internal void AddField(Label caption, Label value, int column, int row)
+		{
+			ConfigureLabel(caption, true);
+			ConfigureLabel(value, false);
+			if (string.IsNullOrEmpty(caption.Name)) caption.Name = value.Name + "Caption";
+			tableLayoutPanel.Controls.Add(caption, column * 2, row);
+			tableLayoutPanel.Controls.Add(value, column * 2 + 1, row);
+			value.TextChanged += delegate { valueToolTip.SetToolTip(value, value.Text); };
+			valueToolTip.SetToolTip(value, value.Text);
+		}
+
+		private void ConfigureLabel(Label label, bool caption)
+		{
+			label.AutoSize = caption;
+			label.AutoEllipsis = !caption;
+			label.Dock = DockStyle.Fill;
+			label.TextAlign = ContentAlignment.MiddleLeft;
+			label.Font = Font;
+			label.ForeColor = caption ? Color.FromArgb(89, 106, 118) : Color.FromArgb(48, 48, 48);
+			label.Margin = caption ? new Padding(0, 1, 8, 0) : new Padding(0, 1, 16, 0);
+			label.UseMnemonic = false;
+		}
+
+		private void UpdateResultSummary()
+		{
+			// Keep full result text in the legacy labels for reports; present it inline here.
+			string text = string.Join("   ", new[] { Result.HQResult.Trim(), Result.HQDescription.Trim(), Result.HQPositiveLeads.Trim() });
+			string displayText = HyperQWin.IsHyperBio ? Result.HQPositiveLeads : text;
+			resultSummary.Text = displayText.Replace("\r", " ").Replace("\n", " ").Trim();
+			resultSummary.ForeColor = Result.ResultColor;
+			valueToolTip.SetToolTip(resultSummary, text.Trim());
+		}
+
+		private void PaintRowSeparator(object sender, TableLayoutCellPaintEventArgs e)
+		{
+			if (e.Row == 0) return;
+			using (var pen = new Pen(Color.FromArgb(225, 231, 236)))
+				e.Graphics.DrawLine(pen, e.CellBounds.Left, e.CellBounds.Top, e.CellBounds.Right, e.CellBounds.Top);
 		}
 
 		public void InitLabels()
 		{
+			PatientName = PatientId = DisplayName = ExaminationTime = string.Empty;
 			Info.InitLabels();
 			Result.InitLabels();
+			UpdateResultSummary();
 		}
 
 		protected override void Dispose(bool disposing)
 		{
-			if (disposing && components != null)
-			{
-				components.Dispose();
-			}
+			if (disposing) components.Dispose();
 			base.Dispose(disposing);
-		}
-
-		private void InitializeComponent()
-		{
-			this.tableLayoutPanel = new System.Windows.Forms.TableLayoutPanel();
-			this.patientName = new System.Windows.Forms.Label();
-			this.pictureBoxPatient_off = new System.Windows.Forms.PictureBox();
-			this.testPatientInfoControl = new HyperQAnalysis.UI.Controls.TestPatientInfoControl();
-			this.hqResultControl = new HyperQAnalysis.UI.Controls.HQResultControl();
-			this.tableLayoutPanel.SuspendLayout();
-			((System.ComponentModel.ISupportInitialize)this.pictureBoxPatient_off).BeginInit();
-			base.SuspendLayout();
-			this.tableLayoutPanel.ColumnCount = 5;
-			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 8.37393f));
-			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 8.548032f));
-			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 35.76299f));
-			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 37.56721f));
-			this.tableLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 9.747822f));
-			this.tableLayoutPanel.Controls.Add(this.patientName, 2, 0);
-			this.tableLayoutPanel.Controls.Add(this.pictureBoxPatient_off, 1, 0);
-			this.tableLayoutPanel.Controls.Add(this.testPatientInfoControl, 1, 1);
-			this.tableLayoutPanel.Controls.Add(this.hqResultControl, 3, 1);
-			this.tableLayoutPanel.Dock = System.Windows.Forms.DockStyle.Fill;
-			this.tableLayoutPanel.Location = new System.Drawing.Point(0, 0);
-			this.tableLayoutPanel.Name = "tableLayoutPanel";
-			this.tableLayoutPanel.RowCount = 3;
-			this.tableLayoutPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 26.8455f));
-			this.tableLayoutPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 54.43043f));
-			this.tableLayoutPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 18.72407f));
-			this.tableLayoutPanel.Size = new System.Drawing.Size(1000, 311);
-			this.tableLayoutPanel.TabIndex = 0;
-			this.patientName.AutoSize = true;
-			this.patientName.Dock = System.Windows.Forms.DockStyle.Fill;
-			this.patientName.Font = new System.Drawing.Font("Verdana", 11.25f);
-			this.patientName.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
-			this.patientName.Location = new System.Drawing.Point(171, 0);
-			this.patientName.Name = "patientName";
-			this.patientName.Size = new System.Drawing.Size(351, 83);
-			this.patientName.TabIndex = 250;
-			this.patientName.Text = "";
-			this.patientName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.pictureBoxPatient_off.BackColor = System.Drawing.Color.Transparent;
-			this.pictureBoxPatient_off.BackgroundImage = HyperQAnalysisRest.Properties.Resources.patinet;
-			this.pictureBoxPatient_off.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
-			this.pictureBoxPatient_off.Dock = System.Windows.Forms.DockStyle.Fill;
-			this.pictureBoxPatient_off.ErrorImage = null;
-			this.pictureBoxPatient_off.ImageLocation = "Center";
-			this.pictureBoxPatient_off.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-			this.pictureBoxPatient_off.InitialImage = null;
-			this.pictureBoxPatient_off.Location = new System.Drawing.Point(86, 3);
-			this.pictureBoxPatient_off.Name = "pictureBoxPatient_off";
-			this.pictureBoxPatient_off.Size = new System.Drawing.Size(79, 77);
-			this.pictureBoxPatient_off.TabIndex = 249;
-			this.pictureBoxPatient_off.TabStop = false;
-			this.testPatientInfoControl.Age = "";
-			this.testPatientInfoControl.BackColor = System.Drawing.Color.Transparent;
-			this.tableLayoutPanel.SetColumnSpan(this.testPatientInfoControl, 2);
-			this.testPatientInfoControl.Device = "";
-			this.testPatientInfoControl.Dock = System.Windows.Forms.DockStyle.Fill;
-			this.testPatientInfoControl.Gender = "";
-			this.testPatientInfoControl.Location = new System.Drawing.Point(86, 86);
-			this.testPatientInfoControl.Name = "testPatientInfoControl";
-			this.testPatientInfoControl.PatientHeight = "";
-			this.testPatientInfoControl.PatientWeight = "";
-			this.testPatientInfoControl.QRSDuration = "";
-			this.tableLayoutPanel.SetRowSpan(this.testPatientInfoControl, 2);
-			this.testPatientInfoControl.Size = new System.Drawing.Size(436, 222);
-			this.testPatientInfoControl.TabIndex = 266;
-			this.hqResultControl.BackColor = System.Drawing.Color.Transparent;
-			this.tableLayoutPanel.SetColumnSpan(this.hqResultControl, 2);
-			this.hqResultControl.Dock = System.Windows.Forms.DockStyle.Fill;
-			this.hqResultControl.HQDescription = "Invalid test onset/offset points";
-			this.hqResultControl.HQPositiveLeads = "I, II, II, IV, V (5 Leads)";
-			this.hqResultControl.HQResult = "HyperQ Changes within Normal Range";
-			this.hqResultControl.Location = new System.Drawing.Point(528, 86);
-			this.hqResultControl.Name = "hqResultControl";
-			this.hqResultControl.Size = new System.Drawing.Size(469, 163);
-			this.hqResultControl.TabIndex = 267;
-			base.AutoScaleDimensions = new System.Drawing.SizeF(6f, 13f);
-			base.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-			this.BackColor = System.Drawing.Color.Transparent;
-			base.Controls.Add(this.tableLayoutPanel);
-			base.Name = "InfoControl";
-			base.Size = new System.Drawing.Size(1000, 311);
-			this.tableLayoutPanel.ResumeLayout(false);
-			this.tableLayoutPanel.PerformLayout();
-			((System.ComponentModel.ISupportInitialize)this.pictureBoxPatient_off).EndInit();
-			base.ResumeLayout(false);
 		}
 	}
 }

@@ -1,4 +1,4 @@
-﻿
+
 
 using BspUniform1.WaveTools;
 using EcgUtilities;
@@ -87,7 +87,6 @@ namespace PrintPlugin
         private Button btnSavePdf;
         private Button btnClose;
 
-        private ComboBox cmbPrinters;
 
         // Layout (InitializeComponent), in the style of the launcher's settings dialog
         // (PrintFormStyle): the title band; cards on the left - 患者信息, 检测指标, the lead
@@ -126,12 +125,12 @@ namespace PrintPlugin
         {
 
 
-            SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY"); // or your key
             InitializeComponent();
-            InitReportFormat();   // report format from bsp.properties + its 检查信息 panel
+            InitReportShell();
+            _reportFormatTask = Task.Run(() => LoadReportFormat());
             this.Move += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
             this.Resize += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
-            this.Load += new EventHandler(this.RestMedicalAnalysisForm_Load);
+            this.Shown += RestMedicalAnalysisForm_Shown;
 
             _hostPrintForm = hostPrintForm;
             UpdatePrintButtonState();
@@ -326,7 +325,7 @@ namespace PrintPlugin
                 grpPatientInfo, grpMeasurements, grpIndicators, grpSTAnalysis, grpRiskLevel);
             leftColumn.Margin = new Padding(0, 0, PrintFormStyle.CardGap, 0);
 
-            // InitReportFormat puts the 检查信息 card into it.
+            // The loading card is replaced when the report template is ready.
             examInfoColumn = new TableLayoutPanel
             {
                 Name = "examInfoColumn", Dock = DockStyle.Fill,
@@ -349,38 +348,20 @@ namespace PrintPlugin
 
             var scroll = new Panel
             {
-                Name = "contentScroll", Dock = DockStyle.Fill, AutoScroll = true,
+                Name = "contentScroll", Dock = DockStyle.Fill, AutoScroll = true, Enabled = false,
                 Padding = new Padding(16, 12, 16, 12), Margin = Padding.Empty
             };
             scroll.Controls.Add(columns);
 
-            // ---- Button bar: printer choice on the left, actions on the right ----
-            Label chooseDefaultPrinter = new Label
+            // The print job resolves the Windows default printer only when printing.
+            Label defaultPrinterNotice = new Label
             {
-                Text = "修改系统默认打印机：",
+                Text = "使用系统默认打印机",
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
                 ForeColor = PrintFormStyle.Muted,
                 Margin = new Padding(0, 0, 6, 0)
             };
-
-            cmbPrinters = new ComboBox
-            {
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Anchor = AnchorStyles.Left,
-                Width = 260,
-                Margin = Padding.Empty
-            };
-            foreach (string p in PrinterSettings.InstalledPrinters)
-                cmbPrinters.Items.Add(p);
-
-            string def = new PrinterSettings().PrinterName;
-            if (cmbPrinters.Items.Contains(def))
-                cmbPrinters.SelectedItem = def;
-            else if (cmbPrinters.Items.Count > 0)
-                cmbPrinters.SelectedIndex = 0;
-
-            cmbPrinters.SelectedIndexChanged += CmbPrinters_SelectedIndexChanged;
 
             btnPrint = new Button { Name = "btnPrint", Text = "打印" };
             PrintFormStyle.StyleButton(btnPrint, true);
@@ -406,15 +387,13 @@ namespace PrintPlugin
             var footer = new TableLayoutPanel
             {
                 Name = "buttonBar", Dock = DockStyle.Fill, BackColor = Color.White,
-                ColumnCount = 3, RowCount = 1, Padding = new Padding(20, 10, 20, 10), Margin = Padding.Empty
+                ColumnCount = 2, RowCount = 1, Padding = new Padding(20, 10, 20, 10), Margin = Padding.Empty
             };
-            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            footer.Controls.Add(chooseDefaultPrinter, 0, 0);
-            footer.Controls.Add(cmbPrinters, 1, 0);
-            footer.Controls.Add(actions, 2, 0);
+            footer.Controls.Add(defaultPrinterNotice, 0, 0);
+            footer.Controls.Add(actions, 1, 0);
 
             // Add to form
             var layout = new TableLayoutPanel
@@ -730,9 +709,9 @@ namespace PrintPlugin
 
         private void UpdatePrintButtonState()
         {
-            if (_ensLoading)
+            if (!_reportReady || _reportInProgress)
             {
-                // Wait for the ENS values, or the report would go out without them.
+                // The report must have its template and data before either action is available.
                 btnPrint.Enabled = false;
             }
             else if (rbMedYes.Checked)
@@ -1467,12 +1446,21 @@ namespace PrintPlugin
             return count == 0 ? 0f : (float)(sum / count);
         }
 
-        // The dialog opens at once with the analysis values; the ENS values follow when the
-        // background lookup has answered.
-        private void RestMedicalAnalysisForm_Load(object sender, EventArgs e)
+        private async void RestMedicalAnalysisForm_Shown(object sender, EventArgs e)
         {
-            LoadFormData();
-            BeginApplyEnsExam();
+            try
+            {
+                ReportFormatState format = await _reportFormatTask;
+                if (IsDisposed || Disposing) return;
+                CompleteReportInitialization(format);
+                BeginApplyMainWindowExam();
+            }
+            catch (Exception ex)
+            {
+                _log.Error("Report initialization failed", ex);
+                if (!IsDisposed && !Disposing)
+                    lblEnsStatus.Text = "报告初始化失败，请关闭后重试。";
+            }
         }
 
         // Everything the form shows except the ENS values. Shared by the dialog and the
@@ -1675,6 +1663,9 @@ namespace PrintPlugin
         // Returns true when the job succeeded.
         private async Task<bool> RunReportAsync(Button btn, string pdfOutputPath)
         {
+            if (!_reportReady || _reportInProgress) return false;
+            _reportInProgress = true;
+            UpdatePrintButtonState();
             bool savePdf = !string.IsNullOrEmpty(pdfOutputPath);
             _log.Info(savePdf ? $"Save PDF requested: {pdfOutputPath}" : "Print requested");
             if (btn != null)
@@ -1716,6 +1707,12 @@ namespace PrintPlugin
                 }
                 if (!savePdf)
                 {
+                    if (!sent)
+                    {
+                        MessageBox.Show("打印失败，请检查系统默认打印机是否可用。", "打印失败",
+                                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return false;
+                    }
                     _log.Info($"Print finished, report: {outputPath}");
                     return true;
                 }
@@ -1755,9 +1752,11 @@ namespace PrintPlugin
             }
             finally
             {
-                if (btn != null)
+                _reportInProgress = false;
+                if (!IsDisposed && !Disposing)
                 {
-                    btn.Enabled = true;
+                    ApplyDeferredMainWindowExam();
+                    UpdatePrintButtonState();
                 }
             }
         }
@@ -1843,26 +1842,6 @@ namespace PrintPlugin
             string baseFileName = $"{tm.PatientInfo.FirstName}_{patientIdPart}";
             return new string(baseFileName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
         }
-
-        private void CmbPrinters_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            string selected = cmbPrinters.SelectedItem as string;
-            if (string.IsNullOrEmpty(selected)) return;
-
-            if (!SetDefaultPrinter(selected))
-            {
-                int err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
-                MessageBox.Show($"无法设置默认打印机（错误代码 {err}）",
-                                "打印机设置失败",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Warning);
-            }
-        }
-
-        [System.Runtime.InteropServices.DllImport("winspool.drv",
-            CharSet = System.Runtime.InteropServices.CharSet.Auto,
-            SetLastError = true)]
-        private static extern bool SetDefaultPrinter(string pszPrinter);
 
         private void BtnClose_Click(object sender, EventArgs e)
         {
@@ -1961,8 +1940,7 @@ namespace PrintPlugin
         public bool ExportReport(string excelOutputPath, string pdfOutputPath)
         {
             _log.Info($"ExportReport started, Excel: {excelOutputPath}, PDF: {pdfOutputPath ?? "(none)"}");
-            LoadFormData();
-            ApplyEnsExam(WaitForEnsExam());
+            EnsureReportInitialized();
 
             IRestReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
             if (File.Exists(excelOutputPath))
@@ -2002,11 +1980,8 @@ namespace PrintPlugin
 
         public void AutoPrint()
         {
-            // Manually run the load logic to populate _data and dataSource because
-            // ShowDialog() isn't being called; the ENS values are waited for here, since
-            // nothing can fill them in afterwards.
-            LoadFormData();
-            ApplyEnsExam(WaitForEnsExam());
+            // No dialog/message loop: use the same template task and available main-window data.
+            EnsureReportInitialized();
 
             try
             {

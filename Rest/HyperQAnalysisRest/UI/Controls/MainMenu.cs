@@ -260,7 +260,7 @@ namespace HyperQAnalysis.UI.Controls
 			this.exitButton.BackColor = System.Drawing.Color.Transparent;
 			this.exitButton.Cursor = System.Windows.Forms.Cursors.Hand;
 			this.exitButton.Image = (System.Drawing.Image)resources.GetObject("exitButton.Image");
-			this.exitButton.Location = new System.Drawing.Point(730, 0);
+			this.exitButton.Location = new System.Drawing.Point(584, 0);
 			this.exitButton.Margin = new System.Windows.Forms.Padding(0);
 			this.exitButton.Name = "exitButton";
 			this.exitButton.Size = new System.Drawing.Size(146, 37);
@@ -275,7 +275,7 @@ namespace HyperQAnalysis.UI.Controls
 			this.helpButton.Cursor = System.Windows.Forms.Cursors.Hand;
 			this.helpButton.Image = (System.Drawing.Image)resources.GetObject("helpButton.Image");
 			this.helpButton.InitialImage = null;
-			this.helpButton.Location = new System.Drawing.Point(584, 0);
+			this.helpButton.Location = new System.Drawing.Point(438, 0);
 			this.helpButton.Margin = new System.Windows.Forms.Padding(0);
 			this.helpButton.Name = "helpButton";
 			this.helpButton.Size = new System.Drawing.Size(146, 37);
@@ -289,7 +289,7 @@ namespace HyperQAnalysis.UI.Controls
 			this.settingsButton.BackColor = System.Drawing.Color.Transparent;
 			this.settingsButton.Cursor = System.Windows.Forms.Cursors.Hand;
 			this.settingsButton.Image = (System.Drawing.Image)resources.GetObject("settingsButton.Image");
-			this.settingsButton.Location = new System.Drawing.Point(438, 0);
+			this.settingsButton.Location = new System.Drawing.Point(292, 0);
 			this.settingsButton.Margin = new System.Windows.Forms.Padding(0);
 			this.settingsButton.Name = "settingsButton";
 			this.settingsButton.Size = new System.Drawing.Size(146, 37);
@@ -339,6 +339,7 @@ namespace HyperQAnalysis.UI.Controls
 			this.historyButton.SizeMode = System.Windows.Forms.PictureBoxSizeMode.CenterImage;
 			this.historyButton.TabIndex = 0;
 			this.historyButton.TabStop = false;
+			this.historyButton.Visible = false;
 			this.historyButton.Click += new System.EventHandler(historyButton_Click);
 			this.historyButton.MouseDown += new System.Windows.Forms.MouseEventHandler(historyButton_MouseDown);
 			this.historyButton.MouseEnter += new System.EventHandler(historyButton_MouseEnter);
@@ -353,7 +354,7 @@ namespace HyperQAnalysis.UI.Controls
 			base.Controls.Add(this.printButton);
 			base.Controls.Add(this.historyButton);
 			base.Name = "MainMenu";
-			base.Size = new System.Drawing.Size(876, 37);
+			base.Size = new System.Drawing.Size(730, 37);
 			((System.ComponentModel.ISupportInitialize)this.exitButton).EndInit();
 			((System.ComponentModel.ISupportInitialize)this.helpButton).EndInit();
 			((System.ComponentModel.ISupportInitialize)this.settingsButton).EndInit();

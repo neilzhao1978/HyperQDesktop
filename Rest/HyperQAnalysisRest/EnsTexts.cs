@@ -10,6 +10,12 @@ namespace HyperQAnalysisRest
 	// back to its Chinese default until they are added to Resources.en.lang / Resources.cn.lang.
 	internal static class EnsTexts
 	{
+		public static string PatientName => ResourceManager.GetValue("PatientName", "姓名");
+		public static string ExaminationTime => ResourceManager.GetValue("ExaminationTime", "检查日期");
+		public static string ExaminationResult => ResourceManager.GetValue("ExaminationResult", "检查结果");
+		public static string BedNo => ResourceManager.GetValue("BedNo", "病床号");
+		public static string HeartRate => ResourceManager.GetValue("HeartRate", "心率");
+		public static string HfQrsDuration => ResourceManager.GetValue("HfQrsDuration", "高频QRS时限");
 		public static string OutpatientNo => ResourceManager.GetValue("OutpatientNo", "门诊号");
 
 		public static string InpatientNo => ResourceManager.GetValue("InpatientNo", "住院号");
