@@ -67,6 +67,7 @@ namespace HyperQAnalysis
 		private PictureBox pictureBox6;
 		private TableLayoutPanel tableLayoutUpperButtons;
 		private BSPImageButton btnClose;
+		private Button btnMinimize;
 		private InfoControl patientTestInfoControl;
 		private HyperQAnalysis.UI.Controls.MainMenu mainMenu1;
 		private Label hyperBioSubtitle;
@@ -837,6 +838,11 @@ namespace HyperQAnalysis
 			btnRestoreMenu.Visible = true;
 		}
 
+		private void btnMinimize_Click(object sender, EventArgs e)
+		{
+			base.WindowState = FormWindowState.Minimized;
+		}
+
 		private void btnQRSEdit_Click(object sender, EventArgs e)
 		{
 			QRSEditWin qRSEditWin = new QRSEditWin();
@@ -905,6 +911,7 @@ namespace HyperQAnalysis
 		{
 			mainMenu1.Visible = false;
 			btnClose.Visible = false;
+			btnMinimize.Visible = false;
 			using (Bitmap bitmap = new Bitmap(base.Width, base.Height))
 			{
 				new ComponentResourceManager(typeof(HyperQWin));
@@ -932,6 +939,7 @@ namespace HyperQAnalysis
 				bitmap.Save(outputFilename);
 			}
 			btnClose.Visible = true;
+			btnMinimize.Visible = true;
 			mainMenu1.Visible = true;
 		}
 
@@ -1051,6 +1059,7 @@ namespace HyperQAnalysis
 			this.pictureBox6 = new System.Windows.Forms.PictureBox();
 			this.tableLayoutUpperButtons = new System.Windows.Forms.TableLayoutPanel();
 			this.btnClose = new GUIUtils.BSPImageButton();
+			this.btnMinimize = new System.Windows.Forms.Button();
 			this.mainMenu1 = new HyperQAnalysis.UI.Controls.MainMenu();
 			this.hyperBioSubtitle = new System.Windows.Forms.Label();
 			this.panelButtom.SuspendLayout();
@@ -1274,7 +1283,7 @@ namespace HyperQAnalysis
 			this.btnToggleScreen.ImageNormal = (System.Drawing.Image)resources.GetObject("btnToggleScreen.ImageNormal");
 			this.btnToggleScreen.ImagePressed = (System.Drawing.Image)resources.GetObject("btnToggleScreen.ImagePressed");
 			this.btnToggleScreen.ImeMode = System.Windows.Forms.ImeMode.NoControl;
-			this.btnToggleScreen.Location = new System.Drawing.Point(1093, 3);
+			this.btnToggleScreen.Location = new System.Drawing.Point(1046, 3);
 			this.btnToggleScreen.Name = "btnToggleScreen";
 			this.btnToggleScreen.OffsetPressedContent = true;
 			this.btnToggleScreen.PressedDisable = 0;
@@ -1296,11 +1305,13 @@ namespace HyperQAnalysis
 			this.pictureBox6.TabStop = false;
 			this.tableLayoutUpperButtons.BackColor = System.Drawing.Color.FromArgb(253, 253, 255);
 			this.tableLayoutUpperButtons.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
-			this.tableLayoutUpperButtons.ColumnCount = 3;
+			this.tableLayoutUpperButtons.ColumnCount = 4;
 			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 5.356541f));
-			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 87.33295f));
-			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 7.310499f));
-			this.tableLayoutUpperButtons.Controls.Add(this.btnClose, 2, 0);
+			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 94.64346f));
+			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 47f));
+			this.tableLayoutUpperButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 47f));
+			this.tableLayoutUpperButtons.Controls.Add(this.btnMinimize, 2, 0);
+			this.tableLayoutUpperButtons.Controls.Add(this.btnClose, 3, 0);
 			this.tableLayoutUpperButtons.Controls.Add(this.hyperBioSubtitle, 0, 1);
 			this.tableLayoutUpperButtons.Dock = System.Windows.Forms.DockStyle.Top;
 			this.tableLayoutUpperButtons.Location = new System.Drawing.Point(0, 0);
@@ -1343,11 +1354,26 @@ namespace HyperQAnalysis
 			this.btnClose.TabIndex = 251;
 			this.btnClose.UseVisualStyleBackColor = true;
 			this.btnClose.Click += new System.EventHandler(btnClose_Click);
+			this.btnMinimize.AccessibleName = "Minimize";
+			this.btnMinimize.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
+			this.btnMinimize.BackColor = System.Drawing.Color.Transparent;
+			this.btnMinimize.Cursor = System.Windows.Forms.Cursors.Hand;
+			this.btnMinimize.FlatAppearance.BorderSize = 0;
+			this.btnMinimize.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(225, 235, 245);
+			this.btnMinimize.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+			this.btnMinimize.Font = new System.Drawing.Font("Segoe UI", 12f);
+			this.btnMinimize.ForeColor = System.Drawing.Color.FromArgb(48, 48, 48);
+			this.btnMinimize.Name = "btnMinimize";
+			this.btnMinimize.Size = new System.Drawing.Size(41, 25);
+			this.btnMinimize.TabIndex = 250;
+			this.btnMinimize.Text = "\u2014";
+			this.btnMinimize.UseVisualStyleBackColor = false;
+			this.btnMinimize.Click += new System.EventHandler(btnMinimize_Click);
 			this.mainMenu1.Anchor = System.Windows.Forms.AnchorStyles.None;
 			this.mainMenu1.BackColor = System.Drawing.Color.Transparent;
 			this.mainMenu1.Location = new System.Drawing.Point(82, 3);
 			this.mainMenu1.Name = "mainMenu1";
-			this.mainMenu1.Size = new System.Drawing.Size(876, 37);
+			this.mainMenu1.Size = new System.Drawing.Size(730, 37);
 			this.mainMenu1.TabIndex = 252;
 			this.hyperBioSubtitle.AutoSize = true;
 			this.tableLayoutUpperButtons.SetColumnSpan(this.hyperBioSubtitle, 2);
