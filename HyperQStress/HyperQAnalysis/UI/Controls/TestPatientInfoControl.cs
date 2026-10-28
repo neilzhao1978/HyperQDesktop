@@ -35,6 +35,30 @@ namespace HyperQAnalysis.UI.Controls
 		private Label testDuration;
 		private Label testProtocol;
 		private TableLayoutPanel tableLayoutPanel;
+		private readonly Label bedNo = new Label { Name = "bedNo" };
+
+		public string BedNo { get => bedNo.Text; set => bedNo.Text = value; }
+
+		// Moves the captions and values into InfoControl's grid; this control itself stays
+		// hidden. The labels keep their names, which the print summary looks up. 设备 stays
+		// here, not shown (Rest's layout has no device either).
+		internal void AttachInformationFields(InfoControl layout)
+		{
+			layout.AddField(label1, patientAge, 2, 0);
+			layout.AddField(label2, patientGender, 3, 0);
+			layout.AddField(labelHospitalName, hospitalName, 0, 1);
+			layout.AddField(labelDepartment, department, 1, 1);
+			layout.AddField(labelOutpatientNo, outpatientNo, 2, 1);
+			layout.AddField(labelInpatientNo, inpatientNo, 3, 1);
+			layout.AddField(new Label { Text = Texts.BedNo }, bedNo, 4, 1);
+			layout.AddField(label3, patientHeight, 0, 2);
+			layout.AddField(label4, patientWeight, 1, 2);
+			label5.Text = Texts.ExerciseProtocol;
+			layout.AddField(label5, testProtocol, 2, 2);
+			layout.AddField(label6, testDuration, 3, 2);
+			layout.AddField(label7, testMaxHR, 4, 2);
+			layout.AddField(label8, testQRSDuration, 5, 2);
+		}
 
 		public string Age
 		{
@@ -230,6 +254,7 @@ namespace HyperQAnalysis.UI.Controls
 			inpatientNo.Text = "";
 			hospitalName.Text = "";
 			department.Text = "";
+			bedNo.Text = "";
 		}
 
 		public void SetMaxHRColor(Color maxHRLabelColor)

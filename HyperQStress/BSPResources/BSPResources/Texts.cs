@@ -120,6 +120,13 @@ namespace BSPResources
 		public static string InpatientNo => ResourceManager.GetValue("InpatientNo", "住院号");
 		public static string HospitalName => ResourceManager.GetValue("HospitalName", "医院名称");
 		public static string Department => ResourceManager.GetValue("Department", "申请科室");
+		// The patient panel's captions (2026-10-28). The .lang files carry no entries for these keys,
+		// so they show their Chinese defaults until entries are added.
+		public static string PatientName => ResourceManager.GetValue("PatientName", "姓名");
+		public static string ExaminationTime => ResourceManager.GetValue("ExaminationTime", "检查日期");
+		public static string ExaminationResult => ResourceManager.GetValue("ExaminationResult", "检查结果");
+		public static string BedNo => ResourceManager.GetValue("BedNo", "病床号");
+		public static string ExerciseProtocol => ResourceManager.GetValue("ExerciseProtocol", "运动方案");
 		public static string PositiveLeads => ResourceManager.GetValue("PositiveLeads", "PositiveLeads");
 		public static string TestDuration => ResourceManager.GetValue("TestDuration", "TestDuration");
 		public static string HyperQResult => ResourceManager.GetValue("HyperQResult", "HyperQResult");

@@ -241,6 +241,13 @@ namespace HyperQAnalysis
 				patientName = patientName.Substring(0, 35);
 			}
 			patientTestInfoControl.PatientName = patientName + "      " + startTimeText + "  ";
+			// The panel shows them as separate fields, as Rest's does.
+			patientTestInfoControl.PatientId = EnsDbReader.ExtractEnsPatientId(patientInfo.Id);
+			string firstName = (patientInfo.FirstName ?? "").Trim();
+			string lastName = (patientInfo.LastName ?? "").Trim();
+			patientTestInfoControl.DisplayName = string.Equals(firstName, lastName, StringComparison.OrdinalIgnoreCase)
+				? firstName : (firstName + " " + lastName).Trim();
+			patientTestInfoControl.ExaminationTime = analysisTestInfo.StartTime.ToString("yyyy-MM-dd HH:mm");
 			int patientAge = TestManager.GetInstance().GetPatientAge();
 			patientTestInfoControl.Info.Age = ((patientAge <= 150 && patientAge > 0) ? patientAge.ToString() : "");
 			// The 设备 field always reads "BSP": the acquisition vendor the recording carries
@@ -281,6 +288,7 @@ namespace HyperQAnalysis
 			patientTestInfoControl.Info.InpatientNo = examInfo.InpatientNo;
 			patientTestInfoControl.Info.HospitalName = examInfo.HospitalName;
 			patientTestInfoControl.Info.Department = examInfo.Department;
+			patientTestInfoControl.Info.BedNo = examInfo.BedNo;
 		}
 
 		// Raised when the ENS lookup answers (on a worker thread), the plugin publishes exam
@@ -1200,9 +1208,7 @@ namespace HyperQAnalysis
 			this.panelSeperator.Name = "panelSeperator";
 			this.panelSeperator.Size = new System.Drawing.Size(1184, 1);
 			this.panelSeperator.TabIndex = 276;
-			this.panelTop_Offline.BackColor = System.Drawing.Color.FromArgb(200, 200, 200);
-			this.panelTop_Offline.BackgroundImage = (System.Drawing.Image)resources.GetObject("panelTop_Offline.BackgroundImage");
-			this.panelTop_Offline.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
+			this.panelTop_Offline.BackColor = System.Drawing.Color.FromArgb(253, 253, 255);
 			this.tableLayoutResult.SetColumnSpan(this.panelTop_Offline, 2);
 			this.panelTop_Offline.Controls.Add(this.patientTestInfoControl);
 			this.panelTop_Offline.Controls.Add(this.btnRestoreMenu);

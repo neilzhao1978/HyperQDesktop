@@ -82,6 +82,16 @@ Dependency wiring is by **ProjectReference**: the exe references all the library
 
 Details are in Rest's CLAUDE.md.
 
+**Patient panel in Rest's style (2026-10-28)**: the values area above the lead graphs (`UI\Controls\InfoControl.cs`) follows Rest's redesign.
+- **Layout:** one table holds every caption/value pair, so all rows share column boundaries. It has grey captions, dark values, thin row separators and Microsoft YaHei UI. There are six field columns and four rows:
+  - row 0: ID, 姓名, 年龄, 性别, 检查日期 (`yyyy-MM-dd HH:mm`);
+  - row 1: 医院名称, 申请科室, 门诊号, 住院号, 病床号;
+  - row 2: 身高, 体重, 运动方案, 运动持续时间, 最大心率 (red below 85 %), 高频QRS时限;
+  - row 3: 检查结果, the HyperQ result, description and positive leads on one bold line in the result colour.
+- **Captions:** all take the form "X:". The new ones (`Texts.PatientName/ExaminationTime/ExaminationResult/BedNo/ExerciseProtocol`) have Chinese defaults and no `.lang` entries yet.
+- **What moved:** `TestPatientInfoControl.AttachInformationFields` moves its labels into the table. It and `HQResultControl` stay hidden, with their properties and label names intact, because the print summary copies text by control name. A report generated before and after the change has the same PDF size.
+- **Removed:** 设备 is no longer shown (Rest has none), nor is the avatar picture or the header's grey background image.
+
 **Remaining binary references are vendored in repo-root `libs\`** — HintPaths resolve to `..\libs\`, originally sourced from `E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\`. No NuGet packages outside PrintPlugin; no test projects.
 
 | Assembly | Referenced by | Purpose |
