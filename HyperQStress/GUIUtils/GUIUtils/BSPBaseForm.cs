@@ -53,7 +53,7 @@ namespace GUIUtils
 			set
 			{
 				_showCloseButton = value;
-				buttonClose.Visible = value;
+				base.ControlBox = value;
 			}
 		}
 
@@ -64,15 +64,39 @@ namespace GUIUtils
 			InitializeComponent();
 			pictureBackground.Controls.Add(labelTitle);
 			pictureBackground.Controls.Add(buttonClose);
-			base.Opacity = 0.99;
+			// A standard Windows dialog (SystemDialogStyle): the skin - background picture, drawn
+			// title and close button, dragging by the background, near-opaque layered window - is
+			// off. The title goes to the system title bar.
+			labelTitle.Visible = false;
+			buttonClose.Visible = false;
+			pictureBackground.MouseDown -= BSPBaseForm_MouseDown;
+			pictureBackground.MouseMove -= BSPBaseForm_MouseMove;
+			pictureBackground.MouseUp -= BSPBaseForm_MouseUp;
+			labelTitle.TextChanged += delegate
+			{
+				Text = labelTitle.Text;
+			};
+			SystemDialogStyle.ApplyFrame(this);
 			SetStyle(ControlStyles.UserPaint, value: true);
 			SetStyle(ControlStyles.AllPaintingInWmPaint, value: true);
 			SetStyle(ControlStyles.OptimizedDoubleBuffer, value: true);
 			SetStyle(ControlStyles.SupportsTransparentBackColor, value: true);
 			SetStyle(ControlStyles.ResizeRedraw, value: true);
-			base.ControlBox = false;
+			base.ControlBox = _showCloseButton;
 			buttonClose.Location = new Point(base.Width - 23, 8);
 			buttonClose.BringToFront();
+		}
+
+		// After the derived form has set its own colours and images.
+		protected override void OnLoad(EventArgs e)
+		{
+			_transparent = false;
+			pictureBackground.BackgroundImage = null;
+			pictureBackground.BackColor = SystemColors.Control;
+			SystemDialogStyle.ApplyContent(this);
+			base.OnLoad(e);
+			// After the Load handlers, which may still place controls.
+			SystemDialogStyle.TrimTop(this, pictureBackground, labelTitle, buttonClose);
 		}
 
 		protected override void OnLocationChanged(EventArgs e)

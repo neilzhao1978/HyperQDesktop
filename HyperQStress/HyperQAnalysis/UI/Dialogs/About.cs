@@ -39,6 +39,10 @@ namespace HyperQAnalysis.UI.Dialogs
 		{
 			InitializeComponent();
 			LoadResources();
+			// A standard Windows dialog, not the skinned borderless one (SystemDialogStyle).
+			Text = Texts.About;
+			SystemDialogStyle.ApplyFrame(this);
+			SystemDialogStyle.ApplyContent(this);
 			string licenseTypeText = "";
 			long counter;
 			switch (License.Helper.GetLicenseType(ProductType.Stress, out counter, HyperQWin.Version))

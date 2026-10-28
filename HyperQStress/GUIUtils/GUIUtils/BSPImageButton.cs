@@ -34,6 +34,8 @@ namespace GUIUtils
 		private Timer _disableTimer;
 		private Container components;
 
+		private bool _systemLook;
+
 		[Browsable(false)]
 		public new Image Image
 		{
@@ -56,7 +58,7 @@ namespace GUIUtils
 			}
 			set
 			{
-				base.BackgroundImage = value;
+				base.BackgroundImage = (_systemLook ? null : value);
 			}
 		}
 
@@ -380,6 +382,32 @@ namespace GUIUtils
 			}
 		}
 
+		// Drawn as a standard Windows push button: system colours and theme, the button text and
+		// its Image (an icon such as the search arrows), and no background image. The dialogs turn
+		// it on through SystemDialogStyle.
+		[Browsable(false)]
+		public bool SystemLook
+		{
+			get
+			{
+				return _systemLook;
+			}
+			set
+			{
+				_systemLook = value;
+				if (value)
+				{
+					base.FlatStyle = FlatStyle.Standard;
+					BackColor = SystemColors.Control;
+					base.UseVisualStyleBackColor = true;
+					base.ForeColor = SystemColors.ControlText;
+					base.BackgroundImage = null;
+					base.Region = null;
+				}
+				Invalidate();
+			}
+		}
+
 		public new bool Enabled
 		{
 			get
@@ -421,6 +449,11 @@ namespace GUIUtils
 
 		protected override void OnPaint(PaintEventArgs e)
 		{
+			if (_systemLook)
+			{
+				base.OnPaint(e);
+				return;
+			}
 			if (e != null && e.Graphics != null)
 			{
 				Graphics graphics = e.Graphics;
@@ -554,6 +587,10 @@ namespace GUIUtils
 
 		private void UpdateCurrentFont()
 		{
+			if (_systemLook)
+			{
+				return;
+			}
 			if (!Enabled)
 			{
 				base.ForeColor = _fontColorInactive;
@@ -575,6 +612,11 @@ namespace GUIUtils
 
 		private void UpdateCurrentImage()
 		{
+			if (_systemLook)
+			{
+				base.BackgroundImage = null;
+				return;
+			}
 			Image backgroundImage = _imageNormal;
 			if (!Enabled)
 			{

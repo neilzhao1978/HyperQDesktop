@@ -74,6 +74,14 @@ Dependency wiring is by **ProjectReference**: the exe references all the library
 
 **Print dialog opening speed (2026-10-28)**: `MedicalAnalysisForm` took about 4.7 s to open (Release), nearly all of it layout of the `AutoSize` TableLayoutPanels from `PrintFormStyle` nested six deep: 352 layout passes before the first paint. Now children are added to a container in one batch, and the form holds the whole tree (`PrintFormStyle.SuspendLayoutTree` / `ResumeLayoutTree`) from the end of the constructor through the `Load` handler, which fills the data, to `OnLoad`, and around `OnVisibleChanged`. That gives about 1.4 s and 211 passes, and the dialog is pixel-identical to the old one. Keep such suspensions that short: containers that stay suspended while the rest of the tree lays out end up at stale `AutoSize` sizes. `PrintFormStyle.cs` is the same file in Rest's plugin, which got the same change (details in its CLAUDE.md).
 
+**Standard Windows dialogs (2026-10-28)**: the skinned dialogs are now plain system dialogs. Before, they were borderless windows drawn from stretched background images, with pill-shaped image buttons, a drawn title and close button, and fake transparency.
+- **Shared code:** `GUIUtils\SystemDialogStyle.cs` (new; the same file in Rest) and `BSPImageButton.SystemLook`.
+- **Who applies it:** `BSPBaseForm` applies it to every dialog derived from it, `BSPMessageBox` included. The `About` / `HyperBioAbout` / `HyperQCQAbout` boxes call it themselves. `ProgressWin` uses a standard `ProgressBar`.
+- **What it does:** a `FixedDialog` frame with a system title bar and close box, system colours, no `BackgroundImage` anywhere (a `PictureBox`'s `Image`, such as a logo, stays), standard push buttons, and the empty title band trimmed off the top.
+- **Not affected:** `SettingsWin` was already a plain `Form` without skin. The main window and its menu are unchanged.
+
+Details are in Rest's CLAUDE.md.
+
 **Remaining binary references are vendored in repo-root `libs\`** — HintPaths resolve to `..\libs\`, originally sourced from `E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\`. No NuGet packages outside PrintPlugin; no test projects.
 
 | Assembly | Referenced by | Purpose |
