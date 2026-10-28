@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace PrintPlugin
@@ -22,6 +24,50 @@ namespace PrintPlugin
         internal const int RowHeight = 32;      // one row of caption + box inside a card
         internal const int CardGap = 8;         // between cards
 
+        // Layout is what made the print form slow to open (3.5 s Rest, 4.7 s Stress). The cards are AutoSize
+        // TableLayoutPanels nested six deep, and every change inside one - a control added, a
+        // handle created, the form shown - re-measured the whole chain up to the scroll panel,
+        // some 300 times before the first paint. So a container gets its children in one batch
+        // (SuspendLayout, the adds, ResumeLayout(true)), and the forms hold the whole tree
+        // (SuspendLayoutTree / ResumeLayoutTree) while their handles are created and while
+        // they are shown. Keep every suspension that short: a container left suspended while
+        // the rest of the tree lays out ends up at stale AutoSize sizes (tall cards, a narrow
+        // right column).
+        internal static void SuspendLayoutTree(Control root)
+        {
+            foreach (Control control in Descendants(root))
+            {
+                control.SuspendLayout();
+            }
+        }
+
+        // Innermost first: each container lays out once, after its children and while its
+        // parent still waits for it, so no change runs up the chain more than once. Resuming
+        // a control that is not suspended does nothing. (Resuming parents first, or resuming
+        // without layout and laying out from the top, both leave AutoSize cards at stale
+        // heights.)
+        internal static void ResumeLayoutTree(Control root)
+        {
+            List<Control> controls = Descendants(root).ToList();
+            for (int i = controls.Count - 1; i >= 0; i--)
+            {
+                controls[i].ResumeLayout(true);
+            }
+        }
+
+        // root, then each child's subtree in turn (every control after its parent).
+        private static IEnumerable<Control> Descendants(Control root)
+        {
+            yield return root;
+            foreach (Control child in root.Controls)
+            {
+                foreach (Control control in Descendants(child))
+                {
+                    yield return control;
+                }
+            }
+        }
+
         internal static void StyleForm(Form form)
         {
             form.Font = new Font("Microsoft YaHei UI", 9F);
@@ -41,6 +87,7 @@ namespace PrintPlugin
             };
             header.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
             header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            header.SuspendLayout();
             header.Controls.Add(new Label
             {
                 Text = title, Dock = DockStyle.Fill, AutoSize = true,
@@ -52,6 +99,7 @@ namespace PrintPlugin
                 Text = subtitle, Dock = DockStyle.Fill, AutoSize = true,
                 ForeColor = Muted, TextAlign = ContentAlignment.MiddleLeft
             }, 0, 1);
+            header.ResumeLayout(true);
             return header;
         }
 
@@ -68,6 +116,7 @@ namespace PrintPlugin
             card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             card.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
             card.RowStyles.Add(fill ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
+            card.SuspendLayout();
             card.Controls.Add(new Label
             {
                 Text = title, AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty,
@@ -76,6 +125,7 @@ namespace PrintPlugin
             }, 0, 0);
             content.Dock = DockStyle.Fill;
             card.Controls.Add(content, 0, 1);
+            card.ResumeLayout(true);
             return card;
         }
 
@@ -88,11 +138,13 @@ namespace PrintPlugin
                 ColumnCount = 1, RowCount = rows.Length, Margin = Padding.Empty
             };
             stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            stack.SuspendLayout();
             for (int row = 0; row < rows.Length; row++)
             {
                 stack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 stack.Controls.Add(rows[row], 0, row);
             }
+            stack.ResumeLayout(true);
             return stack;
         }
 
@@ -165,6 +217,7 @@ namespace PrintPlugin
                 Name = name, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 WrapContents = false, Margin = Padding.Empty, Anchor = AnchorStyles.Left
             };
+            flow.SuspendLayout();
             foreach (RadioButton option in options)
             {
                 option.AutoSize = true;
@@ -172,6 +225,7 @@ namespace PrintPlugin
                 option.Cursor = Cursors.Hand;
                 flow.Controls.Add(option);
             }
+            flow.ResumeLayout(true);
             return flow;
         }
 

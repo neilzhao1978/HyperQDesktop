@@ -123,6 +123,8 @@ namespace PrintPlugin
             SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY"); // or your key
             InitializeComponent();
             InitReportFormat();   // report format from bsp.properties + its 检查信息 panel
+            // Held while the window handles are created, until OnLoad (see PrintFormStyle).
+            PrintFormStyle.SuspendLayoutTree(this);
             this.Move += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
             this.Resize += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
             this.Load += new EventHandler(this.MedicalAnalysisForm_Load);
@@ -130,6 +132,29 @@ namespace PrintPlugin
             _hostPrintForm = hostPrintForm;   // keep it for later use
 
             UpdatePrintButtonState();
+        }
+
+        // Creating the window handles changes sizes all through the tree; the layout the
+        // constructor held back runs once here, at the real sizes, after the Load handler has
+        // filled the form.
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            PrintFormStyle.ResumeLayoutTree(this);
+        }
+
+        // Showing the form makes every AutoSize card relayout its whole chain; once is enough.
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            PrintFormStyle.SuspendLayoutTree(this);
+            try
+            {
+                base.OnVisibleChanged(e);
+            }
+            finally
+            {
+                PrintFormStyle.ResumeLayoutTree(this);
+            }
         }
 
         private void InitializeComponent()
@@ -369,8 +394,10 @@ namespace PrintPlugin
             columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             columns.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, EXAM_INFO_COLUMN_WIDTH));
             columns.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            columns.SuspendLayout();
             columns.Controls.Add(leftColumn, 0, 0);
             columns.Controls.Add(examInfoColumn, 1, 0);
+            columns.ResumeLayout(true);
 
             var scroll = new Panel
             {
@@ -450,6 +477,7 @@ namespace PrintPlugin
                 Name = "printLayout", Dock = DockStyle.Fill,
                 ColumnCount = 1, RowCount = 3, Margin = Padding.Empty
             };
+            layout.SuspendLayout();
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -458,6 +486,7 @@ namespace PrintPlugin
                 "运动负荷高频QRS检测报告：核对检测数据与检查信息，然后打印或保存PDF。"), 0, 0);
             layout.Controls.Add(scroll, 0, 1);
             layout.Controls.Add(footer, 0, 2);
+            layout.ResumeLayout(true);
             this.Controls.Add(layout);
             this.CancelButton = btnClose;
             PrintFormStyle.FitToScreen(this);
