@@ -18,12 +18,27 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		protected BSPImageButton buttonCancel;
 		private Label labelProgress;
 		private PictureBox pictureBoxMiddle;
+		private ProgressBar progressBar;
 		private Label lowTestNumberAlertLine1;
 		private Label lowTestNumberAlertLine2;
 
 		public ProgressWin(string title, string startupProgressLabel, BackgroundWorker worker, int numberOfTestsLeft)
 		{
 			InitializeComponent();
+			// The blue frame behind the progress bar was skin, a picture rather than a background
+			// image, so SystemDialogStyle does not remove it.
+			pictureBoxMiddle.Visible = false;
+			// A standard progress bar in place of the skin's gradient panel, which is near-white
+			// once its background images are gone.
+			progressBar = new ProgressBar
+			{
+				Bounds = progressPanel.Bounds,
+				Anchor = progressPanel.Anchor,
+				Maximum = 100
+			};
+			progressPanel.Visible = false;
+			progressPanel.Parent.Controls.Add(progressBar);
+			progressBar.BringToFront();
 			if (numberOfTestsLeft <= 5)
 			{
 				lowTestNumberAlertLine1.Text = string.Format(Texts.LicenseLowTestNumberLine1, numberOfTestsLeft);
@@ -53,6 +68,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		private void UpdateProgress(object sender, ProgressChangedEventArgs args)
 		{
 			progressPanel.Stage = args.ProgressPercentage;
+			progressBar.Value = Math.Max(0, Math.Min(100, args.ProgressPercentage));
 			labelProgress.Text = (string)args.UserState;
 		}
 

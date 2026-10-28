@@ -36,6 +36,10 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		{
 			InitializeComponent();
 			LoadResources();
+			// A standard Windows dialog, not the skinned borderless one (SystemDialogStyle).
+			Text = Texts.About;
+			SystemDialogStyle.ApplyFrame(this);
+			SystemDialogStyle.ApplyContent(this);
 			if (HyperQWin.IsHyperBio)
 			{
 				label5.Text = "";

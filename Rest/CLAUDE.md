@@ -137,6 +137,16 @@ All inherit from `BaseDataHandler` (abstract) which implements `IDataHandler` an
 
 **Print dialog opening speed (2026-10-28)**: 报告预览 took about 3.5 s from the click to a usable dialog (Release; longer under the debugger), almost all of it window layout. The report data and template take about 0.15 s. The form's cards are `AutoSize` TableLayoutPanels nested six deep (`PrintFormStyle`), and every change inside one — a control added, a handle created, the form shown — re-laid the whole chain up to the scroll panel: 301 layout passes before the first paint. Now the helpers and the form add children in one batch (`SuspendLayout` / adds / `ResumeLayout(true)`), and the form holds the whole tree with `PrintFormStyle.SuspendLayoutTree` / `ResumeLayoutTree` from the end of the constructor to `OnLoad`, and around `OnVisibleChanged`. That gives about 1.1 s and 186 passes, and the dialog is pixel-identical to the old one. **Keep suspensions that short.** Containers created suspended and resumed later, resumed parents first, or resumed without layout and then laid out from the top all left `AutoSize` cards at stale sizes (a stretched 患者信息 card, a 200 px 检查信息 column). Verify any layout change against a screenshot of the old dialog, not by eye. The Stress plugin carries the same `PrintFormStyle.cs` and the same change.
 
+**Standard Windows dialogs (2026-10-28)**: the analyzer's dialogs used to be skinned. They were borderless windows drawn from stretched background images: a rounded frame, pill-shaped `BSPImageButton`s, a hand-drawn title and close button, and fake transparency (`CopyFromScreen`). Now they are plain system dialogs. `GUIUtils\SystemDialogStyle.cs` (new; the same file in Stress) does the work:
+- **Frame:** `FixedDialog` with a system title bar and close box.
+- **Colours:** system colours; labels and plain panels are transparent.
+- **Images:** every `BackgroundImage` is removed. A `PictureBox`'s `Image` stays, so logos and icons remain, and so do button icons such as the search arrows.
+- **Buttons:** `BSPImageButton.SystemLook` draws a standard push button.
+- **Grids:** system column headers.
+- **Top band:** `TrimTop` moves the content up into the band where the skin drew its title.
+
+`BSPBaseForm` applies it to every dialog derived from it, which includes `BSPMessageBox`. The `About` / `HyperBioAbout` boxes call it themselves. `ProgressWin` hides its decorative frame picture and shows a standard `ProgressBar` in place of the skin's `ProgressPanel`. The main window and its menu (`HyperQWin`, `MenuHelp`) are unchanged: their captions are painted into the images. Every dialog was checked by screenshot (Win32 `PrintWindow`); dialogs with docked content (`TestHistSelectWin`, `QRSEditWin`) keep their top band.
+
 ### Licensing
 
 Dual-mode: HASP hardware dongle (`BSPLicense.IsHaspConnected()`) or soft-license (`RegistryHelper.HasAvailableTests()`). `HyperQWin.ChecksValidHasp()` / `ChecksValidSoftHasp()` gate analysis. Failed checks show `LicenseWin` dialog for entering new license keys tied to machine ID.
