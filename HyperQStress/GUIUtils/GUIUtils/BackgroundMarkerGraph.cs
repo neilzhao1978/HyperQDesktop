@@ -12,6 +12,10 @@ namespace GUIUtils
 		private int _stress;
 		private int _recovery;
 		private int _duration;
+		// A printed copy has no window background behind its plot (BSPGraph.Paint draws on white),
+		// so the pre-exercise phase, which on screen is the control's lavender background, gets a
+		// section of that colour as well.
+		private bool _printCopy;
 
 		public override void SetOnsetOffset(int onset, int offset)
 		{
@@ -28,9 +32,17 @@ namespace GUIUtils
 				_duration = duration;
 				_onset = _stress;
 				_offset = _recovery;
-				AxisSection axisSection = new AxisSection(_stress, _recovery, MarkersGraph.BACKGROUND_COLOR);
+				AxisSection axisSection;
+				if (_printCopy)
+				{
+					axisSection = new AxisSection(0, _stress, MarkersGraph.BACKGROUND_COLOR_WARMUP);
+					base.AxisX.Sections.Add(axisSection);
+				}
+				axisSection = new AxisSection(_stress, _recovery, MarkersGraph.BACKGROUND_COLOR);
 				base.AxisX.Sections.Add(axisSection);
-				axisSection = new AxisSection(_recovery, _duration, MarkersGraph.BACKGROUND_COLOR_RECOVERY);
+				// On paper the recovery band runs to the end of the axis, as the window shows it.
+				int recoveryEnd = (_printCopy && base.AxisX.Max > (double)_duration) ? (int)Math.Ceiling(base.AxisX.Max) : _duration;
+				axisSection = new AxisSection(_recovery, recoveryEnd, MarkersGraph.BACKGROUND_COLOR_RECOVERY);
 				base.AxisX.Sections.Add(axisSection);
 				base.AxisX.Grids.Minor.TickMark = TickMark.Inside;
 				base.AxisX.Grids.Major.Visible = false;
@@ -96,6 +108,12 @@ namespace GUIUtils
 			base.Copy(parentGraph);
 			_onset = ((BackgroundMarkerGraph)parentGraph)._onset;
 			_offset = ((BackgroundMarkerGraph)parentGraph)._offset;
+			// The phases too: RMSGraph.Copy redraws the sections from these (UpdateLastOnsetOffset),
+			// and without them the printed trend lost its exercise and recovery backgrounds.
+			_stress = ((BackgroundMarkerGraph)parentGraph)._stress;
+			_recovery = ((BackgroundMarkerGraph)parentGraph)._recovery;
+			_duration = ((BackgroundMarkerGraph)parentGraph)._duration;
+			_printCopy = true;
 		}
 	}
 }

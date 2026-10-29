@@ -52,6 +52,20 @@ namespace HyperQAnalysis.Printouts
 		{
 			InitializeComponent();
 			LoadResources();
+			RemoveReductionTable();
+		}
+
+		// The 高频QRS时间强度变化 table (relative/absolute drop per lead) is no longer printed: the
+		// patient block uses the full width, and each chart already shows its lead's drop.
+		// PrintForm draws every child control whatever its Visible, so the table is taken off the page.
+		private void RemoveReductionTable()
+		{
+			Control[] table = new Control[7] { hqTableSummary1, hqTableSummary2, labelHyperTable, labeHyperQlRel, labelHyperQAbs, labeHyperQlRel1, labelHyperQAbs1 };
+			foreach (Control control in table)
+			{
+				base.Controls.Remove(control);
+				control.Dispose();
+			}
 		}
 
 		private void LoadResources()
