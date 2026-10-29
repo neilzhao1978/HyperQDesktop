@@ -6,6 +6,7 @@ using log4net;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Configuration;
 using System.Diagnostics;
 using System.Drawing;
@@ -140,24 +141,110 @@ namespace BspUniform1
 
         // Every helper program (analyzers, side tools, HIS connector) is started through here, so
         // the log shows what ran with which arguments; with wait, also its exit code and run time.
-        internal static void StartProcess(Process pro, bool wait)
+        // A program that cannot be started - a wrong path in 设置, a missing side tool, a declined
+        // administrator prompt - is reported to the user (RemindStartFailure) and logged, and false
+        // is returned; it no longer throws, so a wrong setting cannot crash the launcher.
+        internal static bool StartProcess(Process pro, bool wait)
         {
-            _log.Info("Starting " + pro.StartInfo.FileName + " " + pro.StartInfo.Arguments + " (working dir " + pro.StartInfo.WorkingDirectory + ")");
+            string fileName = pro.StartInfo.FileName;
+            _log.Info("Starting " + fileName + " " + pro.StartInfo.Arguments + " (working dir " + pro.StartInfo.WorkingDirectory + ")");
+            if (!CheckProgramFile(fileName))
+            {
+                return false;
+            }
             Stopwatch stopwatch = Stopwatch.StartNew();
             try
             {
                 pro.Start();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException || ex is IOException)
             {
-                _log.Error("Failed to start " + pro.StartInfo.FileName, ex);
-                throw;
+                _log.Error("Failed to start " + fileName, ex);
+                Win32Exception win32 = ex as Win32Exception;
+                if (win32 != null && win32.NativeErrorCode == ERROR_CANCELLED)
+                {
+                    RemindStartFailure(fileName, "程序未启动：管理员权限请求已被取消。\n\n" + fileName);
+                }
+                else
+                {
+                    RemindStartFailure(fileName, "无法启动程序：\n" + fileName + "\n\n原因：" + ex.Message + StartFailureAdvice);
+                }
+                return false;
             }
             if (wait)
             {
                 pro.WaitForExit();
-                _log.Info(Path.GetFileName(pro.StartInfo.FileName) + " finished in " + stopwatch.Elapsed.TotalSeconds.ToString("0.0") + " s, " + ExitCodeText(pro));
+                _log.Info(Path.GetFileName(fileName) + " finished in " + stopwatch.Elapsed.TotalSeconds.ToString("0.0") + " s, " + ExitCodeText(pro));
             }
+            return true;
+        }
+
+        // ERROR_CANCELLED: the user answered No to the administrator ("runas") prompt.
+        private const int ERROR_CANCELLED = 1223;
+
+        private const string StartFailureAdvice = "\n\n请在“设置”中检查该程序的路径（程序路径、数据与报告）。";
+
+        /// <summary>
+        /// Whether a program path can be started: set, and - for a full path - an existing file.
+        /// Otherwise the user is reminded and false is returned. A bare name such as cmd.exe is
+        /// left to Windows' search path.
+        /// </summary>
+        internal static bool CheckProgramFile(string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                _log.Error("Cannot start a program: no path is set");
+                RemindStartFailure("", "无法启动程序：尚未设置程序路径。" + StartFailureAdvice);
+                return false;
+            }
+            try
+            {
+                if (Path.IsPathRooted(fileName) && !File.Exists(fileName))
+                {
+                    _log.Error("Cannot start " + fileName + ": the file does not exist");
+                    RemindStartFailure(fileName, "无法启动程序，找不到文件：\n" + fileName + StartFailureAdvice);
+                    return false;
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                _log.Error("Cannot start '" + fileName + "': not a valid path", ex);
+                RemindStartFailure(fileName, "无法启动程序，路径无效：\n" + fileName + StartFailureAdvice);
+                return false;
+            }
+            return true;
+        }
+
+        // The folder of a program path for its working directory, or "" for an empty or invalid
+        // path (Path.GetDirectoryName throws on those), so the start itself reports the problem.
+        internal static string WorkingFolderOf(string programPath)
+        {
+            try
+            {
+                return string.IsNullOrWhiteSpace(programPath) ? "" : (Path.GetDirectoryName(programPath) ?? "");
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is PathTooLongException)
+            {
+                return "";
+            }
+        }
+
+        // When each program path was last reported, so a batch that starts the same missing tool
+        // for every file shows the reminder once a minute rather than once per file.
+        private static readonly Dictionary<string, DateTime> _startFailureReminded = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+
+        private static void RemindStartFailure(string fileName, string message)
+        {
+            lock (_startFailureReminded)
+            {
+                DateTime last;
+                if (_startFailureReminded.TryGetValue(fileName ?? "", out last) && DateTime.Now - last < TimeSpan.FromMinutes(1))
+                {
+                    return;
+                }
+                _startFailureReminded[fileName ?? ""] = DateTime.Now;
+            }
+            MessageBox.Show(message, "程序启动失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         private static void WaitAndLog(Process pro)
@@ -365,8 +452,8 @@ namespace BspUniform1
             else
             {
                 string settingName = type == ECG_TYPE.REST ? "HyperQRestPath" : "HyperQPath";
-                string path = ResolveAppPath(this.cfg.AppSettings.Settings[settingName].Value);
-                if (path.Length == 0)
+                string path = ResolveAppPath(this.cfg.AppSettings.Settings[settingName]?.Value);
+                if (string.IsNullOrWhiteSpace(path))
                 {
                     MessageBox.Show("请先设置HyperQ.exe的路径");
                     return "";
@@ -429,7 +516,7 @@ namespace BspUniform1
             string ecgExeFilePath = Path.Combine(Path.GetDirectoryName(exePath), @"ecgview1.exe");
 
             Process pro = new Process();
-            string workpath = Path.GetDirectoryName(exePath);
+            string workpath = Util.WorkingFolderOf(exePath);
 
             pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.CreateNoWindow = true;
@@ -484,7 +571,7 @@ namespace BspUniform1
             }
 
             Process pro = new Process();
-            string workpath = Path.GetDirectoryName(hyperqRestExePath);
+            string workpath = Util.WorkingFolderOf(hyperqRestExePath);
 
             pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.CreateNoWindow = true;
@@ -744,7 +831,7 @@ namespace BspUniform1
             string hyperQStressExePath = ResolveAppPath(this.cfg.AppSettings.Settings["HyperQPath"].Value);
             bool isEdan = getExeFileName().Contains("edan");
             Process pro = new Process();//打开程序B
-            string workpath = Path.GetDirectoryName(hyperQStressExePath);
+            string workpath = Util.WorkingFolderOf(hyperQStressExePath);
 
             pro.StartInfo.UseShellExecute = true; //关闭Shell的使用  
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
@@ -776,7 +863,7 @@ namespace BspUniform1
             string hyperQStressExePath = ResolveAppPath(this.cfg.AppSettings.Settings["HyperQPath"].Value);
 
             Process pro = new Process();//打开程序B
-            string workpath = Path.GetDirectoryName(hyperQStressExePath);
+            string workpath = Util.WorkingFolderOf(hyperQStressExePath);
 
             pro.StartInfo.UseShellExecute = true; //关闭Shell的使用  
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
@@ -793,8 +880,7 @@ namespace BspUniform1
             {
                 KillProcess("HyperQAnalysis");
             }
-            StartProcess(pro, false);
-            if (forPrint)
+            if (StartProcess(pro, false) && forPrint)
             {
                 WaitAndLog(pro);
             }
@@ -803,8 +889,13 @@ namespace BspUniform1
         public void openStressByEngine(string targetFile)
         {
             string hyperqStressExePath = getHyperQExePath(ECG_TYPE.STRESS);
+            // Started through cmd.exe, so a wrong path would only fail silently in the console.
+            if (!CheckProgramFile(hyperqStressExePath))
+            {
+                return;
+            }
             Process pro = new Process();
-            string workpath = Path.GetDirectoryName(hyperqStressExePath);
+            string workpath = Util.WorkingFolderOf(hyperqStressExePath);
 
             pro.StartInfo.UseShellExecute = true;
             pro.StartInfo.CreateNoWindow = false;
@@ -857,7 +948,7 @@ namespace BspUniform1
         private void startRestWaveRecgAnalysis(string restWaveAnalysisPath, string inputfile)
         {
             Process pro = new Process();//打开程序B
-            string workpath = Path.GetDirectoryName(restWaveAnalysisPath);
+            string workpath = Util.WorkingFolderOf(restWaveAnalysisPath);
 
             pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
@@ -875,7 +966,7 @@ namespace BspUniform1
         private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
         {
             Process pro = new Process();//打开程序B
-            string workpath = Path.GetDirectoryName(acdAnalysisPath);
+            string workpath = Util.WorkingFolderOf(acdAnalysisPath);
 
             pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 

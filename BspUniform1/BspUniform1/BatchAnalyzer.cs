@@ -481,7 +481,7 @@ namespace BspUniform1
             }
 
             Process pro = new Process();//打开程序B
-            string workpath = Path.GetDirectoryName(miAnalysisPath);
+            string workpath = Util.WorkingFolderOf(miAnalysisPath);
 
             pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
@@ -530,7 +530,7 @@ namespace BspUniform1
             }
 
             Process pro = new Process();
-            string workpath = Path.GetDirectoryName(acdAnalysisPath);
+            string workpath = Util.WorkingFolderOf(acdAnalysisPath);
 
             pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
             pro.StartInfo.CreateNoWindow = true;
@@ -566,7 +566,7 @@ namespace BspUniform1
             string cmdEdanParam = printPdf ? " -edan -p -h " : " -edan -h ";
             string cmdBioParam = printPdf ? " -bio -p -h " : " -bio -h ";
             pro = new Process();//打开程序B
-            string workpath = Path.GetDirectoryName(hyperQStressPath);
+            string workpath = Util.WorkingFolderOf(hyperQStressPath);
             pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
             pro.StartInfo.FileName = hyperQStressPath; //启动的程序路径
             pro.StartInfo.UseShellExecute = true;

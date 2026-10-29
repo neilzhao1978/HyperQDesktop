@@ -81,7 +81,7 @@ namespace BspUniform1
                 return;
             }
 
-            string workpath = Path.GetDirectoryName(exeFile);
+            string workpath = Util.WorkingFolderOf(exeFile);
 
             Process pro = new Process();//打开程序B
             pro.StartInfo.UseShellExecute = true; //关闭Shell的使用  
@@ -269,7 +269,7 @@ namespace BspUniform1
         private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
         {
             Process pro = new Process();//打开程序B
-            string workpath = Path.GetDirectoryName(acdAnalysisPath);
+            string workpath = Util.WorkingFolderOf(acdAnalysisPath);
 
             pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
@@ -431,7 +431,7 @@ namespace BspUniform1
                 pro.StartInfo.UseShellExecute = true;
                 pro.StartInfo.FileName = hisConnectorPath;
 
-                string workPath = Path.GetDirectoryName(hisConnectorPath);
+                string workPath = Util.WorkingFolderOf(hisConnectorPath);
                 if (!string.IsNullOrWhiteSpace(workPath) && Directory.Exists(workPath))
                 {
                     pro.StartInfo.WorkingDirectory = workPath;

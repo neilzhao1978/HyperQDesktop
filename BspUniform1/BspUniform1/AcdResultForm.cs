@@ -1573,7 +1573,7 @@ namespace BspUniform1
         private void startMiAnalysis(string miAnalysisPath, string inputfile, string output)
         {
             Process pro = new Process();//打开程序B
-            string workpath = Path.GetDirectoryName(miAnalysisPath);
+            string workpath = Util.WorkingFolderOf(miAnalysisPath);
 
             pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
             pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
