@@ -122,12 +122,13 @@ namespace BspUniform1
             var preferences = new TableLayoutPanel
             {
                 Name = "preferences", Dock = DockStyle.Fill, AutoSize = true,
-                ColumnCount = 4, RowCount = 1, Margin = Padding.Empty
+                ColumnCount = 4, RowCount = 2, Margin = Padding.Empty
             };
             preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
             preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
             preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 108));
+            preferences.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             preferences.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             preferences.Controls.Add(CreateSettingsLabel(resources.GetString("InterfaceType")), 0, 0);
             this.comboBoxUiType = new ComboBox
@@ -142,6 +143,11 @@ namespace BspUniform1
             Button editUsers = CreateSettingsButton("editUsers", resources.GetString("ManageUsers"), this.Edit_Click);
             editUsers.TabIndex = 1;
             preferences.Controls.Add(editUsers, 3, 0);
+            // The analyzers' 48小时内用药 candidates, in the same user.db (MedicineEditor).
+            preferences.Controls.Add(CreateSettingsLabel(resources.GetString("MedicineDatabase")), 2, 1);
+            Button editMedicines = CreateSettingsButton("editMedicines", resources.GetString("ManageMedicines"), this.EditMedicines_Click);
+            editMedicines.TabIndex = 2;
+            preferences.Controls.Add(editMedicines, 3, 1);
             TableLayoutPanel preferencesCard = CreateSettingsCard("preferencesCard", resources.GetString("PreferencesTitle"),
                 preferences, 2);
             preferencesCard.Margin = Padding.Empty;

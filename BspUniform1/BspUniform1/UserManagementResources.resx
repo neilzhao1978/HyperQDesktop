@@ -53,4 +53,20 @@
   <data name="DeleteConfirm" xml:space="preserve"><value>确定要删除用户“{0}”吗？</value></data>
   <data name="DeleteAdminConfirm" xml:space="preserve"><value>即将删除管理员账号“{0}”，确定继续吗？</value></data>
   <data name="DeleteFailed" xml:space="preserve"><value>删除失败：{0}</value></data>
+  <data name="MedicineTitle" xml:space="preserve"><value>药品管理</value></data>
+  <data name="MedicineSubtitle" xml:space="preserve"><value>维护“48小时内用药”的候选药品，分析程序打印报告时可按拼音首字母查找</value></data>
+  <data name="MedicineName" xml:space="preserve"><value>药品名称</value></data>
+  <data name="MedicineInitials" xml:space="preserve"><value>拼音首字母</value></data>
+  <data name="MedicineCount" xml:space="preserve"><value>药品列表 · {0} 种药品</value></data>
+  <data name="MedicineSearch" xml:space="preserve"><value>查找：</value></data>
+  <data name="MedicineSelectionHelp" xml:space="preserve"><value>输入名称或拼音首字母查找，选中药品后在右侧修改</value></data>
+  <data name="MedicineAdd" xml:space="preserve"><value>新增药品</value></data>
+  <data name="MedicineEdit" xml:space="preserve"><value>修改药品</value></data>
+  <data name="MedicineDelete" xml:space="preserve"><value>删除药品</value></data>
+  <data name="MedicineInitialsHelp" xml:space="preserve"><value>按名称自动生成；多音字读错时可手动修改（仅限字母和数字）</value></data>
+  <data name="MedicineEnterName" xml:space="preserve"><value>请输入药品名称。</value></data>
+  <data name="MedicineNameTooLong" xml:space="preserve"><value>药品名称不能超过 50 个字符。</value></data>
+  <data name="MedicineDuplicate" xml:space="preserve"><value>药品“{0}”已存在。</value></data>
+  <data name="MedicineDeleteConfirm" xml:space="preserve"><value>确定要删除药品“{0}”吗？</value></data>
+  <data name="MedicineLoadFailed" xml:space="preserve"><value>无法加载药品列表：{0}</value></data>
 </root>

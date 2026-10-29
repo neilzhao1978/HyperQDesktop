@@ -242,6 +242,14 @@ namespace BspUniform1
             userEditor.ShowDialog();
         }
 
+        private void EditMedicines_Click(object sender, EventArgs e)
+        {
+            using (MedicineEditor medicineEditor = new MedicineEditor())
+            {
+                medicineEditor.ShowDialog(this);
+            }
+        }
+
         private void defaultValue_Click(object sender, EventArgs e)
         {
             this.textBoxEdanPath.Text = @"C:\SE-1515\ECG Workstation.exe";

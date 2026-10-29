@@ -132,6 +132,8 @@
   <data name="InterfaceType" xml:space="preserve"><value>界面类型</value></data>
   <data name="UserDatabase" xml:space="preserve"><value>用户库</value></data>
   <data name="ManageUsers" xml:space="preserve"><value>用户管理</value></data>
+  <data name="MedicineDatabase" xml:space="preserve"><value>药品库</value></data>
+  <data name="ManageMedicines" xml:space="preserve"><value>药品管理</value></data>
   <data name="Browse" xml:space="preserve"><value>浏览…</value></data>
   <data name="RestoreDefaults" xml:space="preserve"><value>恢复默认</value></data>
   <data name="Cancel" xml:space="preserve"><value>取消</value></data>
