@@ -1330,7 +1330,7 @@ namespace BspUniform1
         private void WriteResult2ExcelAndPrint(string targetExcelFileName)
         {
 
-            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
 
             // try to delte the file if it exists
             try
@@ -1418,7 +1418,7 @@ namespace BspUniform1
         private void WriteResult2ExcelAndPrintRest(string targetRestExcelFileName)
         {
 
-            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
 
             string fullFilePath = targetRestExcelFileName;
             // try to delte the file if it exists

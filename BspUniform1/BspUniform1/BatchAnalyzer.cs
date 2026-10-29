@@ -67,14 +67,14 @@ namespace BspUniform1
             finishedWave = 0;
             finishedMi = 0;
             this.progressBar1.Value = 0;
-            string filePath = cfg.AppSettings.Settings["FilePath"].Value;
+            string filePath = Util.DataFolder(cfg.AppSettings.Settings["FilePath"].Value);
             Stopwatch stopwatch = Stopwatch.StartNew();
             _log.Info("Batch analysis started, data folder " + filePath);
             this.labelInfo.Text = "正在产生BSP文件。";
             batchBspFileGenerate(filePath);
             _log.Info("Batch phase 1 (_bsp results) done after " + stopwatch.Elapsed.TotalSeconds.ToString("0") + " s");
 
-            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
             DirectoryInfo info = new DirectoryInfo(path);
             var bspFiles = info.GetFiles()
             .Where(x => (x.FullName.ToLower().Contains("bsp")))
@@ -376,7 +376,7 @@ namespace BspUniform1
 
         private bool getIsAnalyzed(string rawFileName)
         {
-            string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
+            string filePath = Util.DataFolder(Util.Instance.cfg.AppSettings.Settings["FilePath"].Value);
             System.IO.DirectoryInfo info = new System.IO.DirectoryInfo(filePath);
             List<System.IO.FileInfo> bspFiles = null;
             bspFiles = info.GetFiles()
@@ -584,7 +584,7 @@ namespace BspUniform1
 
         private void analyzeXmlFile()
         {
-            string filePath = cfg.AppSettings.Settings["FilePath"].Value;
+            string filePath = Util.DataFolder(cfg.AppSettings.Settings["FilePath"].Value);
             DirectoryInfo info = new DirectoryInfo(filePath);
             bool hasFile = info.GetFiles().Length != 0;
 
@@ -626,7 +626,7 @@ namespace BspUniform1
         }
         private void button3_Click(object sender, EventArgs e)
         {
-            string filePath = cfg.AppSettings.Settings["FilePath"].Value;
+            string filePath = Util.DataFolder(cfg.AppSettings.Settings["FilePath"].Value);
 
             int filesBefore = Directory.Exists(filePath) ? Directory.GetFiles(filePath).Length : 0;
             _log.Warn("Deleting all generated files (_bsp results, wave / AI .json, converted new_* files) in " + filePath);
@@ -663,7 +663,7 @@ namespace BspUniform1
         }
         public void handleExport(ECG_TYPE ecgType)
         {
-            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
             bool hasFilePath = path != null && path.Length > 0;
             if (!hasFilePath)
             {
@@ -728,7 +728,7 @@ namespace BspUniform1
         {
             List<ExportExcelItemRest> excelItems = new List<ExportExcelItemRest>(2048);
             StreamWriter writer = null;
-            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
             string filePath = path + "./error.txt";
             using (writer = new StreamWriter(filePath, append:false))
             {
@@ -1138,7 +1138,7 @@ namespace BspUniform1
                     row.CreateCell(j).SetCellValue(rowValueList[j].ToString());
                 }
             }
-            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
             DirectoryInfo info = new DirectoryInfo(path);
 
             string fullFilePath = info.ToString() + "\\" + targetExcelFileName;
@@ -1196,7 +1196,7 @@ namespace BspUniform1
             SharpParam sharpParam = SharpParam.Load();
             List<ExportExcelItem> excelItems = new List<ExportExcelItem>(2048);
             StreamWriter writer = null;
-            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
             string filePath = path + "./error.txt";
             using (writer = new StreamWriter(filePath, append: false))
             {
@@ -1733,7 +1733,7 @@ namespace BspUniform1
                         }
                     }
                 }
-                String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+                String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
                 DirectoryInfo info = new DirectoryInfo(path);
 
                 string fullFilePath = info.ToString() + "\\" + targetExcelFileName;

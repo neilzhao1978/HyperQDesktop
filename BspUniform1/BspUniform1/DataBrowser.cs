@@ -53,7 +53,7 @@ namespace BspUniform1
         private List<System.IO.FileInfo> rawXmlFiles = null;
         private void getDiskFiles()
         {
-            string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
+            string filePath = Util.DataFolder(Util.Instance.cfg.AppSettings.Settings["FilePath"].Value);
 
             System.IO.DirectoryInfo info = new System.IO.DirectoryInfo(filePath);
             bool hasFile = info.GetFiles().Length != 0;
@@ -142,7 +142,7 @@ namespace BspUniform1
 
         private bool getIsAnalyzed(string rawFileName)
         {
-            string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
+            string filePath = Util.DataFolder(Util.Instance.cfg.AppSettings.Settings["FilePath"].Value);
             System.IO.DirectoryInfo info = new System.IO.DirectoryInfo(filePath);
             List<System.IO.FileInfo> bspFiles = null;
             bspFiles = info.GetFiles()
@@ -155,7 +155,7 @@ namespace BspUniform1
         {
             string fileName = this.dataGridView1.CurrentRow.Cells[0].Value.ToString();
             bool isAnalyzed = (bool)this.dataGridView1.CurrentRow.Cells[2].Value;
-            string filePath = Util.Instance.cfg.AppSettings.Settings["FilePath"].Value;
+            string filePath = Util.DataFolder(Util.Instance.cfg.AppSettings.Settings["FilePath"].Value);
             string abosulteFilePath = filePath + "\\" + fileName;
             // Program.mainForm.setLabelDataPath(abosulteFilePath);
             if (!isAnalyzed)

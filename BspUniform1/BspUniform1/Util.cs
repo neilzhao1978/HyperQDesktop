@@ -52,6 +52,92 @@ namespace BspUniform1
             return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, path));
         }
 
+        // The configured FilePath values the user has been told about, so a default folder in use
+        // is announced once per value and session rather than by every window that lists it.
+        private static readonly HashSet<string> _dataFolderReminded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// The data folder to work in, from the FilePath setting. A missing folder (another PC's
+        /// D:\testData, a new installation) used to make every list throw
+        /// DirectoryNotFoundException. Now it is created; when that fails (no such drive, no
+        /// permission, an empty or invalid setting) the default folder is used instead - Data next
+        /// to the launcher, else %ProgramData%\BSP\HyperQ\Data. Either way the user is told what
+        /// happened and where to change the setting (设置 → 数据与报告); the setting itself is
+        /// not changed.
+        /// </summary>
+        public static string DataFolder(string configured)
+        {
+            string folder = (configured ?? "").Trim();
+            string failure;
+            if (folder.Length == 0)
+            {
+                failure = "尚未设置数据文件路径。";
+            }
+            else
+            {
+                string fullPath = folder;
+                try
+                {
+                    fullPath = ResolveAppPath(folder);
+                    if (Directory.Exists(fullPath))
+                    {
+                        return fullPath;
+                    }
+                    Directory.CreateDirectory(fullPath);
+                    _log.Warn("Data folder " + fullPath + " did not exist and was created");
+                    RemindDataFolder(folder, "数据文件路径不存在，已自动创建：\n" + fullPath +
+                        "\n\n如数据保存在其他位置，请在“设置 → 数据与报告”中修改数据文件路径。");
+                    return fullPath;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
+                    ex is ArgumentException || ex is NotSupportedException)
+                {
+                    _log.Warn("Data folder " + fullPath + " does not exist and cannot be created", ex);
+                    failure = "数据文件路径不存在，且无法创建：\n" + fullPath + "\n（" + ex.Message + "）";
+                }
+            }
+            string defaultFolder = DefaultDataFolder();
+            _log.Warn("Using the default data folder " + defaultFolder);
+            RemindDataFolder(folder, failure + "\n\n本次使用默认数据文件夹：\n" + defaultFolder +
+                "\n\n请在“设置 → 数据与报告”中设置正确的数据文件路径。");
+            return defaultFolder;
+        }
+
+        private static void RemindDataFolder(string configured, string message)
+        {
+            lock (_dataFolderReminded)
+            {
+                if (!_dataFolderReminded.Add(configured))
+                {
+                    return;
+                }
+            }
+            MessageBox.Show(message, "数据文件路径", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        // Data next to the launcher, else %ProgramData%\BSP\HyperQ\Data (created when needed).
+        private static string DefaultDataFolder()
+        {
+            string[] candidates =
+            {
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BSP", "HyperQ", "Data")
+            };
+            foreach (string candidate in candidates)
+            {
+                try
+                {
+                    Directory.CreateDirectory(candidate);
+                    return candidate;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    _log.Warn("Cannot use " + candidate + " as the default data folder", ex);
+                }
+            }
+            return Path.GetTempPath();
+        }
+
         // Every helper program (analyzers, side tools, HIS connector) is started through here, so
         // the log shows what ran with which arguments; with wait, also its exit code and run time.
         internal static void StartProcess(Process pro, bool wait)
@@ -212,7 +298,7 @@ namespace BspUniform1
 
         public string getLatestEcgFile(ECG_TYPE type)
         {
-            string filePath = this.cfg.AppSettings.Settings["FilePath"].Value;
+            string filePath = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
             string latestFile = searchLatestFile(filePath, type).ToLower();
             if (latestFile.Length == 0)
             {

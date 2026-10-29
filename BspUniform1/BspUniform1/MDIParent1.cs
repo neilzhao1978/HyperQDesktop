@@ -167,7 +167,7 @@ namespace BspUniform1
             {
                 this.mainForm = new MainForm();
             }
-            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
             DirectoryInfo info = new DirectoryInfo(path);
             var bspFiles = info.GetFiles()
             .Where(x => (x.FullName.ToLower().Contains("bsp")))
@@ -209,7 +209,7 @@ namespace BspUniform1
             {
                 this.mainForm = new MainForm();
             }
-            String path = this.cfg.AppSettings.Settings["FilePath"].Value;
+            String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
             DirectoryInfo info = new DirectoryInfo(path);
             var bspFiles = info.GetFiles()
             .Where(x => (x.FullName.ToLower().Contains("bsp")))

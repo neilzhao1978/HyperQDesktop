@@ -221,7 +221,7 @@ namespace BspUniform1
                 MessageBox.Show("没有设置数据文件路径。");
                 return;
             }
-            string dataPath = this.cfg.AppSettings.Settings["FilePath"].Value;
+            string dataPath = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
 
             // get all xml files
             DirectoryInfo dir = new DirectoryInfo(dataPath);

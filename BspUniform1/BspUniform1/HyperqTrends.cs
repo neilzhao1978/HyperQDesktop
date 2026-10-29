@@ -600,7 +600,7 @@ namespace BspUniform1
             {
                 cfg.AppSettings.Settings.Add("FilePath", "");
             }
-            return cfg.AppSettings.Settings["FilePath"].Value;
+            return Util.DataFolder(cfg.AppSettings.Settings["FilePath"].Value);
         }
 
         private void createEmptyFolder(string path)
