@@ -136,6 +136,22 @@
   <data name="ManageMedicines" xml:space="preserve"><value>药品管理</value></data>
   <data name="SuggestionDatabase" xml:space="preserve"><value>建议库</value></data>
   <data name="ManageSuggestions" xml:space="preserve"><value>建议管理</value></data>
+  <data name="NavPaths" xml:space="preserve"><value>程序路径</value></data>
+  <data name="NavPathsDescription" xml:space="preserve"><value>分析程序和辅助工具的位置。相对路径以本程序所在目录为准。</value></data>
+  <data name="NavData" xml:space="preserve"><value>数据与报告</value></data>
+  <data name="NavDataDescription" xml:space="preserve"><value>心电数据所在目录、PDF 报告保存位置，以及连接医院信息系统（HIS）的程序。</value></data>
+  <data name="NavInterface" xml:space="preserve"><value>界面</value></data>
+  <data name="NavInterfaceDescription" xml:space="preserve"><value>程序的界面类型与默认心电模式。</value></data>
+  <data name="NavDatabase" xml:space="preserve"><value>数据管理</value></data>
+  <data name="NavDatabaseDescription" xml:space="preserve"><value>本地用户数据库 user.db 中的列表。在此修改立即生效，无需保存设置。</value></data>
+  <data name="UiTypeHelp" xml:space="preserve"><value>Changsha：默认运动负荷心电；Xiangxi：默认静息心电。更改后需重启程序。</value></data>
+  <data name="UsersDescription" xml:space="preserve"><value>登录账号、角色及打印报告用的用户签名图片。</value></data>
+  <data name="MedicinesDescription" xml:space="preserve"><value>“48小时内用药”的候选药品，分析程序中可按拼音首字母查找。</value></data>
+  <data name="SuggestionsDescription" xml:space="preserve"><value>打印窗口“显示建议”中的结论建议，运动负荷与静息各一套。</value></data>
+  <data name="PathNotSet" xml:space="preserve"><value>未设置</value></data>
+  <data name="PathFound" xml:space="preserve"><value>{0}</value></data>
+  <data name="PathMissing" xml:space="preserve"><value>未找到：{0}</value></data>
+  <data name="AcdPathDefault" xml:space="preserve"><value>留空：使用本程序目录下的 bsp.exe 和 bsp_mi.exe</value></data>
   <data name="Browse" xml:space="preserve"><value>浏览…</value></data>
   <data name="RestoreDefaults" xml:space="preserve"><value>恢复默认</value></data>
   <data name="Cancel" xml:space="preserve"><value>取消</value></data>

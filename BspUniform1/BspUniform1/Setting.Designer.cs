@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
@@ -18,6 +19,16 @@ namespace BspUniform1
         private ComboBox comboBoxUiType;
         private ToolTip toolTipPath;
 
+        // The pages and their navigation buttons, in the same order.
+        private readonly List<Control> settingsPages = new List<Control>();
+        private readonly List<Button> navigationButtons = new List<Button>();
+        // Each path box's status line (PathKind and the label), filled by UpdatePathHint.
+        private readonly Dictionary<TextBox, Label> pathHints = new Dictionary<TextBox, Label>();
+        private readonly Dictionary<TextBox, PathKind> pathKinds = new Dictionary<TextBox, PathKind>();
+
+        private static readonly Color NavigationSelected = Color.FromArgb(232, 241, 251);
+        private static readonly Color Border = Color.FromArgb(223, 230, 238);
+
         protected override void Dispose(bool disposing)
         {
             if (disposing && components != null)
@@ -27,6 +38,14 @@ namespace BspUniform1
             base.Dispose(disposing);
         }
 
+        /// <summary>
+        /// Settings with a navigation list on the left and one page per topic on the right:
+        /// 程序路径 (the analyzers and side tools), 数据与报告 (data, PDF and HIS connector),
+        /// 界面 (UiType) and 数据管理 (the user.db editors). The path settings are editable text
+        /// boxes with 浏览… and a status line saying whether the file or folder exists; the
+        /// footer saves or discards the app settings. The control names Setting.cs uses are
+        /// unchanged.
+        /// </summary>
         private void InitializeComponent()
         {
             this.components = new Container();
@@ -42,8 +61,8 @@ namespace BspUniform1
             this.BackColor = UserManagementStyle.Background;
             this.AutoScaleDimensions = new SizeF(96F, 96F);
             this.AutoScaleMode = AutoScaleMode.Dpi;
-            this.ClientSize = new Size(900, 752);
-            this.MinimumSize = new Size(780, 620);
+            this.ClientSize = new Size(940, 640);
+            this.MinimumSize = new Size(860, 600);
             this.Name = "Setting";
             this.Text = resources.GetString("SettingsTitle");
             this.StartPosition = FormStartPosition.CenterParent;
@@ -53,225 +72,314 @@ namespace BspUniform1
             var layout = new TableLayoutPanel
             {
                 Name = "settingsLayout", Dock = DockStyle.Fill,
-                ColumnCount = 1, RowCount = 3, Margin = Padding.Empty
+                ColumnCount = 2, RowCount = 2, Margin = Padding.Empty
             };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 210));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
 
-            var header = new TableLayoutPanel
+            // ---- navigation ----
+            var navigation = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2,
-                BackColor = Color.White, Padding = new Padding(24, 10, 24, 10), Margin = Padding.Empty
+                Name = "settingsNavigation", Dock = DockStyle.Fill, BackColor = Color.White,
+                ColumnCount = 1, RowCount = 7, Padding = new Padding(12, 18, 12, 12), Margin = Padding.Empty
             };
-            header.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
-            header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            header.Controls.Add(new Label
+            navigation.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+            navigation.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            for (int i = 0; i < 4; i++)
             {
-                Text = this.Text, Dock = DockStyle.Fill, AutoSize = true,
-                Font = new Font(this.Font.FontFamily, 19F, FontStyle.Bold),
+                navigation.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            }
+            navigation.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            navigation.Controls.Add(new Label
+            {
+                Text = this.Text, Dock = DockStyle.Fill, Margin = new Padding(8, 0, 0, 0),
+                Font = new Font(this.Font.FontFamily, 18F, FontStyle.Bold),
                 ForeColor = UserManagementStyle.Accent, TextAlign = ContentAlignment.MiddleLeft
             }, 0, 0);
-            header.Controls.Add(new Label
+            navigation.Controls.Add(new Label
             {
-                Text = resources.GetString("SettingsSubtitle"), Dock = DockStyle.Fill,
-                AutoSize = true, ForeColor = UserManagementStyle.Muted,
-                TextAlign = ContentAlignment.MiddleLeft
+                Text = resources.GetString("SettingsSubtitle"), Dock = DockStyle.Fill, Margin = new Padding(8, 0, 0, 8),
+                ForeColor = UserManagementStyle.Muted, TextAlign = ContentAlignment.TopLeft
             }, 0, 1);
-            layout.Controls.Add(header, 0, 0);
 
-            var scroll = new Panel
-            {
-                Name = "settingsScroll", Dock = DockStyle.Fill, AutoScroll = true,
-                Padding = new Padding(20), Margin = Padding.Empty, TabIndex = 0
-            };
-            var sections = new TableLayoutPanel
-            {
-                Name = "settingsSections", Dock = DockStyle.Top, AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, RowCount = 3,
-                Margin = Padding.Empty, Padding = Padding.Empty
-            };
-            sections.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            for (int row = 0; row < 3; row++)
-            {
-                sections.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            }
+            // ---- pages ----
+            var pageHost = new Panel { Name = "settingsPages", Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty, Padding = new Padding(28, 22, 28, 12) };
 
-            TableLayoutPanel applicationPaths = CreateSettingsPathGrid("applicationPaths", 4);
-            AddSettingsPath(applicationPaths, 0, "textBoxEdanPath", resources.GetString("WorkstationPath"),
-                resources.GetString("Browse"), this.EdanPath_Click, out this.textBoxEdanPath);
-            AddSettingsPath(applicationPaths, 1, "textBoxStressHyperQPath", resources.GetString("StressPath"),
-                resources.GetString("Browse"), this.HyperQPath_Click, out this.textBoxStressHyperQPath);
-            AddSettingsPath(applicationPaths, 2, "textBoxRestHyperQPath", resources.GetString("RestPath"),
-                resources.GetString("Browse"), this.restPathSetting, out this.textBoxRestHyperQPath);
-            AddSettingsPath(applicationPaths, 3, "textBoxAcdPath", resources.GetString("AcdPath"),
-                resources.GetString("Browse"), this.button5_Click, out this.textBoxAcdPath);
-            sections.Controls.Add(CreateSettingsCard("applicationsCard", resources.GetString("ApplicationsTitle"),
-                applicationPaths, 0), 0, 0);
+            TableLayoutPanel pathsPage = CreatePage("pathsPage", resources.GetString("NavPaths"), resources.GetString("NavPathsDescription"));
+            TableLayoutPanel pathsCard = CreateCard("pathsCard");
+            AddPathField(pathsCard, "textBoxEdanPath", resources.GetString("WorkstationPath"), PathKind.File, resources, this.EdanPath_Click, out this.textBoxEdanPath);
+            AddPathField(pathsCard, "textBoxStressHyperQPath", resources.GetString("StressPath"), PathKind.File, resources, this.HyperQPath_Click, out this.textBoxStressHyperQPath);
+            AddPathField(pathsCard, "textBoxRestHyperQPath", resources.GetString("RestPath"), PathKind.File, resources, this.restPathSetting, out this.textBoxRestHyperQPath);
+            AddPathField(pathsCard, "textBoxAcdPath", resources.GetString("AcdPath"), PathKind.AcdFile, resources, this.button5_Click, out this.textBoxAcdPath);
+            AddToPage(pathsPage, pathsCard);
 
-            TableLayoutPanel storagePaths = CreateSettingsPathGrid("storagePaths", 3);
-            AddSettingsPath(storagePaths, 0, "textBoxFilePath", resources.GetString("DataPath"),
-                resources.GetString("Browse"), this.filePathSetting_Click, out this.textBoxFilePath);
-            AddSettingsPath(storagePaths, 1, "textBoxPdfFilesPath", resources.GetString("PdfPath"),
-                resources.GetString("Browse"), this.buttonPdfFilesPath_Click, out this.textBoxPdfFilesPath);
-            AddSettingsPath(storagePaths, 2, "textBoxHisConnectorPath", resources.GetString("HisPath"),
-                resources.GetString("Browse"), this.buttonHisConnectorPath_Click, out this.textBoxHisConnectorPath);
-            sections.Controls.Add(CreateSettingsCard("storageCard", resources.GetString("StorageTitle"),
-                storagePaths, 1), 0, 1);
+            TableLayoutPanel dataPage = CreatePage("dataPage", resources.GetString("NavData"), resources.GetString("NavDataDescription"));
+            TableLayoutPanel dataCard = CreateCard("dataCard");
+            AddPathField(dataCard, "textBoxFilePath", resources.GetString("DataPath"), PathKind.Folder, resources, this.filePathSetting_Click, out this.textBoxFilePath);
+            AddPathField(dataCard, "textBoxPdfFilesPath", resources.GetString("PdfPath"), PathKind.Folder, resources, this.buttonPdfFilesPath_Click, out this.textBoxPdfFilesPath);
+            AddPathField(dataCard, "textBoxHisConnectorPath", resources.GetString("HisPath"), PathKind.File, resources, this.buttonHisConnectorPath_Click, out this.textBoxHisConnectorPath);
+            AddToPage(dataPage, dataCard);
 
-            var preferences = new TableLayoutPanel
-            {
-                Name = "preferences", Dock = DockStyle.Fill, AutoSize = true,
-                ColumnCount = 4, RowCount = 3, Margin = Padding.Empty
-            };
-            preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
-            preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
-            preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 108));
-            preferences.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-            preferences.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-            preferences.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-            preferences.Controls.Add(CreateSettingsLabel(resources.GetString("InterfaceType")), 0, 0);
+            TableLayoutPanel interfacePage = CreatePage("interfacePage", resources.GetString("NavInterface"), resources.GetString("NavInterfaceDescription"));
+            TableLayoutPanel interfaceCard = CreateCard("interfaceCard");
+            interfaceCard.Controls.Add(CreateFieldCaption(resources.GetString("InterfaceType")));
             this.comboBoxUiType = new ComboBox
             {
-                Name = "comboBoxUiType", DropDownStyle = ComboBoxStyle.DropDownList,
-                Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 4, 24, 4),
-                AccessibleName = resources.GetString("InterfaceType"), TabIndex = 0
+                Name = "comboBoxUiType", DropDownStyle = ComboBoxStyle.DropDownList, Width = 260,
+                Margin = new Padding(0, 4, 0, 4), AccessibleName = resources.GetString("InterfaceType")
             };
             this.comboBoxUiType.Items.AddRange(new object[] { Program.UiTypeChangsha, Program.UiTypeXiangxi });
-            preferences.Controls.Add(this.comboBoxUiType, 1, 0);
-            preferences.Controls.Add(CreateSettingsLabel(resources.GetString("UserDatabase")), 2, 0);
-            Button editUsers = CreateSettingsButton("editUsers", resources.GetString("ManageUsers"), this.Edit_Click);
-            editUsers.TabIndex = 1;
-            preferences.Controls.Add(editUsers, 3, 0);
-            // The analyzers' 48小时内用药 candidates, in the same user.db (MedicineEditor).
-            preferences.Controls.Add(CreateSettingsLabel(resources.GetString("MedicineDatabase")), 2, 1);
-            Button editMedicines = CreateSettingsButton("editMedicines", resources.GetString("ManageMedicines"), this.EditMedicines_Click);
-            editMedicines.TabIndex = 2;
-            preferences.Controls.Add(editMedicines, 3, 1);
-            // The conclusion suggestions of both analyzers' print windows, also in user.db (SuggestionEditor).
-            preferences.Controls.Add(CreateSettingsLabel(resources.GetString("SuggestionDatabase")), 2, 2);
-            Button editSuggestions = CreateSettingsButton("editSuggestions", resources.GetString("ManageSuggestions"), this.EditSuggestions_Click);
-            editSuggestions.TabIndex = 3;
-            preferences.Controls.Add(editSuggestions, 3, 2);
-            TableLayoutPanel preferencesCard = CreateSettingsCard("preferencesCard", resources.GetString("PreferencesTitle"),
-                preferences, 2);
-            preferencesCard.Margin = Padding.Empty;
-            sections.Controls.Add(preferencesCard, 0, 2);
-            scroll.Controls.Add(sections);
-            layout.Controls.Add(scroll, 0, 1);
+            interfaceCard.Controls.Add(this.comboBoxUiType);
+            interfaceCard.Controls.Add(CreateHint(resources.GetString("UiTypeHelp")));
+            AddToPage(interfacePage, interfaceCard);
 
+            TableLayoutPanel databasePage = CreatePage("databasePage", resources.GetString("NavDatabase"), resources.GetString("NavDatabaseDescription"));
+            AddToPage(databasePage, CreateDatabaseTile("usersTile", resources.GetString("ManageUsers"),
+                resources.GetString("UsersDescription"), this.Edit_Click));
+            AddToPage(databasePage, CreateDatabaseTile("medicinesTile", resources.GetString("ManageMedicines"),
+                resources.GetString("MedicinesDescription"), this.EditMedicines_Click));
+            AddToPage(databasePage, CreateDatabaseTile("suggestionsTile", resources.GetString("ManageSuggestions"),
+                resources.GetString("SuggestionsDescription"), this.EditSuggestions_Click));
+
+            string[] pageTitles = { resources.GetString("NavPaths"), resources.GetString("NavData"),
+                resources.GetString("NavInterface"), resources.GetString("NavDatabase") };
+            Control[] pages = { pathsPage, dataPage, interfacePage, databasePage };
+            for (int i = 0; i < pages.Length; i++)
+            {
+                pages[i].Visible = i == 0;
+                pageHost.Controls.Add(pages[i]);
+                this.settingsPages.Add(pages[i]);
+                Button navigationButton = CreateNavigationButton("nav" + pages[i].Name, pageTitles[i], i);
+                this.navigationButtons.Add(navigationButton);
+                navigation.Controls.Add(navigationButton, 0, 2 + i);
+            }
+            layout.Controls.Add(navigation, 0, 0);
+            layout.SetRowSpan(navigation, 2);
+            layout.Controls.Add(pageHost, 1, 0);
+
+            // ---- footer ----
             var footer = new TableLayoutPanel
             {
                 Name = "settingsFooter", Dock = DockStyle.Fill, BackColor = Color.White,
-                ColumnCount = 2, RowCount = 2, Padding = new Padding(20, 6, 20, 12),
-                Margin = Padding.Empty, TabIndex = 1
+                ColumnCount = 3, RowCount = 1, Padding = new Padding(24, 14, 24, 14), Margin = Padding.Empty
             };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 224));
-            footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            Button restoreDefaults = CreateSettingsButton("restoreDefaults", resources.GetString("RestoreDefaults"), this.defaultValue_Click);
+            footer.Controls.Add(restoreDefaults, 0, 0);
             var restartNotice = new Label
             {
                 Name = "restartNotice", Text = resources.GetString("RestartNotice"),
-                Dock = DockStyle.Fill, AutoSize = true, ForeColor = UserManagementStyle.Muted,
-                TextAlign = ContentAlignment.MiddleLeft
+                Dock = DockStyle.Fill, ForeColor = UserManagementStyle.Muted,
+                TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(12, 0, 12, 0)
             };
             restartNotice.Click += this.label4_Click;
             restartNotice.DoubleClick += this.label4_DoubleClick;
-            footer.Controls.Add(restartNotice, 0, 0);
-            footer.SetColumnSpan(restartNotice, 2);
-            Button restoreDefaults = CreateSettingsButton("restoreDefaults", resources.GetString("RestoreDefaults"), this.defaultValue_Click);
-            restoreDefaults.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-            restoreDefaults.TabIndex = 0;
-            footer.Controls.Add(restoreDefaults, 0, 1);
-
+            footer.Controls.Add(restartNotice, 1, 0);
             var actions = new FlowLayoutPanel
             {
-                Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft,
-                WrapContents = false, Margin = Padding.Empty, TabIndex = 1
+                AutoSize = true, FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false, Margin = Padding.Empty
             };
-            Button save = CreateSettingsButton("saveSettings", resources.GetString("Save"), this.save_Click, true);
-            save.TabIndex = 1;
             Button cancel = CreateSettingsButton("cancelSettings", resources.GetString("Cancel"), this.cancle_Click);
             cancel.DialogResult = DialogResult.Cancel;
-            cancel.TabIndex = 0;
-            actions.Controls.Add(save);
+            Button save = CreateSettingsButton("saveSettings", resources.GetString("Save"), this.save_Click, true);
+            save.Margin = new Padding(8, 0, 0, 0);
+            cancel.Margin = Padding.Empty;
             actions.Controls.Add(cancel);
-            footer.Controls.Add(actions, 1, 1);
-            layout.Controls.Add(footer, 0, 2);
+            actions.Controls.Add(save);
+            footer.Controls.Add(actions, 2, 0);
+            footer.Paint += (s, e) => e.Graphics.DrawLine(new Pen(Border), 0, 0, footer.Width, 0);
+            layout.Controls.Add(footer, 1, 1);
+
             this.AcceptButton = save;
             this.CancelButton = cancel;
             this.Controls.Add(layout);
             this.Load += this.Setting_Load;
             this.ResumeLayout(false);
+            SelectPage(0);
         }
 
-        private TableLayoutPanel CreateSettingsCard(string name, string title, Control content, int tabIndex)
+        private enum PathKind
+        {
+            File,
+            Folder,
+            // The ACD tool: empty means bsp.exe / bsp_mi.exe next to the launcher.
+            AcdFile
+        }
+
+        private void SelectPage(int index)
+        {
+            for (int i = 0; i < this.settingsPages.Count; i++)
+            {
+                bool selected = i == index;
+                this.settingsPages[i].Visible = selected;
+                Button button = this.navigationButtons[i];
+                button.BackColor = selected ? NavigationSelected : Color.White;
+                button.ForeColor = selected ? UserManagementStyle.Accent : UserManagementStyle.Text;
+                button.Font = new Font(this.Font, selected ? FontStyle.Bold : FontStyle.Regular);
+                button.Invalidate();
+            }
+        }
+
+        private Button CreateNavigationButton(string name, string text, int index)
+        {
+            var button = new Button
+            {
+                Name = name, Text = text, Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2),
+                FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(16, 0, 0, 0), BackColor = Color.White, Cursor = Cursors.Hand,
+                UseVisualStyleBackColor = false, TabIndex = index
+            };
+            button.FlatAppearance.BorderSize = 0;
+            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(242, 247, 252);
+            button.FlatAppearance.MouseDownBackColor = NavigationSelected;
+            // The selected page's button has an accent bar on its left edge.
+            button.Paint += (s, e) =>
+            {
+                if (this.settingsPages.Count > index && this.settingsPages[index].Visible)
+                {
+                    using (var brush = new SolidBrush(UserManagementStyle.Accent))
+                    {
+                        e.Graphics.FillRectangle(brush, 0, 8, 4, button.Height - 16);
+                    }
+                }
+            };
+            button.Click += (s, e) => SelectPage(index);
+            return button;
+        }
+
+        // A page: its title and description, then its cards stacked from the top.
+        private TableLayoutPanel CreatePage(string name, string title, string description)
+        {
+            var page = new TableLayoutPanel
+            {
+                Name = name, Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 1, RowCount = 2, Margin = Padding.Empty, Padding = Padding.Empty
+            };
+            page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            page.Controls.Add(new Label
+            {
+                Text = title, AutoSize = true, Margin = new Padding(0, 0, 0, 4),
+                Font = new Font(this.Font.FontFamily, 14F, FontStyle.Bold), ForeColor = UserManagementStyle.Text
+            }, 0, 0);
+            page.Controls.Add(new Label
+            {
+                Text = description, AutoSize = true, Margin = new Padding(0, 0, 0, 16),
+                ForeColor = UserManagementStyle.Muted, MaximumSize = new Size(640, 0)
+            }, 0, 1);
+            return page;
+        }
+
+        private static void AddToPage(TableLayoutPanel page, Control content)
+        {
+            page.RowCount++;
+            page.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            page.Controls.Add(content, 0, page.RowCount - 1);
+        }
+
+        // A white card whose fields stack top to bottom.
+        private static TableLayoutPanel CreateCard(string name)
         {
             var card = new TableLayoutPanel
             {
-                Name = name, Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = 2,
-                BackColor = Color.White, Padding = new Padding(18, 12, 18, 12),
-                Margin = new Padding(0, 0, 0, 12), TabIndex = tabIndex
+                Name = name, Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 1, BackColor = Color.White, Padding = new Padding(20, 14, 20, 10),
+                Margin = new Padding(0, 0, 0, 12), GrowStyle = TableLayoutPanelGrowStyle.AddRows
             };
             card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            card.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-            card.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            card.Controls.Add(new Label
-            {
-                Text = title, AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty,
-                Font = new Font(this.Font, FontStyle.Bold), ForeColor = UserManagementStyle.Accent,
-                TextAlign = ContentAlignment.MiddleLeft
-            }, 0, 0);
-            card.Controls.Add(content, 0, 1);
             return card;
         }
 
-        private TableLayoutPanel CreateSettingsPathGrid(string name, int rows)
-        {
-            var grid = new TableLayoutPanel
-            {
-                Name = name, Dock = DockStyle.Fill, AutoSize = true,
-                ColumnCount = 3, RowCount = rows, Margin = Padding.Empty
-            };
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 108));
-            for (int row = 0; row < rows; row++)
-            {
-                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-            }
-            return grid;
-        }
-
-        private void AddSettingsPath(TableLayoutPanel grid, int row, string name, string label,
-            string browseText, EventHandler browseClick, out TextBox textBox)
-        {
-            Label fieldLabel = CreateSettingsLabel(label);
-            fieldLabel.TabIndex = row * 3;
-            grid.Controls.Add(fieldLabel, 0, row);
-            textBox = new TextBox
-            {
-                Name = name, ReadOnly = true, BorderStyle = BorderStyle.FixedSingle,
-                BackColor = Color.FromArgb(247, 250, 253), ForeColor = UserManagementStyle.Text,
-                Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 4, 12, 4),
-                AccessibleName = label, TabIndex = row * 3 + 1
-            };
-            grid.Controls.Add(textBox, 1, row);
-            Button browse = CreateSettingsButton(name + "Browse", browseText, browseClick);
-            browse.AccessibleName = label + " " + browseText;
-            browse.TabIndex = row * 3 + 2;
-            grid.Controls.Add(browse, 2, row);
-        }
-
-        private Label CreateSettingsLabel(string text)
+        private Label CreateFieldCaption(string text)
         {
             return new Label
             {
-                Text = text, Dock = DockStyle.Fill, AutoSize = true,
-                TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty
+                Text = text, AutoSize = true, Margin = new Padding(0, 4, 0, 4),
+                Font = new Font(this.Font, FontStyle.Bold)
             };
+        }
+
+        private static Label CreateHint(string text)
+        {
+            return new Label
+            {
+                Text = text, AutoSize = true, Margin = new Padding(0, 0, 0, 10),
+                ForeColor = UserManagementStyle.Muted, MaximumSize = new Size(600, 0)
+            };
+        }
+
+        // Caption, then the path box with 浏览…, then its status line (UpdatePathHint).
+        private void AddPathField(TableLayoutPanel card, string name, string caption, PathKind kind,
+            ComponentResourceManager resources, EventHandler browseClick, out TextBox textBox)
+        {
+            card.Controls.Add(CreateFieldCaption(caption));
+            var row = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty
+            };
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            textBox = new TextBox
+            {
+                Name = name, BorderStyle = BorderStyle.FixedSingle, ForeColor = UserManagementStyle.Text,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 4, 10, 4),
+                AccessibleName = caption
+            };
+            row.Controls.Add(textBox, 0, 0);
+            Button browse = CreateSettingsButton(name + "Browse", resources.GetString("Browse"), browseClick);
+            browse.AccessibleName = caption + " " + browse.Text;
+            browse.Margin = Padding.Empty;
+            // As tall as the box beside it, not the dialog-button height StyleButton gives.
+            browse.MinimumSize = new Size(96, textBox.PreferredHeight + 4);
+            browse.Padding = new Padding(10, 0, 10, 0);
+            browse.AutoSize = false;
+            browse.Size = browse.MinimumSize;
+            browse.Anchor = AnchorStyles.Left;
+            row.Controls.Add(browse, 1, 0);
+            card.Controls.Add(row);
+            Label hint = CreateHint("");
+            hint.AutoEllipsis = true;
+            hint.AutoSize = false;
+            hint.Dock = DockStyle.Top;
+            hint.Height = 20;
+            hint.Margin = new Padding(0, 2, 0, 6);
+            hint.MaximumSize = Size.Empty;
+            card.Controls.Add(hint);
+            this.pathHints[textBox] = hint;
+            this.pathKinds[textBox] = kind;
+        }
+
+        // One of the user.db editors: its name and what it holds, and the button that opens it.
+        private TableLayoutPanel CreateDatabaseTile(string name, string title, string description, EventHandler click)
+        {
+            var tile = new TableLayoutPanel
+            {
+                Name = name, Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, RowCount = 2,
+                BackColor = Color.White, Padding = new Padding(20, 14, 20, 14), Margin = new Padding(0, 0, 0, 12)
+            };
+            tile.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            tile.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            tile.Controls.Add(new Label
+            {
+                Text = title, AutoSize = true, Margin = new Padding(0, 0, 0, 4),
+                Font = new Font(this.Font.FontFamily, 10.5F, FontStyle.Bold), ForeColor = UserManagementStyle.Text
+            }, 0, 0);
+            tile.Controls.Add(new Label
+            {
+                Text = description, AutoSize = true, Margin = Padding.Empty, ForeColor = UserManagementStyle.Muted
+            }, 0, 1);
+            Button open = CreateSettingsButton(name + "Open", title + "…", click);
+            open.Anchor = AnchorStyles.Right;
+            open.Margin = new Padding(16, 0, 0, 0);
+            tile.Controls.Add(open, 1, 0);
+            tile.SetRowSpan(open, 2);
+            return tile;
         }
 
         private Button CreateSettingsButton(string name, string text, EventHandler click, bool primary = false)

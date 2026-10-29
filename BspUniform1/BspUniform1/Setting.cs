@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Configuration;
 using System.Windows.Forms;
 using System.Data.SQLite;
@@ -94,6 +95,7 @@ namespace BspUniform1
             foreach (TextBox pathTextBox in pathTextBoxes)
             {
                 UpdatePathTooltip(pathTextBox);
+                UpdatePathHint(pathTextBox);
                 pathTextBox.TextChanged += new EventHandler(pathTextBox_TextChanged);
             }
         }
@@ -101,6 +103,43 @@ namespace BspUniform1
         private void pathTextBox_TextChanged(object sender, EventArgs e)
         {
             UpdatePathTooltip(sender as TextBox);
+            UpdatePathHint(sender as TextBox);
+        }
+
+        private readonly ComponentResourceManager settingResources = new ComponentResourceManager(typeof(Setting));
+
+        // The status line under a path box: the resolved path, green when the file or folder is
+        // there and red when it is not, or what an empty value means.
+        private void UpdatePathHint(TextBox pathTextBox)
+        {
+            Label hint;
+            if (pathTextBox == null || !this.pathHints.TryGetValue(pathTextBox, out hint))
+            {
+                return;
+            }
+            PathKind kind = this.pathKinds[pathTextBox];
+            string text = pathTextBox.Text.Trim();
+            if (text.Length == 0)
+            {
+                hint.ForeColor = UserManagementStyle.Muted;
+                hint.Text = this.settingResources.GetString(kind == PathKind.AcdFile ? "AcdPathDefault" : "PathNotSet");
+                return;
+            }
+            string fullPath = text;
+            bool exists = false;
+            try
+            {
+                fullPath = Util.ResolveAppPath(text);
+                exists = (kind == PathKind.Folder) ? Directory.Exists(fullPath) : File.Exists(fullPath);
+            }
+            catch (ArgumentException)
+            {
+            }
+            catch (NotSupportedException)
+            {
+            }
+            hint.ForeColor = exists ? Color.FromArgb(46, 125, 50) : Color.Firebrick;
+            hint.Text = string.Format(this.settingResources.GetString(exists ? "PathFound" : "PathMissing"), fullPath);
         }
 
         private void UpdatePathTooltip(TextBox pathTextBox)
