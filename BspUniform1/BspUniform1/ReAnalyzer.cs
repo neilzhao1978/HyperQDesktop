@@ -27,8 +27,75 @@ namespace BspUniform1
         private void RestReAnalyzer_Load(object sender, EventArgs e)
         {
             Control.CheckForIllegalCrossThreadCalls = false;
+            this.labelDataFolder.Text = Util.DataFolder(Util.Instance.cfg.AppSettings.Settings["FilePath"].Value);
             getDiskFiles();
             loadFileInfoIntoDataView();
+        }
+
+        private const int EM_SETCUEBANNER = 0x1501;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, string lParam);
+
+        // The search hint, shown while the box is empty (it replaces the placeHolderFileName label).
+        private void textBoxFileName_HandleCreated(object sender, EventArgs e)
+        {
+            SendMessage(this.textBoxFileName.Handle, EM_SETCUEBANNER, (IntPtr)1, "输入文件名查找");
+        }
+
+        // Column captions and widths of the bound XmlFileInfo list, and the file count.
+        private void dataGridView1_DataBindingComplete(object sender, DataGridViewBindingCompleteEventArgs e)
+        {
+            SetColumn("文件名", "文件名", 50, DataGridViewContentAlignment.MiddleLeft);
+            SetColumn("产生时间", "产生时间", 24, DataGridViewContentAlignment.MiddleLeft);
+            SetColumn("已分析", "已分析", 11, DataGridViewContentAlignment.MiddleCenter);
+            SetColumn("类型", "类型", 11, DataGridViewContentAlignment.MiddleLeft);
+            this.labelFileCount.Text = "共 " + this.dataGridView1.Rows.Count + " 个文件";
+            this.buttonOpen.Enabled = this.dataGridView1.CurrentRow != null;
+        }
+
+        private void SetColumn(string name, string header, float weight, DataGridViewContentAlignment alignment)
+        {
+            DataGridViewColumn column = this.dataGridView1.Columns[name];
+            if (column == null)
+            {
+                return;
+            }
+            column.HeaderText = header;
+            column.FillWeight = weight;
+            column.MinimumWidth = 60;
+            column.DefaultCellStyle.Alignment = alignment;
+            column.HeaderCell.Style.Alignment = alignment;
+        }
+
+        // 类型 reads 运动 / 静息 rather than the enum names STRESS / REST.
+        private void dataGridView1_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (this.dataGridView1.Columns[e.ColumnIndex].Name == "类型" && e.Value is ECG_TYPE)
+            {
+                e.Value = ((ECG_TYPE)e.Value == ECG_TYPE.REST) ? "静息" : "运动";
+                e.FormattingApplied = true;
+            }
+        }
+
+        private void dataGridView1_SelectionChanged(object sender, EventArgs e)
+        {
+            this.buttonOpen.Enabled = this.dataGridView1.CurrentRow != null;
+        }
+
+        private void dataGridView1_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                OpenSelected();
+            }
+        }
+
+        private void buttonOpen_Click(object sender, EventArgs e)
+        {
+            OpenSelected();
         }
 
         private IList<XmlFileInfo> olderFileInfo = new List<XmlFileInfo>();
@@ -154,9 +221,22 @@ namespace BspUniform1
         
         private void dataGridView1_CellMouseDoubleClick(object sender, DataGridViewCellMouseEventArgs e)
         {
+            // A double click on a column header sorts or resizes; only a row opens its file.
+            if (e.RowIndex >= 0)
+            {
+                OpenSelected();
+            }
+        }
 
-            string fileName = this.dataGridView1.CurrentRow.Cells[0].Value.ToString();
-            bool isAnalyzed = (bool)this.dataGridView1.CurrentRow.Cells[2].Value;
+        // Opens (and, if needed, analyzes) the selected recording: 打开, Enter or a double click.
+        private void OpenSelected()
+        {
+            if (this.dataGridView1.CurrentRow == null)
+            {
+                return;
+            }
+            string fileName = this.dataGridView1.CurrentRow.Cells["文件名"].Value.ToString();
+            bool isAnalyzed = (bool)this.dataGridView1.CurrentRow.Cells["已分析"].Value;
             string filePath = Util.DataFolder(Util.Instance.cfg.AppSettings.Settings["FilePath"].Value);
             string abosulteFilePath = filePath + "\\" + fileName;
             Program.mainForm.setLabelDataPath(abosulteFilePath);
