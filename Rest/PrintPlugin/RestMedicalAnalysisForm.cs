@@ -211,6 +211,8 @@ namespace PrintPlugin
             Wire(txtMedName, "MedName");
             PrintFormStyle.StyleTextBox(txtMedName);
             txtMedName.Margin = new Padding(0, 4, 0, 4);
+            // An editable dropdown over the launcher's medicine list, found by name or pinyin initials.
+            MedicineSuggest.Attach(txtMedName);
 
             TableLayoutPanel medication = PrintFormStyle.CreateFieldGrid("medication", 1, 100);
             medication.ColumnCount = 3;

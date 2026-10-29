@@ -91,6 +91,19 @@
       <Visible>false</Visible>
     </None>
   </ItemGroup>
+  <!-- SQLite for the print plugin's medicine list (user.db); see ..\libs\sqlite\README.md. -->
+  <ItemGroup>
+    <None Include="..\libs\sqlite\System.Data.SQLite.dll">
+      <Link>System.Data.SQLite.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+    <None Include="..\libs\sqlite\x86\SQLite.Interop.dll">
+      <Link>x86\SQLite.Interop.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
   <ItemGroup>
     <!-- DAQInterface comes from the in-solution decompiled project (not the
          libs\ binary): the Edan reader added 2026-08 only exists in the
