@@ -30,8 +30,6 @@ namespace PrintPlugin
     {
         private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(RestMedicalAnalysisForm));
 
-        private float LowThresholdForSignificant = BSPAppSettings.HQ_Borderline;
-        private float HighThresholdForSignificant = BSPAppSettings.HQ_RAZThreshold;
 
 
         // Form controls
@@ -998,7 +996,7 @@ namespace PrintPlugin
 
             bool IsSignificant(float hfmi, int a)
             {
-                return hfmi >= LowThresholdForSignificant && hfmi < HighThresholdForSignificant;   //  5–8%
+                return LeadConcerns.IsSecondary(hfmi);   // HQ_Borderline <= HFMI < HQ_RAZThreshold, as on the main window
             }
 
             string SetIfSignificant(string lead)
@@ -1055,7 +1053,7 @@ namespace PrintPlugin
 
             bool IsPositive(float hfmi, int a)
             {
-                return hfmi >= HighThresholdForSignificant;   // > 8%
+                return LeadConcerns.IsPrimary(hfmi);   // HFMI >= HQ_RAZThreshold, as on the main window
             }
 
             string SetIfPositive(string lead)

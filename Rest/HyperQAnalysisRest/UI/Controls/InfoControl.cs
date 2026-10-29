@@ -19,6 +19,7 @@ namespace HyperQAnalysis.UI.Controls
 		private readonly Label examinationTime = new Label { Name = "examinationTime" };
 		private readonly Label resultSummary = new Label { Name = "resultSummary" };
 		private readonly ToolTip valueToolTip;
+		private string concerns = string.Empty;
 
 		public string PatientName { get => patientName.Text; set => patientName.Text = value; }
 		public string PatientId { get => patientId.Text; set => patientId.Text = value; }
@@ -27,6 +28,16 @@ namespace HyperQAnalysis.UI.Controls
 		public TestPatientInfoControl Info => testPatientInfoControl;
 		public HQResultControl Result => hqResultControl;
 		public bool IsShown { get => tableLayoutPanel.Visible; set => tableLayoutPanel.Visible = value; }
+		// 一级关注 / 二级关注 / 噪声导联 (LeadConcerns.Summary), shown after the result.
+		public string Concerns
+		{
+			get => concerns;
+			set
+			{
+				concerns = value ?? string.Empty;
+				UpdateResultSummary();
+			}
+		}
 
 		public InfoControl()
 		{
@@ -101,6 +112,11 @@ namespace HyperQAnalysis.UI.Controls
 			// Keep full result text in the legacy labels for reports; present it inline here.
 			string text = string.Join("   ", new[] { Result.HQResult.Trim(), Result.HQDescription.Trim(), Result.HQPositiveLeads.Trim() });
 			string displayText = HyperQWin.IsHyperBio ? Result.HQPositiveLeads : text;
+			if (concerns.Length > 0)
+			{
+				text = (text.Trim() + "    " + concerns).Trim();
+				displayText = (displayText.Trim() + "    " + concerns).Trim();
+			}
 			resultSummary.Text = displayText.Replace("\r", " ").Replace("\n", " ").Trim();
 			resultSummary.ForeColor = Result.ResultColor;
 			valueToolTip.SetToolTip(resultSummary, text.Trim());
@@ -116,6 +132,7 @@ namespace HyperQAnalysis.UI.Controls
 		public void InitLabels()
 		{
 			PatientName = PatientId = DisplayName = ExaminationTime = string.Empty;
+			concerns = string.Empty;
 			Info.InitLabels();
 			Result.InitLabels();
 			UpdateResultSummary();
