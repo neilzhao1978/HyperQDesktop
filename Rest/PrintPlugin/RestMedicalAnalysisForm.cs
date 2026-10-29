@@ -470,8 +470,8 @@ namespace PrintPlugin
             }
             else
             {
-                // Load Excel data each time we open (or guard with a flag if you prefer one-time load)
-                LoadAdviceFromExcel(adviceForm);
+                // Load the suggestions each time the list opens, so edits made in the launcher show.
+                LoadAdvice(adviceForm);
 
                 PositionAdviceFormToRight();
                 adviceForm.Show(this);
@@ -618,8 +618,30 @@ namespace PrintPlugin
             return f;
         }
 
+        // The suggestions come from the launcher's user.db (SuggestionCatalog, edited in its
+        // 设置 → 建议管理); the Excel file is read only when there is no such database or table.
+        private void LoadAdvice(Form adviceForm)
+        {
+            if (!(adviceForm?.Tag is AdviceFormState state)) return;
 
-    private void LoadAdviceFromExcel(Form adviceForm)
+            var suggestions = SuggestionCatalog.Load(SuggestionCatalog.REST);
+            if (suggestions == null)
+            {
+                LoadAdviceFromExcel(adviceForm);
+                return;
+            }
+
+            state.Binding.Sort = "";
+            foreach (DataGridViewColumn c in state.Grid.Columns)
+                c.HeaderCell.SortGlyphDirection = SortOrder.None;
+
+            state.Table.Clear();
+            foreach (var suggestion in suggestions)
+                state.Table.Rows.Add(false, suggestion.Type, suggestion.Description);
+            state.Binding.ResetBindings(false);
+        }
+
+        private void LoadAdviceFromExcel(Form adviceForm)
         {
             if (!(adviceForm?.Tag is AdviceFormState state)) return;
 
