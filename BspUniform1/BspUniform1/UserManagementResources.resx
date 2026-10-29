@@ -69,4 +69,25 @@
   <data name="MedicineDuplicate" xml:space="preserve"><value>药品“{0}”已存在。</value></data>
   <data name="MedicineDeleteConfirm" xml:space="preserve"><value>确定要删除药品“{0}”吗？</value></data>
   <data name="MedicineLoadFailed" xml:space="preserve"><value>无法加载药品列表：{0}</value></data>
+  <data name="SuggestionTitle" xml:space="preserve"><value>建议管理</value></data>
+  <data name="SuggestionSubtitle" xml:space="preserve"><value>维护打印窗口“显示建议”中的结论建议，运动与静息分析各有一套</value></data>
+  <data name="SuggestionTestType" xml:space="preserve"><value>适用</value></data>
+  <data name="SuggestionStress" xml:space="preserve"><value>运动负荷</value></data>
+  <data name="SuggestionRest" xml:space="preserve"><value>静息</value></data>
+  <data name="SuggestionType" xml:space="preserve"><value>类型</value></data>
+  <data name="SuggestionDescription" xml:space="preserve"><value>描述</value></data>
+  <data name="SuggestionCount" xml:space="preserve"><value>建议列表 · {0} 条</value></data>
+  <data name="SuggestionSelectionHelp" xml:space="preserve"><value>选中建议后在右侧修改；上移、下移调整打印窗口中的顺序</value></data>
+  <data name="SuggestionAdd" xml:space="preserve"><value>新增建议</value></data>
+  <data name="SuggestionEdit" xml:space="preserve"><value>修改建议</value></data>
+  <data name="SuggestionDelete" xml:space="preserve"><value>删除建议</value></data>
+  <data name="SuggestionMoveUp" xml:space="preserve"><value>上移</value></data>
+  <data name="SuggestionMoveDown" xml:space="preserve"><value>下移</value></data>
+  <data name="SuggestionTypeHelp" xml:space="preserve"><value>可从列表选择，也可输入新的类型</value></data>
+  <data name="SuggestionEnterDescription" xml:space="preserve"><value>请输入建议描述。</value></data>
+  <data name="SuggestionTooLong" xml:space="preserve"><value>类型不能超过 20 个字符，描述不能超过 500 个字符。</value></data>
+  <data name="SuggestionDuplicate" xml:space="preserve"><value>该建议已存在。</value></data>
+  <data name="SuggestionDeleteConfirm" xml:space="preserve"><value>确定要删除这条建议吗？
+{0}</value></data>
+  <data name="SuggestionLoadFailed" xml:space="preserve"><value>无法加载建议列表：{0}</value></data>
 </root>

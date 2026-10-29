@@ -250,6 +250,14 @@ namespace BspUniform1
             }
         }
 
+        private void EditSuggestions_Click(object sender, EventArgs e)
+        {
+            using (SuggestionEditor suggestionEditor = new SuggestionEditor())
+            {
+                suggestionEditor.ShowDialog(this);
+            }
+        }
+
         private void defaultValue_Click(object sender, EventArgs e)
         {
             this.textBoxEdanPath.Text = @"C:\SE-1515\ECG Workstation.exe";

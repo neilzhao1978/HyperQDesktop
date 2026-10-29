@@ -122,12 +122,13 @@ namespace BspUniform1
             var preferences = new TableLayoutPanel
             {
                 Name = "preferences", Dock = DockStyle.Fill, AutoSize = true,
-                ColumnCount = 4, RowCount = 2, Margin = Padding.Empty
+                ColumnCount = 4, RowCount = 3, Margin = Padding.Empty
             };
             preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
             preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
             preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 108));
+            preferences.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             preferences.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             preferences.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             preferences.Controls.Add(CreateSettingsLabel(resources.GetString("InterfaceType")), 0, 0);
@@ -148,6 +149,11 @@ namespace BspUniform1
             Button editMedicines = CreateSettingsButton("editMedicines", resources.GetString("ManageMedicines"), this.EditMedicines_Click);
             editMedicines.TabIndex = 2;
             preferences.Controls.Add(editMedicines, 3, 1);
+            // The conclusion suggestions of both analyzers' print windows, also in user.db (SuggestionEditor).
+            preferences.Controls.Add(CreateSettingsLabel(resources.GetString("SuggestionDatabase")), 2, 2);
+            Button editSuggestions = CreateSettingsButton("editSuggestions", resources.GetString("ManageSuggestions"), this.EditSuggestions_Click);
+            editSuggestions.TabIndex = 3;
+            preferences.Controls.Add(editSuggestions, 3, 2);
             TableLayoutPanel preferencesCard = CreateSettingsCard("preferencesCard", resources.GetString("PreferencesTitle"),
                 preferences, 2);
             preferencesCard.Margin = Padding.Empty;

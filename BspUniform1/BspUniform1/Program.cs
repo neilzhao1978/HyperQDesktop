@@ -92,6 +92,7 @@ namespace BspUniform1
             Program.hasDb = testDbConnection();
             DbConn.EnsureUserTable();
             MedicineCatalog.EnsureTable(DbConn.DBFile);
+            SuggestionCatalog.EnsureTable(DbConn.DBFile);
             LoginForm loginForm = new LoginForm();
             loginForm.ShowDialog();
 
