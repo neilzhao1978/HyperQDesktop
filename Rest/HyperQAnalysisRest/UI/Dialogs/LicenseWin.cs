@@ -96,6 +96,28 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			buttonFreeTests.Visible = visible;
 			freeTestsNum.Visible = visible;
 			LoadResources();
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			DialogLayout layout = new DialogLayout(this);
+			layout.Heading(labelLicenseStatus);
+			layout.Text(bspLabel2);
+			bspImageButton1.AutoSize = true;
+			bspImageButton1.MinimumSize = new Size(88, 26);
+			bspImageButton1.Size = bspImageButton1.MinimumSize;
+			layout.Line(bspLabel5, bspImageButton1);
+			layout.Text(bspLabel4);
+			foreach (TextBox box in new TextBox[4] { textBox1, textBox2, textBox3, textBox4 })
+			{
+				box.Width = 64;
+				box.TextAlign = HorizontalAlignment.Center;
+			}
+			layout.Line(textBox1, textBox2, textBox3, textBox4);
+			layout.LeftButtons(freeTestsNum, buttonFreeTests);
+			layout.Buttons(OKbutton, buttonCancel);
+			layout.Finish(null, 440);
 		}
 
 		private void LoadResources()

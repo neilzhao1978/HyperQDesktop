@@ -45,6 +45,31 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			_pathDir = BSPAppSettings.GetCurrentFilesDirectory();
 			labelPathDir.Text = TruncateAtWord(_pathDir, 45);
 			LoadResources();
+			if (GetType() == typeof(TestsWin))
+			{
+				LayoutDialog(null);
+			}
+		}
+
+		// A derived list calls it once its own controls exist; above adds what goes over the
+		// list (a search line).
+		protected void LayoutDialog(Action<DialogLayout> above)
+		{
+			DialogLayout layout = new DialogLayout(this, resizable: true);
+			above?.Invoke(layout);
+			patientDataGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+			layout.Row(patientDataGrid, fill: true);
+			// 文件位置 <folder> 更改…, on the left of the button bar.
+			layout.LeftButtons(labelLocation, labelPathDir, labelDataDir);
+			labelLocation.Margin = new Padding(0, 6, 6, 0);
+			labelPathDir.MaximumSize = new Size(320, layout.Font.Height + 2);
+			labelPathDir.AutoEllipsis = true;
+			labelPathDir.Margin = new Padding(0, 6, 8, 0);
+			labelDataDir.ForeColor = SystemColors.HotTrack;
+			labelDataDir.Font = new Font(layout.Font, FontStyle.Underline);
+			labelDataDir.Cursor = Cursors.Hand;
+			layout.Buttons(OKbutton, buttonCancel);
+			layout.Finish(new Size(760, 520));
 		}
 
 		private void LoadResources()

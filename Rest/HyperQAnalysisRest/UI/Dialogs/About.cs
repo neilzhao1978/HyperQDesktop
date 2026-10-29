@@ -39,10 +39,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		{
 			InitializeComponent();
 			LoadResources();
-			// A standard Windows dialog, not the skinned borderless one (SystemDialogStyle).
 			Text = Texts.About;
-			SystemDialogStyle.ApplyFrame(this);
-			SystemDialogStyle.ApplyContent(this);
 			string licenseText = "";
 			long counter;
 			switch (Helper.GetLicenseType(ProductType.Rest, out counter, HyperQWin.Version))
@@ -65,6 +62,28 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			}
 			licensetype.Text = licenseText;
 			labelVersion.Text = Texts.ProductVersion;
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			DialogLayout layout = new DialogLayout(this);
+			layout.ProductHeader(pictureBox1, new Control[2] { labelText, labelVersion }, layout.Group(FlowDirection.LeftToRight, licenseTitle, licensetype));
+			layout.Text(label4);
+			label4.Margin = Padding.Empty;
+			layout.Link(labelLink);
+			// Manufacturer and date of manufacture, the EU representative, the UDI and the CE mark.
+			layout.Line(pictureBox2, label1, pictureBox5, label5);
+			pictureBox2.Margin = new Padding(0, 0, 12, 0);
+			label1.Margin = new Padding(0, 0, 24, 0);
+			layout.Line(pictureBox4, label2);
+			pictureBox4.Margin = new Padding(0, 0, 12, 0);
+			layout.Line(barcode, pictureBox3);
+			barcode.Margin = new Padding(0, 0, 24, 0);
+			pictureBox3.Size = new Size(84, 69);
+			layout.Text(label3);
+			layout.Buttons(buttonOK);
+			layout.Finish();
 		}
 
 		private void buttonOK_Click(object sender, EventArgs e)

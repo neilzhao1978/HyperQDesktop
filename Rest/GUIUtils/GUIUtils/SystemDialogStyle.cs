@@ -68,7 +68,7 @@ public static class SystemDialogStyle
 				}
 			}
 		}
-		if (content.Count == 0 || content.Any(c => c.Dock != DockStyle.None))
+		if (content.Count == 0 || content.Any(c => c.Dock != DockStyle.None || c is DialogLayout.ISurface))
 		{
 			return;
 		}
@@ -102,6 +102,15 @@ public static class SystemDialogStyle
 
 	private static void ApplyTo(Control control)
 	{
+		// A DialogLayout keeps its own colours (white content, grey button bar).
+		if (control is DialogLayout.ISurface)
+		{
+			foreach (Control child in control.Controls)
+			{
+				ApplyTo(child);
+			}
+			return;
+		}
 		BSPImageButton button = control as BSPImageButton;
 		if (button != null)
 		{

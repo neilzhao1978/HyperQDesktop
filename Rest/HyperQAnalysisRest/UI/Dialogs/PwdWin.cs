@@ -53,6 +53,15 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		{
 			InitializeComponent();
 			LoadResources();
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			DialogLayout layout = new DialogLayout(this);
+			layout.Field(bspLabel4, textBox1);
+			layout.Buttons(OKbutton, buttonCancel);
+			layout.Finish();
 		}
 
 		private void LoadResources()

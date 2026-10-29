@@ -151,6 +151,21 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			Recalculate = false;
 			razThreshold.LostFocus += razThreshold_LostFocus;
 			LoadResources();
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			DialogLayout layout = new DialogLayout(this);
+			// RAZ threshold and the minimum of positive leads are hidden by the designer.
+			layout.Field(bspLabel3, razThreshold, bspLabel2, 140);
+			layout.Field(bspLabel1, cbMinPosLeads, null, 140);
+			layout.Field(bspLabel4, cbDateFormat, null, 140);
+			layout.Field(bspLabel5, cbPowerLine, null, 140);
+			layout.Field(bspLabel6, textBox2, null, 140);
+			layout.LeftButtons(DefaultsButton);
+			layout.Buttons(OKbutton, buttonCancel);
+			layout.Finish();
 		}
 
 		private void LoadResources()

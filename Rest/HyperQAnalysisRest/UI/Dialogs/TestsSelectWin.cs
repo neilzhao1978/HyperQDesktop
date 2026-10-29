@@ -58,6 +58,17 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			labelPathDir.Parent = pictureBackground;
 			labelDataDir.Parent = pictureBackground;
 			LoadResources();
+			// OK and the designer's second button, Open, do the same; only OK is laid out.
+			LayoutDialog(delegate(DialogLayout layout)
+			{
+				textBoxTest.Width = 260;
+				buttonSearch.AutoSize = true;
+				buttonSearch.MinimumSize = new Size(72, 24);
+				buttonSearchBack.Size = new Size(30, 24);
+				buttonSearchForw.Size = new Size(30, 24);
+				layout.Line(textBoxTest, buttonSearch, buttonSearchBack, buttonSearchForw).Margin = new Padding(0, 0, 0, 10);
+				buttonSearchBack.Margin = new Padding(0, 0, 2, 0);
+			});
 		}
 
 		private void LoadResources()
