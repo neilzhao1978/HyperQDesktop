@@ -407,23 +407,18 @@ namespace BspUniform1
             this.startBoying.Image = Properties.Resources.bt01_xuanfu;
             this.label2.Text = "启动心电工作站,采集心电信号数据。";
         }
+        // 文件列表: the data folder's recordings (数据浏览分析). The HIS connector it used to start
+        // is now the button's right-click item HIS连接工具 (toolStripMenuItem9_Click).
         private void buttonPrint_Click(object sender, EventArgs e)
         {
-            if (TryStartHisConnector())
-            {
-                return;
-            }
-
-            // showAcdResultFormOfFile();
+            ReAnalyzer restReAnalyzer = new ReAnalyzer();
+            restReAnalyzer.Show();
         }
 
+        // An unset or wrong path is reported by Util.StartProcess (设置 → 数据与报告).
         private bool TryStartHisConnector()
         {
             string hisConnectorPath = Util.ResolveAppPath(cfg.AppSettings.Settings[HisConnectorPathKey]?.Value);
-            if (string.IsNullOrWhiteSpace(hisConnectorPath))
-            {
-                return false;
-            }
 
             try
             {
@@ -437,14 +432,13 @@ namespace BspUniform1
                     pro.StartInfo.WorkingDirectory = workPath;
                 }
 
-                Util.StartProcess(pro, false);
+                return Util.StartProcess(pro, false);
             }
             catch (Exception ex)
             {
                 MessageBox.Show("HIS连接程序启动失败：" + ex.Message);
+                return false;
             }
-
-            return true;
         }
 
         private void startHyperQ_MouseHover(object sender, EventArgs e)
@@ -456,7 +450,7 @@ namespace BspUniform1
         private void buttonPrint_MouseHover(object sender, EventArgs e)
         {
             this.buttonPrint.Image = Properties.Resources.bt05_xuanfu;
-            this.label2.Text = "显示报表打印窗口。";
+            this.label2.Text = "显示数据文件列表，浏览、分析和打印检测数据。右键可启动HIS连接工具。";
         }
 
         private void startSetting_MouseHover(object sender, EventArgs e)
@@ -756,10 +750,10 @@ namespace BspUniform1
             }
         }
 
+        // HIS连接工具 (the 文件列表 button's right-click item).
         private void toolStripMenuItem9_Click(object sender, EventArgs e)
         {
-            ReAnalyzer restReAnalyzer = new ReAnalyzer();
-            restReAnalyzer.Show();
+            TryStartHisConnector();
         }
 
         private void hyperQ趋势图ToolStripMenuItem_Click(object sender, EventArgs e)

@@ -221,7 +221,7 @@ namespace BspUniform1
             // 
             this.toolStripMenuItem9.Name = "toolStripMenuItem9";
             this.toolStripMenuItem9.Size = new System.Drawing.Size(152, 22);
-            this.toolStripMenuItem9.Text = "数据浏览分析";
+            this.toolStripMenuItem9.Text = "HIS连接工具";
             this.toolStripMenuItem9.Click += new System.EventHandler(this.toolStripMenuItem9_Click);
             // 
             // 冠脉狭窄诊断ToolStripMenuItem
