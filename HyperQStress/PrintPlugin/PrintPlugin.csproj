@@ -39,6 +39,10 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\libs\HyperQAnalysisRest.exe</HintPath>
     </Reference>
+    <Reference Include="System.Data.SQLite">
+      <HintPath>..\libs\sqlite\System.Data.SQLite.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
@@ -138,6 +142,9 @@
     <Compile Include="StressReportFactory.cs" />
     <Compile Include="PdfSaveLocation.cs" />
     <Compile Include="LoginSession.cs" />
+    <Compile Include="MedicineCatalog.cs" />
+    <Compile Include="MedicineSuggest.cs" />
+    <Compile Include="PinyinInitials.cs" />
     <Compile Include="PrintFormStyle.cs" />
     <Compile Include="ReportLogo.cs" />
     <Compile Include="PrintPlugin.cs" />
