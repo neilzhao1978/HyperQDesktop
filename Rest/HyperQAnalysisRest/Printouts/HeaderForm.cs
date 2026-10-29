@@ -52,10 +52,71 @@ namespace HyperQAnalysisRest.Printouts
 		private RestHQGraph graphHQLeadAVF;
 		private RestHQGraph graphHQLeadIII;
 		private Label labelSummaryDesc;
+		// The fields the four-row patient block adds (ID / 姓名 / 检查日期, 病床号, 心率, 检查结果),
+		// made in CreateInfoLabels with the fonts of the designer's caption and value labels.
+		protected Label bspLabelPatientId;
+		protected Label labelPatientId;
+		protected Label bspLabelPatientName;
+		protected Label labelPatientName;
+		protected Label bspLabelExamTime;
+		protected Label labelExamTime;
+		protected Label bspLabelBedNo;
+		protected Label labelBedNo;
+		protected Label bspLabelHeartRate;
+		protected Label labelHeartRate;
+		protected Label bspLabelResult;
+		protected Label labelResult;
+
+		// The patient block (ArrangeInfo), in form units: the hospital name on its own line above
+		// the report title, then four rows - ID/姓名/年龄/性别/检查日期; 申请科室/门诊号/住院号/
+		// 病床号; 身高/体重/心率/高频QRS时限; 检查结果 - above the lead charts (y=232). The width
+		// is that of the chart grid. The Stress analyzer's page uses the same rows and spacing.
+		private const int INFO_LEFT = 52;
+		private const int INFO_RIGHT = 1051;
+		private const int HOSPITAL_TOP = 46;
+		private const int TITLE_TOP = 72;
+		private const int ROWS_TOP = 106;
+		private const int ROW_HEIGHT = 26;
 
 		public HeaderForm()
 		{
 			InitializeComponent();
+			CreateInfoLabels();
+		}
+
+		private void CreateInfoLabels()
+		{
+			bspLabelPatientId = CreateInfoLabel("bspLabelPatientId", "ID", caption: true);
+			labelPatientId = CreateInfoLabel("labelPatientId", "", caption: false);
+			bspLabelPatientName = CreateInfoLabel("bspLabelPatientName", EnsTexts.PatientName, caption: true);
+			labelPatientName = CreateInfoLabel("labelPatientName", "", caption: false);
+			bspLabelExamTime = CreateInfoLabel("bspLabelExamTime", EnsTexts.ExaminationTime, caption: true);
+			labelExamTime = CreateInfoLabel("labelExamTime", "", caption: false);
+			bspLabelBedNo = CreateInfoLabel("bspLabelBedNo", EnsTexts.BedNo, caption: true);
+			labelBedNo = CreateInfoLabel("labelBedNo", "", caption: false);
+			bspLabelHeartRate = CreateInfoLabel("bspLabelHeartRate", EnsTexts.HeartRate, caption: true);
+			labelHeartRate = CreateInfoLabel("labelHeartRate", "", caption: false);
+			bspLabelResult = CreateInfoLabel("bspLabelResult", EnsTexts.ExaminationResult, caption: true);
+			labelResult = CreateInfoLabel("labelResult", "", caption: false);
+		}
+
+		private Label CreateInfoLabel(string name, string text, bool caption)
+		{
+			Label label = new Label();
+			label.AutoSize = true;
+			label.BackColor = Color.Transparent;
+			label.Font = (caption ? bspLabelage.Font : labelAge.Font);
+			label.ForeColor = SystemColors.ControlText;
+			label.Name = name;
+			label.Text = text;
+			base.Controls.Add(label);
+			return label;
+		}
+
+		// The main window's label of that name (HyperQWin.Components), or null.
+		private static Label MainWindowLabel(HyperQWin appWin, string name)
+		{
+			return appWin?.Components[name] as Label;
 		}
 
 		public override string GetDisplayName()
@@ -103,8 +164,15 @@ namespace HyperQAnalysisRest.Printouts
 			bspLabelDept.Text = EnsTexts.Department + ENS_CAPTION_SEPARATOR;
 			bspLabelOutpatient.Text = EnsTexts.OutpatientNo + ENS_CAPTION_SEPARATOR;
 			bspLabelInpatient.Text = EnsTexts.InpatientNo + ENS_CAPTION_SEPARATOR;
+			// ID, 姓名, 检查日期, 心率 and 检查结果 read exactly as on the main window's patient panel.
+			labelPatientId.Text = MainWindowLabel(appWin, "patientId")?.Text ?? "";
+			labelPatientName.Text = MainWindowLabel(appWin, "patientDisplayName")?.Text ?? "";
+			labelExamTime.Text = MainWindowLabel(appWin, "examinationTime")?.Text ?? "";
+			labelHeartRate.Text = MainWindowLabel(appWin, "heartRate")?.Text ?? "";
+			Label resultSummary = MainWindowLabel(appWin, "resultSummary");
+			labelResult.Text = resultSummary?.Text ?? "";
+			labelResult.ForeColor = resultSummary?.ForeColor ?? SystemColors.ControlText;
 			RefreshExamInfo();
-			LayoutEnsLabels();
 		}
 
 		/// <summary>
@@ -120,35 +188,40 @@ namespace HyperQAnalysisRest.Printouts
 			labelDepartment.Text = examInfo.Department;
 			labelOutpatientNo.Text = examInfo.OutpatientNo;
 			labelInpatientNo.Text = examInfo.InpatientNo;
+			labelBedNo.Text = examInfo.BedNo;
+			ArrangeInfo();
 		}
 
-		// The eight ENS labels have no HeaderForm.resx entries, so unlike every other label here
-		// they are not placed by ApplyResources - and the resx block itself is not where the resx
-		// says it is (the form shifts it down ~20 units at run time), so absolute constants cannot
-		// be used either. Everything below is derived from the laid-out bounds of the patient/test
-		// block: the two rows are 身高 and 高频QRS时限, and the two column pairs continue the
-		// caption/value pitch of the 年龄 (x=89/181) and HQ-summary (x=318/407) columns into the
-		// empty right half of the header. That band is free on the printout - PrintForm skips
-		// bspLabelHQSummary and labelSummaryDesc - and stays clear of the HQ charts at y=232, which
-		// the two rows under 高频QRS时限 did not. Running this at the end of PopulateControls puts
-		// it immediately before PrintForm walks the control tree, so nothing can move them after.
-		private void LayoutEnsLabels()
+		/// <summary>
+		/// Places the patient block (see INFO_LEFT). It runs whenever the values change, because
+		/// the column widths follow the texts; the plugin's last RefreshExamInfo comes right
+		/// before PrintForm walks the control tree, so nothing moves the labels after it. The
+		/// hospital name prints without a caption; the old one-line "姓名 日期" header
+		/// (labelName) and the unused HQ-summary value are left empty.
+		/// </summary>
+		private void ArrangeInfo()
 		{
-			int firstRow = labelHeight.Top;
-			int secondRow = labelRepQRSDur.Top;
-			int columnPitch = bspLabelHQSummary.Left - bspLabelage.Left;
-			int captionMid = bspLabelHQSummary.Left;
-			int valueMid = labelHQSummary.Left;
-			int captionRight = captionMid + columnPitch;
-			int valueRight = valueMid + columnPitch;
-			bspLabelHospital.Location = new Point(captionMid, firstRow);
-			labelHospitalName.Location = new Point(valueMid, firstRow);
-			bspLabelDept.Location = new Point(captionRight, firstRow);
-			labelDepartment.Location = new Point(valueRight, firstRow);
-			bspLabelOutpatient.Location = new Point(captionMid, secondRow);
-			labelOutpatientNo.Location = new Point(valueMid, secondRow);
-			bspLabelInpatient.Location = new Point(captionRight, secondRow);
-			labelInpatientNo.Location = new Point(valueRight, secondRow);
+			labelName.Text = string.Empty;
+			labelHQSummary.Text = string.Empty;
+			bspLabelHospital.Text = string.Empty;
+			labelHospitalName.Font = new Font(labelHeader.Font.FontFamily, 14f, FontStyle.Bold);
+			labelHospitalName.Location = new Point(INFO_LEFT, HOSPITAL_TOP);
+			labelHeader.Location = new Point(INFO_LEFT, TITLE_TOP);
+			Label[][] rows = new Label[4][]
+			{
+				new Label[10] { bspLabelPatientId, labelPatientId, bspLabelPatientName, labelPatientName, bspLabelage, labelAge, bspLabelgen, labelGender, bspLabelExamTime, labelExamTime },
+				new Label[8] { bspLabelDept, labelDepartment, bspLabelOutpatient, labelOutpatientNo, bspLabelInpatient, labelInpatientNo, bspLabelBedNo, labelBedNo },
+				new Label[8] { bspLabelH, labelHeight, bspLabelW, labelWeight, bspLabelHeartRate, labelHeartRate, labelRepQRSDur, labelQRS },
+				new Label[2] { bspLabelResult, labelResult }
+			};
+			foreach (Label[] row in rows)
+			{
+				for (int i = 0; i < row.Length; i += 2)
+				{
+					row[i].Text = InfoGrid.Caption(row[i].Text);
+				}
+			}
+			InfoGrid.Arrange(INFO_LEFT, INFO_RIGHT, ROWS_TOP, ROW_HEIGHT, rows);
 		}
 
 		private void labelHeader_Click(object sender, EventArgs e)
