@@ -40,6 +40,21 @@ namespace GUIUtils
 		public BSPMessageBox()
 		{
 			InitializeComponent();
+			LayoutDialog();
+		}
+
+		// A Windows message box: the icon left of the text, the buttons on the right of the bar.
+		private void LayoutDialog()
+		{
+			base.TransparencyKey = Color.Empty;
+			DialogLayout layout = new DialogLayout(this);
+			pictureMsgType.SizeMode = PictureBoxSizeMode.Zoom;
+			pictureMsgType.Size = new Size(32, 32);
+			lblMessage.MaximumSize = new Size(480, 0);
+			layout.Line(pictureMsgType, lblMessage).Margin = new Padding(0, 4, 0, 4);
+			pictureMsgType.Margin = new Padding(0, 0, 12, 0);
+			layout.Buttons(buttonYes, buttonNo, buttonCancel);
+			layout.Finish();
 		}
 
 		public static void SetPosition(FormStartPosition location)
@@ -84,13 +99,13 @@ namespace GUIUtils
 			switch (icon)
 			{
 			case MessageBoxIcon.Info:
-				_newMessageBox.pictureMsgType.Image = Resource._801_icon_info;
+				_newMessageBox.pictureMsgType.Image = SystemIcons.Information.ToBitmap();
 				break;
 			case MessageBoxIcon.Warning:
-				_newMessageBox.pictureMsgType.Image = Resource._801_icon_warning;
+				_newMessageBox.pictureMsgType.Image = SystemIcons.Warning.ToBitmap();
 				break;
 			case MessageBoxIcon.Error:
-				_newMessageBox.pictureMsgType.Image = Resource._801_icon_error;
+				_newMessageBox.pictureMsgType.Image = SystemIcons.Error.ToBitmap();
 				break;
 			}
 			if (buttonTitles != null && buttonTitles.Length != 0)
@@ -145,13 +160,13 @@ namespace GUIUtils
 			switch (icon)
 			{
 			case MessageBoxIcon.Info:
-				_newMessageBox.pictureMsgType.Image = Resource._801_icon_info;
+				_newMessageBox.pictureMsgType.Image = SystemIcons.Information.ToBitmap();
 				break;
 			case MessageBoxIcon.Warning:
-				_newMessageBox.pictureMsgType.Image = Resource._801_icon_warning;
+				_newMessageBox.pictureMsgType.Image = SystemIcons.Warning.ToBitmap();
 				break;
 			case MessageBoxIcon.Error:
-				_newMessageBox.pictureMsgType.Image = Resource._801_icon_error;
+				_newMessageBox.pictureMsgType.Image = SystemIcons.Error.ToBitmap();
 				break;
 			}
 			if (buttons != 0)

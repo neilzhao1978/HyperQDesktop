@@ -63,6 +63,20 @@ namespace HyperQAnalysis.UI.Dialogs
 			labelDataDir.Parent = pictureBackground;
 			labelECGFileMessage.Parent = pictureBackground;
 			LoadResources();
+			LayoutDialog(delegate(DialogLayout layout)
+			{
+				textBoxTest.Width = 260;
+				buttonSearch.AutoSize = true;
+				buttonSearch.MinimumSize = new Size(72, 24);
+				buttonSearchBack.Size = new Size(30, 24);
+				buttonSearchForw.Size = new Size(30, 24);
+				FlowLayoutPanel line = layout.Line(textBoxTest, buttonSearch, buttonSearchBack, buttonSearchForw, placeholder);
+				buttonSearchBack.Margin = new Padding(0, 0, 2, 0);
+				placeholder.ForeColor = SystemColors.GrayText;
+				line.Margin = new Padding(0, 0, 0, 10);
+			});
+			// OK and the designer's second button, Open, did the same; one button, named Open.
+			OKbutton.Text = Texts.Open;
 		}
 
 		private void LoadResources()

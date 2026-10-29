@@ -34,10 +34,7 @@ namespace HyperQAnalysis.UI.Dialogs
 		{
 			InitializeComponent();
 			LoadResources();
-			// A standard Windows dialog, not the skinned borderless one (SystemDialogStyle).
 			Text = Texts.About;
-			SystemDialogStyle.ApplyFrame(this);
-			SystemDialogStyle.ApplyContent(this);
 			string licenseTypeText = "";
 			long counter;
 			switch (License.Helper.GetLicenseType(ProductType.Stress, out counter, HyperQWin.Version))
@@ -60,6 +57,23 @@ namespace HyperQAnalysis.UI.Dialogs
 			}
 			licensetype.Text = licenseTypeText;
 			labelVersion.Text = Texts.ProductVersionHyperBio;
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			DialogLayout layout = new DialogLayout(this);
+			layout.ProductHeader(pictureBox1, new Control[3] { labelText, label2, labelVersion }, layout.Group(FlowDirection.LeftToRight, licenseTitle, licensetype));
+			layout.Text(label4);
+			label4.Margin = Padding.Empty;
+			layout.Link(labelLink);
+			// The manufacturer.
+			layout.Line(pictureBox2, label1);
+			pictureBox2.Margin = new Padding(0, 0, 12, 0);
+			label1.MaximumSize = new Size(360, 0);
+			layout.Text(label3);
+			layout.Buttons(buttonOK);
+			layout.Finish();
 		}
 
 		private void buttonOK_Click(object sender, EventArgs e)

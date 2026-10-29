@@ -25,20 +25,12 @@ namespace HyperQAnalysis.UI.Dialogs
 		public ProgressWin(string title, string startupProgressLabel, BackgroundWorker worker, int numberOfTestsLeft)
 		{
 			InitializeComponent();
-			// The blue frame behind the progress bar was skin, a picture rather than a background
-			// image, so SystemDialogStyle does not remove it.
-			pictureBoxMiddle.Visible = false;
-			// A standard progress bar in place of the skin's gradient panel, which is near-white
-			// once its background images are gone.
+			// A standard progress bar in place of the skin's gradient panel and its blue frame.
 			progressBar = new ProgressBar
 			{
-				Bounds = progressPanel.Bounds,
-				Anchor = progressPanel.Anchor,
-				Maximum = 100
+				Maximum = 100,
+				Size = new Size(400, 18)
 			};
-			progressPanel.Visible = false;
-			progressPanel.Parent.Controls.Add(progressBar);
-			progressBar.BringToFront();
 			if (numberOfTestsLeft <= 5)
 			{
 				lowTestNumberAlertLine1.Text = string.Format(Texts.LicenseLowTestNumberLine1, numberOfTestsLeft);
@@ -53,6 +45,28 @@ namespace HyperQAnalysis.UI.Dialogs
 			_worker.ProgressChanged += UpdateProgress;
 			_worker.RunWorkerCompleted += WorkCompleted;
 			LoadResources();
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			DialogLayout layout = new DialogLayout(this);
+			Color alert = lowTestNumberAlertLine1.ForeColor;
+			layout.Text(lowTestNumberAlertLine1, alert);
+			layout.Text(lowTestNumberAlertLine2, alert);
+			lowTestNumberAlertLine1.Margin = Padding.Empty;
+			lowTestNumberAlertLine1.Font = new Font(base.Font, FontStyle.Bold);
+			lowTestNumberAlertLine2.Font = lowTestNumberAlertLine1.Font;
+			layout.Row(labelProgress);
+			// One line that does not resize the dialog as the step text changes.
+			labelProgress.AutoSize = false;
+			labelProgress.AutoEllipsis = true;
+			labelProgress.Size = new Size(400, base.Font.Height + 4);
+			labelProgress.Margin = new Padding(0, 0, 0, 6);
+			layout.Row(progressBar);
+			progressBar.Margin = new Padding(0, 0, 0, 4);
+			layout.Buttons(buttonCancel);
+			layout.Finish();
 		}
 
 		private void LoadResources()

@@ -60,6 +60,44 @@ namespace HyperQAnalysis.UI.Dialogs
 			labelPathDir.Text = currentDirectory;
 			labelPathDir.TruncateText();
 			LoadResources();
+			if (GetType() == typeof(TestsWin))
+			{
+				LayoutDialog(null);
+			}
+		}
+
+		// A derived list calls it once its own controls exist; above adds what goes over the
+		// list (a search line), open its own open button.
+		protected void LayoutDialog(Action<DialogLayout> above, Button open = null)
+		{
+			DialogLayout layout = new DialogLayout(this, resizable: true);
+			above?.Invoke(layout);
+			patientDataGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+			layout.Row(patientDataGrid, fill: true);
+			layout.Text(labelECGFileMessage, SystemColors.GrayText);
+			DataFolderLink(layout, labelLocation, labelPathDir, labelDataDir);
+			if (open != null)
+			{
+				layout.Buttons(open, OKbutton, buttonCancel);
+			}
+			else
+			{
+				layout.Buttons(OKbutton, buttonCancel);
+			}
+			layout.Finish(new Size(760, 520));
+		}
+
+		// 文件位置 <folder> 更改…, on the left of the button bar.
+		internal static void DataFolderLink(DialogLayout layout, Label caption, Label path, Label change)
+		{
+			layout.LeftButtons(caption, path, change);
+			caption.Margin = new Padding(0, 6, 6, 0);
+			path.MaximumSize = new Size(320, layout.Font.Height + 2);
+			path.AutoEllipsis = true;
+			path.Margin = new Padding(0, 6, 8, 0);
+			change.ForeColor = SystemColors.HotTrack;
+			change.Font = new Font(layout.Font, FontStyle.Underline);
+			change.Cursor = Cursors.Hand;
 		}
 
 		private void LoadResources()

@@ -59,6 +59,24 @@ namespace HyperQAnalysis.UI.Dialogs
 		{
 			InitializeComponent();
 			panelSelectMiddleLead.Visible = false;
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			// The designer left the title "Select Patient" and English buttons.
+			labelTitle.Text = Texts.QRSEdit;
+			OKbutton.Text = Texts.OK;
+			buttonCancel.Text = Texts.Cancel;
+			DialogLayout layout = new DialogLayout(this);
+			layout.Row(comboBoxSelectMiddleLead);
+			comboBoxSelectMiddleLead.Margin = new Padding(0, 0, 0, 8);
+			layout.Row(aveSingleChart);
+			layout.Buttons(OKbutton, buttonCancel);
+			layout.Finish();
+			// The lead list drops down over the dialog, below the lead box.
+			base.Controls.Add(panelSelectMiddleLead);
+			panelSelectMiddleLead.BringToFront();
 		}
 
 		private void QRSEditWin_Load(object sender, EventArgs e)
@@ -173,6 +191,7 @@ namespace HyperQAnalysis.UI.Dialogs
 		private void comboBoxSelectMiddleLead_OnClickControl(object sender)
 		{
 			panelSelectMiddleLead.LeadSelected = comboBoxSelectMiddleLead.LeadSelected;
+			panelSelectMiddleLead.Location = PointToClient(comboBoxSelectMiddleLead.PointToScreen(new Point(0, comboBoxSelectMiddleLead.Height)));
 			panelSelectMiddleLead.Visible = !panelSelectMiddleLead.Visible;
 			if (panelSelectMiddleLead.Visible)
 			{

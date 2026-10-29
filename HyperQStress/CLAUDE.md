@@ -82,6 +82,12 @@ Dependency wiring is by **ProjectReference**: the exe references all the library
 
 Details are in Rest's CLAUDE.md.
 
+**Dialog layout (2026-10-28)**: every popup of the analyzer is laid out by `GUIUtils\DialogLayout.cs` (the same file in Rest), in the manner of Windows' own dialogs. The previous step only removed the skin; positions still came from the old designer coordinates.
+- **Look:** the system message font, a white content area, captions in one column with their fields in the next (a caption always ends in a colon), grey hints under a field, and a grey button bar with the buttons on the right and extras (恢复默认设置, the data folder link) on the left. Lists use a standard grid (system header, light row lines, system selection, standard scroll bar via `BSPDataGridView.SystemLook`). `BSPMessageBox` shows the Windows information/warning/error icons. Fixed dialogs size themselves to their content; the list dialogs are resizable.
+- **How:** each dialog's constructor ends with `LayoutDialog()`, which hands its existing controls to `DialogLayout` (`Heading`, `Text`, `Field`, `Hint`, `Line`, `Row`, `Lines`, `ProductHeader`, `Link`, `Buttons`, `LeftButtons`, `Finish`). Names, events and the code that fills the controls are unchanged; controls the dialog does not hand over (skin frames, spacers) are taken off the window. `TestsSelectWin` passes its search line to `TestsWin.LayoutDialog(above)`. `BSPLabel.SystemLook` draws a plain label.
+- **Per dialog:** `QRSEditWin` now has the title QRS Edit and translated buttons, and its lead list drops down below the lead box. `TestsSelectWin` shows one 打开 button (the designer had OK and Open with the same handler). `SettingsWin` drops the redundant Hz unit next to "50 Hz". `AboutWin` is unused and was left alone.
+- **Caption fix:** `BSPBaseForm.OnLoad` copies the title once more, because a derived designer could reset the window caption after the title was set (打开测试 showed "Open Test").
+
 **Patient panel in Rest's style (2026-10-28)**: the values area above the lead graphs (`UI\Controls\InfoControl.cs`) follows Rest's redesign.
 - **Layout:** one table holds every caption/value pair, so all rows share column boundaries. It has grey captions, dark values, thin row separators and Microsoft YaHei UI. There are six field columns and four rows:
   - row 0: ID, 姓名, 年龄, 性别, 检查日期 (`yyyy-MM-dd HH:mm`);

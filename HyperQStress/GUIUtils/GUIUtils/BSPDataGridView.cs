@@ -18,6 +18,23 @@ namespace GUIUtils
 		public int SortedColumnID => sortColID;
 		public SortOrder SaveSortOrder => sortOrder;
 
+		private bool _systemLook;
+
+		// The standard scroll bar in place of the drawn one (DialogLayout).
+		public bool SystemLook
+		{
+			get
+			{
+				return _systemLook;
+			}
+			set
+			{
+				_systemLook = value;
+				bspvScrollbar.Visible = false;
+				base.ScrollBars = (value ? ScrollBars.Both : ScrollBars.None);
+			}
+		}
+
 		public BSPDataGridView()
 		{
 			InitializeComponent();
@@ -26,6 +43,10 @@ namespace GUIUtils
 		protected override void OnPaint(PaintEventArgs e)
 		{
 			base.OnPaint(e);
+			if (_systemLook)
+			{
+				return;
+			}
 			int rowCount = base.RowCount;
 			if (rowCount != _numRow)
 			{

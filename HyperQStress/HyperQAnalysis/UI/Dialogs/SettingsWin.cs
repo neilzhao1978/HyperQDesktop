@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
+using GUIUtils;
 using HyperQAnalysis.Settings;
 using log4net;
 
@@ -231,6 +232,25 @@ namespace HyperQAnalysis.UI.Dialogs
 			relReduction.LostFocus += relReduction_LostFocus;
 			LoadResources();
 			cbPowerLine.Enabled = true;
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			DialogLayout layout = new DialogLayout(this);
+			layout.Field(lblAbsReduction, absReduction, lblUnitAbs, 140);
+			layout.Field(lblRelReduction, relReduction, lblUnitRel, 140);
+			layout.Field(lblMaxQRS, txtMaxQRS, lblUnitQRS, 140);
+			layout.Field(lblMinPosLeads, cbMinPosLeads, null, 140);
+			layout.Field(lblMinValidLeads, cbMinValidLeads, null, 140);
+			layout.Field(lblOnset, txtOnset, lblUnitOnset, 140);
+			layout.Field(lblOffset, txtOffset, lblUnitOffset, 140);
+			layout.Field(lblDateFormat, cbDateFormat, null, 140);
+			layout.Field(lblPowerLine, cbPowerLine, null, 140);
+			layout.Field(newCustomLabel, newCustomTextBox, null, 140);
+			layout.LeftButtons(DefaultsButton);
+			layout.Buttons(OKbutton, buttonCancel);
+			layout.Finish();
 		}
 
 		private void LoadResources()

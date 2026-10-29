@@ -48,6 +48,18 @@ namespace HyperQAnalysis.UI.Dialogs
 			oldPassword.MaxLength = 20;
 			oldPassword.Focus();
 			LoadResources();
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			DialogLayout layout = new DialogLayout(this);
+			layout.Field(oldPasswordLabel, oldPassword);
+			layout.Field(newPasswordLabel, newPassword);
+			layout.Field(reenterPasswordLabel, reenterPassword);
+			layout.Hint(restrictions);
+			layout.Buttons(OKbutton, buttonCancel);
+			layout.Finish();
 		}
 
 		private void LoadResources()

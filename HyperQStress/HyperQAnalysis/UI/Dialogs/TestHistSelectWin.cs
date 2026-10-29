@@ -72,6 +72,16 @@ namespace HyperQAnalysis.UI.Dialogs
 			patientDataGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
 			_limitDate = DateTime.Today.AddDays(1.0);
 			LoadResources();
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			DialogLayout layout = new DialogLayout(this, resizable: true);
+			patientDataGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+			layout.Row(patientDataGrid, fill: true);
+			layout.Buttons(OKbutton, buttonCancel);
+			layout.Finish(new Size(860, 460));
 		}
 
 		private void LoadResources()

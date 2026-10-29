@@ -93,6 +93,11 @@ namespace GUIUtils
 			_transparent = false;
 			pictureBackground.BackgroundImage = null;
 			pictureBackground.BackColor = SystemColors.Control;
+			// A derived designer may have reset the caption after the title was set.
+			if (labelTitle.Text.Length > 0 && labelTitle.Text != "Title")
+			{
+				Text = labelTitle.Text;
+			}
 			SystemDialogStyle.ApplyContent(this);
 			base.OnLoad(e);
 			// After the Load handlers, which may still place controls.

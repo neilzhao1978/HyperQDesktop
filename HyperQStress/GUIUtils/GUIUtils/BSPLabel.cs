@@ -135,6 +135,10 @@ namespace GUIUtils
 			}
 		}
 
+		// Drawn as a plain Label (DialogLayout): the own painting places the text only when the
+		// text or alignment changes, not when a layout resizes the label.
+		public bool SystemLook { get; set; }
+
 		public BSPLabel()
 		{
 			InitializeComponent();
@@ -148,6 +152,11 @@ namespace GUIUtils
 
 		protected override void OnPaint(PaintEventArgs e)
 		{
+			if (SystemLook)
+			{
+				base.OnPaint(e);
+				return;
+			}
 			if (_antiAlias)
 			{
 				e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;

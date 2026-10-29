@@ -57,6 +57,17 @@ namespace HyperQAnalysis.UI.Dialogs
 			textBox1.MaxLength = 10;
 			textBox1.Focus();
 			LoadResources();
+			LayoutDialog();
+		}
+
+		private void LayoutDialog()
+		{
+			DialogLayout layout = new DialogLayout(this);
+			layout.Field(bspLabel4, textBox1);
+			layout.Hint(placeholder);
+			layout.Hint(pwdRestrictions);
+			layout.Buttons(OKbutton, buttonCancel);
+			layout.Finish();
 		}
 
 		private void LoadResources()
