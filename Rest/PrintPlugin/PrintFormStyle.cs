@@ -20,6 +20,7 @@ namespace PrintPlugin
         internal static readonly Color ReadOnlyField = Color.FromArgb(247, 250, 253);
         internal static readonly Color Selection = Color.FromArgb(222, 234, 246);
         private static readonly Color AccentDisabled = Color.FromArgb(150, 175, 202);
+        internal static readonly Color Required = Color.FromArgb(212, 43, 43);
 
         internal const int RowHeight = 32;      // one row of caption + box inside a card
         internal const int CardGap = 8;         // between cards
@@ -188,6 +189,32 @@ namespace PrintPlugin
             {
                 Text = text, Dock = DockStyle.Fill, AutoSize = true,
                 TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(0, 0, 6, 0)
+            };
+        }
+
+        // A caption with a red * in front: the field must be filled in before 打印 / 保存PDF.
+        internal static Control CreateRequiredCaption(string text)
+        {
+            var flow = new FlowLayoutPanel
+            {
+                AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false,
+                Margin = new Padding(0, 0, 6, 0), Anchor = AnchorStyles.Left
+            };
+            flow.Controls.Add(new Label
+            {
+                Text = "*", AutoSize = true, ForeColor = Required, Margin = new Padding(0, 0, 2, 0)
+            });
+            flow.Controls.Add(new Label { Text = text, AutoSize = true, Margin = Padding.Empty });
+            return flow;
+        }
+
+        // The red reminder next to a required field; shown while the field is still unfilled.
+        internal static Label CreateRequiredHint(string name)
+        {
+            return new Label
+            {
+                Name = name, AutoSize = true, ForeColor = Required, Visible = false,
+                Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 16, 0)
             };
         }
 

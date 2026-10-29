@@ -80,6 +80,7 @@ namespace PrintPlugin
 
         private RadioButton rbMedYes;
         private RadioButton rbMedNo;
+        private Label lblMedRequired;
 
         private Button btnPrint;
         private Button btnSavePdf;
@@ -214,8 +215,12 @@ namespace PrintPlugin
             TableLayoutPanel medication = PrintFormStyle.CreateFieldGrid("medication", 1, 100);
             medication.ColumnCount = 3;
             medication.ColumnStyles.Insert(1, new ColumnStyle(SizeType.AutoSize));
-            medication.Controls.Add(PrintFormStyle.CreateCaption("48小时内用药(必选):"), 0, 0);
-            medication.Controls.Add(PrintFormStyle.CreateOptions("medicationOptions", rbMedYes, rbMedNo), 1, 0);
+            // Required: a red * on the caption, and a red reminder beside the choice until it is complete.
+            lblMedRequired = PrintFormStyle.CreateRequiredHint("medicationRequired");
+            FlowLayoutPanel medicationOptions = PrintFormStyle.CreateOptions("medicationOptions", rbMedYes, rbMedNo);
+            medicationOptions.Controls.Add(lblMedRequired);
+            medication.Controls.Add(PrintFormStyle.CreateRequiredCaption("48小时内用药(必选):"), 0, 0);
+            medication.Controls.Add(medicationOptions, 1, 0);
             medication.Controls.Add(txtMedName, 2, 0);
 
             grpPatientInfo = PrintFormStyle.CreateCard(this.Font, "grpPatientInfo", "患者信息",
@@ -735,6 +740,7 @@ namespace PrintPlugin
 
         private void UpdatePrintButtonState()
         {
+            UpdateMedicationHint();
             if (!_reportReady || _reportInProgress)
             {
                 // The report must have its template and data before either action is available.
@@ -756,6 +762,26 @@ namespace PrintPlugin
             {
                 btnSavePdf.Enabled = btnPrint.Enabled;   // same report, same validation
             }
+        }
+
+        // The red reminder beside 48小时内用药 until a choice is made, and for 是 a drug name.
+        private void UpdateMedicationHint()
+        {
+            if (lblMedRequired == null)
+            {
+                return;
+            }
+            string hint = string.Empty;
+            if (!rbMedYes.Checked && !rbMedNo.Checked)
+            {
+                hint = "请选择是或否";
+            }
+            else if (rbMedYes.Checked && string.IsNullOrWhiteSpace(txtMedName.Text))
+            {
+                hint = "请填写药物名称";
+            }
+            lblMedRequired.Text = hint;
+            lblMedRequired.Visible = hint.Length > 0;
         }
 
         private void MedRadio_CheckedChanged(object sender, EventArgs e)
