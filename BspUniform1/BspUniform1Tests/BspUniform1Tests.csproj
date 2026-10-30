@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="StressExamSplitter.Tests\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\BspUniform1\BspUniform1.csproj" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
