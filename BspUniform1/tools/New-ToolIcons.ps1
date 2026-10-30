@@ -6,6 +6,7 @@
     HyperQBatch\HyperQBatch.ico                 blue, a stack of ECG sheets
     StressExamSplitter\StressExamSplitter.ico   teal, an ECG trace cut into three phases
     PdfMerger\PdfMerger.ico                     red, two pages merging into one PDF
+    EcgDataMasker\EcgDataMasker.ico             purple, an ECG sheet with blacked-out lines and a shield
 
   Every size is drawn from the same vector shapes, so small sizes stay sharp. Run it
   from any folder; the icons are written next to each project file.
@@ -141,6 +142,26 @@ function Draw-PdfMerger($g) {
     $g.DrawLine($lines, 154, 118, 196, 118)
 }
 
+function Draw-Masker($g) {
+    Tile $g '#8B5CF6' '#5B32B5'
+    $white = New-Object Drawing.SolidBrush((Color '#FFFFFF'))
+    Sheet $g 40 34 132 176 $white $null
+    # Blacked-out lines where the patient's name and ID were.
+    $bar = New-Object Drawing.SolidBrush((Color '#2B2140'))
+    $g.FillRectangle($bar, 58, 58, 74, 16)
+    $g.FillRectangle($bar, 58, 84, 52, 16)
+    $g.DrawLines((Pen '#5B32B5' 9), (EcgPoints 52 162 160 46 2))
+    # A shield badge: the data is protected.
+    $shield = New-Object Drawing.Drawing2D.GraphicsPath
+    $shield.AddLines([Drawing.PointF[]]@(
+        (New-Object Drawing.PointF(190, 128)), (New-Object Drawing.PointF(230, 142)), (New-Object Drawing.PointF(230, 176)),
+        (New-Object Drawing.PointF(190, 228)), (New-Object Drawing.PointF(150, 176)), (New-Object Drawing.PointF(150, 142))))
+    $shield.CloseFigure()
+    $g.FillPath((New-Object Drawing.SolidBrush((Color '#22B573'))), $shield)
+    $g.DrawPath((Pen '#FFFFFF' 8), $shield)
+    $g.DrawLines((Pen '#FFFFFF' 11), [Drawing.PointF[]]@((New-Object Drawing.PointF(171, 175)), (New-Object Drawing.PointF(185, 190)), (New-Object Drawing.PointF(211, 160))))
+}
+
 # One icon image: PNG for 256 px, a 32-bit DIB below that. .NET's System.Drawing.Icon (used
 # by WinForms) cannot read PNG entries of the small sizes.
 function Encode-Entry([Drawing.Bitmap]$bmp) {
@@ -199,3 +220,4 @@ function Write-Icon([string]$file, [scriptblock]$draw) {
 Write-Icon (Join-Path $repo 'HyperQBatch\HyperQBatch.ico') ${function:Draw-Batch}
 Write-Icon (Join-Path $repo 'StressExamSplitter\StressExamSplitter.ico') ${function:Draw-Splitter}
 Write-Icon (Join-Path $repo 'PdfMerger\PdfMerger.ico') ${function:Draw-PdfMerger}
+Write-Icon (Join-Path $repo 'EcgDataMasker\EcgDataMasker.ico') ${function:Draw-Masker}

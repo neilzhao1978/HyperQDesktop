@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <!--
+    EcgDataMasker (心电数据脱敏): makes copies of Edan SE-1515 exports - the HL7 aECG / FDA-XML
+    files (rest and stress) and the PDF reports - with the patient information the user picks
+    hidden. Copied next to BspUniform1.exe after every build (CopyToLauncher.targets), so it
+    ships in System\. It needs PdfSharp 1.50 while the launcher's folder holds the Stress
+    code's PdfSharp 1.32, so PdfSharp 1.50 goes to DataMaskerLib\, which App.config names as
+    its codeBase (the same arrangement as PdfMerger).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>7.3</LangVersion>
+    <RootNamespace>EcgDataMasker</RootNamespace>
+    <AssemblyName>EcgDataMasker</AssemblyName>
+    <AssemblyTitle>心电数据脱敏</AssemblyTitle>
+    <Product>HyperQ</Product>
+    <Company>B.S.P.</Company>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <ApplicationIcon>EcgDataMasker.ico</ApplicationIcon>
+    <LauncherPrivateFolder>DataMaskerLib</LauncherPrivateFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PdfSharp" Version="1.50.5147" />
+  </ItemGroup>
+
+  <Target Name="CopyPdfSharpToPrivateFolder" AfterTargets="Build" BeforeTargets="CopyToLauncher">
+    <Copy SourceFiles="$(OutDir)PdfSharp.dll" DestinationFolder="$(OutDir)$(LauncherPrivateFolder)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Import Project="..\CopyToLauncher.targets" />
+</Project>

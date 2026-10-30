@@ -37,6 +37,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StressExamSplitter", "Stres
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StressExamSplitter.Tests", "BspUniform1Tests\StressExamSplitter.Tests\StressExamSplitter.Tests.csproj", "{D17D0571-4FC9-4D02-AAA2-DC39DCE26E05}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EcgDataMasker", "EcgDataMasker\EcgDataMasker.csproj", "{3B8E6F2C-9D41-4A7E-B5C3-6E1F0A2D8C47}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -157,6 +159,14 @@ Global
 		{D17D0571-4FC9-4D02-AAA2-DC39DCE26E05}.Release|Any CPU.Build.0 = Release|Any CPU
 		{D17D0571-4FC9-4D02-AAA2-DC39DCE26E05}.Release|x86.ActiveCfg = Release|x86
 		{D17D0571-4FC9-4D02-AAA2-DC39DCE26E05}.Release|x86.Build.0 = Release|x86
+		{3B8E6F2C-9D41-4A7E-B5C3-6E1F0A2D8C47}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3B8E6F2C-9D41-4A7E-B5C3-6E1F0A2D8C47}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3B8E6F2C-9D41-4A7E-B5C3-6E1F0A2D8C47}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3B8E6F2C-9D41-4A7E-B5C3-6E1F0A2D8C47}.Debug|x86.Build.0 = Debug|Any CPU
+		{3B8E6F2C-9D41-4A7E-B5C3-6E1F0A2D8C47}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3B8E6F2C-9D41-4A7E-B5C3-6E1F0A2D8C47}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3B8E6F2C-9D41-4A7E-B5C3-6E1F0A2D8C47}.Release|x86.ActiveCfg = Release|Any CPU
+		{3B8E6F2C-9D41-4A7E-B5C3-6E1F0A2D8C47}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
