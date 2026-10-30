@@ -93,7 +93,7 @@ namespace PrintPlugin
         // table, 心电图结论, 高频 QRS 分析结论 - and the 检查信息 card on the right
         // (ExamInfo.cs); the button bar along the bottom. The cards scroll when the screen is
         // too small for them. The same layout as the Stress form's.
-        private const string RISK_LEVEL_TITLE = "高频QRS静息检测报告";   // the remark's prefix, as printed
+        private const string RISK_LEVEL_TITLE = "高频QRS分析结论";       // the risk sentence's prefix, as printed
         private const string RISK_CARD_TITLE = "高频 QRS 分析结论";      // the card around it
         private const string ECG_CARD_TITLE = "心电图结论";
         private const int EXAM_INFO_COLUMN_WIDTH = 300;
@@ -1278,11 +1278,14 @@ namespace PrintPlugin
             }
         }
 
-        private static readonly Regex RiskLinePattern =
-            new Regex(Regex.Escape(RISK_LEVEL_TITLE) + "：(低风险|存在风险|中风险|高风险|极高风险)");
+        // A whole risk sentence: the current prefix (高频QRS分析结论, also written with spaces) or
+        // the one used before 2026-10-29 (高频QRS静息检测报告), a full-width or ASCII colon, and
+        // one of the five levels - e.g. "高频QRS静息检测报告：中风险".
+        private static readonly Regex RiskLinePattern = new Regex(
+            @"(?:高频QRS静息检测报告|高频\s*QRS\s*分析结论)\s*[：:]\s*(?:低风险|存在风险|中风险|高风险|极高风险)");
 
-        // The conclusion with its risk line set to riskLine: an existing one is replaced in place,
-        // otherwise the line goes first; suggestions and typed text are kept.
+        // The conclusion with its risk sentence set to riskLine. Every whole risk sentence found
+        // is replaced in place and everything else is kept; without one, the sentence goes on top.
         private static string ReplaceRiskLine(string text, string riskLine)
         {
             if (string.IsNullOrWhiteSpace(text))
@@ -1291,7 +1294,7 @@ namespace PrintPlugin
             }
             if (RiskLinePattern.IsMatch(text))
             {
-                return RiskLinePattern.Replace(text, riskLine, 1);
+                return RiskLinePattern.Replace(text, riskLine);
             }
             return riskLine + Environment.NewLine + text;
         }
