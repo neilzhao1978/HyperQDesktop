@@ -19,6 +19,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml.Linq;
@@ -89,10 +90,12 @@ namespace PrintPlugin
 
         // Layout (InitializeComponent), in the style of the launcher's settings dialog
         // (PrintFormStyle): the title band; cards on the left - 患者信息, 检测指标, the lead
-        // table, 常规心电图报告, 高频QRS静息检测报告 - and the 检查信息 card on the right
+        // table, 心电图结论, 高频 QRS 分析结论 - and the 检查信息 card on the right
         // (ExamInfo.cs); the button bar along the bottom. The cards scroll when the screen is
         // too small for them. The same layout as the Stress form's.
-        private const string RISK_LEVEL_TITLE = "高频QRS静息检测报告";   // also the remark's prefix
+        private const string RISK_LEVEL_TITLE = "高频QRS静息检测报告";   // the remark's prefix, as printed
+        private const string RISK_CARD_TITLE = "高频 QRS 分析结论";      // the card around it
+        private const string ECG_CARD_TITLE = "心电图结论";
         private const int EXAM_INFO_COLUMN_WIDTH = 300;
         private const int LEAD_COLUMN_WIDTH = 40;
         private TableLayoutPanel examInfoColumn;    // right column: 检查信息
@@ -290,7 +293,7 @@ namespace PrintPlugin
 
             TableLayoutPanel grpIndicators = PrintFormStyle.CreateCard(this.Font, "grpIndicators", "导联指标", dgvIndicators);
 
-            // ---- 常规心电图报告 ----
+            // ---- 心电图结论 (常规心电图报告) ----
             // Filled with the matched ENS exam's diag_result once the lookup answers (ApplyEnsExam).
             txtSTAnalysisRemark = new TextBox();
             txtSTAnalysisRemark.Text = "";
@@ -300,9 +303,9 @@ namespace PrintPlugin
             Wire(txtSTAnalysisRemark, "STAnalysisResult");
             PrintFormStyle.StyleTextBox(txtSTAnalysisRemark);
             txtSTAnalysisRemark.Margin = Padding.Empty;
-            grpSTAnalysis = PrintFormStyle.CreateCard(this.Font, "grpSTAnalysis", "常规心电图报告", txtSTAnalysisRemark);
+            grpSTAnalysis = PrintFormStyle.CreateCard(this.Font, "grpSTAnalysis", ECG_CARD_TITLE, txtSTAnalysisRemark);
 
-            // ---- 高频QRS静息检测报告 (risk level) ----
+            // ---- 高频 QRS 分析结论 (risk level) ----
             rbLowRisk = new RadioButton { Text = "低风险" };
             rbRiskExists = new RadioButton { Text = "存在风险" };
             rbMediumRisk = new RadioButton { Text = "中风险" };
@@ -339,7 +342,7 @@ namespace PrintPlugin
             Wire(finalAnalysisConclusion, "FinalAnalysisConclusion");
             PrintFormStyle.StyleTextBox(finalAnalysisConclusion);
 
-            grpRiskLevel = PrintFormStyle.CreateCard(this.Font, "grpRiskLevel", RISK_LEVEL_TITLE,
+            grpRiskLevel = PrintFormStyle.CreateCard(this.Font, "grpRiskLevel", RISK_CARD_TITLE,
                 PrintFormStyle.CreateStack("riskLevel", riskLevelRow, finalAnalysisConclusion));
             grpRiskLevel.Margin = Padding.Empty;
 
@@ -1266,11 +1269,31 @@ namespace PrintPlugin
 
             if (rb.Parent == riskLevelOptions)
             {
-                string remark = RISK_LEVEL_TITLE + "：" + rb.Text;
+                // Only the risk line changes. The whole conclusion used to be replaced and every
+                // ticked suggestion unticked, so choosing (or changing) the level after picking
+                // suggestions threw them away.
+                string remark = ReplaceRiskLine(finalAnalysisConclusion.Text, RISK_LEVEL_TITLE + "：" + rb.Text);
                 SetTextSilently(finalAnalysisConclusion, remark);
-                ClearAllAdviceChecks();
                 _data.FinalAnalysisConclusion = remark;
             }
+        }
+
+        private static readonly Regex RiskLinePattern =
+            new Regex(Regex.Escape(RISK_LEVEL_TITLE) + "：(低风险|存在风险|中风险|高风险|极高风险)");
+
+        // The conclusion with its risk line set to riskLine: an existing one is replaced in place,
+        // otherwise the line goes first; suggestions and typed text are kept.
+        private static string ReplaceRiskLine(string text, string riskLine)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return riskLine;
+            }
+            if (RiskLinePattern.IsMatch(text))
+            {
+                return RiskLinePattern.Replace(text, riskLine, 1);
+            }
+            return riskLine + Environment.NewLine + text;
         }
 
         private void RefreshRestingHeartRate()
