@@ -12,7 +12,8 @@ namespace PrintPlugin
     /// list (MedicineCatalog). Typing a name or its pinyin initials ("asp") lists the matching
     /// medicines under the box; ↑/↓ choose, Enter, Tab or a click takes one, Esc closes the
     /// list. The arrow at the box's right end, or ↓, shows the whole list. Several medicines
-    /// can be listed: the one being typed is the text after the last 、 , ， ; ； or space, and
+    /// can be listed: the one being typed is the text after the last 、 , ， ; ； or space (or
+    /// after a listed medicine, so letters typed right after a chosen one search again), and
     /// a chosen medicine replaces it, the field then being joined with 、. Any other text can
     /// still be typed, so a medicine missing from the list (or no list at all) still prints.
     /// The box stays a TextBox, so the form's own wiring (Wire, SetTextSilently) is unchanged.
@@ -224,8 +225,30 @@ namespace PrintPlugin
         // The medicine being typed: the text after the last separator.
         private string CurrentToken()
         {
+            string head;
+            return CurrentToken(out head);
+        }
+
+        // As above, with head the text before the token. Letters typed straight after a listed
+        // medicine ("阿司匹林a", typed after choosing 阿司匹林) are a new search, as if a
+        // separator came between them.
+        private string CurrentToken(out string head)
+        {
             string text = _box.Text;
-            return text.Substring(text.LastIndexOfAny(Separators) + 1).Trim();
+            int start = text.LastIndexOfAny(Separators) + 1;
+            string tail = text.Substring(start);
+            string trimmed = tail.TrimStart();
+            string medicine = Medicines
+                .Select((MedicineCatalog.Medicine m) => m.Name)
+                .Where((string name) => trimmed.Length > name.Length && trimmed.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending((string name) => name.Length)
+                .FirstOrDefault();
+            if (medicine != null)
+            {
+                start += tail.Length - trimmed.Length + medicine.Length;
+            }
+            head = text.Substring(0, start);
+            return text.Substring(start).Trim();
         }
 
         private void Show(string token, bool showAll)
@@ -242,7 +265,10 @@ namespace PrintPlugin
                 token = string.Empty;
             }
             _replaceToken = token.Length > 0;
+            string head;
+            CurrentToken(out head);
             HashSet<string> listed = new HashSet<string>(_box.Text.Split(Separators, StringSplitOptions.RemoveEmptyEntries)
+                .Concat(head.Split(Separators, StringSplitOptions.RemoveEmptyEntries))
                 .Select((string name) => name.Trim()), StringComparer.OrdinalIgnoreCase);
             listed.Remove(token);
             // Initials that start with the token first, then names that contain it.
@@ -298,12 +324,12 @@ namespace PrintPlugin
 
         private void Accept(string name)
         {
-            List<string> names = _box.Text.Split(Separators, StringSplitOptions.RemoveEmptyEntries)
+            // Replacing: keep what comes before the token; otherwise add to the whole text.
+            string head;
+            string token = CurrentToken(out head);
+            string kept = (_replaceToken && token.Length > 0) ? head : _box.Text;
+            List<string> names = kept.Split(Separators, StringSplitOptions.RemoveEmptyEntries)
                 .Select((string part) => part.Trim()).Where((string part) => part.Length > 0).ToList();
-            if (_replaceToken && CurrentToken().Length > 0 && names.Count > 0)
-            {
-                names.RemoveAt(names.Count - 1);
-            }
             names.Add(name);
             _accepting = true;
             _box.Text = string.Join(SEPARATOR, names);
