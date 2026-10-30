@@ -78,7 +78,10 @@ namespace PrintPlugin
         // (PrintFormStyle): the title band; cards on the left - 患者信息, 检测指标, the lead
         // table, ST, risk - and on the right 检查信息 (ExamInfo.cs) above the QRS card; the
         // button bar along the bottom. The cards scroll when the screen is too small for them.
-        private const string RISK_LEVEL_TITLE = "心肌细胞缺血风险等级";   // also the remark's prefix
+        private const string RISK_LEVEL_TITLE = "心肌细胞缺血风险等级";   // the remark's prefix, as printed
+        private const string RISK_CARD_TITLE = "风险等级";                // the card around it
+        private const string ST_CARD_TITLE = "运动负荷试验结论";
+        private const string QRS_CARD_TITLE = "高频QRS分析结论";
         private const int EXAM_INFO_COLUMN_WIDTH = 300;
         private const int LEAD_COLUMN_WIDTH = 40;
         private TableLayoutPanel examInfoColumn;    // right column: 检查信息 (row 0), QRS card (row 1)
@@ -312,7 +315,7 @@ namespace PrintPlugin
             txtSTAnalysisRemark.Height = 52;
             Wire(txtSTAnalysisRemark, "STAnalysisResult");
             PrintFormStyle.StyleTextBox(txtSTAnalysisRemark);
-            grpSTAnalysis = PrintFormStyle.CreateCard(this.Font, "grpSTAnalysis", "运动负荷ST段心肌缺血数据分析",
+            grpSTAnalysis = PrintFormStyle.CreateCard(this.Font, "grpSTAnalysis", ST_CARD_TITLE,
                 PrintFormStyle.CreateStack("stAnalysis",
                     PrintFormStyle.CreateOptions("stAnalysisOptions", rbPositive, rbNegative, rbSuspectedPositive),
                     txtSTAnalysisRemark));
@@ -326,7 +329,7 @@ namespace PrintPlugin
             TableLayoutPanel qrsFields = PrintFormStyle.CreateFieldGrid("qrsFields", 1, 100);
             txtPositiveCritical = new TextBox();
             Field(qrsFields, 0, 0, "阳性/临界导联:", txtPositiveCritical, "QRSAnalysisResult");
-            grpQRSAnalysis = PrintFormStyle.CreateCard(this.Font, "grpQRSAnalysis", "高频QRS心肌缺血数据分析", qrsFields);
+            grpQRSAnalysis = PrintFormStyle.CreateCard(this.Font, "grpQRSAnalysis", QRS_CARD_TITLE, qrsFields);
             grpQRSAnalysis.Margin = Padding.Empty;
 
             // ---- Risk Level group ----
@@ -365,7 +368,7 @@ namespace PrintPlugin
             Wire(finalAnalysisConclusion, "FinalAnalysisConclusion");
             PrintFormStyle.StyleTextBox(finalAnalysisConclusion);
 
-            grpRiskLevel = PrintFormStyle.CreateCard(this.Font, "grpRiskLevel", RISK_LEVEL_TITLE,
+            grpRiskLevel = PrintFormStyle.CreateCard(this.Font, "grpRiskLevel", RISK_CARD_TITLE,
                 PrintFormStyle.CreateStack("riskLevel", riskLevelRow, finalAnalysisConclusion));
             grpRiskLevel.Margin = Padding.Empty;
 
@@ -1394,20 +1397,17 @@ namespace PrintPlugin
             if (rb == rbPositive)
             {
                 _data.STFlag = "Positive";
-                SetTextSilently(txtSTAnalysisRemark, "阳性");
-                _data.STAnalysisResult = "阳性";
+                SetStResult("阳性");
             }
             else if (rb == rbNegative)
             {
                 _data.STFlag = "Negative";
-                SetTextSilently(txtSTAnalysisRemark, "阴性");
-                _data.STAnalysisResult = "阴性";
+                SetStResult("阴性");
             }
             else if (rb == rbSuspectedPositive)
             {
                 _data.STFlag = "SuspectedNegative";
-                SetTextSilently(txtSTAnalysisRemark, "可疑阳性");
-                _data.STAnalysisResult = "可疑阳性";
+                SetStResult("可疑阳性");
             }
 
             // ---------- risk-level group ----------
@@ -1432,41 +1432,55 @@ namespace PrintPlugin
                 _data.RiskLevel = "ExtremelyHighRisk";
             }
 
-            // Whichever risk radio just became checked ⇒ build the remark
+            // Whichever risk radio just became checked ⇒ set the risk line of the conclusion.
+            // Only that line changes: suggestions ticked in first and typed text stay. A conclusion
+            // that had no risk line yet (suggestions picked before the level) used to get none.
             if (rb.Parent == riskLevelOptions)      // i.e. came from that group
             {
-                bool IsEmptyConclusion = string.IsNullOrEmpty(finalAnalysisConclusion.Text);
-
-                if (IsEmptyConclusion) {
-                    // If the conclusion box is empty, just set the remark
-                    string remark = RISK_LEVEL_TITLE + "：" + rb.Text;   // Chinese colon
-                    SetTextSilently(finalAnalysisConclusion, remark);
-                    _data.FinalAnalysisConclusion = remark;
-                }
-                else
-                {
-                    string remark = finalAnalysisConclusion.Text;
-                    string shortRemark = RISK_LEVEL_TITLE + "：" + rb.Text + "";
-                    string pattern = @"心肌细胞缺血风险等级：(低风险|存在风险|中风险|高风险|极高风险)";
-
-                    // Check if the pattern exists and replace it
-                    if (Regex.IsMatch(remark, pattern))
-                    {
-                        // This replaces the found pattern (e.g., "心肌细胞缺血风险等级：中风险") 
-                        // with the new shortRemark (e.g., "心肌细胞缺血风险等级：高风险; ")
-                        remark = Regex.Replace(remark, pattern, shortRemark);
-                        SetTextSilently(finalAnalysisConclusion, remark);
-                        _data.FinalAnalysisConclusion = remark;
-                    }
-                    else
-                    {
-                        // Optional: If the pattern wasn't found, you might want to prepend/append it?
-                        // If not, simply leave this empty.
-                        SetTextSilently(finalAnalysisConclusion, remark);
-                        _data.FinalAnalysisConclusion = remark;
-                    }
-                }
+                string remark = ReplaceLine(finalAnalysisConclusion.Text, RiskLinePattern, RISK_LEVEL_TITLE + "：" + rb.Text);
+                SetTextSilently(finalAnalysisConclusion, remark);
+                _data.FinalAnalysisConclusion = remark;
             }
+        }
+
+        private static readonly Regex RiskLinePattern =
+            new Regex(Regex.Escape(RISK_LEVEL_TITLE) + "：(低风险|存在风险|中风险|高风险|极高风险)");
+
+        // A line that is only an ST result, as SetStResult writes it. The lookahead leaves the line
+        // break ("\r\n") alone; "\s*$" would eat its "\r".
+        private static readonly Regex StResultLinePattern = new Regex(@"^(阳性|阴性|可疑阳性)[ \t]*(?=\r?$)", RegexOptions.Multiline);
+
+        // The text with the part matching pattern replaced by line; without a match the line goes
+        // first. Everything else in the text is kept.
+        private static string ReplaceLine(string text, Regex pattern, string line)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return line;
+            }
+            if (pattern.IsMatch(text))
+            {
+                return pattern.Replace(text, line, 1);
+            }
+            return line + Environment.NewLine + text;
+        }
+
+        // 阳性 / 阴性 / 可疑阳性 as the first line of the ST conclusion. The remark under it (Edan's
+        // ST results, or what the operator typed) is kept; it used to be replaced by the word.
+        private void SetStResult(string result)
+        {
+            string remark = ReplaceLine(txtSTAnalysisRemark.Text, StResultLinePattern, result);
+            SetTextSilently(txtSTAnalysisRemark, remark);
+            _data.STAnalysisResult = remark;
+        }
+
+        // The ST result chosen so far, or null.
+        private string CheckedStResult()
+        {
+            if (rbPositive.Checked) return rbPositive.Text;
+            if (rbNegative.Checked) return rbNegative.Text;
+            if (rbSuspectedPositive.Checked) return rbSuspectedPositive.Text;
+            return null;
         }
 
         /// <summary>

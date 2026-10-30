@@ -382,8 +382,12 @@ namespace PrintPlugin
 
             // A new report gets Edan's ST results as the ST remark; a saved report keeps its own.
             string stRemark = BuildStRemark(exam);
+            // An ST result already chosen stays as its first line (SetStResult).
             if (!_loadedFromReport && stRemark.Length > 0)
-                txtSTAnalysisRemark.Text = stRemark;
+            {
+                string chosenStResult = CheckedStResult();
+                txtSTAnalysisRemark.Text = (chosenStResult != null) ? ReplaceLine(stRemark, StResultLinePattern, chosenStResult) : stRemark;
+            }
 
             // A copy cached in the _bsp stands in when the database gave no answer.
             lblEnsStatus.Text = "已匹配ENS检查 " + exam.ExamId + "（" + DescribeMatch(exam.MatchedBy)
