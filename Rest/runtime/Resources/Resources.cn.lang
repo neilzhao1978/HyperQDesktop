@@ -8,8 +8,8 @@
     <Label name="Settings" value="设置" />
     <Label name="About" value="关于" />
     <Label name="UserGuide" value="用户指南" />
-    <Label name="Male" value="男性" />
-    <Label name="Female" value="女性" />
+    <Label name="Male" value="男" />
+    <Label name="Female" value="女" />
     <Label name="QRSDuration" value="高频QRS时限: " />
     <Label name="LabelPositiveLeads" value="" />
     <Label name="LabelLeadsPositive" value="导联" />
