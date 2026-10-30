@@ -139,6 +139,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="BspProperties.cs" />
+    <Compile Include="ReportPageOrder.cs" />
     <Compile Include="StressReportFactory.cs" />
     <Compile Include="PdfSaveLocation.cs" />
     <Compile Include="LauncherDatabase.cs" />

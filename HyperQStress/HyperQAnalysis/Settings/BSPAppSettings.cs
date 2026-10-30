@@ -153,32 +153,11 @@ namespace HyperQAnalysis.Settings
 				}
 				FileStream fileStream = new FileStream(propFile, FileMode.Open, FileAccess.Read);
 				StreamReader streamReader = new StreamReader(fileStream);
-				StringBuilder contentBuilder = new StringBuilder();
 				string fileContents = streamReader.ReadToEnd();
-				if (fileContents.Contains(key))
-				{
-					string[] lines = Regex.Split(fileContents, "\r\n|\r|\n");
-					foreach (string line in lines)
-					{
-						if (line.Trim().StartsWith(key))
-						{
-							contentBuilder.AppendLine(key + " " + param);
-						}
-						else if (!string.IsNullOrEmpty(line))
-						{
-							contentBuilder.AppendLine(line);
-						}
-					}
-				}
-				else
-				{
-					contentBuilder.AppendLine(fileContents.TrimEnd('\r', '\n'));
-					contentBuilder.Append(key + " " + param);
-				}
 				streamReader.Close();
 				fileStream.Close();
 				StreamWriter streamWriter = new StreamWriter(new FileStream(propFile, FileMode.Truncate, FileAccess.Write));
-				streamWriter.Write(contentBuilder.ToString().Trim('\n'));
+				streamWriter.Write(SetPropertyLine(fileContents, key, param));
 				streamWriter.Close();
 				_log.Info("Setting changed: " + key + " = " + ((key == "PASSWORD" || key == "LICENSE") ? "(hidden)" : param) + " (" + propFile + ")");
 			}
@@ -188,6 +167,47 @@ namespace HyperQAnalysis.Settings
 				success = false;
 			}
 			return success;
+		}
+
+		// bsp.properties holds one "KEY value" pair per line, the value running to the end of the
+		// line. A line whose first non-blank character is '#' is a comment: every reader ignores
+		// it (its first word is no key) and saving a setting keeps it, like blank lines. A '#'
+		// after a value is part of the value (a password or path may contain one).
+		private static string LineKey(string line)
+		{
+			string trimmed = line.Trim();
+			if (trimmed.Length == 0 || trimmed[0] == '#')
+			{
+				return null;
+			}
+			int end = trimmed.IndexOfAny(new char[2] { ' ', '\t' });
+			return (end < 0) ? trimmed : trimmed.Substring(0, end);
+		}
+
+		// The file's text with every line of key set to "key value", or that line appended when
+		// there is none; all other lines, comments and blank lines included, stay as they are.
+		private static string SetPropertyLine(string fileContents, string key, string value)
+		{
+			StringBuilder contentBuilder = new StringBuilder();
+			bool written = false;
+			foreach (string line in Regex.Split(fileContents, "\r\n|\r|\n"))
+			{
+				if (string.Equals(LineKey(line), key, StringComparison.OrdinalIgnoreCase))
+				{
+					contentBuilder.AppendLine(key + " " + value);
+					written = true;
+				}
+				else
+				{
+					contentBuilder.AppendLine(line);
+				}
+			}
+			string text = contentBuilder.ToString().TrimEnd('\r', '\n');
+			if (!written)
+			{
+				text = ((text.Length > 0) ? (text + Environment.NewLine) : "") + key + " " + value;
+			}
+			return text;
 		}
 
 		public static string GetPropFile()

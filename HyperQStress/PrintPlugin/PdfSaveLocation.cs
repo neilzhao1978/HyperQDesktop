@@ -76,7 +76,7 @@ namespace PrintPlugin
                         rebuilt.AppendLine(KEY + " " + directory);
                         replaced = true;
                     }
-                    else if (!string.IsNullOrEmpty(line))
+                    else
                     {
                         rebuilt.AppendLine(line);
                     }

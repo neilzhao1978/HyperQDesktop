@@ -27,7 +27,13 @@ namespace HyperQAnalysis.Printouts
 		private PrintController _controller;
 		private ContinuationPrintDocument _continuation;
 		private int _formPageCount;
+		private int _formPageIndex;
+		private bool _reportPagesDone;
 		private const int SEGMENT_DURATION_IN_SEC = 10;
+
+		// True: the chained report (table) pages print before the form (waveform) page. Set by
+		// the print plugin from PRINT_PAGE_ORDER in bsp.properties before Execute; default false.
+		public bool ReportPagesFirst { get; set; }
 		private const int NUMBER_OF_LEADS = 12;
 		private const int TEMPLATE_LENGTH = 500;
 
@@ -108,7 +114,7 @@ namespace HyperQAnalysis.Printouts
 				_paperWidth = printDocument.DefaultPageSettings.Bounds.Width;
 				_paperHeight = printDocument.DefaultPageSettings.Bounds.Height;
 				_formPageCount = 1;
-				_log.Info($"Printing document '{documentName}' to '{printDocument.PrinterSettings.PrinterName}'" + ((_continuation != null) ? " with chained report pages" : "") + (string.IsNullOrEmpty(pdfOutputPath) ? "" : $", PDF file '{pdfOutputPath}'"));
+				_log.Info($"Printing document '{documentName}' to '{printDocument.PrinterSettings.PrinterName}'" + ((_continuation != null) ? (ReportPagesFirst ? " with chained report pages first" : " with chained report pages") : "") + (string.IsNullOrEmpty(pdfOutputPath) ? "" : $", PDF file '{pdfOutputPath}'"));
 				printDocument.DocumentName = documentName;
 				printDocument.BeginPrint += PrintDocument_BeginPrint;
 				printDocument.QueryPageSettings += PrintDocument_QueryPageSettings;
@@ -122,15 +128,27 @@ namespace HyperQAnalysis.Printouts
 		private void PrintDocument_BeginPrint(object sender, PrintEventArgs e)
 		{
 			_iCurrentPageIndex = 0;
+			_formPageIndex = 0;
+			_reportPagesDone = false;
 			if (_continuation != null)
 			{
 				_continuation.RaiseBeginPrint(e);
 			}
 		}
 
+		// Whether the next page is one of the chained report pages.
+		private bool IsReportPage()
+		{
+			if (_continuation == null)
+			{
+				return false;
+			}
+			return ReportPagesFirst ? !_reportPagesDone : _formPageIndex >= _formPageCount;
+		}
+
 		private void PrintDocument_QueryPageSettings(object sender, QueryPageSettingsEventArgs e)
 		{
-			if (_continuation != null && _iCurrentPageIndex >= _formPageCount)
+			if (IsReportPage())
 			{
 				_continuation.RaiseQueryPageSettings(e);
 			}
@@ -153,10 +171,16 @@ namespace HyperQAnalysis.Printouts
 
 		private void PrintDocument_PrintPage(object sender, PrintPageEventArgs e)
 		{
-			if (_continuation != null && _iCurrentPageIndex >= _formPageCount)
+			if (IsReportPage())
 			{
 				_continuation.RaisePrintPage(e);
 				_iCurrentPageIndex++;
+				if (ReportPagesFirst && !e.HasMorePages)
+				{
+					// Report done; the form page follows.
+					_reportPagesDone = true;
+					e.HasMorePages = true;
+				}
 				return;
 			}
 			Rectangle rectangle = new Rectangle(e.PageBounds.Location, e.PageBounds.Size);
@@ -164,20 +188,22 @@ namespace HyperQAnalysis.Printouts
 			e.Graphics.SetClip(rectangle);
 			Point ptOffset = new Point(-printOffsets[0].X, -printOffsets[0].Y);
 			ptOffset.Offset(rectangle.X, rectangle.Y);
-			switch (_iCurrentPageIndex)
+			bool reportFollows = _continuation != null && !ReportPagesFirst;
+			switch (_formPageIndex)
 			{
 			default:
-				e.HasMorePages = _continuation != null;
+				e.HasMorePages = reportFollows;
 				break;
 			case 1:
 				DrawForm_page2(e.Graphics, ptOffset);
-				e.HasMorePages = _continuation != null;
+				e.HasMorePages = reportFollows;
 				break;
 			case 0:
 				DrawForm_page1(e.Graphics, ptOffset);
-				e.HasMorePages = _continuation != null;
+				e.HasMorePages = reportFollows;
 				break;
 			}
+			_formPageIndex++;
 			_iCurrentPageIndex++;
 		}
 
