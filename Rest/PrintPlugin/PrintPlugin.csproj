@@ -199,6 +199,7 @@
     <Compile Include="DataItem.cs" />
     <Compile Include="RestReportFactory.cs" />
     <Compile Include="BspProperties.cs" />
+    <Compile Include="ReportPageOrder.cs" />
     <Compile Include="RestMedicalAnalysisForm.ExamInfo.cs">
       <DependentUpon>RestMedicalAnalysisForm.cs</DependentUpon>
       <SubType>Form</SubType>

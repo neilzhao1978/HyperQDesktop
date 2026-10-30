@@ -32,6 +32,12 @@ namespace HyperQAnalysisRest.Printouts
 		private List<Color> colors = new List<Color>();
 		private ContinuationPrintDocument _continuation;
 		private int _formPageCount;
+		private int _formPageIndex;
+		private bool _reportPagesDone;
+
+		// True: the chained report (table) pages print before the form (waveform) page(s). Set by
+		// the print plugin from PRINT_PAGE_ORDER in bsp.properties before Execute; default false.
+		public bool ReportPagesFirst { get; set; }
 
 		// Windows' built-in PDF printer driver, used by Execute(continuation, pdfOutputPath).
 		public static readonly string PDF_PRINTER_NAME = "Microsoft Print to PDF";
@@ -108,7 +114,7 @@ namespace HyperQAnalysisRest.Printouts
 				_paperWidth = printDocument.DefaultPageSettings.Bounds.Width;
 				_paperHeight = printDocument.DefaultPageSettings.Bounds.Height;
 				_formPageCount = (int)Math.Ceiling((double)_frm.Width / (double)_paperWidth) * (int)Math.Ceiling((double)_frm.Height / (double)_paperHeight);
-				_log.Info($"Printing document '{documentName}' to '{printDocument.PrinterSettings.PrinterName}'" + ((_continuation != null) ? " with chained report pages" : "") + (string.IsNullOrEmpty(pdfOutputPath) ? "" : $", PDF file '{pdfOutputPath}'"));
+				_log.Info($"Printing document '{documentName}' to '{printDocument.PrinterSettings.PrinterName}'" + ((_continuation != null) ? (ReportPagesFirst ? " with chained report pages first" : " with chained report pages") : "") + (string.IsNullOrEmpty(pdfOutputPath) ? "" : $", PDF file '{pdfOutputPath}'"));
                 printDocument.DocumentName = documentName;
                 printDocument.BeginPrint += PrintDocument_BeginPrint;
 				printDocument.QueryPageSettings += PrintDocument_QueryPageSettings;
@@ -122,10 +128,22 @@ namespace HyperQAnalysisRest.Printouts
 		private void PrintDocument_BeginPrint(object sender, PrintEventArgs e)
 		{
 			_iCurrentPageIndex = 0;
+			_formPageIndex = 0;
+			_reportPagesDone = false;
 			if (_continuation != null)
 			{
 				_continuation.RaiseBeginPrint(e);
 			}
+		}
+
+		// Whether the next page is one of the chained report pages.
+		private bool IsReportPage()
+		{
+			if (_continuation == null)
+			{
+				return false;
+			}
+			return ReportPagesFirst ? !_reportPagesDone : _formPageIndex >= _formPageCount;
 		}
 
 		public void ThreadPoolPrintCallback(object printDocObj)
@@ -145,7 +163,7 @@ namespace HyperQAnalysisRest.Printouts
 
 		private void PrintDocument_QueryPageSettings(object sender, QueryPageSettingsEventArgs e)
 		{
-			if (_continuation != null && _iCurrentPageIndex >= _formPageCount)
+			if (IsReportPage())
 			{
 				_continuation.RaiseQueryPageSettings(e);
 			}
@@ -153,20 +171,27 @@ namespace HyperQAnalysisRest.Printouts
 
 		private void PrintDocument_PrintPage(object sender, PrintPageEventArgs e)
 		{
-			if (_continuation != null && _iCurrentPageIndex >= _formPageCount)
+			if (IsReportPage())
 			{
 				_continuation.RaisePrintPage(e);
 				_iCurrentPageIndex++;
+				if (ReportPagesFirst && !e.HasMorePages)
+				{
+					// Report done; the form page(s) follow.
+					_reportPagesDone = true;
+					e.HasMorePages = true;
+				}
 				return;
 			}
 			Rectangle pageRect = new Rectangle(e.PageBounds.Location, e.PageBounds.Size);
 			Point[] pageOffsets = GeneratePrintingOffsets(pageRect);
 			_formPageCount = pageOffsets.Length;
 			e.Graphics.SetClip(pageRect);
-			Point ptOffset = new Point(-pageOffsets[_iCurrentPageIndex].X, -pageOffsets[_iCurrentPageIndex].Y);
+			Point ptOffset = new Point(-pageOffsets[_formPageIndex].X, -pageOffsets[_formPageIndex].Y);
 			ptOffset.Offset(pageRect.X, pageRect.Y);
 			DrawForm(e.Graphics, ptOffset);
-			e.HasMorePages = _iCurrentPageIndex < pageOffsets.Length - 1 || _continuation != null;
+			e.HasMorePages = _formPageIndex < pageOffsets.Length - 1 || (_continuation != null && !ReportPagesFirst);
+			_formPageIndex++;
 			_iCurrentPageIndex++;
 		}
 
