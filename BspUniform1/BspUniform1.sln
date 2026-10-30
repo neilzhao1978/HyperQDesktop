@@ -31,6 +31,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZoeHisConnector", "ZoeHisCo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PdfMerger", "PdfMerger\PdfMerger.csproj", "{113480C6-E56E-4C46-B30D-DC52B0FB820B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HyperQBatch", "HyperQBatch\HyperQBatch.csproj", "{7D2F4B1A-3C5E-4E8B-9A61-2B7C0D9E4F31}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -127,6 +129,14 @@ Global
 		{113480C6-E56E-4C46-B30D-DC52B0FB820B}.Release|Any CPU.Build.0 = Release|Any CPU
 		{113480C6-E56E-4C46-B30D-DC52B0FB820B}.Release|x86.ActiveCfg = Release|Any CPU
 		{113480C6-E56E-4C46-B30D-DC52B0FB820B}.Release|x86.Build.0 = Release|Any CPU
+		{7D2F4B1A-3C5E-4E8B-9A61-2B7C0D9E4F31}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7D2F4B1A-3C5E-4E8B-9A61-2B7C0D9E4F31}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7D2F4B1A-3C5E-4E8B-9A61-2B7C0D9E4F31}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7D2F4B1A-3C5E-4E8B-9A61-2B7C0D9E4F31}.Debug|x86.Build.0 = Debug|Any CPU
+		{7D2F4B1A-3C5E-4E8B-9A61-2B7C0D9E4F31}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7D2F4B1A-3C5E-4E8B-9A61-2B7C0D9E4F31}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7D2F4B1A-3C5E-4E8B-9A61-2B7C0D9E4F31}.Release|x86.ActiveCfg = Release|Any CPU
+		{7D2F4B1A-3C5E-4E8B-9A61-2B7C0D9E4F31}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

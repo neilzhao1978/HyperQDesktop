@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <!--
+    HyperQBatch: batch analysis and reports for a folder of recordings, a GUI over the
+    analyzers' command-line tools (HyperQAnalysisCli / HyperQAnalysisRestCli and
+    HyperQReportCli / HyperQReportRestCli). It starts those as child processes and loads
+    none of their assemblies, so it needs no reference to the analyzers. Packaged as
+    System\HyperQBatch\ (tools\New-HyperQPackage.ps1).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>7.3</LangVersion>
+    <RootNamespace>HyperQBatch</RootNamespace>
+    <AssemblyName>HyperQBatch</AssemblyName>
+    <AssemblyTitle>HyperQ 批量分析</AssemblyTitle>
+    <Product>HyperQ</Product>
+    <Company>B.S.P.</Company>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Configuration" />
+  </ItemGroup>
+</Project>
