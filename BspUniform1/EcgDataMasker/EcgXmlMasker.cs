@@ -162,13 +162,34 @@ namespace EcgDataMasker
             string extension = Path.GetExtension(fileName);
             string name = Path.GetFileNameWithoutExtension(fileName);
             MaskOptions options = session.Options;
-            if (options.Has(MaskField.Name) && patient.Name.Length > 0)
+            // This file's patient first, then everyone else of the run: a report may be named
+            // after a patient it could not be matched to by its content.
+            foreach (PatientIdentity p in new[] { patient }.Concat(session.Patients).Where((PatientIdentity x) => x != null))
             {
-                name = name.Replace(patient.Name, session.MaskedName(patient.Name));
+                if (options.Has(MaskField.Name) && p.Name.Length >= 2)
+                {
+                    name = name.Replace(p.Name, session.MaskedName(p.Name));
+                }
+                if (options.Has(MaskField.PatientId) && p.PatientId.Length >= 4)
+                {
+                    name = ReplaceNumber(name, p.PatientId, session.MaskedNumber(p.PatientId));
+                }
+                if (options.Has(MaskField.ExamId))
+                {
+                    foreach (string examId in p.ExamIds.Where((string e) => e.Length >= 4))
+                    {
+                        name = ReplaceNumber(name, examId, session.MaskedNumber(examId));
+                    }
+                }
             }
-            if (options.Has(MaskField.PatientId) && patient.PatientId.Length > 0)
+            if (options.Has(MaskField.Name))
             {
-                name = ReplaceNumber(name, patient.PatientId, session.MaskedNumber(patient.PatientId));
+                // An Edan name whose patient is unknown: "<name>-yyyyMMdd-HHmmss...".
+                Match edan = EdanFileName.Match(name);
+                if (edan.Success && !IsMaskedName(edan.Groups[1].Value, options))
+                {
+                    name = session.MaskedName(edan.Groups[1].Value) + name.Substring(edan.Groups[1].Length);
+                }
             }
             if (options.Has(MaskField.ExamDate))
             {
@@ -183,6 +204,13 @@ namespace EcgDataMasker
                 name = Regex.Replace(name, @"[-_ ]?[男女](?=$|[-_ .])", "");
             }
             return name + extension;
+        }
+
+        private static readonly Regex EdanFileName = new Regex(@"^([^-_]+?)(?=[-_ ]\d{8}[-_ ]\d{6})", RegexOptions.Compiled);
+
+        private static bool IsMaskedName(string text, MaskOptions options)
+        {
+            return Regex.IsMatch(text, "^" + Regex.Escape(options.NamePrefix) + @"\d{3,}$");
         }
 
         internal static string ShiftDate(string yyyyMMdd, MaskSession session)

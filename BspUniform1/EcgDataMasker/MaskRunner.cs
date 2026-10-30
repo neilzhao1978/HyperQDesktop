@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -36,7 +37,8 @@ namespace EcgDataMasker
     /// Masks the files of one run in order on a worker thread: first the identity of every XML
     /// is read (so a patient's reports know the values to hide even when they come first), then
     /// each file is written to the output folder and checked once more for the original values.
-    /// The originals are never changed.
+    /// The originals are not changed, unless outputFolder is null: then each file is replaced
+    /// by its masked copy (under the masked name, in the same folder).
     /// </summary>
     internal sealed class MaskRunner
     {
@@ -48,6 +50,7 @@ namespace EcgDataMasker
         public event Action<MaskJob> JobChanged;
         public event Action Finished;
 
+        /// <param name="outputFolder">Where the masked copies go; null to replace the originals.</param>
         public MaskRunner(List<MaskJob> jobs, string outputFolder, MaskOptions options)
         {
             _jobs = jobs;
@@ -74,7 +77,14 @@ namespace EcgDataMasker
             {
                 MaskLog.Info("Masking " + _jobs.Count + " files; fields: " + string.Join(",", _session.Options.Fields.OrderBy(f => f))
                     + (_session.Options.Has(MaskField.ExamDate) ? "; dates shifted" : ""));
-                Directory.CreateDirectory(_outputFolder);
+                if (_outputFolder != null)
+                {
+                    Directory.CreateDirectory(_outputFolder);
+                }
+                else
+                {
+                    MaskLog.Info("Replacing the original files");
+                }
                 foreach (MaskJob job in _jobs.Where((MaskJob j) => j.Kind == InputKind.EcgXml))
                 {
                     try
@@ -117,7 +127,10 @@ namespace EcgDataMasker
 
         private void Process(MaskJob job, HashSet<string> written)
         {
-            string temp = Path.Combine(_outputFolder, "~masking-" + Guid.NewGuid().ToString("N") + ".tmp");
+            // In place, the masked copy is written beside the original and only then replaces it,
+            // so a failure leaves the original as it was.
+            string folder = _outputFolder ?? Path.GetDirectoryName(job.Source);
+            string temp = Path.Combine(folder, "~masking-" + Guid.NewGuid().ToString("N") + ".tmp");
             try
             {
                 int replaced;
@@ -137,19 +150,56 @@ namespace EcgDataMasker
                 }
 
                 string name = EcgXmlMasker.MaskedFileName(Path.GetFileName(job.Source), patient, _session);
-                string target = UniquePath(Path.Combine(_outputFolder, name), job.Source, written);
-                File.Move(temp, target);
+                string target;
+                string sourceLeft = null;
+                if (_outputFolder == null && string.Equals(name, Path.GetFileName(job.Source), StringComparison.OrdinalIgnoreCase))
+                {
+                    // In place, same name: the masked copy takes the original's place.
+                    target = job.Source;
+                    File.Replace(temp, target, null);
+                }
+                else
+                {
+                    target = UniquePath(Path.Combine(folder, name), job.Source, written);
+                    File.Move(temp, target);
+                    if (_outputFolder == null)
+                    {
+                        // In place under the masked name: the original goes.
+                        try
+                        {
+                            File.Delete(job.Source);
+                        }
+                        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                        {
+                            sourceLeft = ex.Message;
+                        }
+                    }
+                }
                 written.Add(target);
                 job.Output = target;
 
                 List<string> originals = Originals(_session.Options, job.Kind == InputKind.EcgXml ? new[] { patient } : _session.Patients.ToArray());
                 List<string> left = job.Kind == InputKind.EcgXml ? EcgXmlMasker.Leftovers(target, originals) : PdfReportMasker.Leftovers(target, originals);
+                // The output's file name must not give anyone away either.
+                string outputName = Path.GetFileNameWithoutExtension(target);
+                List<string> leftInName = Originals(_session.Options, _session.Patients.ToArray()).Distinct()
+                    .Where((string o) => o.All(char.IsDigit) ? Regex.IsMatch(outputName, "(?<![0-9])" + Regex.Escape(o) + "(?![0-9])") : outputName.Contains(o))
+                    .ToList();
+                if (leftInName.Count > 0)
+                {
+                    left.Add("文件名");
+                }
                 string summary = "替换 " + replaced + " 处" + (removed > 0 ? "，删除 " + removed + " 处" : "");
                 if (patient.IsEmpty && job.Kind == InputKind.PdfReport)
                 {
                     summary += "；未找到对应的患者信息，只隐藏了日期等通用内容";
                 }
-                if (left.Count > 0)
+                if (sourceLeft != null)
+                {
+                    MaskLog.Warn("File " + (job.Index + 1) + ": the original could not be deleted");
+                    Set(job, JobState.Warning, summary + "；注意：原文件无法删除，请手动删除");
+                }
+                else if (left.Count > 0)
                 {
                     MaskLog.Warn("File " + (job.Index + 1) + ": " + left.Count + " original values are still in the output");
                     Set(job, JobState.Warning, summary + "；注意：输出中仍有 " + left.Count + " 处原始信息，请检查");

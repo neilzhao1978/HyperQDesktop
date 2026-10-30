@@ -33,6 +33,9 @@ namespace EcgDataMasker
         private TableLayoutPanel _settingsPanel;
         private TextBox _namePrefix;
         private TextBox _outputFolder;
+        private Button _browseOutput;
+        private CheckBox _replaceOriginals;
+        private Label _outputHint;
         private Label _summary;
         private DataGridView _grid;
         private Button _addFiles;
@@ -166,12 +169,13 @@ namespace EcgDataMasker
                 options.Fields.Add(kv.Key);
             }
             string output = _outputFolder.Text.Trim();
+            bool inPlace = _replaceOriginals.Checked;
             string problem = null;
             if (_jobs.All((MaskJob j) => j.Kind == InputKind.Unsupported)) problem = "请先添加要脱敏的心电 XML 文件或 PDF 报告。";
             else if (options.Fields.Count == 0) problem = "请至少选择一项要隐藏的信息。";
             else if (options.Has(MaskField.Name) && options.NamePrefix.Length == 0) problem = "请填写替换姓名用的前缀，例如“受检者”。";
-            else if (output.Length == 0) problem = "请选择输出文件夹。";
-            else
+            else if (!inPlace && output.Length == 0) problem = "请选择输出文件夹。";
+            else if (!inPlace)
             {
                 try
                 {
@@ -187,7 +191,17 @@ namespace EcgDataMasker
                 MessageBox.Show(this, problem, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            SaveSettings(options, output);
+            if (inPlace)
+            {
+                int count = _jobs.Count((MaskJob j) => j.Kind != InputKind.Unsupported);
+                if (MessageBox.Show(this, "将直接修改 " + count + " 个原始文件：脱敏后的内容替换原文件，文件名也会脱敏。\n"
+                    + "原始信息将无法恢复。如需保留原始数据，请先备份，或取消“直接替换原文件”。\n\n确定要替换原文件吗？",
+                    Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.OK)
+                {
+                    return;
+                }
+            }
+            SaveSettings(options, inPlace ? _settings.OutputFolder : output);
 
             foreach (MaskJob job in _jobs)
             {
@@ -196,7 +210,7 @@ namespace EcgDataMasker
                 job.Message = job.Kind == InputKind.Unsupported ? "不是心电XML或PDF文件，将跳过" : "";
             }
             RefreshGrid();
-            _runner = new MaskRunner(_jobs, output, options);
+            _runner = new MaskRunner(_jobs, inPlace ? null : output, options);
             _runner.JobChanged += job => BeginInvokeSafe(() => ShowJob(job));
             _runner.Finished += () => BeginInvokeSafe(OnFinished);
             _runner.Start();
@@ -236,7 +250,9 @@ namespace EcgDataMasker
             string message = "脱敏完成：" + done + " 个文件通过检查";
             if (warned > 0) message += "，" + warned + " 个需要检查（见“说明”）";
             if (failed > 0) message += "，" + failed + " 个失败";
-            message += "。\n\n输出文件夹：" + _outputFolder.Text.Trim() + "\n原始文件未做任何修改。";
+            message += _replaceOriginals.Checked
+                ? "。\n\n原文件已被脱敏后的文件替换（失败的文件保持原样）。"
+                : "。\n\n输出文件夹：" + _outputFolder.Text.Trim() + "\n原始文件未做任何修改。";
             MessageBox.Show(this, message, Text, MessageBoxButtons.OK, failed + warned > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         }
 
@@ -256,9 +272,11 @@ namespace EcgDataMasker
             _stop.Enabled = running;
             _addFiles.Enabled = _addFolder.Enabled = _clear.Enabled = !running;
             _remove.Enabled = !running && _grid.SelectedRows.Count > 0;
-            _openOutput.Enabled = Directory.Exists(_outputFolder.Text.Trim());
+            _openOutput.Enabled = !_replaceOriginals.Checked && Directory.Exists(_outputFolder.Text.Trim());
             foreach (CheckBox box in _fieldBoxes.Values) box.Enabled = !running;
             _namePrefix.Enabled = !running;
+            _replaceOriginals.Enabled = !running;
+            _outputFolder.Enabled = _browseOutput.Enabled = !running && !_replaceOriginals.Checked;
         }
 
         private void BeginInvokeSafe(Action action)
@@ -363,14 +381,19 @@ namespace EcgDataMasker
 
             _outputFolder = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 4, 8, 4) };
             _outputFolder.TextChanged += (s, e) => UpdateButtons();
-            Button browse = new Button { Text = "浏览…", AutoSize = true, MinimumSize = new Size(80, 26), Margin = new Padding(0, 2, 0, 2) };
-            browse.Click += (s, e) => BrowseOutput();
-            AddRow("输出文件夹：", _outputFolder, browse);
-            AddRow(null, new Label
+            _browseOutput = new Button { Text = "浏览…", AutoSize = true, MinimumSize = new Size(80, 26), Margin = new Padding(0, 2, 0, 2) };
+            _browseOutput.Click += (s, e) => BrowseOutput();
+            AddRow("输出文件夹：", _outputFolder, _browseOutput);
+            _replaceOriginals = new CheckBox { Text = "直接替换原文件（不另存副本）", AutoSize = true, Margin = new Padding(0, 0, 0, 2) };
+            _tips.SetToolTip(_replaceOriginals, "每个文件脱敏后替换原文件（文件名同样脱敏），无法恢复");
+            _replaceOriginals.CheckedChanged += (s, e) => UpdateOutputMode();
+            AddRow(null, _replaceOriginals, null);
+            _outputHint = new Label
             {
-                Text = "脱敏后的文件写入输出文件夹，原始文件不做任何修改。XML 中的波形数据保持不变；PDF 中的信息从页面文字中删除或替换，不是用色块遮盖。",
                 AutoSize = true, ForeColor = HintText, MaximumSize = new Size(760, 0), Margin = new Padding(0, 2, 0, 0)
-            }, null);
+            };
+            AddRow(null, _outputHint, null);
+            UpdateOutputMode();
             layout.Controls.Add(_settingsPanel, 0, 0);
 
             // ---- file buttons ----
@@ -461,6 +484,23 @@ namespace EcgDataMasker
             Controls.Add(layout);
             ResumeLayout(true);
             RefreshGrid();
+        }
+
+        // 直接替换原文件 needs no output folder; the hint says what will happen to the originals.
+        private void UpdateOutputMode()
+        {
+            bool inPlace = _replaceOriginals.Checked;
+            bool running = _runner != null && _runner.IsRunning;
+            _outputFolder.Enabled = !inPlace && !running;
+            _browseOutput.Enabled = !inPlace && !running;
+            _outputHint.ForeColor = inPlace ? FailedText : HintText;
+            _outputHint.Text = inPlace
+                ? "脱敏后的文件将直接替换原文件（文件名同样脱敏），原始信息无法恢复，请先备份。XML 中的波形数据保持不变；PDF 中的信息从页面文字中删除或替换。"
+                : "脱敏后的文件写入输出文件夹，原始文件不做任何修改。XML 中的波形数据保持不变；PDF 中的信息从页面文字中删除或替换，不是用色块遮盖。";
+            if (_openOutput != null)
+            {
+                UpdateButtons();
+            }
         }
 
         private void AddColumn(string header, int weight)
