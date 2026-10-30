@@ -9,9 +9,10 @@ namespace HyperQBatch
     /// <summary>
     /// The analyzers' command-line tools, found in an analyzer's exe folder: Stress has
     /// HyperQAnalysisCli.exe and HyperQReportCli.exe, Rest HyperQAnalysisRestCli.exe and
-    /// HyperQReportRestCli.exe. The default folder follows the package layout, with this tool in
-    /// System\HyperQBatch\: System\stresslib (restlib), then Analyzer Stress (Rest)\bin; in a
-    /// development checkout, the analyzers' own Release or Debug output.
+    /// HyperQReportRestCli.exe. The default folder follows the package layout, with this tool
+    /// next to the launcher in System\: System\stresslib (restlib), then Analyzer Stress (Rest)\bin.
+    /// An older package had it one level down, in System\HyperQBatch\. In a development checkout,
+    /// the analyzers' own Release or Debug output.
     /// </summary>
     internal static class Tools
     {
@@ -56,22 +57,30 @@ namespace HyperQBatch
             string exeDir = AppDomain.CurrentDomain.BaseDirectory;
             string[] candidates =
             {
+                Path.Combine(exeDir, lib),
+                Path.Combine(exeDir, "..", analyzer, "bin"),
                 Path.Combine(exeDir, "..", lib),
                 Path.Combine(exeDir, "..", "..", analyzer, "bin"),
-                // BspUniform1\HyperQBatch\bin\<Config>\net48 in a development checkout
+                // BspUniform1\HyperQBatch\bin\<Config>\net48 in a development checkout, or the
+                // launcher's BspUniform1\BspUniform1\bin\x86\<Config>\net48 it is copied to
                 Path.Combine(exeDir, "..", "..", "..", "..", "..", repo, "bin", "x86", "Release", "net48"),
-                Path.Combine(exeDir, "..", "..", "..", "..", "..", repo, "bin", "x86", "Debug", "net48")
+                Path.Combine(exeDir, "..", "..", "..", "..", "..", repo, "bin", "x86", "Debug", "net48"),
+                Path.Combine(exeDir, "..", "..", "..", "..", "..", "..", repo, "bin", "x86", "Release", "net48"),
+                Path.Combine(exeDir, "..", "..", "..", "..", "..", "..", repo, "bin", "x86", "Debug", "net48")
             };
             return candidates.Select(Path.GetFullPath).FirstOrDefault(c => IsToolFolder(c, kind)) ?? "";
         }
 
-        /// <summary>The launcher's data folder (FilePath in ..\BspUniform1.exe.config), or "".</summary>
+        /// <summary>The launcher's data folder (FilePath in BspUniform1.exe.config beside this exe,
+        /// or one level up), or "".</summary>
         public static string LauncherDataFolder()
         {
             try
             {
-                string config = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "BspUniform1.exe.config"));
-                if (!File.Exists(config))
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                string config = new[] { Path.Combine(exeDir, "BspUniform1.exe.config"), Path.Combine(exeDir, "..", "BspUniform1.exe.config") }
+                    .Select(Path.GetFullPath).FirstOrDefault(File.Exists);
+                if (config == null)
                 {
                     return "";
                 }

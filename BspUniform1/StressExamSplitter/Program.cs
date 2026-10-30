@@ -10,7 +10,10 @@ namespace StressExamSplitter
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new SplitterForm(args.Length == 1 ? args[0] : null));
+            SplitterForm form = new SplitterForm(args.Length == 1 ? args[0] : null);
+            // The window shows the exe's own icon (ApplicationIcon) instead of the default one.
+            form.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Application.Run(form);
         }
     }
 }

@@ -4,7 +4,7 @@
     analyzers' command-line tools (HyperQAnalysisCli / HyperQAnalysisRestCli and
     HyperQReportCli / HyperQReportRestCli). It starts those as child processes and loads
     none of their assemblies, so it needs no reference to the analyzers. Packaged as
-    System\HyperQBatch\ (tools\New-HyperQPackage.ps1).
+    System\ next to the launcher (CopyToLauncher.targets).
   -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -17,9 +17,12 @@
     <Product>HyperQ</Product>
     <Company>B.S.P.</Company>
     <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <ApplicationIcon>HyperQBatch.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <Reference Include="System.Configuration" />
   </ItemGroup>
+
+  <Import Project="..\CopyToLauncher.targets" />
 </Project>
