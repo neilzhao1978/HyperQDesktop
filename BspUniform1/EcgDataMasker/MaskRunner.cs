@@ -135,6 +135,7 @@ namespace EcgDataMasker
             {
                 int replaced;
                 int removed = 0;
+                bool fontMissing = false;
                 PatientIdentity patient;
                 if (job.Kind == InputKind.EcgXml)
                 {
@@ -147,6 +148,7 @@ namespace EcgDataMasker
                     patient = result.Patient ?? new PatientIdentity();
                     replaced = result.Replaced;
                     removed = result.Removed;
+                    fontMissing = result.FontMissing;
                 }
 
                 string name = EcgXmlMasker.MaskedFileName(Path.GetFileName(job.Source), patient, _session);
@@ -190,6 +192,10 @@ namespace EcgDataMasker
                     left.Add("文件名");
                 }
                 string summary = "替换 " + replaced + " 处" + (removed > 0 ? "，删除 " + removed + " 处" : "");
+                if (fontMissing)
+                {
+                    summary += "（本机没有含替换姓名所需字符的字体，姓名只删除未写入）";
+                }
                 if (patient.IsEmpty && job.Kind == InputKind.PdfReport)
                 {
                     summary += "；未找到对应的患者信息，只隐藏了日期等通用内容";

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
+using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
@@ -54,6 +54,8 @@ namespace EcgDataMasker
             public int Replaced;
             public int Removed;
             public PatientIdentity Patient;
+            /// <summary>A replacement could not be written: no installed font has its characters.</summary>
+            public bool FontMissing;
         }
 
         public static Result Mask(string source, string target, MaskSession session)
@@ -78,11 +80,13 @@ namespace EcgDataMasker
             {
                 foreach (PdfTextRun run in page.AllRuns())
                 {
-                    MaskRun(run, patients, session, result);
+                    MaskRun(run, patients, session, result, page);
                 }
                 page.Save();
+                page.DrawReplacements(result);
             }
             ClearMetadata(document);
+            document.Options.CompressContentStreams = true;
             document.Save(target);
             return result;
         }
@@ -95,14 +99,14 @@ namespace EcgDataMasker
             return originals.Where((string o) => !string.IsNullOrEmpty(o) && all.Contains(o)).Distinct().ToList();
         }
 
-        private static void MaskRun(PdfTextRun run, List<PatientIdentity> patients, MaskSession session, Result result)
+        private static void MaskRun(PdfTextRun run, List<PatientIdentity> patients, MaskSession session, Result result, Page page)
         {
             MaskOptions options = session.Options;
             foreach (PatientIdentity p in patients)
             {
                 if (options.Has(MaskField.Name) && p.Name.Length >= 2)
                 {
-                    ReplaceAll(run, p.Name, session.MaskedName(p.Name), result);
+                    ReplaceAll(run, p.Name, session.MaskedName(p.Name), result, page);
                 }
                 if (options.Has(MaskField.PatientId) && p.PatientId.Length >= 4)
                 {
@@ -205,14 +209,28 @@ namespace EcgDataMasker
             return null;
         }
 
-        private static void ReplaceAll(PdfTextRun run, string value, string replacement, Result result)
+        // With a page, a replacement that the report's font cannot show, or that would run into
+        // the next text, is removed from the run and drawn in its place afterwards
+        // (Page.DrawReplacements), set smaller when needed.
+        private static void ReplaceAll(PdfTextRun run, string value, string replacement, Result result, Page page = null)
         {
             if (replacement.Contains(value)) return;
             int at;
             int guard = 0;
             while ((at = run.Text.IndexOf(value, StringComparison.Ordinal)) >= 0 && guard++ < 50)
             {
-                Count(run.Replace(at, value.Length, replacement), result);
+                if (page != null && replacement.Length > 0 && !run.Fits(at, value.Length, replacement))
+                {
+                    double x = run.OffsetX(at);
+                    run.Replace(at, value.Length, "");
+                    // Counted as removed until DrawReplacements writes it.
+                    Count(false, result);
+                    page.AddReplacement(run, x, at, replacement);
+                }
+                else
+                {
+                    Count(run.Replace(at, value.Length, replacement), result);
+                }
             }
         }
 
@@ -304,6 +322,84 @@ namespace EcgDataMasker
                 return _content.Runs.Concat(_forms.SelectMany(kv => kv.Value.Runs));
             }
 
+            private sealed class Replacement
+            {
+                public double X;
+                public double Y;
+                public double Size;
+                public double Room;
+                public string Text;
+                public string ReportFont;
+            }
+
+            private readonly List<Replacement> _replacements = new List<Replacement>();
+
+            /// <summary>
+            /// Remembers a replacement the run's font cannot show, at x (where the removed value
+            /// started) on the run's baseline. Only for the page's own text: a form XObject may
+            /// be drawn with a transformation, so its positions are not page positions.
+            /// </summary>
+            public void AddReplacement(PdfTextRun run, double x, int at, string text)
+            {
+                if (!_content.Runs.Contains(run) || run.FontSize <= 0)
+                {
+                    return;
+                }
+                // Room up to the next visible character of the same run.
+                double room = double.MaxValue;
+                for (int i = at; i < run.Text.Length; i++)
+                {
+                    if (!char.IsWhiteSpace(run.Text[i]))
+                    {
+                        room = run.OffsetX(i) - x;
+                        break;
+                    }
+                }
+                _replacements.Add(new Replacement { X = x, Y = run.Y, Size = run.FontSize, Room = room, Text = text, ReportFont = run.Font.BaseName });
+            }
+
+            /// <summary>
+            /// Writes the remembered replacements on top of the page's text, with an installed
+            /// font that has their characters (embedded as a subset, so the PDF shows them on
+            /// any computer). A replacement wider than the room before the next text is set
+            /// smaller, down to 60 %. Without such a font the value stays removed.
+            /// </summary>
+            public void DrawReplacements(Result result)
+            {
+                if (_replacements.Count == 0)
+                {
+                    return;
+                }
+                double height = _page.Height.Point;
+                List<PdfTextRun> runs = _content.Runs.Where((PdfTextRun r) => r.Text.Trim().Length > 0).ToList();
+                using (XGraphics graphics = XGraphics.FromPdfPage(_page, XGraphicsPdfPageOptions.Append))
+                {
+                    foreach (Replacement r in _replacements)
+                    {
+                        string family = FontFinder.Find(r.Text, r.ReportFont);
+                        if (family == null)
+                        {
+                            result.FontMissing = true;
+                            continue;
+                        }
+                        // Room up to the next text on the same line, in another run.
+                        double room = runs.Where((PdfTextRun t) => Math.Abs(t.Y - r.Y) < 1.0 && t.X > r.X + 0.5)
+                            .Select((PdfTextRun t) => t.X - r.X).DefaultIfEmpty(double.MaxValue).Min();
+                        room = Math.Min(room, r.Room) - r.Size * 0.3;
+                        XPdfFontOptions options = new XPdfFontOptions(PdfFontEncoding.Unicode);
+                        XFont font = new XFont(family, r.Size, XFontStyle.Regular, options);
+                        double width = graphics.MeasureString(r.Text, font).Width;
+                        if (width > room && room > 0)
+                        {
+                            font = new XFont(family, Math.Max(r.Size * 0.6, r.Size * room / width), XFontStyle.Regular, options);
+                        }
+                        graphics.DrawString(r.Text, font, XBrushes.Black, new XPoint(r.X, height - r.Y), XStringFormats.BaseLineLeft);
+                        result.Removed--;
+                        result.Replaced++;
+                    }
+                }
+            }
+
             public void Save()
             {
                 if (_content.Changed)
@@ -338,37 +434,13 @@ namespace EcgDataMasker
                 }
             }
 
+            // Stored unfiltered; PdfSharp compresses the page content when it saves
+            // (CompressContentStreams), also after XGraphics appended to it.
             private static void SetStream(PdfDictionary dictionary, byte[] data)
             {
-                dictionary.Stream.Value = Zlib(data);
-                dictionary.Elements.SetName("/Filter", "/FlateDecode");
+                dictionary.Elements.Remove("/Filter");
                 dictionary.Elements.Remove("/DecodeParms");
-            }
-        }
-
-        // zlib (RFC 1950): header, raw deflate data, Adler-32.
-        private static byte[] Zlib(byte[] data)
-        {
-            using (MemoryStream output = new MemoryStream())
-            {
-                output.WriteByte(0x78);
-                output.WriteByte(0x9C);
-                using (DeflateStream deflate = new DeflateStream(output, CompressionLevel.Optimal, true))
-                {
-                    deflate.Write(data, 0, data.Length);
-                }
-                uint a = 1, b = 0;
-                foreach (byte x in data)
-                {
-                    a = (a + x) % 65521;
-                    b = (b + a) % 65521;
-                }
-                uint adler = (b << 16) | a;
-                output.WriteByte((byte)(adler >> 24));
-                output.WriteByte((byte)(adler >> 16));
-                output.WriteByte((byte)(adler >> 8));
-                output.WriteByte((byte)adler);
-                return output.ToArray();
+                dictionary.Stream.Value = data;
             }
         }
     }

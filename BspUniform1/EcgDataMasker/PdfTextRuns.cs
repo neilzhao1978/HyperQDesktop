@@ -17,8 +17,12 @@ namespace EcgDataMasker
     internal sealed class PdfFontCodes
     {
         public bool TwoByte;
+        /// <summary>The font's name without the subset tag ("BAAAAA+MicrosoftYaHei" → "MicrosoftYaHei").</summary>
+        public string BaseName = "";
         private readonly Dictionary<int, string> _toText = new Dictionary<int, string>();
         private readonly Dictionary<string, int> _fromText = new Dictionary<string, int>();
+        private readonly Dictionary<int, double> _widths = new Dictionary<int, double>();
+        private double _defaultWidth = 1000;
         private bool _hasMap;
 
         private static readonly Regex HexToken = new Regex("<([0-9A-Fa-f]*)>", RegexOptions.Compiled);
@@ -27,12 +31,81 @@ namespace EcgDataMasker
         {
             PdfFontCodes codes = new PdfFontCodes();
             codes.TwoByte = font != null && font.Elements.GetName("/Subtype") == "/Type0";
+            string baseFont = (font?.Elements.GetName("/BaseFont") ?? "").TrimStart('/');
+            int plus = baseFont.IndexOf('+');
+            codes.BaseName = plus == 6 ? baseFont.Substring(plus + 1) : baseFont;
             PdfDictionary toUnicode = font?.Elements.GetDictionary("/ToUnicode");
             if (toUnicode?.Stream != null)
             {
                 codes.ReadCMap(Encoding.GetEncoding(28591).GetString(toUnicode.Stream.UnfilteredValue));
             }
+            if (font != null)
+            {
+                codes.ReadWidths(font);
+            }
             return codes;
+        }
+
+        /// <summary>A glyph's advance in thousandths of the font size.</summary>
+        public double Width(int code)
+        {
+            double width;
+            return _widths.TryGetValue(code, out width) ? width : _defaultWidth;
+        }
+
+        // Type0: the descendant font's /W ("c [w1 w2 ...]" or "first last w") and /DW;
+        // simple fonts: /FirstChar and /Widths.
+        private void ReadWidths(PdfDictionary font)
+        {
+            if (TwoByte)
+            {
+                PdfDictionary cid = font.Elements.GetArray("/DescendantFonts")?.Elements.GetDictionary(0);
+                if (cid == null) return;
+                if (cid.Elements.ContainsKey("/DW")) _defaultWidth = cid.Elements.GetReal("/DW");
+                PdfArray w = cid.Elements.GetArray("/W");
+                if (w == null) return;
+                List<PdfItem> items = w.Elements.Select((PdfItem i) => i is PdfReference r ? r.Value : i).ToList();
+                for (int i = 0; i < items.Count;)
+                {
+                    int first = (int)Number(items[i]);
+                    if (i + 1 < items.Count && items[i + 1] is PdfArray list)
+                    {
+                        for (int k = 0; k < list.Elements.Count; k++) _widths[first + k] = Number(list.Elements[k]);
+                        i += 2;
+                    }
+                    else if (i + 2 < items.Count)
+                    {
+                        int last = (int)Number(items[i + 1]);
+                        double width = Number(items[i + 2]);
+                        for (int c = first; c <= last && c - first < 65536; c++) _widths[c] = width;
+                        i += 3;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                PdfArray widths = font.Elements.GetArray("/Widths");
+                if (widths == null) return;
+                int firstChar = font.Elements.GetInteger("/FirstChar");
+                for (int k = 0; k < widths.Elements.Count; k++) _widths[firstChar + k] = Number(widths.Elements[k]);
+                PdfDictionary descriptor = font.Elements.GetDictionary("/FontDescriptor");
+                _defaultWidth = descriptor != null && descriptor.Elements.ContainsKey("/MissingWidth") ? descriptor.Elements.GetReal("/MissingWidth") : 0;
+            }
+        }
+
+        private static double Number(PdfItem item)
+        {
+            if (item is PdfReference reference) item = reference.Value;
+            if (item is PdfInteger integer) return integer.Value;
+            if (item is PdfReal real) return real.Value;
+            if (item is PdfIntegerObject integerObject) return integerObject.Value;
+            if (item is PdfRealObject realObject) return realObject.Value;
+            double value;
+            return double.TryParse(item?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out value) ? value : 0;
         }
 
         public string Text(int code)
@@ -152,25 +225,53 @@ namespace EcgDataMasker
         }
     }
 
+    /// <summary>
+    /// A shown character code, and the TJ position adjustment written after it (thousandths of
+    /// the font size; a positive number moves the following text left).
+    /// </summary>
+    internal sealed class PdfGlyph
+    {
+        public int Code;
+        public double After;
+    }
+
     /// <summary>One string operand of a text operator: where it is in the content and its codes.</summary>
     internal sealed class PdfStringPiece
     {
         public int Start;
         public int End;
-        public List<int> Codes = new List<int>();
+        public List<PdfGlyph> Glyphs = new List<PdfGlyph>();
+        /// <summary>An adjustment written before the first glyph.</summary>
+        public double Leading;
+        /// <summary>The TJ numbers that stood before this string in the original array.</summary>
+        public double KernBefore;
         public bool Changed;
     }
 
-    /// <summary>The text one Tj / TJ / ' / " operator shows.</summary>
+    /// <summary>The text one Tj / TJ / ' / " operator shows, with the text state it was shown in.</summary>
     internal sealed class PdfTextRun
     {
         public PdfFontCodes Font;
         public double X;
         public double Y;
+        public double FontSize;
+        public double CharSpacing;
+        public double WordSpacing;
+        public double Scale = 1;
+        /// <summary>The operator: "Tj", "TJ", "'" or "\"", and where it is in the content.</summary>
+        public string Operator = "";
+        public int OperatorStart;
+        public int OperatorEnd;
         public readonly List<PdfStringPiece> Pieces = new List<PdfStringPiece>();
-        // Per character of Text: the piece and code index it comes from.
+        // Per character of Text: the piece and glyph index it comes from.
         private readonly List<KeyValuePair<int, int>> _origin = new List<KeyValuePair<int, int>>();
         public string Text = "";
+
+        // Positions can be kept with TJ numbers: in a TJ array, or by turning a Tj into a TJ.
+        private bool CanAdjust => (Operator == "TJ" || Operator == "Tj") && FontSize > 0;
+
+        /// <summary>A Tj whose string gained adjustments, so it has to be written as a TJ.</summary>
+        public bool NeedsArray => Operator == "Tj" && Pieces.Any((PdfStringPiece p) => p.Leading != 0 || p.Glyphs.Any((PdfGlyph g) => g.After != 0));
 
         public void Decode()
         {
@@ -178,9 +279,9 @@ namespace EcgDataMasker
             _origin.Clear();
             for (int p = 0; p < Pieces.Count; p++)
             {
-                for (int c = 0; c < Pieces[p].Codes.Count; c++)
+                for (int c = 0; c < Pieces[p].Glyphs.Count; c++)
                 {
-                    string text = Font.Text(Pieces[p].Codes[c]);
+                    string text = Font.Text(Pieces[p].Glyphs[c].Code);
                     for (int k = 0; k < text.Length; k++)
                     {
                         _origin.Add(new KeyValuePair<int, int>(p, c));
@@ -191,10 +292,57 @@ namespace EcgDataMasker
             Text = sb.ToString();
         }
 
+        /// <summary>Where Text[charIndex] starts on the page (x, in text space with the run's origin).</summary>
+        public double OffsetX(int charIndex)
+        {
+            KeyValuePair<int, int> target = charIndex < _origin.Count ? _origin[charIndex] : new KeyValuePair<int, int>(Pieces.Count, 0);
+            double units = 0;
+            for (int p = 0; p < Pieces.Count && p <= target.Key; p++)
+            {
+                units -= Pieces[p].KernBefore + Pieces[p].Leading;
+                int count = p < target.Key ? Pieces[p].Glyphs.Count : target.Value;
+                for (int c = 0; c < count; c++)
+                {
+                    units += Advance(Pieces[p].Glyphs[c].Code) - Pieces[p].Glyphs[c].After;
+                }
+            }
+            return X + units / 1000.0 * FontSize * Scale;
+        }
+
+        /// <summary>
+        /// Whether replacement can be written in place of Text[start, start+length) with this
+        /// run's font and still end before the next visible character of the run (with a
+        /// small gap), so that nothing overlaps once the following text keeps its place.
+        /// </summary>
+        public bool Fits(int start, int length, string replacement)
+        {
+            List<int> codes = Font.Encode(replacement);
+            if (codes == null || FontSize <= 0)
+            {
+                return false;
+            }
+            double width = codes.Sum((int code) => Advance(code)) / 1000.0 * FontSize * Scale;
+            for (int i = start + length; i < Text.Length; i++)
+            {
+                if (!char.IsWhiteSpace(Text[i]))
+                {
+                    return width <= OffsetX(i) - OffsetX(start) - 0.3 * FontSize * Scale;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>The width a text takes in this run's font (text space), or 0 when unknown.</summary>
+        public double Width(int start, int length)
+        {
+            return start + length <= _origin.Count ? OffsetX(start + length) - OffsetX(start) : 0;
+        }
+
         /// <summary>
         /// Replaces Text[start, start+length) by replacement: the codes behind those characters
         /// are removed, and the replacement's codes put where the first one was. A replacement
         /// the font cannot show is left out, so the value is removed without a substitute.
+        /// The text after it keeps its place (a TJ adjustment makes up the difference in width).
         /// Returns false when the replacement had to be dropped.
         /// </summary>
         public bool Replace(int start, int length, string replacement)
@@ -205,41 +353,80 @@ namespace EcgDataMasker
             }
             List<int> codes = string.IsNullOrEmpty(replacement) ? new List<int>() : Font.Encode(replacement);
             bool shown = codes != null;
+            codes = codes ?? new List<int>();
             KeyValuePair<int, int> first = _origin[start];
             HashSet<KeyValuePair<int, int>> removed = new HashSet<KeyValuePair<int, int>>(_origin.Skip(start).Take(length));
+
+            // How far the removed glyphs moved the text, and how far the new ones do.
+            double removedUnits = removed.Sum((KeyValuePair<int, int> k) => Advance(Pieces[k.Key].Glyphs[k.Value].Code) - Pieces[k.Key].Glyphs[k.Value].After);
+            double insertedUnits = codes.Sum((int code) => Advance(code));
+            double compensation = CanAdjust ? -(removedUnits - insertedUnits) : 0;
+            if (Math.Abs(compensation) < 0.01) compensation = 0;
+
             for (int p = 0; p < Pieces.Count; p++)
             {
-                List<int> kept = new List<int>();
-                for (int c = 0; c < Pieces[p].Codes.Count; c++)
+                PdfStringPiece piece = Pieces[p];
+                List<PdfGlyph> kept = new List<PdfGlyph>();
+                for (int c = 0; c < piece.Glyphs.Count; c++)
                 {
                     KeyValuePair<int, int> key = new KeyValuePair<int, int>(p, c);
-                    if (key.Equals(first) && codes != null)
+                    if (key.Equals(first))
                     {
-                        kept.AddRange(codes);
+                        List<PdfGlyph> added = codes.Select((int code) => new PdfGlyph { Code = code }).ToList();
+                        kept.AddRange(added);
+                        if (compensation != 0)
+                        {
+                            if (added.Count > 0) added[added.Count - 1].After += compensation;
+                            else if (kept.Count > 0) kept[kept.Count - 1].After += compensation;
+                            else piece.Leading += compensation;
+                        }
+                        piece.Changed = true;
                     }
                     if (!removed.Contains(key))
                     {
-                        kept.Add(Pieces[p].Codes[c]);
+                        kept.Add(piece.Glyphs[c]);
+                    }
+                    else
+                    {
+                        piece.Changed = true;
                     }
                 }
-                if (!kept.SequenceEqual(Pieces[p].Codes))
-                {
-                    Pieces[p].Codes = kept;
-                    Pieces[p].Changed = true;
-                }
+                piece.Glyphs = kept;
             }
             Decode();
             return shown;
         }
 
+        // A glyph's advance in thousandths of the font size, with character and word spacing.
+        private double Advance(int code)
+        {
+            double spacing = CharSpacing + (!Font.TwoByte && code == 32 ? WordSpacing : 0);
+            return Font.Width(code) + (FontSize > 0 ? spacing * 1000.0 / FontSize : 0);
+        }
+
         public string Encoded(PdfStringPiece piece)
         {
-            StringBuilder sb = new StringBuilder("<");
-            foreach (int code in piece.Codes)
+            List<string> parts = new List<string>();
+            if (piece.Leading != 0) parts.Add(Number(piece.Leading));
+            StringBuilder hex = new StringBuilder("<");
+            foreach (PdfGlyph glyph in piece.Glyphs)
             {
-                sb.Append(Font.TwoByte ? code.ToString("X4", CultureInfo.InvariantCulture) : code.ToString("X2", CultureInfo.InvariantCulture));
+                hex.Append(Font.TwoByte ? glyph.Code.ToString("X4", CultureInfo.InvariantCulture) : glyph.Code.ToString("X2", CultureInfo.InvariantCulture));
+                if (glyph.After != 0)
+                {
+                    parts.Add(hex.Append('>').ToString());
+                    parts.Add(Number(glyph.After));
+                    hex = new StringBuilder("<");
+                }
             }
-            return sb.Append('>').ToString();
+            if (hex.Length > 1 || parts.Count == 0) parts.Add(hex.Append('>').ToString());
+            string text = string.Join(" ", parts);
+            return NeedsArray ? "[" + text + "]" : text;
+        }
+
+        private static string Number(double value)
+        {
+            return value.ToString("0.###", CultureInfo.InvariantCulture);
         }
     }
 
@@ -280,17 +467,26 @@ namespace EcgDataMasker
 
         public byte[] Write()
         {
-            List<KeyValuePair<PdfStringPiece, PdfTextRun>> changed = Runs
-                .SelectMany((PdfTextRun r) => r.Pieces.Where((PdfStringPiece p) => p.Changed).Select((PdfStringPiece p) => new KeyValuePair<PdfStringPiece, PdfTextRun>(p, r)))
-                .OrderBy(kv => kv.Key.Start)
-                .ToList();
+            // (start, end, new text): the changed strings, and "Tj" → "TJ" where a Tj became an array.
+            List<Tuple<int, int, string>> edits = new List<Tuple<int, int, string>>();
+            foreach (PdfTextRun run in Runs)
+            {
+                foreach (PdfStringPiece piece in run.Pieces.Where((PdfStringPiece p) => p.Changed))
+                {
+                    edits.Add(Tuple.Create(piece.Start, piece.End, run.Encoded(piece)));
+                }
+                if (run.NeedsArray)
+                {
+                    edits.Add(Tuple.Create(run.OperatorStart, run.OperatorEnd, "TJ"));
+                }
+            }
             StringBuilder sb = new StringBuilder(_content.Length);
             int at = 0;
-            foreach (KeyValuePair<PdfStringPiece, PdfTextRun> kv in changed)
+            foreach (Tuple<int, int, string> edit in edits.OrderBy(e => e.Item1))
             {
-                sb.Append(_content, at, kv.Key.Start - at);
-                sb.Append(kv.Value.Encoded(kv.Key));
-                at = kv.Key.End;
+                sb.Append(_content, at, edit.Item1 - at);
+                sb.Append(edit.Item3);
+                at = edit.Item2;
             }
             sb.Append(_content, at, _content.Length - at);
             return Latin1.GetBytes(sb.ToString());
@@ -311,6 +507,7 @@ namespace EcgDataMasker
             int arrayDepth = 0;
             PdfFontCodes font = PdfFontCodes.From(null);
             double lineX = 0, lineY = 0;
+            double fontSize = 0, charSpacing = 0, wordSpacing = 0, scale = 1;
             int i = 0;
             int n = _content.Length;
             while (i < n)
@@ -381,6 +578,16 @@ namespace EcgDataMasker
                 case "Tf":
                     Tok name = operands.LastOrDefault((Tok t) => t.Kind == Kind.Name);
                     if (name.End > name.Start) font = fontByName(Text(name));
+                    fontSize = Number(operands, 1);
+                    break;
+                case "Tc":
+                    charSpacing = Number(operands, 1);
+                    break;
+                case "Tw":
+                    wordSpacing = Number(operands, 1);
+                    break;
+                case "Tz":
+                    scale = Number(operands, 1) / 100.0;
                     break;
                 case "Td":
                 case "TD":
@@ -395,12 +602,35 @@ namespace EcgDataMasker
                 case "'":
                 case "\"":
                 case "TJ":
-                    PdfTextRun run = new PdfTextRun { Font = font, X = lineX, Y = lineY };
-                    IEnumerable<Tok> strings = op == "TJ" ? operands.Where((Tok t) => t.Kind == Kind.String)
-                        : operands.Where((Tok t) => t.Kind == Kind.String).Reverse().Take(1);
-                    foreach (Tok s in strings)
+                    PdfTextRun run = new PdfTextRun
                     {
-                        run.Pieces.Add(new PdfStringPiece { Start = s.Start, End = s.End, Codes = Codes(s, font) });
+                        Font = font, X = lineX, Y = lineY, FontSize = Math.Abs(fontSize), CharSpacing = charSpacing,
+                        WordSpacing = wordSpacing, Scale = scale, Operator = op, OperatorStart = tok.Start, OperatorEnd = tok.End
+                    };
+                    if (op == "TJ")
+                    {
+                        // The numbers between the strings move the text; they count for positions.
+                        double kern = 0;
+                        foreach (Tok t in operands)
+                        {
+                            if (t.Kind == Kind.Number)
+                            {
+                                double value;
+                                if (double.TryParse(Text(t), NumberStyles.Float, CultureInfo.InvariantCulture, out value)) kern += value;
+                            }
+                            else if (t.Kind == Kind.String)
+                            {
+                                run.Pieces.Add(new PdfStringPiece { Start = t.Start, End = t.End, KernBefore = kern, Glyphs = Glyphs(t, font) });
+                                kern = 0;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        foreach (Tok s in operands.Where((Tok t) => t.Kind == Kind.String).Reverse().Take(1))
+                        {
+                            run.Pieces.Add(new PdfStringPiece { Start = s.Start, End = s.End, Glyphs = Glyphs(s, font) });
+                        }
                     }
                     Runs.Add(run);
                     break;
@@ -413,19 +643,19 @@ namespace EcgDataMasker
             }
         }
 
-        private List<int> Codes(Tok s, PdfFontCodes font)
+        private List<PdfGlyph> Glyphs(Tok s, PdfFontCodes font)
         {
             byte[] bytes = StringBytes(s);
-            List<int> codes = new List<int>();
+            List<PdfGlyph> glyphs = new List<PdfGlyph>();
             if (font.TwoByte)
             {
-                for (int k = 0; k + 1 < bytes.Length; k += 2) codes.Add((bytes[k] << 8) | bytes[k + 1]);
+                for (int k = 0; k + 1 < bytes.Length; k += 2) glyphs.Add(new PdfGlyph { Code = (bytes[k] << 8) | bytes[k + 1] });
             }
             else
             {
-                codes.AddRange(bytes.Select((byte b) => (int)b));
+                glyphs.AddRange(bytes.Select((byte b) => new PdfGlyph { Code = b }));
             }
-            return codes;
+            return glyphs;
         }
 
         private byte[] StringBytes(Tok s)
