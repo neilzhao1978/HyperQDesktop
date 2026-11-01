@@ -37,6 +37,8 @@ namespace BspUniform1
         public MDIParent1()
         {
             InitializeComponent();
+            // Shift + right-click anywhere in the window: the helper programs (ToolsMenu).
+            ToolsMenu.Attach(this);
         }
 
         private void ShowNewForm(object sender, EventArgs e)

@@ -62,6 +62,8 @@ namespace BspUniform1
         public MainForm()
         {
             InitializeComponent();
+            // Shift + right-click anywhere in the window: the helper programs (ToolsMenu).
+            ToolsMenu.Attach(this);
         }
 
         private void startEdan_Click(object sender, EventArgs e)
