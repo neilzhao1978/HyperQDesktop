@@ -62,6 +62,118 @@ namespace HyperQAnalysis
 		public ExamInfo ExamInfo { get; private set; } = new ExamInfo();
 
 		/// <summary>
+		/// The protocol written in the recording itself (Schiller, GE, Norav, LandCom,
+		/// Biomedical); empty when the recording has none. An Edan SE-1515 export carries no
+		/// protocol: its parser puts the PROTOCOL setting in its place, and a saved _bsp keeps
+		/// that value, so for an Edan test it does not count.
+		/// </summary>
+		public string RecordingProtocol
+		{
+			get
+			{
+				string protocol = (_testInfo?.Protocol ?? string.Empty).Trim();
+				if (protocol.Length == 0 || IsEdanRecording())
+				{
+					return string.Empty;
+				}
+				return protocol;
+			}
+		}
+
+		/// <summary>
+		/// 运动方案 as the main window and the printout show it: what the print plugin's form
+		/// published (the operator's choice), else the recording's own protocol, else ENS
+		/// (stress_project_name, from the lookup or the copy cached in the _bsp), else the
+		/// PROTOCOL setting.
+		/// </summary>
+		public string GetDisplayProtocol()
+		{
+			string fromForm = ExamInfoFromPlugin ? (ExamInfo.Protocol ?? string.Empty).Trim() : string.Empty;
+			if (fromForm.Length > 0)
+			{
+				return fromForm;
+			}
+			string fromRecording = RecordingProtocol;
+			if (fromRecording.Length > 0)
+			{
+				return fromRecording;
+			}
+			string fromEns = (ExamInfo.Protocol ?? string.Empty).Trim();
+			if (fromEns.Length > 0)
+			{
+				return fromEns;
+			}
+			return (BSPAppSettings.PROTOCOL_NAME ?? string.Empty).Trim();
+		}
+
+		// The exam info was published by the print plugin's form.
+		private bool ExamInfoFromPlugin
+		{
+			get
+			{
+#if !HEADLESS
+				return _examInfoFromPlugin;
+#else
+				return false;
+#endif
+			}
+		}
+
+		private string _edanProbeFile;
+
+		private bool _edanProbeResult;
+
+		// The open test is an Edan recording (HL7 aECG, root AnnotatedECG): the XML itself, or
+		// the XML next to its _bsp. A _bsp without its XML is judged by the patient id, which
+		// Edan writes as "1.<patient id>.<yyyyMMdd>.<HHmmss>".
+		private bool IsEdanRecording()
+		{
+			string testFile = CurrentTestFile ?? string.Empty;
+			if (string.Equals(testFile, _edanProbeFile, StringComparison.OrdinalIgnoreCase))
+			{
+				return _edanProbeResult;
+			}
+			bool edan;
+			string xmlFile = testFile;
+			if (xmlFile.EndsWith("_bsp", StringComparison.OrdinalIgnoreCase))
+			{
+				xmlFile = xmlFile.Substring(0, xmlFile.Length - "_bsp".Length) + ".xml";
+			}
+			if (xmlFile.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && File.Exists(xmlFile))
+			{
+				edan = IsAnnotatedEcg(xmlFile);
+			}
+			else
+			{
+				edan = System.Text.RegularExpressions.Regex.IsMatch((_patientInfo?.Id ?? string.Empty).Trim(), "^1\\.[^.]+\\.\\d{8}\\.\\d{6}$");
+			}
+			_edanProbeFile = testFile;
+			_edanProbeResult = edan;
+			return edan;
+		}
+
+		// Reads only up to the root element.
+		private static bool IsAnnotatedEcg(string xmlFile)
+		{
+			try
+			{
+				using (System.Xml.XmlReader reader = System.Xml.XmlReader.Create(xmlFile, new System.Xml.XmlReaderSettings
+				{
+					DtdProcessing = System.Xml.DtdProcessing.Ignore,
+					XmlResolver = null
+				}))
+				{
+					return reader.MoveToContent() == System.Xml.XmlNodeType.Element && reader.LocalName == "AnnotatedECG";
+				}
+			}
+			catch (Exception ex)
+			{
+				_log.Warn("Could not read the root element of " + xmlFile, ex);
+				return false;
+			}
+		}
+
+		/// <summary>
 		/// Raised when the exam info changes: the ENS lookup answered (on a worker thread), the
 		/// plugin published its values, or a new test cleared them.
 		/// </summary>

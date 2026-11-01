@@ -190,7 +190,7 @@ namespace HyperQAnalysis.Printouts
 			labelDepartment.Text = examInfo.Department;
 			labelOutpatientNo.Text = examInfo.OutpatientNo;
 			labelInpatientNo.Text = examInfo.InpatientNo;
-			topLabelProtocol_off.Text = (examInfo.Protocol.Length > 0) ? examInfo.Protocol : (testManager.AnalysisTestInfo?.Protocol ?? "");
+			topLabelProtocol_off.Text = testManager.GetDisplayProtocol();
 			labelBedNo.Text = examInfo.BedNo;
 			ArrangeInfo();
 		}

@@ -210,15 +210,16 @@ namespace PrintPlugin
             {
                 SetExamInfoValue(ExamInfoField.ExamTime, test.StartTime.ToString("yyyy-MM-dd"));
             }
-            // An Edan recording carries no protocol: the parser puts the PROTOCOL setting in its
-            // place (and a saved _bsp keeps that, without the device), so that value means
-            // "unknown" and 运动方案 waits for ENS (stress_project_name). Other formats
-            // (Schiller, GE, ...) record the protocol that was actually run.
-            string protocol = (test.Protocol ?? string.Empty).Trim();
-            if (!string.Equals(protocol, (BSPAppSettings.PROTOCOL_NAME ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase))
-            {
-                SetExamInfoValue(ExamInfoField.Protocol, protocol);
-            }
+            // 运动方案: the recording's own protocol first (Schiller, GE, ...). An Edan recording
+            // carries none, so the field waits for ENS (stress_project_name) and falls back to
+            // the PROTOCOL setting when ENS has none (FillProtocolFromSetting).
+            SetExamInfoValue(ExamInfoField.Protocol, testManager.RecordingProtocol);
+        }
+
+        // The last step for 运动方案, after ENS answered or gave up: the PROTOCOL setting.
+        private void FillProtocolFromSetting()
+        {
+            FillIfEmpty(ExamInfoField.Protocol, BSPAppSettings.PROTOCOL_NAME);
         }
 
         private void UpdateBmi()
@@ -269,6 +270,7 @@ namespace PrintPlugin
                 {
                     _log.Warn("The main window's ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the form keeps its own values");
                     lblEnsStatus.Text = "主界面未取得ENS数据，相关项目请手动填写。";
+                    FillProtocolFromSetting();
                     PublishExamInfo();
                 }
             }
@@ -346,6 +348,7 @@ namespace PrintPlugin
             {
                 lblEnsStatus.Text = "ENS数据库中未找到本次检查，相关项目请手动填写。";
                 _log.Info("No ENS exam for this test; the exam information stays as it is");
+                FillProtocolFromSetting();
                 PublishExamInfo();
                 return;
             }
@@ -398,6 +401,7 @@ namespace PrintPlugin
             lblEnsStatus.Text = "已匹配ENS检查 " + exam.ExamId + "（" + DescribeMatch(exam.MatchedBy)
                 + (exam.CachedAt.HasValue ? "，本地缓存 " + exam.CachedAt.Value.ToString("yyyy-MM-dd HH:mm") : string.Empty) + "）";
             _log.Info("Print form filled from " + exam);
+            FillProtocolFromSetting();
             PublishExamInfo();
         }
 

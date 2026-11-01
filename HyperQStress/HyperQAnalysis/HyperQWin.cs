@@ -277,13 +277,13 @@ namespace HyperQAnalysis
 
 		// The exam info comes from the ENS lookup started when the test was opened, and later
 		// from the print plugin's form (with the operator's edits), so these stay blank until
-		// the lookup has answered. 运动方案 shows the ENS value once there is one, the
-		// recording's own protocol until then.
+		// the lookup has answered. 运动方案 is the recording's own protocol, else the ENS value,
+		// else the PROTOCOL setting (TestManager.GetDisplayProtocol).
 		private void UpdateExamInfoLabels()
 		{
 			TestManager testManager = TestManager.GetInstance();
 			ExamInfo examInfo = testManager.ExamInfo;
-			patientTestInfoControl.Info.Protocol = (examInfo.Protocol.Length > 0) ? examInfo.Protocol : (testManager.AnalysisTestInfo?.Protocol ?? "");
+			patientTestInfoControl.Info.Protocol = testManager.GetDisplayProtocol();
 			patientTestInfoControl.Info.OutpatientNo = examInfo.OutpatientNo;
 			patientTestInfoControl.Info.InpatientNo = examInfo.InpatientNo;
 			patientTestInfoControl.Info.HospitalName = examInfo.HospitalName;
