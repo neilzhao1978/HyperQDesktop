@@ -33,6 +33,7 @@ namespace PrintPlugin
         private readonly Dictionary<ExamInfoField, TextBox> _examInfoBoxes = new Dictionary<ExamInfoField, TextBox>();
         private TableLayoutPanel grpExamInfo;
         private Label lblEnsStatus;
+        private Button btnSaveExamInfo;
 
         // Who is logged in to the launcher; their signature replaces the 检查医生 name on the
         // report. Null when nobody is (the analyzer was started on its own).
@@ -79,21 +80,31 @@ namespace PrintPlugin
             }
             lblEnsStatus = new Label
             {
-                Dock = DockStyle.Fill,
+                AutoSize = true,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top,
                 Margin = new Padding(0, 8, 0, 0),
                 ForeColor = PrintFormStyle.Muted
             };
+            btnSaveExamInfo = new Button { Name = "btnSaveExamInfo", Text = "保存" };
+            PrintFormStyle.StyleButton(btnSaveExamInfo);
+            btnSaveExamInfo.Anchor = AnchorStyles.Right | AnchorStyles.Top;
+            btnSaveExamInfo.Margin = new Padding(0, 6, 0, 0);
+            btnSaveExamInfo.Click += BtnSaveExamInfo_Click;
+            // Fields, 保存, the status line, then the signature at the bottom of the card.
             var content = new TableLayoutPanel
             {
-                Name = "examInfo", ColumnCount = 1, RowCount = 3, Margin = Padding.Empty
+                Name = "examInfo", ColumnCount = 1, RowCount = 5, Margin = Padding.Empty
             };
             content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             content.Controls.Add(fields, 0, 0);
-            content.Controls.Add(BuildSignaturePanel(), 0, 1);
+            content.Controls.Add(btnSaveExamInfo, 0, 1);
             content.Controls.Add(lblEnsStatus, 0, 2);
+            content.Controls.Add(BuildSignaturePanel(), 0, 4);
             grpExamInfo = PrintFormStyle.CreateCard(this.Font, "grpExamInfo", "检查信息", content, true);
             examInfoColumn.Controls.Add(grpExamInfo, 0, 0);
         }
@@ -189,6 +200,47 @@ namespace PrintPlugin
             return _data.GetExamInfo(key).Length > 0;
         }
 
+        // 保存: the 检查信息 values into the test's _bsp (TestManager.SaveExamInfo), so the form
+        // and the main window show them whenever the test is opened again.
+        private void BtnSaveExamInfo_Click(object sender, EventArgs e)
+        {
+            if (testManager == null) return;
+            var values = new Dictionary<string, string>();
+            foreach (ReportField field in _examInfoFields)
+            {
+                if (!field.IsCalculated)
+                {
+                    values[field.Key.ToString()] = _data.GetExamInfo(field.Key);
+                }
+            }
+            PublishExamInfo();
+            if (testManager.SaveExamInfo(values, _loginSession?.UserName ?? Environment.UserName))
+            {
+                lblEnsStatus.Text = "检查信息已保存（" + DateTime.Now.ToString("HH:mm") + "），再次打开本测试时自动使用。";
+            }
+            else
+            {
+                MessageBox.Show(this, "检查信息保存失败：本测试还没有分析结果文件，或文件无法写入。", "保存",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        // The values saved for this test (保存) over what the form was filled with; an empty
+        // saved value leaves the field as it is.
+        private void ApplySavedExamInfo()
+        {
+            Dictionary<string, string> saved = testManager?.GetSavedExamInfo();
+            if (saved == null) return;
+            foreach (ReportField field in _examInfoFields)
+            {
+                if (!field.IsCalculated && saved.TryGetValue(field.Key.ToString(), out string value) && value.Trim().Length > 0)
+                {
+                    SetExamInfoValue(field.Key, value);
+                }
+            }
+            _log.Info("Print form filled with the exam information saved for this test");
+        }
+
         // After a saved report was imported: its values into the boxes.
         private void ShowExamInfo()
         {
@@ -257,7 +309,7 @@ namespace PrintPlugin
             }
             _ensLoading = true;
             UpdatePrintButtonState();
-            lblEnsStatus.Text = "主界面正在读取ENS数据…";
+            lblEnsStatus.Text = "正在读取检查数据…";
             try
             {
                 Task finished = await Task.WhenAny(loaded, Task.Delay(TimeSpan.FromSeconds(ENS_WAIT_SECONDS)));
@@ -269,7 +321,7 @@ namespace PrintPlugin
                 else
                 {
                     _log.Warn("The main window's ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the form keeps its own values");
-                    lblEnsStatus.Text = "主界面未取得ENS数据，相关项目请手动填写。";
+                    lblEnsStatus.Text = "未取得检查数据，相关项目请手动填写。";
                     FillProtocolFromSetting();
                     PublishExamInfo();
                 }
@@ -277,7 +329,7 @@ namespace PrintPlugin
             catch (Exception ex)
             {
                 _log.Error("Applying the ENS exam to the print form failed", ex);
-                if (!IsDisposed) lblEnsStatus.Text = "读取ENS数据库出错，相关项目请手动填写。";
+                if (!IsDisposed) lblEnsStatus.Text = "读取检查数据出错，相关项目请手动填写。";
             }
             finally
             {
@@ -346,7 +398,7 @@ namespace PrintPlugin
             FillIfEmpty(ExamInfoField.HospitalName, exam.HospitalName);
             if (!exam.Found)
             {
-                lblEnsStatus.Text = "ENS数据库中未找到本次检查，相关项目请手动填写。";
+                lblEnsStatus.Text = "未找到本次检查的登记信息，相关项目请手动填写。";
                 _log.Info("No ENS exam for this test; the exam information stays as it is");
                 FillProtocolFromSetting();
                 PublishExamInfo();
@@ -398,7 +450,7 @@ namespace PrintPlugin
             }
 
             // A copy cached in the _bsp stands in when the database gave no answer.
-            lblEnsStatus.Text = "已匹配ENS检查 " + exam.ExamId + "（" + DescribeMatch(exam.MatchedBy)
+            lblEnsStatus.Text = "已匹配检查 " + exam.ExamId + "（" + DescribeMatch(exam.MatchedBy)
                 + (exam.CachedAt.HasValue ? "，本地缓存 " + exam.CachedAt.Value.ToString("yyyy-MM-dd HH:mm") : string.Empty) + "）";
             _log.Info("Print form filled from " + exam);
             FillProtocolFromSetting();

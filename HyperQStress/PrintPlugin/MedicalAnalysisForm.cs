@@ -2026,6 +2026,8 @@ namespace PrintPlugin
                 RefreshMinInitVoltage();
                 FillExamInfoFromTest();
             }
+            // What the operator saved for this test (保存) wins over the recording and the report.
+            ApplySavedExamInfo();
             UpdateBmi();
         }
 

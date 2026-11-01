@@ -27,6 +27,7 @@
     <Compile Include="..\HyperQAnalysis\ExamInfo.cs" Link="Core\ExamInfo.cs" />
     <Compile Include="..\HyperQAnalysis\DataManager.cs" Link="Core\DataManager.cs" />
     <Compile Include="..\HyperQAnalysis\StoreTests.cs" Link="Core\StoreTests.cs" />
+    <Compile Include="..\HyperQAnalysis\SavedExamInfo.cs" Link="Core\SavedExamInfo.cs" />
     <Compile Include="..\HyperQAnalysis\TestMetaData.cs" Link="Core\TestMetaData.cs" />
     <Compile Include="..\HyperQAnalysis\EventData.cs" Link="Core\EventData.cs" />
     <Compile Include="..\HyperQAnalysis\BaseDataHandler.cs" Link="Core\BaseDataHandler.cs" />
