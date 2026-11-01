@@ -320,12 +320,16 @@ namespace HyperQReportRestCli
 
 		// Same pre-window initialization as Program.Main in the GUI exe: .lang resources,
 		// HyperBio branding, visual styles, bsp.properties, log4net. The language comes from
-		// -lang, else this exe's own config, else the sibling GUI exe config, so the report
+		// -lang, else LANGUAGE in bsp.properties, else this exe's own config, else the sibling GUI exe config, so the report
 		// texts match what the GUI next to it prints.
 		private static void InitEnvironment(string language)
 		{
 			string runDir = Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
 			string resourcesDir = Path.Combine(runDir, "Resources\\");
+			if (string.IsNullOrEmpty(language))
+			{
+				language = BSPAppSettings.ReadProperty(BSPAppSettings.LANGUAGE_KEY);
+			}
 			if (string.IsNullOrEmpty(language))
 			{
 				language = System.Configuration.ConfigurationManager.AppSettings["language"];

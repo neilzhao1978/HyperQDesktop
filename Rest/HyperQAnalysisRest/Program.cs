@@ -23,7 +23,7 @@ namespace HyperQAnalysisRest
 		[STAThread]
 		private static void Main(string[] args)
 		{
-			string language = ConfigurationManager.AppSettings["language"];
+			string language = BSPAppSettings.GetLanguage();
 			if (args != null && args.Length == 1 && (args[0] == "en" || args[0] == "cn"))
 			{
 				language = args[0];

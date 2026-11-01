@@ -34,6 +34,12 @@ namespace HyperQAnalysisRest.Ens
 		/// </summary>
 		public const string CONNECTION_KEY = "ENS_CONNECTION_STRING";
 
+		/// <summary>
+		/// The hospital name of last resort, a line of Configsp.properties (it was the
+		/// "ensHospitalName" app setting until 2026-10-31, which is still read when the line is missing).
+		/// </summary>
+		public const string HOSPITAL_NAME_KEY = "HOSPITAL_NAME";
+
 		// A lookup gives up quickly on an unreachable server: the test opens without ENS values
 		// rather than the print dialog waiting half a minute for them.
 		private const int LOOKUP_CONNECT_TIMEOUT_SECONDS = 5;
@@ -164,7 +170,7 @@ namespace HyperQAnalysisRest.Ens
 				}
 			}
 			_mockMode = ReadSetting("ensMockVisitInfo", "off").ToLowerInvariant();
-			_configuredHospitalName = ReadSetting("ensHospitalName", string.Empty);
+			_configuredHospitalName = ReadProperty(propertiesFile, HOSPITAL_NAME_KEY) ?? ReadSetting("ensHospitalName", string.Empty);
 			if (_mockMode != "off")
 			{
 				_log.Warn("ENS visit info is MOCKED (ensMockVisitInfo=" + _mockMode + "); the database is not queried");
@@ -589,7 +595,7 @@ namespace HyperQAnalysisRest.Ens
 		/// <summary>
 		/// The hospital name for a recording without its own site name: custom_title code "1"
 		/// (the workstation's 自定义1 line; ENS does not store its 医院名称 setting), else the
-		/// "ensHospitalName" app setting. Resolved once and cached, since it does not vary per exam -
+		/// HOSPITAL_NAME line of bsp.properties. Resolved once and cached, since it does not vary per exam -
 		/// but only once the database has actually answered: while it is unreachable (or
 		/// <paramref name="askDatabase"/> is false) the setting stands in and the database is
 		/// asked again next time.

@@ -146,13 +146,17 @@ namespace HyperQAnalysisRestCli
 
 		// Same pre-window initialization as Program.Main in the GUI exe:
 		// .lang resources, bsp.properties, log4net. The language comes from
-		// -lang, else this exe's own config, else a sibling GUI exe config, so
+		// -lang, else LANGUAGE in bsp.properties, else this exe's own config, else a sibling GUI exe config, so
 		// localized texts (the HQ result written into the _vis.xml) match what
 		// the GUI would produce next to it.
 		private static void InitEnvironment(string language)
 		{
 			string runDir = Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
 			string resourcesDir = Path.Combine(runDir, "Resources\\");
+			if (string.IsNullOrEmpty(language))
+			{
+				language = BSPAppSettings.ReadProperty(BSPAppSettings.LANGUAGE_KEY);
+			}
 			if (string.IsNullOrEmpty(language))
 			{
 				language = System.Configuration.ConfigurationManager.AppSettings["language"];
