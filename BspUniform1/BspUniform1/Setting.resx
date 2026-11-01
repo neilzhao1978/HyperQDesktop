@@ -126,6 +126,13 @@
   <data name="AcdPath" xml:space="preserve"><value>Acd 分析器路径</value></data>
   <data name="StorageTitle" xml:space="preserve"><value>数据与系统连接</value></data>
   <data name="DataPath" xml:space="preserve"><value>数据文件路径</value></data>
+  <data name="StressDataPath" xml:space="preserve"><value>运动数据路径（运动分析程序）</value></data>
+  <data name="RestDataPath" xml:space="preserve"><value>静息数据路径（静息分析程序）</value></data>
+  <data name="AnalyzerDataPathDefault" xml:space="preserve"><value>留空：与上面的数据文件路径相同（{0}）</value></data>
+  <data name="AnalyzerDataPathNotWritten" xml:space="preserve"><value>设置已保存，但以下分析程序的配置文件无法写入，其数据路径未更新：
+{0}
+
+请检查文件是否只读，或以管理员身份运行本程序后重新保存。</value></data>
   <data name="PdfPath" xml:space="preserve"><value>PDF 文件路径</value></data>
   <data name="HisPath" xml:space="preserve"><value>HIS 连接程序路径</value></data>
   <data name="PreferencesTitle" xml:space="preserve"><value>界面与用户</value></data>
@@ -139,7 +146,7 @@
   <data name="NavPaths" xml:space="preserve"><value>程序路径</value></data>
   <data name="NavPathsDescription" xml:space="preserve"><value>分析程序和辅助工具的位置。相对路径以本程序所在目录为准。</value></data>
   <data name="NavData" xml:space="preserve"><value>数据与报告</value></data>
-  <data name="NavDataDescription" xml:space="preserve"><value>心电数据所在目录、PDF 报告保存位置，以及连接医院信息系统（HIS）的程序。</value></data>
+  <data name="NavDataDescription" xml:space="preserve"><value>心电数据所在目录（运动和静息分析程序可分别设置，也可相同）、PDF 报告保存位置，以及连接医院信息系统（HIS）的程序。保存后，两个分析程序的数据路径随之更新。</value></data>
   <data name="NavInterface" xml:space="preserve"><value>界面</value></data>
   <data name="NavInterfaceDescription" xml:space="preserve"><value>程序的界面类型与默认心电模式。</value></data>
   <data name="NavDatabase" xml:space="preserve"><value>数据管理</value></data>

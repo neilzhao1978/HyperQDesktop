@@ -14,6 +14,8 @@ namespace BspUniform1
         private TextBox textBoxRestHyperQPath;
         private TextBox textBoxAcdPath;
         private TextBox textBoxFilePath;
+        private TextBox textBoxStressDataPath;
+        private TextBox textBoxRestDataPath;
         private TextBox textBoxHisConnectorPath;
         private TextBox textBoxPdfFilesPath;
         private ComboBox comboBoxUiType;
@@ -40,7 +42,8 @@ namespace BspUniform1
 
         /// <summary>
         /// Settings with a navigation list on the left and one page per topic on the right:
-        /// 程序路径 (the analyzers and side tools), 数据与报告 (data, PDF and HIS connector),
+        /// 程序路径 (the analyzers and side tools), 数据与报告 (data, the Stress and Rest
+        /// analyzers' data folders, PDF and HIS connector),
         /// 界面 (UiType) and 数据管理 (the user.db editors). The path settings are editable text
         /// boxes with 浏览… and a status line saying whether the file or folder exists; the
         /// footer saves or discards the app settings. The control names Setting.cs uses are
@@ -118,6 +121,8 @@ namespace BspUniform1
             TableLayoutPanel dataPage = CreatePage("dataPage", resources.GetString("NavData"), resources.GetString("NavDataDescription"));
             TableLayoutPanel dataCard = CreateCard("dataCard");
             AddPathField(dataCard, "textBoxFilePath", resources.GetString("DataPath"), PathKind.Folder, resources, this.filePathSetting_Click, out this.textBoxFilePath);
+            AddPathField(dataCard, "textBoxStressDataPath", resources.GetString("StressDataPath"), PathKind.AnalyzerDataFolder, resources, this.buttonStressDataPath_Click, out this.textBoxStressDataPath);
+            AddPathField(dataCard, "textBoxRestDataPath", resources.GetString("RestDataPath"), PathKind.AnalyzerDataFolder, resources, this.buttonRestDataPath_Click, out this.textBoxRestDataPath);
             AddPathField(dataCard, "textBoxPdfFilesPath", resources.GetString("PdfPath"), PathKind.Folder, resources, this.buttonPdfFilesPath_Click, out this.textBoxPdfFilesPath);
             AddPathField(dataCard, "textBoxHisConnectorPath", resources.GetString("HisPath"), PathKind.File, resources, this.buttonHisConnectorPath_Click, out this.textBoxHisConnectorPath);
             AddToPage(dataPage, dataCard);
@@ -208,7 +213,9 @@ namespace BspUniform1
             File,
             Folder,
             // The ACD tool: empty means bsp.exe / bsp_mi.exe next to the launcher.
-            AcdFile
+            AcdFile,
+            // An analyzer's data folder: empty means the data folder (FilePath) above.
+            AnalyzerDataFolder
         }
 
         private void SelectPage(int index)

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Configuration;
 using System.Windows.Forms;
@@ -58,6 +59,11 @@ namespace BspUniform1
             string filePath = cfg.AppSettings.Settings["FilePath"].Value;
             this.textBoxFilePath.Text = filePath;
 
+            EnsureSetting(AnalyzerDataFolders.StressDataPathKey, "");
+            this.textBoxStressDataPath.Text = cfg.AppSettings.Settings[AnalyzerDataFolders.StressDataPathKey].Value;
+            EnsureSetting(AnalyzerDataFolders.RestDataPathKey, "");
+            this.textBoxRestDataPath.Text = cfg.AppSettings.Settings[AnalyzerDataFolders.RestDataPathKey].Value;
+
             bool hasAcdAnalysisPathKey = cfg.AppSettings.Settings["AcdAnalysisPath"] != null;
             if (!hasAcdAnalysisPathKey)
             {
@@ -87,6 +93,8 @@ namespace BspUniform1
                 this.textBoxStressHyperQPath,
                 this.textBoxRestHyperQPath,
                 this.textBoxFilePath,
+                this.textBoxStressDataPath,
+                this.textBoxRestDataPath,
                 this.textBoxAcdPath,
                 this.textBoxHisConnectorPath,
                 this.textBoxPdfFilesPath
@@ -104,6 +112,12 @@ namespace BspUniform1
         {
             UpdatePathTooltip(sender as TextBox);
             UpdatePathHint(sender as TextBox);
+            if (sender == this.textBoxFilePath)
+            {
+                // An empty analyzer data folder follows this one; its hint names it.
+                UpdatePathHint(this.textBoxStressDataPath);
+                UpdatePathHint(this.textBoxRestDataPath);
+            }
         }
 
         private readonly ComponentResourceManager settingResources = new ComponentResourceManager(typeof(Setting));
@@ -122,6 +136,11 @@ namespace BspUniform1
             if (text.Length == 0)
             {
                 hint.ForeColor = UserManagementStyle.Muted;
+                if (kind == PathKind.AnalyzerDataFolder)
+                {
+                    hint.Text = string.Format(this.settingResources.GetString("AnalyzerDataPathDefault"), this.textBoxFilePath.Text.Trim());
+                    return;
+                }
                 hint.Text = this.settingResources.GetString(kind == PathKind.AcdFile ? "AcdPathDefault" : "PathNotSet");
                 return;
             }
@@ -130,7 +149,7 @@ namespace BspUniform1
             try
             {
                 fullPath = Util.ResolveAppPath(text);
-                exists = (kind == PathKind.Folder) ? Directory.Exists(fullPath) : File.Exists(fullPath);
+                exists = (kind == PathKind.Folder || kind == PathKind.AnalyzerDataFolder) ? Directory.Exists(fullPath) : File.Exists(fullPath);
             }
             catch (ArgumentException)
             {
@@ -218,14 +237,26 @@ namespace BspUniform1
             cfg.AppSettings.Settings[HisConnectorPathKey].Value = this.textBoxHisConnectorPath.Text;
             EnsureSetting(PdfFilesPathKey, "");
             cfg.AppSettings.Settings[PdfFilesPathKey].Value = this.textBoxPdfFilesPath.Text;
+            EnsureSetting(AnalyzerDataFolders.StressDataPathKey, "");
+            cfg.AppSettings.Settings[AnalyzerDataFolders.StressDataPathKey].Value = this.textBoxStressDataPath.Text.Trim();
+            EnsureSetting(AnalyzerDataFolders.RestDataPathKey, "");
+            cfg.AppSettings.Settings[AnalyzerDataFolders.RestDataPathKey].Value = this.textBoxRestDataPath.Text.Trim();
             // cfg.AppSettings.Settings["UserDb"].Value = this.userDbPath.Text;
             cfg.Save();
             ConfigurationManager.RefreshSection("appSettings");
             _log.Info("Settings saved by '" + Program.currentUser.TelNum + "': EdanPath=" + this.textBoxEdanPath.Text
                 + ", HyperQPath=" + this.textBoxStressHyperQPath.Text + ", HyperQRestPath=" + this.textBoxRestHyperQPath.Text
-                + ", FilePath=" + this.textBoxFilePath.Text + ", AcdAnalysisPath=" + this.textBoxAcdPath.Text
+                + ", FilePath=" + this.textBoxFilePath.Text + ", StressDataPath=" + this.textBoxStressDataPath.Text
+                + ", RestDataPath=" + this.textBoxRestDataPath.Text + ", AcdAnalysisPath=" + this.textBoxAcdPath.Text
                 + ", UiType=" + this.comboBoxUiType.SelectedItem + ", HisConnectorPath=" + this.textBoxHisConnectorPath.Text
                 + ", PdfFilesPath=" + this.textBoxPdfFilesPath.Text);
+            // The analyzers read their data folder from their own bsp.properties.
+            List<string> failed = AnalyzerDataFolders.Sync(cfg);
+            if (failed.Count > 0)
+            {
+                MessageBox.Show(this, string.Format(this.settingResources.GetString("AnalyzerDataPathNotWritten"), string.Join("\n", failed)),
+                    this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
             Program.mainForm.setLabelDataPath(cfg.AppSettings.Settings["FilePath"].Value);
             this.Close();
         }
@@ -308,6 +339,27 @@ namespace BspUniform1
             this.comboBoxUiType.SelectedItem = Program.UiTypeChangsha;
             this.textBoxHisConnectorPath.Text = @".\DongShengHisConnector\DongshengHisConnector.exe";
             this.textBoxPdfFilesPath.Text = @"C:\SE-1515\Export";
+            // Empty: both analyzers use the data folder above.
+            this.textBoxStressDataPath.Text = "";
+            this.textBoxRestDataPath.Text = "";
+        }
+
+        private void buttonStressDataPath_Click(object sender, EventArgs e)
+        {
+            string folder = SelectPath();
+            if (!string.IsNullOrWhiteSpace(folder))
+            {
+                this.textBoxStressDataPath.Text = folder;
+            }
+        }
+
+        private void buttonRestDataPath_Click(object sender, EventArgs e)
+        {
+            string folder = SelectPath();
+            if (!string.IsNullOrWhiteSpace(folder))
+            {
+                this.textBoxRestDataPath.Text = folder;
+            }
         }
 
         private void restPathSetting(object sender, EventArgs e)

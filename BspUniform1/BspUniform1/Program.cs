@@ -102,6 +102,9 @@ namespace BspUniform1
                 // Who is logged in: a login_log row in user.db, and the session the analyzers'
                 // print plugins read for the user's signature. Withdrawn when the launcher exits.
                 LoginSession.Start(currentUser);
+                // The analyzers' data folders follow the launcher's settings (设置 → 数据与报告),
+                // also after one was changed in an analyzer's own 设置.
+                AnalyzerDataFolders.Sync(Program.cfg);
                 try
                 {
                     string newUI = Program.cfg.AppSettings.Settings["NewUI"].Value;
