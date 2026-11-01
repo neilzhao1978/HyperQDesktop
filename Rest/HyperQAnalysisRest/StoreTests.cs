@@ -55,6 +55,14 @@ namespace HyperQAnalysisRest
 					// entry appended) is not part of the analysis data; it is carried over. Read
 					// before the writer below truncates the file.
 					EnsExamRecord cachedExam = EnsExamCache.Read(bspFile);
+					// So is the exam information the operator saved in the print form.
+					Dictionary<string, string> savedExamInfo = SavedExamInfo.Read(bspFile);
+					DateTime savedExamInfoAt = DateTime.Now;
+					string savedExamInfoBy = string.Empty;
+					if (savedExamInfo != null)
+					{
+						SavedExamInfo.ReadStamp(bspFile, out savedExamInfoAt, out savedExamInfoBy);
+					}
 					using (XmlWriter xmlWriter = XmlWriter.Create(bspFile, xmlWriterSettings))
 					{
 						xmlWriter.WriteStartElement(TEST_TAG);
@@ -101,6 +109,10 @@ namespace HyperQAnalysisRest
 						{
 							EnsExamCache.Write(xmlWriter, cachedExam, cachedExam.CachedAt ?? DateTime.Now);
 						}
+						if (savedExamInfo != null)
+						{
+							SavedExamInfo.Write(xmlWriter, savedExamInfo, savedExamInfoAt, savedExamInfoBy);
+						}
 						xmlWriter.Close();
 					}
 				}
@@ -111,6 +123,62 @@ namespace HyperQAnalysisRest
 				success = false;
 			}
 			return success;
+		}
+
+		/// <summary>
+		/// Stores the operator's exam information in <paramref name="bspFile"/> (see
+		/// <see cref="SavedExamInfo"/>), replacing any earlier copy; the analysis data is left as
+		/// it is. Returns false, after logging, when the file cannot be rewritten.
+		/// </summary>
+		public static bool SaveExamInfo(string bspFile, IDictionary<string, string> values, string savedBy)
+		{
+			lock (_fileLock)
+			{
+				string tempFile = bspFile + ".tmp";
+				try
+				{
+					XmlDocument xmlDocument = new XmlDocument();
+					xmlDocument.Load(bspFile);
+					XmlElement root = xmlDocument.DocumentElement;
+					foreach (XmlNode oldInfo in root.SelectNodes(SavedExamInfo.ELEMENT).Cast<XmlNode>().ToList())
+					{
+						root.RemoveChild(oldInfo);
+					}
+					using (XmlWriter infoWriter = root.CreateNavigator().AppendChild())
+					{
+						SavedExamInfo.Write(infoWriter, values, DateTime.Now, savedBy);
+					}
+					// The same layout Save writes.
+					XmlWriterSettings xmlWriterSettings = new XmlWriterSettings
+					{
+						Indent = true,
+						OmitXmlDeclaration = true,
+						NewLineOnAttributes = true,
+						Encoding = Encoding.UTF8
+					};
+					using (XmlWriter xmlWriter = XmlWriter.Create(tempFile, xmlWriterSettings))
+					{
+						xmlDocument.Save(xmlWriter);
+					}
+					ReplaceFile(tempFile, bspFile);
+					return true;
+				}
+				catch (Exception ex)
+				{
+					_log.Error("Failed to save the exam information in " + bspFile, ex);
+					try
+					{
+						if (File.Exists(tempFile))
+						{
+							File.Delete(tempFile);
+						}
+					}
+					catch (Exception)
+					{
+					}
+					return false;
+				}
+			}
 		}
 
 		/// <summary>

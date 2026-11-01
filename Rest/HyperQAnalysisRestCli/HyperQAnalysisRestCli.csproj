@@ -33,6 +33,8 @@
     <Compile Include="..\HyperQAnalysisRest\StoreTests.cs" Link="Core\StoreTests.cs" />
     <!-- StoreTests carries the ENS exam cached in a _bsp over when it rewrites the file. -->
     <Compile Include="..\HyperQAnalysisRest\Ens\EnsExamCache.cs" Link="Core\EnsExamCache.cs" />
+    <!-- ... and the exam information the operator saved in the print form. -->
+    <Compile Include="..\HyperQAnalysisRest\SavedExamInfo.cs" Link="Core\SavedExamInfo.cs" />
     <Compile Include="..\HyperQAnalysisRest\Ens\EnsExamRecord.cs" Link="Core\EnsExamRecord.cs" />
     <Compile Include="..\HyperQAnalysisRest\TestMetaData.cs" Link="Core\TestMetaData.cs" />
     <Compile Include="..\HyperQAnalysisRest\EdanMetaData.cs" Link="Core\EdanMetaData.cs" />

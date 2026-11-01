@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 #if !HEADLESS
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -67,6 +68,11 @@ namespace HyperQAnalysisRest
 		// The plugin has published this test's exam info; a lookup finishing later must not
 		// overwrite the operator's values with the database's.
 		private bool _examInfoFromPlugin;
+
+		// The exam information the operator saved for this test in the print form (保存), read
+		// from its _bsp when the test opens (SavedExamInfo); null when there is none. Its
+		// values win over ENS in the main window.
+		private Dictionary<string, string> _savedExamInfo;
 #endif
 
 		// File the currently loaded test came from: the vendor XML for a fresh analysis, the
@@ -358,6 +364,7 @@ namespace HyperQAnalysisRest
 					return;
 				}
 				cached = ReadCachedEnsExam(ExistingFile(bspPath), key);
+				_savedExamInfo = SavedExamInfo.Read(ExistingFile(bspPath));
 				lookup = EnsDbReader.Instance.GetExamRecordAsync(key).ContinueWith(delegate(Task<EnsExamRecord> answered)
 				{
 					EnsExamRecord exam = answered.Result;
@@ -377,9 +384,9 @@ namespace HyperQAnalysisRest
 				_ensExamKey = key;
 				_ensExamTask = lookup;
 			}
-			if (cached != null)
+			if (cached != null || _savedExamInfo != null)
 			{
-				ShowEnsExam(key, cached);
+				ShowEnsExam(key, cached ?? new EnsExamRecord());
 			}
 			_log.Info("ENS lookup started for " + key + (cached != null ? " (cached copy from " + cached.CachedAt + " shown meanwhile)" : string.Empty));
 			lookup.ContinueWith(delegate(Task<EnsExamRecord> finished)
@@ -407,8 +414,61 @@ namespace HyperQAnalysisRest
 					InpatientNo = exam.InpatientNo,
 					BedNo = exam.BedNo
 				};
+				ApplySavedExamInfo(ExamInfo, _savedExamInfo);
 			}
 			ExamInfoChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		// The operator's saved values over the ENS ones; an empty saved value does not clear one.
+		private static void ApplySavedExamInfo(ExamInfo examInfo, IDictionary<string, string> saved)
+		{
+			if (saved == null)
+			{
+				return;
+			}
+			string value;
+			if (saved.TryGetValue("HospitalName", out value) && value.Trim().Length > 0) examInfo.HospitalName = value;
+			if (saved.TryGetValue("Department", out value) && value.Trim().Length > 0) examInfo.Department = value;
+			if (saved.TryGetValue("OutpatientNo", out value) && value.Trim().Length > 0) examInfo.OutpatientNo = value;
+			if (saved.TryGetValue("InpatientNo", out value) && value.Trim().Length > 0) examInfo.InpatientNo = value;
+			if (saved.TryGetValue("BedNo", out value) && value.Trim().Length > 0) examInfo.BedNo = value;
+		}
+
+		/// <summary>
+		/// The exam information saved for the open test in the print form (field name → value,
+		/// the plugin's ExamInfoField names); null when there is none.
+		/// </summary>
+		public Dictionary<string, string> GetSavedExamInfo()
+		{
+			lock (_ensExamLock)
+			{
+				return (_savedExamInfo != null) ? new Dictionary<string, string>(_savedExamInfo, StringComparer.OrdinalIgnoreCase) : null;
+			}
+		}
+
+		/// <summary>
+		/// Stores the print form's exam information in the open test's _bsp, so it is shown
+		/// again whenever the test is opened. False when the test has no _bsp yet or it cannot
+		/// be written.
+		/// </summary>
+		public bool SaveExamInfo(IDictionary<string, string> values, string savedBy)
+		{
+			string bspFile = ExistingFile(GetBspPath(CurrentTestFile));
+			if (bspFile == null || values == null)
+			{
+				_log.Warn("Exam information not saved: the test has no _bsp file (" + CurrentTestFile + ")");
+				return false;
+			}
+			if (!StoreTests.SaveExamInfo(bspFile, values, savedBy))
+			{
+				return false;
+			}
+			lock (_ensExamLock)
+			{
+				_savedExamInfo = new Dictionary<string, string>(values, StringComparer.OrdinalIgnoreCase);
+			}
+			_log.Info("Exam information saved by '" + savedBy + "' in " + bspFile + ": " + string.Join(", ", values.Select(v => v.Key + "=" + v.Value)));
+			return true;
 		}
 
 		// The _bsp of a test file: the file itself for a saved test, "<name>_bsp" next to the
@@ -533,6 +593,7 @@ namespace HyperQAnalysisRest
 				lock (_ensExamLock)
 				{
 					_examInfoFromPlugin = false;
+					_savedExamInfo = null;
 					ExamInfo = new ExamInfo();
 					// The previous test's lookup is not this one's (GetLoadedEnsExam).
 					_ensExamKey = null;
