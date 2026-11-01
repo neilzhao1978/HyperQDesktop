@@ -176,7 +176,7 @@ public class RestExcelReportExporter : IRestReportWriter
     }
 
     // The current template keeps the hospital name alone in A1 (the title has a row of
-    // its own), so it is written as is - empty when ENS and the "ensHospitalName"
+    // its own), so it is written as is - empty when the recording, ENS and the "ensHospitalName"
     // setting have none, never another site's name left in the template.
     // Older templates ship with one hospital's name in the title, so there the title is
     // always rewritten: prefixed with the name when there is one, the bare title if not.
@@ -193,7 +193,7 @@ public class RestExcelReportExporter : IRestReportWriter
                 : hospitalName + "  " + layout.ReportTitle);
         }
         if (hospitalName.Length == 0)
-            _log.Warn("No hospital name (ENS custom_title, the ensHospitalName setting or the recording); the report header is left without one");
+            _log.Warn("No hospital name (the recording, ENS custom_title or the ensHospitalName setting); the report header is left without one");
     }
 
     // Main indicators, the "结果" row
