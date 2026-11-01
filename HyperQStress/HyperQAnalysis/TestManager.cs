@@ -440,7 +440,16 @@ namespace HyperQAnalysis
 			bool sameExam = key.ExamId.Length > 0
 				? cached.ExamId == key.ExamId
 				: cached.PatientId == key.PatientId || cached.PatientId == key.RawPatientId;
-			return sameExam ? cached : null;
+			if (!sameExam)
+			{
+				return null;
+			}
+			// 医院名称 comes from the recording first, whatever was cached.
+			if (key.SiteName.Length > 0)
+			{
+				cached.HospitalName = key.SiteName;
+			}
+			return cached;
 		}
 
 		// Stores a database answer in the test's _bsp unless it already holds the same values.

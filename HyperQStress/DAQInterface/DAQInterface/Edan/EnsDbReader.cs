@@ -63,9 +63,10 @@ namespace DAQInterface.Edan
 		public const string SOURCE_INPATIENT = EnsExamRecord.SOURCE_INPATIENT;
 		public const string SOURCE_OUTPATIENT = EnsExamRecord.SOURCE_OUTPATIENT;
 
-		// custom_title holds the report title lines keyed by a single character; code "1" is the
-		// hospital name. The table exists in every ENS instance seen so far but is unpopulated in
-		// both the shipped dump and the local server, hence the "ensHospitalName" config fallback.
+		// custom_title holds the workstation's custom report title lines (系统设置 → 自定义1/2) keyed by
+		// code; code "1" is 自定义1, the hospital name's stand-in for a recording without a site name.
+		// The workstation's 医院名称 itself is not stored in ENS (checked on a live server, 2026-10-31);
+		// Edan writes it into each recording instead (EnsExamKey.SiteName).
 		private const string HOSPITAL_TITLE_CODE = "1";
 
 		// Mock values, used when the "ensMockVisitInfo" app setting is not "off". They let the panel
@@ -442,14 +443,11 @@ namespace DAQInterface.Edan
 					_log.Error("Failed to read the ENS exam for " + key, ex);
 				}
 			}
-			// The database that just failed is not asked for the hospital name as well.
-			string hospitalName = GetHospitalName(databaseReached);
-			if (hospitalName.Length == 0 && key != null && key.SiteName.Length > 0)
-			{
-				hospitalName = key.SiteName;
-				_log.Info("No hospital name in ENS or the settings; using the recording's site name");
-			}
-			record.HospitalName = hospitalName;
+			// 医院名称: the recording's own site name first (Edan writes its 医院名称 setting there;
+			// ENS does not store it), then custom_title code 1, then the setting. The database
+			// that just failed is not asked for it as well.
+			string siteName = key?.SiteName ?? string.Empty;
+			record.HospitalName = siteName.Length > 0 ? siteName : GetHospitalName(databaseReached);
 			_log.Info("ENS lookup for " + key + ": " + record);
 			return record;
 		}
@@ -587,9 +585,9 @@ namespace DAQInterface.Edan
 		}
 
 		/// <summary>
-		/// The hospital name (医院名称), taken from custom_title code "1". Falls back to the
-		/// "ensHospitalName" app setting when ENS has no title configured, which is the case on
-		/// every instance seen so far. Resolved once and cached, since it does not vary per exam -
+		/// The hospital name for a recording without its own site name: custom_title code "1"
+		/// (the workstation's 自定义1 line; ENS does not store its 医院名称 setting), else the
+		/// "ensHospitalName" app setting. Resolved once and cached, since it does not vary per exam -
 		/// but only once the database has actually answered: while it is unreachable (or
 		/// <paramref name="askDatabase"/> is false) the setting stands in and the database is
 		/// asked again next time.
