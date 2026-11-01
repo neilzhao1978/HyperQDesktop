@@ -61,6 +61,7 @@ namespace HyperQAnalysis
 		[STAThread]
 		private static void Main(string[] args)
 		{
+			args = LauncherGate.StripBypass(args, out bool skipLauncherCheck);
 			try
 			{
 				string language = BSPAppSettings.GetLanguage();
@@ -98,6 +99,11 @@ namespace HyperQAnalysis
 				ILog log = LogManager.GetLogger(typeof(Program));
 				log.Info($"HyperQAnalysis starting, args: [{string.Join(" ", args ?? new string[0])}]");
 				HookUnhandledExceptions(log);
+				// Only while a user is logged in to the launcher (BspUniform1); see LauncherGate.
+				if (!LauncherGate.Check(skipLauncherCheck, args != null && args.Any((string a) => a == "-h"), language, log))
+				{
+					return;
+				}
 				_ = string.Empty;
 				string ecgFilename = string.Empty;
 				if (args != null && args.Length > 1)
