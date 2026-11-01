@@ -23,6 +23,7 @@ namespace HyperQAnalysisRest
 		[STAThread]
 		private static void Main(string[] args)
 		{
+			args = LauncherGate.StripBypass(args, out bool skipLauncherCheck);
 			string language = BSPAppSettings.GetLanguage();
 			if (args != null && args.Length == 1 && (args[0] == "en" || args[0] == "cn"))
 			{
@@ -53,6 +54,11 @@ namespace HyperQAnalysisRest
 			}
 			logger.Info("Starting HyperQAnalysisRest " + Texts.ProductVersion + ", args: [" + string.Join(" ", args ?? new string[0]) + "]");
 			HookUnhandledExceptions(logger);
+			// Only while a user is logged in to the launcher (BspUniform1); see LauncherGate.
+			if (!LauncherGate.Check(skipLauncherCheck, hiddenMode, language, logger))
+			{
+				return;
+			}
 			if (!CheckFreeSpace(drive))
 			{
 				logger.Warn("Not started: free disk space or RAM is below the MIN_DISK_SPACE_MB / MIN_RAM_SPACE_MB settings");
