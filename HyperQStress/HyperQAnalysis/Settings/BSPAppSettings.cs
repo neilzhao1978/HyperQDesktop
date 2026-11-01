@@ -210,6 +210,59 @@ namespace HyperQAnalysis.Settings
 			return text;
 		}
 
+		public const string LANGUAGE_KEY = "LANGUAGE";
+
+		// The interface language (cn / en): LANGUAGE in bsp.properties, else the "language" app
+		// setting the exe config held before it moved here (2026-10-31), else Chinese.
+		public static string GetLanguage()
+		{
+			return ReadProperty(LANGUAGE_KEY) ?? System.Configuration.ConfigurationManager.AppSettings["language"] ?? "cn";
+		}
+
+		// A key's value straight from bsp.properties, without InitSettings (the language is
+		// needed before it); null when the key is missing or empty or the file cannot be read.
+		public static string ReadProperty(string key)
+		{
+			try
+			{
+				string propFile = GetPropFile();
+				if (!File.Exists(propFile))
+				{
+					return null;
+				}
+				foreach (string line in File.ReadAllLines(propFile))
+				{
+					if (string.Equals(LineKey(line), key, StringComparison.OrdinalIgnoreCase))
+					{
+						string value = line.Trim().Substring(key.Length).Trim();
+						return (value.Length == 0) ? null : value;
+					}
+				}
+			}
+			catch (Exception)
+			{
+			}
+			return null;
+		}
+
+		// Writes "key value" into bsp.properties; comments and every other line stay.
+		public static bool SaveProperty(string key, string value)
+		{
+			try
+			{
+				string propFile = GetPropFile();
+				string fileContents = File.Exists(propFile) ? File.ReadAllText(propFile) : string.Empty;
+				File.WriteAllText(propFile, SetPropertyLine(fileContents, key, value));
+				_log.Info("Setting changed: " + key + " = " + value + " (" + propFile + ")");
+				return true;
+			}
+			catch (Exception ex)
+			{
+				_log.Error("Failed to save setting " + key, ex);
+				return false;
+			}
+		}
+
 		public static string GetPropFile()
 		{
 			return Path.Combine(GetRunDir(), "../config/bsp.properties");

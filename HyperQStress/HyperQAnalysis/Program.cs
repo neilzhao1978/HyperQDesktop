@@ -63,7 +63,7 @@ namespace HyperQAnalysis
 		{
 			try
 			{
-				string language = ConfigurationManager.AppSettings["language"];
+				string language = BSPAppSettings.GetLanguage();
 				new Dictionary<string, string>();
 				string resourcesDir = Path.Combine(Path.GetDirectoryName(Assembly.GetEntryAssembly().Location), "Resources\\");
 				Directory.GetFiles(resourcesDir, string.Format("Resources.{0}.lang", "*"));

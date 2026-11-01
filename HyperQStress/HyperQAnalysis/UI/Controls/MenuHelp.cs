@@ -105,7 +105,7 @@ namespace HyperQAnalysis.UI.Controls
 
 		private void buttonSwitchLanguage_Click(object sender, EventArgs e)
 		{
-			string languageCode = ConfigurationManager.AppSettings["language"];
+			string languageCode = BSPAppSettings.GetLanguage();
 			if (languageCode == "cn")
 			{
 				languageCode = "en";
@@ -115,15 +115,8 @@ namespace HyperQAnalysis.UI.Controls
 				languageCode = "cn";
 				BSPAppSettings.UpdateSettingParam("yyyy/MM/dd", 9);
 			}
-			UpdateSetting("language", languageCode);
-		}
-
-		private static void UpdateSetting(string key, string value)
-		{
-			Configuration configuration = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
-			configuration.AppSettings.Settings[key].Value = value;
-			configuration.Save();
-			ConfigurationManager.RefreshSection("appSettings");
+			// LANGUAGE lives in bsp.properties since 2026-10-31 (it was the exe config's "language").
+			BSPAppSettings.SaveProperty(BSPAppSettings.LANGUAGE_KEY, languageCode);
 			MessageBox.Show("Please restart the application for the applied changes to take effect.");
 		}
 

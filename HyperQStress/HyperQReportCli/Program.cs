@@ -343,6 +343,10 @@ namespace HyperQReportCli
 			string resourcesDir = Path.Combine(runDir, "Resources\\");
 			if (string.IsNullOrEmpty(language))
 			{
+				language = BSPAppSettings.ReadProperty(BSPAppSettings.LANGUAGE_KEY);
+			}
+			if (string.IsNullOrEmpty(language))
+			{
 				language = System.Configuration.ConfigurationManager.AppSettings["language"];
 			}
 			if (string.IsNullOrEmpty(language))

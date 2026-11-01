@@ -70,12 +70,15 @@ English language files, report/advice templates, and the user manual.
 1. Stop the analyzer and any processes using its executables or DLLs.
 2. Extract the entire package into a new application directory. Keep net48,
    Config, Help, and reports together; configuration is resolved relative to net48.
-3. For an upgrade, migrate the server's Config/bsp.properties and relevant
-   net48/*.exe.config settings. Preserve the server's data paths, language,
-   hospital settings, and any custom report templates. Keep the packaged plain
-   XML Resources/*.lang files; obsolete encrypted language files cannot be used.
-4. Set showPlotIndicators=True in both HyperQAnalysis.exe.config and
-   HyperQReportCli.exe.config to show the minimum/maximum marks in both PDFs.
+3. For an upgrade, migrate the server's Config/bsp.properties. Preserve the
+   server's data paths, LANGUAGE, HOSPITAL_NAME, ENS connection and any custom
+   report templates. Keep the packaged plain XML Resources/*.lang files;
+   obsolete encrypted language files cannot be used.
+4. The minimum/maximum marks on the lead graphs are HQ_PLOT_INDICATORS in
+   Config/bsp.properties (1 = shown, the default); the GUI and the report CLI
+   both read it there. An old server's language, ensHospitalName,
+   significantReductionThr or showPlotIndicators exe-config value still applies
+   while its bsp.properties has no line for it.
 5. Point upload-agent/service commands at the new net48/HyperQReportCli.exe.
    Keep the executables and DLLs from this package together.
 

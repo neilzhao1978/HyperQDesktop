@@ -66,7 +66,7 @@ namespace DAQInterface.Edan
 		/// <summary>申请科室: req_dept_dict.dept_name, else req_dept_name.</summary>
 		public string Department { get; set; } = string.Empty;
 
-		/// <summary>医院名称: the recording's site name, else custom_title code 1, else the ensHospitalName setting.</summary>
+		/// <summary>医院名称: the recording's site name, else custom_title code 1, else HOSPITAL_NAME in bsp.properties.</summary>
 		public string HospitalName { get; set; } = string.Empty;
 
 		/// <summary>检查医生: the name (users.user_name) of the technician, else of the reporter.</summary>
