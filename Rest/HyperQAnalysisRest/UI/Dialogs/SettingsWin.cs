@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
@@ -154,15 +155,79 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			LayoutDialog();
 		}
 
+		// The keys the dialog's own fields edit (through UpdateSettingParam), and those it must
+		// never show; every other key of bsp.properties is on a page (PropertySettings).
+		private static readonly string[] FormKeys = new string[5] { "HQ_RAZ_THRESHOLD", "HQ_MIN_POS_LEADS", "DATE_FORMAT", "FILTER_POWERLINE", "HQ_MAX_QRS" };
+
+		private static readonly string[] HiddenKeys = new string[5] { "LICENSE", "PASSWORD", "USERNAME", "LONG_DATE_FORMAT", "PDF_DIRECTORY" };
+
+		private const string PageAnalysis = "分析参数";
+		private const string PageDisplay = "显示与打印";
+		private const string PageData = "数据与连接";
+		private const string PageSystem = "系统";
+
+		// Defaults for 恢复默认设置: the runtime template's values. The site's own values (data
+		// folder, hospital, database, password, user.db) are left as they are.
+		private static readonly Dictionary<string, string> PropertyDefaults = new Dictionary<string, string>
+		{
+			{ "HQ_BORDERLINE", "5" },
+			{ "USE_CUSTOM_ICMI", "0" },
+			{ "HQ_MAX_PEAK_RATIO", "4.0" },
+			{ "HQ_COLOR_CURVES", "1" },
+			{ "PRINT_PAGES", "2" },
+			{ "PRINT_PAGE_ORDER", "WAVEFORM_FIRST" },
+			{ "REPORT_FORMAT", "Rprint" },
+			{ "REPORT_TEMPLATE", "Rprint_template.xlsx" },
+			{ "LANGUAGE", "cn" },
+			{ "MIN_DISK_SPACE_MB", "2" },
+			{ "MIN_RAM_SPACE_MB", "2" }
+		};
+
+		private PropertySettings _props;
+
+		private Label lblMissingKeys;
+
+		// The keys of bsp.properties besides the dialog's own fields, page by page. Default: what
+		// the program uses while the key is missing; Comment: the runtime template's
+		// explanation, written above the key when the dialog adds it to the file.
+		private static IEnumerable<PropertyField> DescribedFields()
+		{
+			yield return new PropertyField { Key = "HQ_BORDERLINE", Caption = "二级关注下限", Page = PageAnalysis, Kind = PropertyKind.Decimal, Min = 0, Max = 100, Default = "5", AddWhenMissing = false, Hint = "HFMI 在此值和一级关注阈值之间为二级关注。", Comment = "二级关注下限：HFMI 在此值和一级关注阈值之间为二级关注。默认 5。" };
+			yield return new PropertyField { Key = "USE_CUSTOM_ICMI", Caption = "使用自研指数", Page = PageAnalysis, Kind = PropertyKind.Switch, Default = "0", AddWhenMissing = false, Hint = "用自研指数（凹陷面积）代替分析引擎的相对 ICMI。", Comment = "使用自研指数代替引擎的相对 ICMI：1 = 使用，0 = 不使用（默认）。" };
+			yield return new PropertyField { Key = "HQ_MAX_PEAK_RATIO", Caption = "自研指数最大峰值比", Page = PageAnalysis, Kind = PropertyKind.Decimal, Min = 1, Max = 100, Default = "4.0", Comment = "自研指数（凹陷面积）计算参数：最大峰值比。" };
+			yield return new PropertyField { Key = "HQ_COLOR_CURVES", Caption = "阳性导联曲线着色", Page = PageDisplay, Kind = PropertyKind.Switch, Default = "1", Comment = "导联曲线着色：1 = 阳性导联的曲线用颜色标出，0 = 不着色。" };
+			yield return new PropertyField { Key = "PRINT_PAGES", Caption = "打印内容", Page = PageDisplay, Kind = PropertyKind.Choice, Default = "2", Choices = new string[2][] { new string[2] { "1", "只打印波形页" }, new string[2] { "2", "波形页加报告表格页" } }, Comment = "打印内容：1 = 只打印波形页，2 = 波形页加报告表格页。" };
+			yield return new PropertyField { Key = "PRINT_PAGE_ORDER", Caption = "打印页顺序", Page = PageDisplay, Kind = PropertyKind.Choice, Default = "WAVEFORM_FIRST", Choices = new string[2][] { new string[2] { "WAVEFORM_FIRST", "波形页在前" }, new string[2] { "TABLE_FIRST", "报告表格页在前" } }, Comment = "打印页顺序：WAVEFORM_FIRST = 波形页在前（默认），TABLE_FIRST = 报告表格页在前。" };
+			yield return new PropertyField { Key = "REPORT_FORMAT", Caption = "报告格式", Page = PageDisplay, Kind = PropertyKind.Choice, Default = "Rprint", Choices = new string[1][] { new string[2] { "Rprint", "Rprint" } }, Comment = "报告格式（目前只有一种：Rprint）。" };
+			yield return new PropertyField { Key = "REPORT_TEMPLATE", Caption = "报告模板", Page = PageDisplay, Kind = PropertyKind.Text, Default = "Rprint_template.xlsx", Hint = "Templates 文件夹中的文件名，或完整路径。", Comment = "报告模板：程序目录下 Templates\\ 中的文件名，或完整路径。" };
+			yield return new PropertyField { Key = "FILES_DIRECTORY", Caption = "数据文件夹", Page = PageData, Kind = PropertyKind.ReadOnly, Hint = "由主程序统一设置（主程序：设置 → 数据与报告 → 静息数据路径）。" };
+			yield return new PropertyField { Key = "HOSPITAL_NAME", Caption = "医院名称（备用）", Page = PageData, Kind = PropertyKind.Text, Optional = true, NeedsRestart = true, Hint = "仅在心电记录和检查数据库都没有医院名称时使用，可留空。", Comment = "医院名称（备用）。医院名称依次取自：心电记录（XML）中的医院名称，ENS 数据库（自定义1），最后才用此项。留空则不使用。" };
+			yield return new PropertyField { Key = "ENS_CONNECTION_STRING", Caption = "检查数据库服务器", Page = PageData, Kind = PropertyKind.EnsConnection, Optional = true, NeedsRestart = true, Hint = "Edan 心电工作站的数据库，用于读取科室、门诊号、住院号、病床号等。服务器地址留空则不读取。", Comment = "ENS 数据库（Edan 心电工作站）连接，用于读取检查信息（医院、科室、门诊号、住院号、病床号等）。Host 为数据库服务器地址。删除此行则不读取 ENS。" };
+			yield return new PropertyField { Key = "USER_DB_PATH", Caption = "用户数据库", Page = PageData, Kind = PropertyKind.Text, Optional = true, NeedsRestart = true, AddWhenMissing = false, Hint = "user.db 的位置（药品和建议列表），可留空：自动查找主程序的 System\\user.db。", Comment = "用户数据库 user.db 的位置（药品列表、建议列表），相对路径以本程序 exe 所在文件夹为起点。不设置时按安装目录结构自动查找 System\\user.db。" };
+			yield return new PropertyField { Key = "LANGUAGE", Caption = "界面语言", Page = PageSystem, Kind = PropertyKind.Choice, NeedsRestart = true, Default = BSPAppSettings.GetLanguage(), Choices = new string[2][] { new string[2] { "cn", "中文" }, new string[2] { "en", "English" } }, Comment = "界面语言：cn = 中文，en = 英文。\"帮助\"中的切换语言按钮会修改此项，重新启动程序后生效。" };
+			yield return new PropertyField { Key = "SETTING_PASSWORD", Caption = "设置密码", Page = PageSystem, Kind = PropertyKind.Password, Default = BSPAppSettings.GetPwd() ?? string.Empty, Hint = "进入“设置”时需要输入的密码。", Comment = "进入\"设置\"时需要输入的密码。" };
+			yield return new PropertyField { Key = "MIN_DISK_SPACE_MB", Caption = "最少可用磁盘空间", Page = PageSystem, Kind = PropertyKind.Integer, Unit = "MB", Min = 0, Max = 1000000, Default = "2", AddWhenMissing = false, NeedsRestart = true, Comment = "启动时要求的最少可用磁盘空间（MB），不足时提示并退出。默认 2。" };
+			yield return new PropertyField { Key = "MIN_RAM_SPACE_MB", Caption = "最少可用内存", Page = PageSystem, Kind = PropertyKind.Integer, Unit = "MB", Min = 0, Max = 1000000, Default = "2", AddWhenMissing = false, NeedsRestart = true, Hint = "启动时可用磁盘空间或内存少于此值则提示并退出。", Comment = "启动时要求的最少可用内存（MB），不足时提示并退出。默认 2。" };
+		}
+
 		private void LayoutDialog()
 		{
+			_props = new PropertySettings(BSPAppSettings.GetPropFile(), BSPAppSettings.ReadProperty, BSPAppSettings.SaveProperty, DescribedFields());
+			_props.AddRow(PageAnalysis, bspLabel3, razThreshold, bspLabel2);
+			_props.AddRow(PageAnalysis, bspLabel1, cbMinPosLeads, null);
+			_props.AddRow(PageAnalysis, bspLabel4, cbDateFormat, null);
+			_props.AddRow(PageAnalysis, bspLabel5, cbPowerLine, null);
+			_props.AddRow(PageAnalysis, bspLabel6, textBox2, null);
+			_props.AddUnknownKeys(FormKeys, HiddenKeys);
 			DialogLayout layout = new DialogLayout(this);
-			// RAZ threshold and the minimum of positive leads are hidden by the designer.
-			layout.Field(bspLabel3, razThreshold, bspLabel2, 140);
-			layout.Field(bspLabel1, cbMinPosLeads, null, 140);
-			layout.Field(bspLabel4, cbDateFormat, null, 140);
-			layout.Field(bspLabel5, cbPowerLine, null, 140);
-			layout.Field(bspLabel6, textBox2, null, 140);
+			// Shown by LoadSettingsFromFile when the file lacks keys the dialog shows.
+			lblMissingKeys = new Label { Visible = false };
+			layout.Text(lblMissingKeys, Color.FromArgb(166, 77, 0));
+			foreach (Control control in new Control[5] { razThreshold, cbMinPosLeads, cbDateFormat, cbPowerLine, textBox2 })
+			{
+				control.Width = 140;
+			}
+			layout.Row(_props.BuildTabs(layout.Font));
 			layout.LeftButtons(DefaultsButton);
 			layout.Buttons(OKbutton, buttonCancel);
 			layout.Finish();
@@ -247,6 +312,12 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		protected virtual void OKbutton_Click(object sender, EventArgs e)
 		{
+			if (!_props.Validate(out string propertyMessage, out Control propertyField))
+			{
+				BSPMessageBox.Show(propertyMessage, Texts.SettingsErrorTitle, BSPMessageBox.MessageBoxButtons.OK, BSPMessageBox.MessageBoxIcon.Error);
+				propertyField?.Focus();
+				return;
+			}
 			if (validateParams())
 			{
 				base.DialogResult = DialogResult.OK;
@@ -282,9 +353,20 @@ namespace HyperQAnalysisRest.UI.Dialogs
 					_maxQRS = textBox2.Text;
 					BSPAppSettings.UpdateSettingParam(_maxQRS, 5);
 				}
+				PropertySettings.SaveResult saved = _props.Save();
+				settingsChanged |= saved.Changed;
+				Recalculate |= saved.Recalculate;
 				if (settingsChanged)
 				{
 					BSPAppSettings.UpdateSettings();
+				}
+				if (saved.Failed.Count > 0)
+				{
+					BSPMessageBox.Show("以下设置未能保存：" + string.Join("、", saved.Failed), Texts.Settings, BSPMessageBox.MessageBoxButtons.OK, BSPMessageBox.MessageBoxIcon.Warning);
+				}
+				else if (saved.NeedsRestart)
+				{
+					BSPMessageBox.Show("设置已保存。部分设置在重新启动程序后生效。", Texts.Settings, BSPMessageBox.MessageBoxButtons.OK, BSPMessageBox.MessageBoxIcon.Info);
 				}
 				Close();
 			}
@@ -312,6 +394,13 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			DateFormat = BSPAppSettings.DATE_FORMAT;
 			PowerLineFilter = BSPAppSettings.FILTER_Powerline;
 			MaxQRS = BSPAppSettings.HQ_MaxQRSROI.ToString();
+			_props.Load();
+			List<string> missing = new List<string>(_props.MissingKeys());
+			if (missing.Count > 0)
+			{
+				lblMissingKeys.Text = "配置文件 bsp.properties 缺少 " + missing.Count + " 项设置，下面显示的是程序当前使用的值。点击“确定”后将补入配置文件。";
+				lblMissingKeys.Visible = true;
+			}
 		}
 
 		public void LoadDefaults()
@@ -321,6 +410,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			cbDateFormat.SelectedItem = "dd/MM/yyyy";
 			cbPowerLine.SelectedIndex = PowerLineIndex(50);
 			textBox2.Text = 200.ToString();
+			_props.ShowDefaults(PropertyDefaults);
 		}
 
 		protected override void Dispose(bool disposing)
