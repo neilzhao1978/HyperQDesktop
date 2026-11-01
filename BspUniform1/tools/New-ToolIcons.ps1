@@ -7,6 +7,7 @@
     StressExamSplitter\StressExamSplitter.ico   teal, an ECG trace cut into three phases
     PdfMerger\PdfMerger.ico                     red, two pages merging into one PDF
     EcgDataMasker\EcgDataMasker.ico             purple, an ECG sheet with blacked-out lines and a shield
+    ECGViewer\ECGViewer.ico                     slate, an ECG trace on grid paper under a magnifier
 
   Every size is drawn from the same vector shapes, so small sizes stay sharp. Run it
   from any folder; the icons are written next to each project file.
@@ -162,6 +163,26 @@ function Draw-Masker($g) {
     $g.DrawLines((Pen '#FFFFFF' 11), [Drawing.PointF[]]@((New-Object Drawing.PointF(171, 175)), (New-Object Drawing.PointF(185, 190)), (New-Object Drawing.PointF(211, 160))))
 }
 
+function Draw-Viewer($g) {
+    Tile $g '#3E5675' '#1C2B40'
+    # A strip of ECG paper with its pink grid.
+    $paper = RoundRect 26 50 204 136 14
+    $g.FillPath((New-Object Drawing.SolidBrush((Color '#FFF4F4'))), $paper)
+    $g.SetClip($paper)
+    $grid = Pen '#F4B6B6' 3
+    for ($x = 26; $x -le 230; $x += 34) { $g.DrawLine($grid, $x, 50, $x, 186) }
+    for ($y = 50; $y -le 186; $y += 34) { $g.DrawLine($grid, 26, $y, 230, $y) }
+    $g.ResetClip()
+    $g.DrawLines((Pen '#1C2B40' 9), (EcgPoints 34 222 136 64 2))
+    # A magnifier badge: the recording is looked at, not changed.
+    $g.DrawLine((Pen '#FFFFFF' 24), 196, 196, 230, 230)
+    $g.DrawLine((Pen '#F0A531' 14), 196, 196, 228, 228)
+    $g.FillEllipse((New-Object Drawing.SolidBrush((Color '#FFFFFF' 190))), 132, 132, 76, 76)
+    $g.DrawEllipse((Pen '#FFFFFF' 20), 132, 132, 76, 76)
+    $g.DrawEllipse((Pen '#F0A531' 11), 132, 132, 76, 76)
+    $paper.Dispose()
+}
+
 # One icon image: PNG for 256 px, a 32-bit DIB below that. .NET's System.Drawing.Icon (used
 # by WinForms) cannot read PNG entries of the small sizes.
 function Encode-Entry([Drawing.Bitmap]$bmp) {
@@ -221,3 +242,4 @@ Write-Icon (Join-Path $repo 'HyperQBatch\HyperQBatch.ico') ${function:Draw-Batch
 Write-Icon (Join-Path $repo 'StressExamSplitter\StressExamSplitter.ico') ${function:Draw-Splitter}
 Write-Icon (Join-Path $repo 'PdfMerger\PdfMerger.ico') ${function:Draw-PdfMerger}
 Write-Icon (Join-Path $repo 'EcgDataMasker\EcgDataMasker.ico') ${function:Draw-Masker}
+Write-Icon (Join-Path $repo 'ECGViewer\ECGViewer.ico') ${function:Draw-Viewer}

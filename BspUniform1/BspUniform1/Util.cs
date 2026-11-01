@@ -513,21 +513,20 @@ namespace BspUniform1
             // get current exe file path
             string exePath = Assembly.GetExecutingAssembly().Location;
 
-            string ecgExeFilePath = Path.Combine(Path.GetDirectoryName(exePath), @"ecgview1.exe");
+            // 心电图查看器 ECGViewer.exe (built from ..\ECGViewer) replaces the third-party ecgview1.exe
+            // (2026-10-31). It needs no administrator rights, and a hidden start would hide its window.
+            string ecgExeFilePath = Path.Combine(Path.GetDirectoryName(exePath), @"ECGViewer.exe");
 
             Process pro = new Process();
             string workpath = Util.WorkingFolderOf(exePath);
 
             pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.CreateNoWindow = true;
             pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
 
             pro.StartInfo.WorkingDirectory = workpath;
             pro.StartInfo.FileName = ecgExeFilePath;
 
-            pro.StartInfo.Verb = "runas";
-            string arguments = string.Format(" --xmlfile {0} ", targetFile);
+            string arguments = string.Format("--xmlfile \"{0}\"", targetFile);
             pro.StartInfo.Arguments = arguments;
             StartProcess(pro, false);
         }

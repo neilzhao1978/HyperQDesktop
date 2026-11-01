@@ -1,4 +1,4 @@
-/***************************************************************************
+Ôªø/***************************************************************************
 Copyright 2012-2014,2021, van Ettinger Information Technology, Lopik, The Netherlands
 Copyright 2008-2010, Thoraxcentrum, Erasmus MC, Rotterdam, The Netherlands
 
@@ -15,6 +15,11 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 Written by Maarten JB van Ettinger.
+
+Modified by B.S.P. (2026-10-31): standard Windows UI (MenuStrip, toolbar, status
+strip, docked resizable waveform area), Simplified Chinese captions, drag and drop.
+This file must stay UTF-8 with BOM: saved as GBK without a BOM, the compiler on a
+non-Chinese Windows read it with the ANSI code page and every caption became mojibake.
 
 ****************************************************************************/
 using System;
@@ -34,50 +39,12 @@ using ECGConversion.ECGSignals;
 namespace ECGViewer
 {
 	/// <summary>
-	/// Summary description for ECGViewer.
+	/// The ECG viewer window: shows one ECG file in any format the toolkit (and its plugins) can read.
+	/// Used as its own program (ECGViewer.exe) and in-process by the launcher.
 	/// </summary>
-	public class ECGViewer : System.Windows.Forms.Form
+	public partial class ECGViewer : System.Windows.Forms.Form
 	{
-		private System.Windows.Forms.Panel ECGPanel;
-		
-		private System.Windows.Forms.OpenFileDialog openECGFileDialog;
-		private System.Windows.Forms.Panel InnerECGPanel;
-		private System.Windows.Forms.Label labelPatient;
-		private System.Windows.Forms.Label labelTime;
-		private System.Windows.Forms.TextBox labelDiagnostic;
-		private System.Windows.Forms.SaveFileDialog saveECGFileDialog;
-		private System.Windows.Forms.FolderBrowserDialog folderBrowserDialog;
-		private System.Windows.Forms.Label labelPatientSecond;
-		private System.Windows.Forms.MainMenu mainMenu;
-		private System.Windows.Forms.MenuItem menuOpen;
-		private System.Windows.Forms.MenuItem menuOpenFile;
-		private System.Windows.Forms.StatusBar statusBar;
-		private System.Windows.Forms.MenuItem menuClose;
-		private System.Windows.Forms.MenuItem menuSave;
-		private System.Windows.Forms.MenuItem menuSaveFile;
-		private System.Windows.Forms.MenuItem menuPlugin;
-		private System.Windows.Forms.MenuItem menuAddPluginFile;
-		private System.Windows.Forms.MenuItem menuAddPluginDir;
-		private System.Windows.Forms.MenuItem menuView;
-		private System.Windows.Forms.MenuItem menuLeadFormat;
-		private System.Windows.Forms.MenuItem menuLeadFormatRegular;
-		private System.Windows.Forms.MenuItem menuLeadFormatThreeXFour;
-		private System.Windows.Forms.MenuItem menuLeadFormatThreeXFourPlusOne;
-		private System.Windows.Forms.MenuItem menuLeadFormatThreeXFourPlusThree;
-		private System.Windows.Forms.MenuItem menuLeadFormatSixXTwo;
-		private System.Windows.Forms.MenuItem menuLeadFormatMedian;
-		private System.Windows.Forms.MenuItem menuGain;
-		private System.Windows.Forms.MenuItem menuGain4;
-		private System.Windows.Forms.MenuItem menuGain3;
-		private System.Windows.Forms.MenuItem menuGain2;
-		private System.Windows.Forms.MenuItem menuGain1;
-        private System.Windows.Forms.MenuItem menuPaperSpeed;
-        private System.Windows.Forms.MenuItem menupaperSpeed25;
-        private System.Windows.Forms.MenuItem menupaperSpeed50;
-        private System.Windows.Forms.MenuItem menupaperSpeed100;
-        private System.Windows.Forms.MenuItem menuOpenSystems;
-        private System.Windows.Forms.MenuItem menuSaveSystems;
-		private IContainer components;
+		private const string AppTitle = "ÂøÉÁîµÂõæÊü•ÁúãÂô®";
 
 		private UnknownECGReader _ECGReader = null;
 		private IECGFormat _CurrentECG = null;
@@ -125,7 +92,7 @@ namespace ECGViewer
 
 						if (_CurrentECG.Signals.getSignals(out _CurrentSignal) != 0)
 						{
-							this.statusBar.Text = "Failed to get signal!";
+							this.statusBar.Text = "ËØªÂèñÊ≥¢ÂΩ¢Êï∞ÊçÆÂ§±Ë¥•ÔºÅ";
 
 							_CurrentECG.Dispose();
 							_CurrentECG = null;
@@ -141,8 +108,8 @@ namespace ECGViewer
 							}
 
 							Signals sig = _CurrentSignal.CalculateTwelveLeads();
-                            if (sig == null)
-                                sig = _CurrentSignal.CalculateFifteenLeads();
+							if (sig == null)
+								sig = _CurrentSignal.CalculateFifteenLeads();
 
 							if (sig != null)
 								_CurrentSignal = sig;
@@ -173,22 +140,25 @@ namespace ECGViewer
 							}
 						}
 
-						ECGDraw.ECGDrawType dt = ECGDraw.PossibleDrawTypes(_CurrentSignal);
-
-						menuLeadFormatRegular.Enabled = (dt & ECGDraw.ECGDrawType.Regular) != 0;
-						menuLeadFormatThreeXFour.Enabled = (dt & ECGDraw.ECGDrawType.ThreeXFour) != 0;
-						menuLeadFormatThreeXFourPlusOne.Enabled = (dt & ECGDraw.ECGDrawType.ThreeXFourPlusOne) != 0;
-						menuLeadFormatThreeXFourPlusThree.Enabled = (dt & ECGDraw.ECGDrawType.ThreeXFourPlusThree) != 0;
-						menuLeadFormatSixXTwo.Enabled = (dt & ECGDraw.ECGDrawType.SixXTwo) != 0;
-						menuLeadFormatMedian.Enabled = (dt & ECGDraw.ECGDrawType.Median) != 0;
-
-						if ((menuLeadFormatThreeXFour.Checked && !menuLeadFormatThreeXFour.Enabled)
-						||	(menuLeadFormatThreeXFourPlusOne.Checked && !menuLeadFormatThreeXFourPlusOne.Enabled)
-						||	(menuLeadFormatThreeXFourPlusThree.Checked && !menuLeadFormatThreeXFourPlusThree.Enabled)
-						||	(menuLeadFormatSixXTwo.Checked && !menuLeadFormatSixXTwo.Enabled)
-						||	(menuLeadFormatMedian.Checked && !menuLeadFormatMedian.Enabled))
+						if (_CurrentECG != null)
 						{
-							CheckLeadFormat(ECGDraw.ECGDrawType.Regular, false);
+							ECGDraw.ECGDrawType dt = ECGDraw.PossibleDrawTypes(_CurrentSignal);
+
+							menuLeadFormatRegular.Enabled = (dt & ECGDraw.ECGDrawType.Regular) != 0;
+							menuLeadFormatThreeXFour.Enabled = (dt & ECGDraw.ECGDrawType.ThreeXFour) != 0;
+							menuLeadFormatThreeXFourPlusOne.Enabled = (dt & ECGDraw.ECGDrawType.ThreeXFourPlusOne) != 0;
+							menuLeadFormatThreeXFourPlusThree.Enabled = (dt & ECGDraw.ECGDrawType.ThreeXFourPlusThree) != 0;
+							menuLeadFormatSixXTwo.Enabled = (dt & ECGDraw.ECGDrawType.SixXTwo) != 0;
+							menuLeadFormatMedian.Enabled = (dt & ECGDraw.ECGDrawType.Median) != 0;
+
+							if ((menuLeadFormatThreeXFour.Checked && !menuLeadFormatThreeXFour.Enabled)
+							||	(menuLeadFormatThreeXFourPlusOne.Checked && !menuLeadFormatThreeXFourPlusOne.Enabled)
+							||	(menuLeadFormatThreeXFourPlusThree.Checked && !menuLeadFormatThreeXFourPlusThree.Enabled)
+							||	(menuLeadFormatSixXTwo.Checked && !menuLeadFormatSixXTwo.Enabled)
+							||	(menuLeadFormatMedian.Checked && !menuLeadFormatMedian.Enabled))
+							{
+								CheckLeadFormat(ECGDraw.ECGDrawType.Regular, false);
+							}
 						}
 					}
 
@@ -219,36 +189,19 @@ namespace ECGViewer
 		}
 		private Bitmap _DrawBuffer = null;
 		private ECGDraw.ECGDrawType _DrawType = ECGDraw.ECGDrawType.Regular;
-		private System.Windows.Forms.HScrollBar ECGTimeScrollbar;
-		private System.Windows.Forms.MenuItem menuAnnonymize;
-		private System.Windows.Forms.MenuItem menuDisplayInfo;
-		private System.Windows.Forms.MenuItem menuGridType;
-		private System.Windows.Forms.MenuItem menuGridFive;
-		private System.Windows.Forms.MenuItem menuGridOne;
-		private System.Windows.Forms.MenuItem menuGridNone;
-		private System.Windows.Forms.MenuItem menuColor;
-		private System.Windows.Forms.MenuItem menuColor1;
-		private System.Windows.Forms.MenuItem menuColor2;
-		private System.Windows.Forms.MenuItem menuColor3;
-		private System.Windows.Forms.MenuItem menuColor4;
-		private System.Windows.Forms.MenuItem menuZoom;
-		private System.Windows.Forms.MenuItem menuZoomOut;
-		private System.Windows.Forms.MenuItem menuZoomIn;
-		private System.Windows.Forms.MenuItem menuCaliper;
-		private System.Windows.Forms.MenuItem menuCaliperOff;
-		private System.Windows.Forms.MenuItem menuCaliperDuration;
-		private System.Windows.Forms.MenuItem menuCaliperBoth;
-        private System.Windows.Forms.MenuItem menuFilter;
-        private System.Windows.Forms.MenuItem menuFilterNone;
-        private System.Windows.Forms.MenuItem menuFilter40Hz;
-        private System.Windows.Forms.MenuItem menuFilterMuscle;
-        private System.Windows.Forms.MenuItem menuItemHf;
-        private System.Windows.Forms.MenuItem menuGain8;
-        private System.Windows.Forms.MenuItem menuGain16;
-        private double _BottomCutoff = double.NaN;
-        private double _TopCutoff = double.NaN;
+		private double _BottomCutoff = double.NaN;
+		private double _TopCutoff = double.NaN;
+		private bool _HasSaveSystems = false;
 
-        private float Gain
+		// The menu items behind each toolbar drop-down, in the drop-down's order.
+		private ToolStripMenuItem[] _LeadFormatItems;
+		private ToolStripMenuItem[] _GainItems;
+		private ToolStripMenuItem[] _PaperSpeedItems;
+		private ToolStripMenuItem[] _FilterItems;
+		private static readonly float[] GainValues = { 5f, 10f, 20f, 40f, 80f, 160f };
+		private bool _SyncingToolbar = false;
+
+		private float Gain
 		{
 			get
 			{
@@ -261,73 +214,16 @@ namespace ECGViewer
 			{
 				lock (this)
 				{
-					if (value == 40f)
-					{
-						_Gain = value;
+					int index = Array.IndexOf(GainValues, value);
 
-						menuGain4.Checked = true;
-						menuGain3.Checked = false;
-						menuGain2.Checked = false;
-						menuGain1.Checked = false;
-                        menuGain8.Checked = false;
-                        menuGain16.Checked = false;
-                    }
-					else if (value == 20f)
-					{
-						_Gain = value;
+					if (index < 0)
+						return;
 
-						menuGain4.Checked = false;
-						menuGain3.Checked = true;
-						menuGain2.Checked = false;
-                        menuGain8.Checked = false;
-                        menuGain16.Checked = false;
-                        menuGain1.Checked = false;
-					}
-					else if (value == 10f)
-					{
-						_Gain = value;
+					_Gain = value;
 
-						menuGain4.Checked = false;
-						menuGain3.Checked = false;
-						menuGain2.Checked = true;
-                        menuGain8.Checked = false;
-                        menuGain16.Checked = false;
-                        menuGain1.Checked = false;
-					}
-					else if (value == 5f)
-					{
-						_Gain = value;
-
-						menuGain4.Checked = false;
-						menuGain3.Checked = false;
-						menuGain2.Checked = false;
-                        menuGain8.Checked = false;
-                        menuGain16.Checked = false;
-                        menuGain1.Checked = true;
-					} 
-					else if (value == 80f)
-					{
-                        _Gain = value;
-                        menuGain4.Checked = false;
-                        menuGain3.Checked = false;
-                        menuGain2.Checked = false;
-                        menuGain1.Checked = false;
-                        menuGain8.Checked = true;
-                        menuGain16.Checked = false;
-                    }
-                    else if (value == 160f)
-                    {
-                        _Gain = value;
-                        menuGain4.Checked = false;
-                        menuGain3.Checked = false;
-                        menuGain2.Checked = false;
-                        menuGain1.Checked = false;
-                        menuGain8.Checked = false;
-                        menuGain16.Checked = true;
-                    }
-
-
-                }
+					for (int i = 0; i < _GainItems.Length; i++)
+						_GainItems[i].Checked = i == index;
+				}
 			}
 		}
 		private float _Gain = 10f;
@@ -338,6 +234,20 @@ namespace ECGViewer
 			// Required for Windows Form Designer support
 			//
 			InitializeComponent();
+
+			_LeadFormatItems = new ToolStripMenuItem[] { menuLeadFormatRegular, menuLeadFormatThreeXFour, menuLeadFormatThreeXFourPlusOne, menuLeadFormatThreeXFourPlusThree, menuLeadFormatSixXTwo, menuLeadFormatMedian };
+			_GainItems = new ToolStripMenuItem[] { menuGain1, menuGain2, menuGain3, menuGain4, menuGain8, menuGain16 };
+			_PaperSpeedItems = new ToolStripMenuItem[] { menupaperSpeed25, menupaperSpeed50, menupaperSpeed100 };
+			_FilterItems = new ToolStripMenuItem[] { menuFilterNone, menuFilter40Hz, menuFilterMuscle, menuItemHf };
+
+			try
+			{
+				// The exe's own icon, also when the launcher shows this window in-process.
+				this.Icon = Icon.ExtractAssociatedIcon(typeof(ECGViewer).Assembly.Location);
+			}
+			catch
+			{
+			}
 
 			SetColors(-1);
 
@@ -352,737 +262,91 @@ namespace ECGViewer
 				LoadECGMS(ECGConverter.Instance);
 			}
 
+			TopInfo(null);
+
 			if (args.Length == 1)
 			{
-                OpenECGFileFileName = args[0];
-                _ECGReader = new UnknownECGReader();
-
-				IECGFormat format = _ECGReader.Read(args[0]);
- 
-				if (format != null)
-				{
-					CurrentECG = format; 
- 
-					if (CurrentECG != null)
-					{
-						this.statusBar.Text = "¥Úø™Œƒº˛£°";
-					}
-				}
-				else
-				{
-					CurrentECG = null;
- 
-					this.statusBar.Text = "¥Úø™Œƒº˛ ß∞‹£°";
-				}
- 
-				this.InnerECGPanel.Refresh();
+				OpenFile(args[0]);
 			}
 		}
 
-		/// <summary>
-		/// Clean up any resources being used.
-		/// </summary>
-		protected override void Dispose( bool disposing )
+		public string OpenECGFileFileName = "";
+
+		private void ECGViewer_Load(object sender, System.EventArgs e)
 		{
-			if( disposing )
+			Rectangle area = Screen.FromControl(this).WorkingArea;
+
+			if ((this.Width > area.Width)
+			||	(this.Height > area.Height))
+				this.WindowState = FormWindowState.Maximized;
+		}
+
+		/// <summary>
+		/// Reads a file with whichever reader recognises it and shows it.
+		/// </summary>
+		private bool OpenFile(string fileName)
+		{
+			Cursor oldCursor = this.Cursor;
+
+			try
 			{
-                if (_CurrentECG != null)
-                {
-                    _CurrentECG.Dispose();
-                }
+				this.Cursor = Cursors.WaitCursor;
+				this.statusBar.Text = "Ê≠£Âú®ÊâìÂºÄ " + Path.GetFileName(fileName) + " ...";
+				this.statusStrip.Refresh();
 
-				if(components != null)
-				{
-					components.Dispose();
-				}
+				// The format readers are plugins, loaded in the background.
+				ECGConverter.Instance.waitForLoadingAllPlugins();
+
+				if (_ECGReader == null)
+					_ECGReader = new UnknownECGReader();
+
+				return ShowECG(_ECGReader.Read(fileName), fileName);
 			}
-			base.Dispose( disposing );
+			catch (Exception ex)
+			{
+				ShowECG(null, null);
+
+				MessageBox.Show(this, ex.ToString(), ex.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+				return false;
+			}
+			finally
+			{
+				this.Cursor = oldCursor;
+			}
 		}
 
-#region Windows Form Designer generated code
 		/// <summary>
-		/// Required method for Designer support - do not modify
-		/// the contents of this method with the code editor.
+		/// Shows an ECG that has been read (null when reading failed).
 		/// </summary>
-		private void InitializeComponent()
+		private bool ShowECG(IECGFormat format, string fileName)
 		{
-            this.components = new System.ComponentModel.Container();
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(ECGViewer));
-            this.mainMenu = new System.Windows.Forms.MainMenu(this.components);
-            this.menuOpen = new System.Windows.Forms.MenuItem();
-            this.menuOpenFile = new System.Windows.Forms.MenuItem();
-            this.menuOpenSystems = new System.Windows.Forms.MenuItem();
-            this.menuView = new System.Windows.Forms.MenuItem();
-            this.menuLeadFormat = new System.Windows.Forms.MenuItem();
-            this.menuLeadFormatRegular = new System.Windows.Forms.MenuItem();
-            this.menuLeadFormatThreeXFour = new System.Windows.Forms.MenuItem();
-            this.menuLeadFormatThreeXFourPlusOne = new System.Windows.Forms.MenuItem();
-            this.menuLeadFormatThreeXFourPlusThree = new System.Windows.Forms.MenuItem();
-            this.menuLeadFormatSixXTwo = new System.Windows.Forms.MenuItem();
-            this.menuLeadFormatMedian = new System.Windows.Forms.MenuItem();
-            this.menuFilter = new System.Windows.Forms.MenuItem();
-            this.menuFilterNone = new System.Windows.Forms.MenuItem();
-            this.menuFilter40Hz = new System.Windows.Forms.MenuItem();
-            this.menuFilterMuscle = new System.Windows.Forms.MenuItem();
-            this.menuItemHf = new System.Windows.Forms.MenuItem();
-            this.menuGain = new System.Windows.Forms.MenuItem();
-            this.menuGain4 = new System.Windows.Forms.MenuItem();
-            this.menuGain3 = new System.Windows.Forms.MenuItem();
-            this.menuGain2 = new System.Windows.Forms.MenuItem();
-            this.menuGain1 = new System.Windows.Forms.MenuItem();
-            this.menuGain8 = new System.Windows.Forms.MenuItem();
-            this.menuGain16 = new System.Windows.Forms.MenuItem();
-            this.menuGridType = new System.Windows.Forms.MenuItem();
-            this.menuGridNone = new System.Windows.Forms.MenuItem();
-            this.menuGridOne = new System.Windows.Forms.MenuItem();
-            this.menuGridFive = new System.Windows.Forms.MenuItem();
-            this.menuColor = new System.Windows.Forms.MenuItem();
-            this.menuColor1 = new System.Windows.Forms.MenuItem();
-            this.menuColor2 = new System.Windows.Forms.MenuItem();
-            this.menuColor3 = new System.Windows.Forms.MenuItem();
-            this.menuColor4 = new System.Windows.Forms.MenuItem();
-            this.menuCaliper = new System.Windows.Forms.MenuItem();
-            this.menuCaliperOff = new System.Windows.Forms.MenuItem();
-            this.menuCaliperDuration = new System.Windows.Forms.MenuItem();
-            this.menuCaliperBoth = new System.Windows.Forms.MenuItem();
-            this.menuZoom = new System.Windows.Forms.MenuItem();
-            this.menuZoomOut = new System.Windows.Forms.MenuItem();
-            this.menuZoomIn = new System.Windows.Forms.MenuItem();
-            this.menuDisplayInfo = new System.Windows.Forms.MenuItem();
-            this.menuPaperSpeed = new System.Windows.Forms.MenuItem();
-            this.menupaperSpeed25 = new System.Windows.Forms.MenuItem();
-            this.menupaperSpeed50 = new System.Windows.Forms.MenuItem();
-            this.menupaperSpeed100 = new System.Windows.Forms.MenuItem();
-            this.menuAnnonymize = new System.Windows.Forms.MenuItem();
-            this.menuSave = new System.Windows.Forms.MenuItem();
-            this.menuSaveFile = new System.Windows.Forms.MenuItem();
-            this.menuSaveSystems = new System.Windows.Forms.MenuItem();
-            this.menuClose = new System.Windows.Forms.MenuItem();
-            this.menuPlugin = new System.Windows.Forms.MenuItem();
-            this.menuAddPluginFile = new System.Windows.Forms.MenuItem();
-            this.menuAddPluginDir = new System.Windows.Forms.MenuItem();
-            this.statusBar = new System.Windows.Forms.StatusBar();
-            this.ECGPanel = new System.Windows.Forms.Panel();
-            this.InnerECGPanel = new System.Windows.Forms.Panel();
-            this.labelPatientSecond = new System.Windows.Forms.Label();
-            this.labelDiagnostic = new System.Windows.Forms.TextBox();
-            this.labelTime = new System.Windows.Forms.Label();
-            this.labelPatient = new System.Windows.Forms.Label();
-            this.openECGFileDialog = new System.Windows.Forms.OpenFileDialog();
-            this.saveECGFileDialog = new System.Windows.Forms.SaveFileDialog();
-            this.folderBrowserDialog = new System.Windows.Forms.FolderBrowserDialog();
-            this.ECGTimeScrollbar = new System.Windows.Forms.HScrollBar();
-            this.ECGPanel.SuspendLayout();
-            this.SuspendLayout();
-            // 
-            // mainMenu
-            // 
-            this.mainMenu.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuOpen,
-            this.menuView,
-            this.menuSave,
-            this.menuClose,
-            this.menuPlugin});
-            // 
-            // menuOpen
-            // 
-            this.menuOpen.Index = 0;
-            this.menuOpen.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuOpenFile,
-            this.menuOpenSystems});
-            this.menuOpen.Text = "¥Úø™";
-            // 
-            // menuOpenFile
-            // 
-            this.menuOpenFile.Index = 0;
-            this.menuOpenFile.Shortcut = System.Windows.Forms.Shortcut.CtrlO;
-            this.menuOpenFile.Text = "Œƒº˛ ...";
-            this.menuOpenFile.Click += new System.EventHandler(this.menuOpenFile_Click);
-            // 
-            // menuOpenSystems
-            // 
-            this.menuOpenSystems.Enabled = false;
-            this.menuOpenSystems.Index = 1;
-            this.menuOpenSystems.Text = "ECG œµÕ≥";
-            // 
-            // menuView
-            // 
-            this.menuView.Enabled = false;
-            this.menuView.Index = 1;
-            this.menuView.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuLeadFormat,
-            this.menuFilter,
-            this.menuGain,
-            this.menuGridType,
-            this.menuColor,
-            this.menuCaliper,
-            this.menuZoom,
-            this.menuDisplayInfo,
-            this.menuPaperSpeed,
-            this.menuAnnonymize});
-            this.menuView.Text = "≤Èø¥";
-            // 
-            // menuLeadFormat
-            // 
-            this.menuLeadFormat.Index = 0;
-            this.menuLeadFormat.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuLeadFormatRegular,
-            this.menuLeadFormatThreeXFour,
-            this.menuLeadFormatThreeXFourPlusOne,
-            this.menuLeadFormatThreeXFourPlusThree,
-            this.menuLeadFormatSixXTwo,
-            this.menuLeadFormatMedian});
-            this.menuLeadFormat.Text = "µº¡™∏Ò Ω";
-            // 
-            // menuLeadFormatRegular
-            // 
-            this.menuLeadFormatRegular.Checked = true;
-            this.menuLeadFormatRegular.Index = 0;
-            this.menuLeadFormatRegular.RadioCheck = true;
-            this.menuLeadFormatRegular.Shortcut = System.Windows.Forms.Shortcut.Ctrl1;
-            this.menuLeadFormatRegular.Text = "≥£πÊ";
-            this.menuLeadFormatRegular.Click += new System.EventHandler(this.menuLeadFormatRegular_Click);
-            // 
-            // menuLeadFormatThreeXFour
-            // 
-            this.menuLeadFormatThreeXFour.Index = 1;
-            this.menuLeadFormatThreeXFour.RadioCheck = true;
-            this.menuLeadFormatThreeXFour.Shortcut = System.Windows.Forms.Shortcut.Ctrl2;
-            this.menuLeadFormatThreeXFour.Text = "3x4";
-            this.menuLeadFormatThreeXFour.Click += new System.EventHandler(this.menuLeadFormatFourXThree_Click);
-            // 
-            // menuLeadFormatThreeXFourPlusOne
-            // 
-            this.menuLeadFormatThreeXFourPlusOne.Index = 2;
-            this.menuLeadFormatThreeXFourPlusOne.RadioCheck = true;
-            this.menuLeadFormatThreeXFourPlusOne.Shortcut = System.Windows.Forms.Shortcut.Ctrl3;
-            this.menuLeadFormatThreeXFourPlusOne.Text = "3x4+1";
-            this.menuLeadFormatThreeXFourPlusOne.Click += new System.EventHandler(this.menuLeadFormatFourXThreePlusOne_Click);
-            // 
-            // menuLeadFormatThreeXFourPlusThree
-            // 
-            this.menuLeadFormatThreeXFourPlusThree.Index = 3;
-            this.menuLeadFormatThreeXFourPlusThree.RadioCheck = true;
-            this.menuLeadFormatThreeXFourPlusThree.Shortcut = System.Windows.Forms.Shortcut.Ctrl4;
-            this.menuLeadFormatThreeXFourPlusThree.Text = "3x4+3";
-            this.menuLeadFormatThreeXFourPlusThree.Click += new System.EventHandler(this.menuLeadFormatFourXThreePlusThree_Click);
-            // 
-            // menuLeadFormatSixXTwo
-            // 
-            this.menuLeadFormatSixXTwo.Index = 4;
-            this.menuLeadFormatSixXTwo.RadioCheck = true;
-            this.menuLeadFormatSixXTwo.Shortcut = System.Windows.Forms.Shortcut.Ctrl5;
-            this.menuLeadFormatSixXTwo.Text = "6x2";
-            this.menuLeadFormatSixXTwo.Click += new System.EventHandler(this.menuLeadFormatSixXTwo_Click);
-            // 
-            // menuLeadFormatMedian
-            // 
-            this.menuLeadFormatMedian.Index = 5;
-            this.menuLeadFormatMedian.Shortcut = System.Windows.Forms.Shortcut.CtrlM;
-            this.menuLeadFormatMedian.Text = "∆Ωæ˘≤®»∫";
-            this.menuLeadFormatMedian.Click += new System.EventHandler(this.menuLeadFormatMedian_Click);
-            // 
-            // menuFilter
-            // 
-            this.menuFilter.Index = 1;
-            this.menuFilter.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuFilterNone,
-            this.menuFilter40Hz,
-            this.menuFilterMuscle,
-            this.menuItemHf});
-            this.menuFilter.Text = "¬À≤®∆˜";
-            // 
-            // menuFilterNone
-            // 
-            this.menuFilterNone.Checked = true;
-            this.menuFilterNone.Index = 0;
-            this.menuFilterNone.Text = "Œﬁ";
-            this.menuFilterNone.Click += new System.EventHandler(this.menuFilterNone_Click);
-            // 
-            // menuFilter40Hz
-            // 
-            this.menuFilter40Hz.Index = 1;
-            this.menuFilter40Hz.Text = "40 Hz (0.05-40 Hz)";
-            this.menuFilter40Hz.Click += new System.EventHandler(this.menuFilter40Hz_Click);
-            // 
-            // menuFilterMuscle
-            // 
-            this.menuFilterMuscle.Index = 2;
-            this.menuFilterMuscle.Text = "º°µÁ (0.05-35 Hz)";
-            this.menuFilterMuscle.Click += new System.EventHandler(this.menuFilterMuscle_Click);
-            // 
-            // menuItemHf
-            // 
-            this.menuItemHf.Index = 3;
-            this.menuItemHf.Text = "∏ﬂ∆µ (150~250 Hz)";
-            this.menuItemHf.Click += new System.EventHandler(this.menuItemHf_Click);
-            // 
-            // menuGain
-            // 
-            this.menuGain.Index = 2;
-            this.menuGain.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuGain4,
-            this.menuGain3,
-            this.menuGain2,
-            this.menuGain1,
-            this.menuGain8,
-            this.menuGain16});
-            this.menuGain.Text = "‘ˆ“Ê";
-            // 
-            // menuGain4
-            // 
-            this.menuGain4.Index = 0;
-            this.menuGain4.RadioCheck = true;
-            this.menuGain4.Text = "40 mm/mV";
-            this.menuGain4.Click += new System.EventHandler(this.menuGain4_Click);
-            // 
-            // menuGain3
-            // 
-            this.menuGain3.Index = 1;
-            this.menuGain3.RadioCheck = true;
-            this.menuGain3.Text = "20 mm/mV";
-            this.menuGain3.Click += new System.EventHandler(this.menuGain3_Click);
-            // 
-            // menuGain2
-            // 
-            this.menuGain2.Checked = true;
-            this.menuGain2.Index = 2;
-            this.menuGain2.RadioCheck = true;
-            this.menuGain2.Text = "10 mm/mV";
-            this.menuGain2.Click += new System.EventHandler(this.menuGain2_Click);
-            // 
-            // menuGain1
-            // 
-            this.menuGain1.Index = 3;
-            this.menuGain1.RadioCheck = true;
-            this.menuGain1.Text = "5  mm/mV";
-            this.menuGain1.Click += new System.EventHandler(this.menuGain1_Click);
-            // 
-            // menuGain8
-            // 
-            this.menuGain8.Index = 4;
-            this.menuGain8.Text = "80 mm/mV";
-            this.menuGain8.Click += new System.EventHandler(this.menuGain8_Click);
-            // 
-            // menuGain16
-            // 
-            this.menuGain16.Index = 5;
-            this.menuGain16.Text = "160 mm/mv";
-            this.menuGain16.Click += new System.EventHandler(this.menuGain16_Click);
-            // 
-            // menuGridType
-            // 
-            this.menuGridType.Index = 3;
-            this.menuGridType.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuGridNone,
-            this.menuGridOne,
-            this.menuGridFive});
-            this.menuGridType.Text = "Õ¯∏Ò¿‡–Õ";
-            // 
-            // menuGridNone
-            // 
-            this.menuGridNone.Index = 0;
-            this.menuGridNone.RadioCheck = true;
-            this.menuGridNone.Text = "Œﬁ";
-            this.menuGridNone.Click += new System.EventHandler(this.menuGridNone_Click);
-            // 
-            // menuGridOne
-            // 
-            this.menuGridOne.Index = 1;
-            this.menuGridOne.RadioCheck = true;
-            this.menuGridOne.Text = "1 mm";
-            this.menuGridOne.Click += new System.EventHandler(this.menuGridOne_Click);
-            // 
-            // menuGridFive
-            // 
-            this.menuGridFive.Index = 2;
-            this.menuGridFive.RadioCheck = true;
-            this.menuGridFive.Text = "5 mm";
-            this.menuGridFive.Click += new System.EventHandler(this.menuGridFive_Click);
-            // 
-            // menuColor
-            // 
-            this.menuColor.Index = 4;
-            this.menuColor.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuColor1,
-            this.menuColor2,
-            this.menuColor3,
-            this.menuColor4});
-            this.menuColor.Text = "—’…´";
-            // 
-            // menuColor1
-            // 
-            this.menuColor1.Index = 0;
-            this.menuColor1.RadioCheck = true;
-            this.menuColor1.Text = "∫Ï / ∫⁄";
-            this.menuColor1.Click += new System.EventHandler(this.menuColor1_Click);
-            // 
-            // menuColor2
-            // 
-            this.menuColor2.Index = 1;
-            this.menuColor2.RadioCheck = true;
-            this.menuColor2.Text = "¿∂ / ∫⁄";
-            this.menuColor2.Click += new System.EventHandler(this.menuColor2_Click);
-            // 
-            // menuColor3
-            // 
-            this.menuColor3.Index = 2;
-            this.menuColor3.RadioCheck = true;
-            this.menuColor3.Text = "¬Ã / ∫⁄";
-            this.menuColor3.Click += new System.EventHandler(this.menuColor3_Click);
-            // 
-            // menuColor4
-            // 
-            this.menuColor4.Index = 3;
-            this.menuColor4.RadioCheck = true;
-            this.menuColor4.Text = "ª“ / ¬Ã";
-            this.menuColor4.Click += new System.EventHandler(this.menuColor4_Click);
-            // 
-            // menuCaliper
-            // 
-            this.menuCaliper.Index = 5;
-            this.menuCaliper.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuCaliperOff,
-            this.menuCaliperDuration,
-            this.menuCaliperBoth});
-            this.menuCaliper.Text = "≤‚¡øø®≥ﬂ";
-            // 
-            // menuCaliperOff
-            // 
-            this.menuCaliperOff.Checked = true;
-            this.menuCaliperOff.Index = 0;
-            this.menuCaliperOff.RadioCheck = true;
-            this.menuCaliperOff.Shortcut = System.Windows.Forms.Shortcut.CtrlQ;
-            this.menuCaliperOff.Text = "πÿ±’";
-            this.menuCaliperOff.Click += new System.EventHandler(this.menuCaliperOff_Click);
-            // 
-            // menuCaliperDuration
-            // 
-            this.menuCaliperDuration.Index = 1;
-            this.menuCaliperDuration.RadioCheck = true;
-            this.menuCaliperDuration.Shortcut = System.Windows.Forms.Shortcut.CtrlW;
-            this.menuCaliperDuration.Text = " ±≥§";
-            this.menuCaliperDuration.Click += new System.EventHandler(this.menuCaliperDuration_Click);
-            // 
-            // menuCaliperBoth
-            // 
-            this.menuCaliperBoth.Index = 2;
-            this.menuCaliperBoth.RadioCheck = true;
-            this.menuCaliperBoth.Shortcut = System.Windows.Forms.Shortcut.CtrlE;
-            this.menuCaliperBoth.Text = " ±≥§ + uV";
-            this.menuCaliperBoth.Click += new System.EventHandler(this.menuCaliperBoth_Click);
-            // 
-            // menuZoom
-            // 
-            this.menuZoom.Index = 6;
-            this.menuZoom.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuZoomOut,
-            this.menuZoomIn});
-            this.menuZoom.Text = "Àı∑≈";
-            // 
-            // menuZoomOut
-            // 
-            this.menuZoomOut.Index = 0;
-            this.menuZoomOut.Shortcut = System.Windows.Forms.Shortcut.Ctrl9;
-            this.menuZoomOut.Text = "Àı–°";
-            this.menuZoomOut.Click += new System.EventHandler(this.menuZoomOut_Click);
-            // 
-            // menuZoomIn
-            // 
-            this.menuZoomIn.Index = 1;
-            this.menuZoomIn.Shortcut = System.Windows.Forms.Shortcut.Ctrl0;
-            this.menuZoomIn.Text = "∑≈¥Û";
-            this.menuZoomIn.Click += new System.EventHandler(this.menuZoomIn_Click);
-            // 
-            // menuDisplayInfo
-            // 
-            this.menuDisplayInfo.Checked = true;
-            this.menuDisplayInfo.Index = 7;
-            this.menuDisplayInfo.Shortcut = System.Windows.Forms.Shortcut.CtrlI;
-            this.menuDisplayInfo.Text = "œ‘ æ–≈œ¢";
-            this.menuDisplayInfo.Click += new System.EventHandler(this.menuDisplayInfo_Click);
-            // 
-            // menuPaperSpeed
-            // 
-            this.menuPaperSpeed.Enabled = false;
-            this.menuPaperSpeed.Index = 8;
-            this.menuPaperSpeed.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menupaperSpeed25,
-            this.menupaperSpeed50,
-            this.menupaperSpeed100});
-            this.menuPaperSpeed.Text = "◊ﬂ÷ΩÀŸ∂»";
-            // 
-            // menupaperSpeed25
-            // 
-            this.menupaperSpeed25.Checked = true;
-            this.menupaperSpeed25.Index = 0;
-            this.menupaperSpeed25.Text = "25 mm/s";
-            this.menupaperSpeed25.Click += new System.EventHandler(this.menupaperSpeed25_Click);
-            // 
-            // menupaperSpeed50
-            // 
-            this.menupaperSpeed50.Index = 1;
-            this.menupaperSpeed50.Text = "50 mm/s";
-            this.menupaperSpeed50.Click += new System.EventHandler(this.menupaperSpeed50_Click);
-            // 
-            // menupaperSpeed100
-            // 
-            this.menupaperSpeed100.Index = 2;
-            this.menupaperSpeed100.Text = "100 mm/s";
-            this.menupaperSpeed100.Click += new System.EventHandler(this.menupaperSpeed100_Click);
-            // 
-            // menuAnnonymize
-            // 
-            this.menuAnnonymize.Index = 9;
-            this.menuAnnonymize.Shortcut = System.Windows.Forms.Shortcut.CtrlA;
-            this.menuAnnonymize.Text = "ƒ‰√˚";
-            this.menuAnnonymize.Click += new System.EventHandler(this.menuAnnonymize_Click);
-            // 
-            // menuSave
-            // 
-            this.menuSave.Enabled = false;
-            this.menuSave.Index = 2;
-            this.menuSave.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuSaveFile,
-            this.menuSaveSystems});
-            this.menuSave.Text = "±£¥Ê";
-            // 
-            // menuSaveFile
-            // 
-            this.menuSaveFile.Index = 0;
-            this.menuSaveFile.Shortcut = System.Windows.Forms.Shortcut.CtrlS;
-            this.menuSaveFile.Text = "Œƒº˛ ...";
-            this.menuSaveFile.Click += new System.EventHandler(this.menuSaveFile_Click);
-            // 
-            // menuSaveSystems
-            // 
-            this.menuSaveSystems.Enabled = false;
-            this.menuSaveSystems.Index = 1;
-            this.menuSaveSystems.Text = "ECG œµÕ≥";
-            // 
-            // menuClose
-            // 
-            this.menuClose.Enabled = false;
-            this.menuClose.Index = 3;
-            this.menuClose.Shortcut = System.Windows.Forms.Shortcut.CtrlL;
-            this.menuClose.Text = "πÿ±’";
-            this.menuClose.Click += new System.EventHandler(this.menuClose_Click);
-            // 
-            // menuPlugin
-            // 
-            this.menuPlugin.Index = 4;
-            this.menuPlugin.MenuItems.AddRange(new System.Windows.Forms.MenuItem[] {
-            this.menuAddPluginFile,
-            this.menuAddPluginDir});
-            this.menuPlugin.Text = "≤Âº˛";
-            this.menuPlugin.Visible = false;
-            // 
-            // menuAddPluginFile
-            // 
-            this.menuAddPluginFile.Index = 0;
-            this.menuAddPluginFile.Shortcut = System.Windows.Forms.Shortcut.CtrlP;
-            this.menuAddPluginFile.Text = "Œƒº˛ ...";
-            this.menuAddPluginFile.Click += new System.EventHandler(this.menuAddPluginFile_Click);
-            // 
-            // menuAddPluginDir
-            // 
-            this.menuAddPluginDir.Index = 1;
-            this.menuAddPluginDir.Shortcut = System.Windows.Forms.Shortcut.CtrlShiftP;
-            this.menuAddPluginDir.Text = "ƒø¬º ...";
-            this.menuAddPluginDir.Click += new System.EventHandler(this.menuAddPluginDir_Click);
-            // 
-            // statusBar
-            // 
-            this.statusBar.Location = new System.Drawing.Point(0, 485);
-            this.statusBar.Name = "statusBar";
-            this.statusBar.Size = new System.Drawing.Size(686, 22);
-            this.statusBar.TabIndex = 1;
-            // 
-            // ECGPanel
-            // 
-            this.ECGPanel.BackColor = System.Drawing.Color.White;
-            this.ECGPanel.Controls.Add(this.InnerECGPanel);
-            this.ECGPanel.Controls.Add(this.labelPatientSecond);
-            this.ECGPanel.Controls.Add(this.labelDiagnostic);
-            this.ECGPanel.Controls.Add(this.labelTime);
-            this.ECGPanel.Controls.Add(this.labelPatient);
-            this.ECGPanel.Location = new System.Drawing.Point(0, 0);
-            this.ECGPanel.Name = "ECGPanel";
-            this.ECGPanel.Size = new System.Drawing.Size(684, 449);
-            this.ECGPanel.TabIndex = 0;
-            // 
-            // InnerECGPanel
-            // 
-            this.InnerECGPanel.BackColor = System.Drawing.Color.Transparent;
-            this.InnerECGPanel.Location = new System.Drawing.Point(0, 105);
-            this.InnerECGPanel.Name = "InnerECGPanel";
-            this.InnerECGPanel.Size = new System.Drawing.Size(175, 90);
-            this.InnerECGPanel.TabIndex = 0;
-            this.InnerECGPanel.Paint += new System.Windows.Forms.PaintEventHandler(this.InnerECGPanel_Paint);
-            this.InnerECGPanel.DoubleClick += new System.EventHandler(this.InnerECGPanel_DoubleClick);
-            this.InnerECGPanel.MouseDown += new System.Windows.Forms.MouseEventHandler(this.InnerECGPanel_MouseDown);
-            this.InnerECGPanel.MouseLeave += new System.EventHandler(this.InnerECGPanel_MouseLeave);
-            this.InnerECGPanel.MouseMove += new System.Windows.Forms.MouseEventHandler(this.InnerECGPanel_MouseMove);
-            // 
-            // labelPatientSecond
-            // 
-            this.labelPatientSecond.BackColor = System.Drawing.Color.Transparent;
-            this.labelPatientSecond.Font = new System.Drawing.Font("Courier New", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.labelPatientSecond.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.labelPatientSecond.Location = new System.Drawing.Point(222, 29);
-            this.labelPatientSecond.Name = "labelPatientSecond";
-            this.labelPatientSecond.Size = new System.Drawing.Size(123, 66);
-            this.labelPatientSecond.TabIndex = 4;
-            // 
-            // labelDiagnostic
-            // 
-            this.labelDiagnostic.BackColor = System.Drawing.Color.White;
-            this.labelDiagnostic.Font = new System.Drawing.Font("Courier New", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.labelDiagnostic.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.labelDiagnostic.Location = new System.Drawing.Point(365, 5);
-            this.labelDiagnostic.Multiline = true;
-            this.labelDiagnostic.Name = "labelDiagnostic";
-            this.labelDiagnostic.ReadOnly = true;
-            this.labelDiagnostic.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.labelDiagnostic.Size = new System.Drawing.Size(310, 98);
-            this.labelDiagnostic.TabIndex = 3;
-            this.labelDiagnostic.Visible = false;
-            // 
-            // labelTime
-            // 
-            this.labelTime.BackColor = System.Drawing.Color.Transparent;
-            this.labelTime.Font = new System.Drawing.Font("Courier New", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.labelTime.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.labelTime.Location = new System.Drawing.Point(210, 5);
-            this.labelTime.Name = "labelTime";
-            this.labelTime.Size = new System.Drawing.Size(145, 15);
-            this.labelTime.TabIndex = 2;
-            // 
-            // labelPatient
-            // 
-            this.labelPatient.BackColor = System.Drawing.Color.Transparent;
-            this.labelPatient.Font = new System.Drawing.Font("Courier New", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.labelPatient.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.labelPatient.Location = new System.Drawing.Point(5, 5);
-            this.labelPatient.Name = "labelPatient";
-            this.labelPatient.Size = new System.Drawing.Size(200, 98);
-            this.labelPatient.TabIndex = 1;
-            this.labelPatient.Click += new System.EventHandler(this.labelPatient_Click);
-            // 
-            // ECGTimeScrollbar
-            // 
-            this.ECGTimeScrollbar.Enabled = false;
-            this.ECGTimeScrollbar.Location = new System.Drawing.Point(0, 449);
-            this.ECGTimeScrollbar.Name = "ECGTimeScrollbar";
-            this.ECGTimeScrollbar.Size = new System.Drawing.Size(683, 16);
-            this.ECGTimeScrollbar.TabIndex = 5;
-            this.ECGTimeScrollbar.Scroll += new System.Windows.Forms.ScrollEventHandler(this.ECGTimeScrollbar_Scroll);
-            // 
-            // ECGViewer
-            // 
-            this.ClientSize = new System.Drawing.Size(686, 507);
-            this.Controls.Add(this.statusBar);
-            this.Controls.Add(this.ECGPanel);
-            this.Controls.Add(this.ECGTimeScrollbar);
-            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
-            this.Menu = this.mainMenu;
-            this.MinimumSize = new System.Drawing.Size(534, 534);
-            this.Name = "ECGViewer";
-            this.Text = "ECGViewer";
-            this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
-            this.Load += new System.EventHandler(this.ECGViewer_Load);
-            this.Resize += new System.EventHandler(this.ECGViewer_Resize);
-            this.ECGPanel.ResumeLayout(false);
-            this.ECGPanel.PerformLayout();
-            this.ResumeLayout(false);
+			OpenECGFileFileName = fileName ?? "";
 
-        }
-        #endregion
-        public string OpenECGFileFileName = "";
-        private void ECGViewer_Load(object sender, System.EventArgs e)
-		{
-			return;
-            try
-            {
-                StringBuilder sb = new StringBuilder();
+			CurrentECG = format;
 
-                sb.Append("Any ECG File (*.*)|*.*");
+			bool ok = CurrentECG != null;
 
-                int i = 0;
+			if (ok)
+			{
+				this.statusBar.Text = "Â∑≤ÊâìÂºÄÊñá‰ª∂";
+				this.statusFile.Text = OpenECGFileFileName;
+				this.Text = (OpenECGFileFileName.Length != 0) ? (Path.GetFileName(OpenECGFileFileName) + " - " + AppTitle) : AppTitle;
+			}
+			else
+			{
+				this.statusBar.Text = (fileName != null) ? "Êó†Ê≥ïÊâìÂºÄÊñá‰ª∂ÔºöÊ†ºÂºè‰∏çÂèóÊîØÊåÅÊàñÊñá‰ª∂Â∑≤ÊçüÂùè" : "";
+				this.statusFile.Text = "";
+				this.Text = AppTitle;
+			}
 
-                System.Collections.ArrayList supportedList = new ArrayList();
+			TopInfo(CurrentECG);
 
-                foreach (string format in ECGConverter.Instance.getSupportedFormatsList())
-                {
-                    string extension = ECGConverter.Instance.getExtension(i);
+			DrawBuffer = null;
+			this.InnerECGPanel.Refresh();
 
-                    if (ECGConverter.Instance.hasUnknownReaderSupport(i++))
-                    {
-                        supportedList.Add(format);
-
-                        sb.Append('|');
-
-                        sb.Append(format);
-                        sb.Append(" File");
-
-                        if (extension == null)
-                            extension = "ecg";
-
-                        sb.Append(" (*.");
-                        sb.Append(extension);
-                        sb.Append(")|*.");
-                        sb.Append(extension);
-                    }
-                }
-
-                saveECGFileDialog.Filter = sb.ToString();
-
-                openECGFileDialog.Title = "Open ECG";
-                openECGFileDialog.Filter = sb.ToString();
-                // DialogResult dr = this.openECGFileDialog.ShowDialog(this);
-
-				
-                if (File.Exists(this.OpenECGFileFileName))
-                {
-                    IECGFormat format = null;
-
-
-                    if (_ECGReader == null)
-                        _ECGReader = new UnknownECGReader();
-
-                    format = _ECGReader.Read(this.OpenECGFileFileName);
-                    
-
-                    if (format != null)
-                    {
-                        CurrentECG = format;
-
-                        if (CurrentECG != null)
-                        {
-                            this.statusBar.Text = "Opened file!";
-                        }
-                    }
-                    else
-                    {
-                        CurrentECG = null;
-
-                        this.statusBar.Text = "Failed to open file!";
-                    }
-                }
-                else
-                {
-                    this.statusBar.Text = "";
-                }
-
-                this.InnerECGPanel.Refresh();
-            }
-            catch (Exception ex)
-            {
-                CurrentECG = null;
-
-                MessageBox.Show(this, ex.ToString(), ex.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
+			return ok;
+		}
 
 		private void LoadECGMS(ECGConverter instance)
 		{
@@ -1093,20 +357,14 @@ namespace ECGViewer
 				return;
 			}
 
-#if dotNETCore
 			menuOpenSystems.DropDownItems.Clear();
 			menuSaveSystems.DropDownItems.Clear();
-#else
-			menuOpenSystems.MenuItems.Clear();
-			menuSaveSystems.MenuItems.Clear();
-#endif
 
 			string[] manSysList = instance.getSupportedManagementSystemsList();
 
 			for (int i=0;i < manSysList.Length;i++)
 			{
-#if dotNETCore
-				System.Windows.Forms.ToolStripMenuItem item = new ToolStripMenuItem(manSysList[i], null, new EventHandler(menuECGMSOpen_Click));
+				ToolStripMenuItem item = new ToolStripMenuItem(manSysList[i], null, new EventHandler(menuECGMSOpen_Click));
 
 				menuOpenSystems.DropDownItems.Add(item);
 
@@ -1116,63 +374,36 @@ namespace ECGViewer
 
 					menuSaveSystems.DropDownItems.Add(item);
 				}
-#else
-				System.Windows.Forms.MenuItem item = new MenuItem(manSysList[i], new EventHandler(menuECGMSOpen_Click));
-
-				menuOpenSystems.MenuItems.Add(item);
-
-				if (instance.hasECGManagementSystemSaveSupport(i))
-				{
-					item = new MenuItem(manSysList[i], new EventHandler(menuECGMSSave_Click));
-
-					menuSaveSystems.MenuItems.Add(item);
-				}
-#endif
 			}
 
-#if dotNETCore
 			if (menuOpenSystems.DropDownItems.Count > 0)
-#else
-			if (menuOpenSystems.IsParent)
-#endif
 			{
 				menuOpenSystems.Enabled = true;
 			}
 			else
 			{
 				menuOpenSystems.Enabled = false;
-#if dotNETCore
-				menuOpenSystems.DropDownItems.Add(new ToolStripMenuItem("(none)"));
-#else
-                menuOpenSystems.MenuItems.Add(new MenuItem("(none)"));
-#endif
+				menuOpenSystems.DropDownItems.Add(new ToolStripMenuItem("ÔºàÊó†Ôºâ"));
 			}
 
-#if dotNETCore
-			if (menuSaveSystems.DropDownItems.Count > 0)
-#else
-			if (menuSaveSystems.IsParent)
-#endif
-			{
-				menuSaveSystems.Enabled = true;
-			}
-			else
-			{
-				menuSaveSystems.Enabled = false;
-#if dotNETCore
-				menuSaveSystems.DropDownItems.Add(new ToolStripMenuItem("(none)"));
-#else
-                menuOpenSystems.MenuItems.Add(new MenuItem("(none)"));
-#endif
-			}
+			_HasSaveSystems = menuSaveSystems.DropDownItems.Count > 0;
+
+			if (!_HasSaveSystems)
+				menuSaveSystems.DropDownItems.Add(new ToolStripMenuItem("ÔºàÊó†Ôºâ"));
+
+			menuSaveSystems.Enabled = _HasSaveSystems && (CurrentECG != null);
 		}
 
 		private void ECGViewer_Resize(object sender, EventArgs e)
 		{
+			if (this.WindowState == FormWindowState.Minimized)
+				return;
+
 			lock (this)
 			{
 				int oldSPS = 0,
 					oldPos = ECGTimeScrollbar.Value;
+				float oldGain = _Gain;
 
 				if (_CurrentSignal != null)
 					oldSPS = _CurrentSignal.RhythmSamplesPerSecond;
@@ -1182,6 +413,10 @@ namespace ECGViewer
 
 				CurrentECG = _CurrentECG;
 
+				// Reloading the signal resets the gain; a resize must not.
+				if (_CurrentECG != null)
+					Gain = oldGain;
+
 				if ((oldSPS != 0)
 				&&	(_CurrentSignal != null)
 				&&	(_DrawType != ECGDraw.ECGDrawType.Median))
@@ -1189,26 +424,33 @@ namespace ECGViewer
 					ECGTimeScrollbar.Value = _CurrentSignal.IsBuffered ? oldPos : (oldPos * _CurrentSignal.RhythmSamplesPerSecond) / oldSPS;
 				}
 
-				if (ECGTimeScrollbar.Enabled)
+				if (ECGTimeScrollbar.Enabled && (_CurrentSignal != null))
 				{
 					ECGTimeScrollbar.LargeChange = _CurrentSignal.RhythmSamplesPerSecond;
 				}
 			}
 
-			this.ECGTimeScrollbar.Width = this.ECGPanel.Width = this.Width - (this.ECGPanel.Left * 2) - 20;
-#if dotNETCore
-			this.ECGPanel.Height = this.Height - this.ECGPanel.Top - 35 - this.statusBar.Height - this.ECGTimeScrollbar.Height;
-#else
-			this.ECGPanel.Height = this.Height - this.ECGPanel.Top - 60 - this.statusBar.Height - this.ECGTimeScrollbar.Height;
-#endif
-			this.ECGTimeScrollbar.Top = this.ECGPanel.Bottom;
-
-			this.InnerECGPanel.Height = this.ECGPanel.Height - this.InnerECGPanel.Top;
-			this.InnerECGPanel.Width = this.ECGPanel.Width - this.InnerECGPanel.Left;
-
-			this.labelDiagnostic.Width = this.Width - this.labelDiagnostic.Left - 10;
-
+			// The panels are docked; only the drawing has to be redone.
 			this.ECGPanel.Refresh();
+		}
+
+		private void ECGViewer_DragEnter(object sender, DragEventArgs e)
+		{
+			e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+		}
+
+		private void ECGViewer_DragDrop(object sender, DragEventArgs e)
+		{
+			string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
+
+			if ((files != null)
+			&&	(files.Length > 0)
+			&&	File.Exists(files[0]))
+			{
+				this.Activate();
+
+				OpenFile(files[0]);
+			}
 		}
 
 		private void menuOpenFile_Click(object sender, System.EventArgs e)
@@ -1217,10 +459,10 @@ namespace ECGViewer
 			{
 				StringBuilder sb = new StringBuilder();
 
-				sb.Append("Any ECG File (*.*)|*.*");
+				sb.Append("ÊâÄÊúâÂøÉÁîµÊñá‰ª∂ (*.*)|*.*");
 
 				int i=0;
-				
+
 				System.Collections.ArrayList supportedList = new ArrayList();
 
 				foreach (string format in ECGConverter.Instance.getSupportedFormatsList())
@@ -1230,11 +472,11 @@ namespace ECGViewer
 					if (ECGConverter.Instance.hasUnknownReaderSupport(i++))
 					{
 						supportedList.Add(format);
-						
+
 						sb.Append('|');
 
 						sb.Append(format);
-						sb.Append(" File");
+						sb.Append(" Êñá‰ª∂");
 
 						if (extension == null)
 							extension = "ecg";
@@ -1248,79 +490,55 @@ namespace ECGViewer
 
 				saveECGFileDialog.Filter = sb.ToString();
 
-				openECGFileDialog.Title = "Open ECG";
+				openECGFileDialog.Title = "ÊâìÂºÄÂøÉÁîµÊñá‰ª∂";
 				openECGFileDialog.Filter = sb.ToString();
 				DialogResult dr = this.openECGFileDialog.ShowDialog(this);
 
 				if ((dr == DialogResult.OK)
 				&&	File.Exists(this.openECGFileDialog.FileName))
 				{
-					IECGFormat format = null;
-					
 					if (openECGFileDialog.FilterIndex > 1)
 					{
 						string fmt = (string)supportedList[openECGFileDialog.FilterIndex - 2];
 						IECGReader reader = ECGConverter.Instance.getReader(fmt);
 						ECGConfig cfg = ECGConverter.Instance.getConfig(fmt);
-						
+
 						if (cfg != null)
 						{
 							Config cfgScreen = new Config(fmt, cfg);
 
 							dr = cfgScreen.ShowDialog(this);
-							
+
 							if (dr != DialogResult.OK)
 								return;
 						}
-							
-						format = reader.Read(this.openECGFileDialog.FileName, 0, cfg);
+
+						ShowECG(reader.Read(this.openECGFileDialog.FileName, 0, cfg), this.openECGFileDialog.FileName);
 					}
 					else
 					{
-						if (_ECGReader == null)
-							_ECGReader = new UnknownECGReader();
-
-						format = _ECGReader.Read(this.openECGFileDialog.FileName);
-					}
-
-					if (format != null)
-					{
-						CurrentECG = format;
-						
-						if (CurrentECG != null)
-						{
-							this.statusBar.Text = "Opened file!";
-						}
-					}
-					else
-					{
-						CurrentECG = null;
-
-						this.statusBar.Text = "Failed to open file!";
+						OpenFile(this.openECGFileDialog.FileName);
 					}
 				}
-				else
-				{
-					this.statusBar.Text = "";
-				}
-
-				this.InnerECGPanel.Refresh();
 			}
 			catch (Exception ex)
 			{
-				CurrentECG = null;
+				ShowECG(null, null);
 
 				MessageBox.Show(this, ex.ToString(), ex.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
 			}
 		}
-		
+
 		private void menuSaveFile_Click(object sender, System.EventArgs e)
 		{
+			if (CurrentECG == null)
+				return;
+
 			try
 			{
 				StringBuilder sb = new StringBuilder();
 
-				sb.Append("Current Format (*.*)|*.*");
+				sb.Append("ÂΩìÂâçÊ†ºÂºè (*.*)|*.*");
 
 				int i=0;
 
@@ -1333,7 +551,7 @@ namespace ECGViewer
 					sb.Append('|');
 
 					sb.Append(format);
-					sb.Append(" File");
+					sb.Append(" Êñá‰ª∂");
 
 					if (extension == null)
 						extension = "ecg";
@@ -1344,7 +562,7 @@ namespace ECGViewer
 					sb.Append(extension);
 				}
 
-				saveECGFileDialog.Title = "Save ECG";
+				saveECGFileDialog.Title = "Âè¶Â≠ò‰∏∫";
 				saveECGFileDialog.Filter = sb.ToString();
 				saveECGFileDialog.OverwritePrompt = true;
 				DialogResult dr = saveECGFileDialog.ShowDialog(this);
@@ -1364,14 +582,14 @@ namespace ECGViewer
 							cfg["Lead Format"] = _DrawType.ToString();
 							cfg["Gain"] = Gain.ToString();
 
-                            if (!double.IsNaN(_BottomCutoff))
-                                cfg["Filter Bottom Cutoff"] = _BottomCutoff.ToString();
-                            if (!double.IsNaN(_TopCutoff))
-                                cfg["Filter Top Cutoff"] = _TopCutoff.ToString();
+							if (!double.IsNaN(_BottomCutoff))
+								cfg["Filter Bottom Cutoff"] = _BottomCutoff.ToString();
+							if (!double.IsNaN(_TopCutoff))
+								cfg["Filter Top Cutoff"] = _TopCutoff.ToString();
 
-                            if (!double.IsNaN(_BottomCutoff)
-                            ||  !double.IsNaN(_TopCutoff))
-                                cfg["Filter Number of Sections"] = "2";
+							if (!double.IsNaN(_BottomCutoff)
+							||  !double.IsNaN(_TopCutoff))
+								cfg["Filter Number of Sections"] = "2";
 
 							Config cfgScreen = new Config(supportedList[index], cfg);
 
@@ -1391,7 +609,7 @@ namespace ECGViewer
 								{
 									writeFile.Dispose();
 									writeFile = null;
-								}								
+								}
 							}
 						}
 						catch
@@ -1405,12 +623,12 @@ namespace ECGViewer
 
 						if (writeFile == null)
 						{
-							MessageBox.Show(this, "Converting of file has failed!" , "Converting failed!", MessageBoxButtons.OK, MessageBoxIcon.Error);
+							MessageBox.Show(this, "Êñá‰ª∂Ê†ºÂºèËΩ¨Êç¢Â§±Ë¥•ÔºÅ", "ËΩ¨Êç¢Â§±Ë¥•", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
 							return;
 						}
 					}
-				
+
 					ECGWriter.Write(writeFile, saveECGFileDialog.FileName, true);
 
 					if (writeFile != CurrentECG)
@@ -1418,7 +636,11 @@ namespace ECGViewer
 
 					if (ECGWriter.getLastError() != 0)
 					{
-						MessageBox.Show(this, ECGWriter.getLastErrorMessage(), "Writing of file failed!", MessageBoxButtons.OK, MessageBoxIcon.Error);
+						MessageBox.Show(this, ECGWriter.getLastErrorMessage(), "‰øùÂ≠òÊñá‰ª∂Â§±Ë¥•", MessageBoxButtons.OK, MessageBoxIcon.Error);
+					}
+					else
+					{
+						this.statusBar.Text = "Â∑≤‰øùÂ≠òÂà∞ " + saveECGFileDialog.FileName;
 					}
 				}
 			}
@@ -1430,15 +652,8 @@ namespace ECGViewer
 
 		private void menuECGMSOpen_Click(object sender, System.EventArgs e)
 		{
-#if dotNETCore
 			if (sender is ToolStripMenuItem temp)
 			{
-#else
-			if (sender.GetType() == typeof(MenuItem))
-			{
-				System.Windows.Forms.MenuItem temp = (MenuItem) sender;
-#endif
-
 				if (!ECGConverter.Instance.hasECGManagementSystemSupport(temp.Text))
 					return;
 
@@ -1452,14 +667,12 @@ namespace ECGViewer
 
 					if (ecg != null)
 					{
-						CurrentECG = ecg;
+						ShowECG(ecg, "");
 					}
-
-					this.InnerECGPanel.Refresh();
 				}
 				catch (Exception ex)
 				{
-					CurrentECG = null;
+					ShowECG(null, null);
 
 					MessageBox.Show(this, ex.ToString(), ex.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
 				}
@@ -1468,15 +681,8 @@ namespace ECGViewer
 
 		private void menuECGMSSave_Click(object sender, System.EventArgs e)
 		{
-#if dotNETCore
 			if (sender is ToolStripMenuItem temp)
 			{
-#else
-			if (sender.GetType() == typeof(MenuItem))
-			{
-				System.Windows.Forms.MenuItem temp = (MenuItem) sender;
-#endif
-
 				if (!ECGConverter.Instance.hasECGManagementSystemSaveSupport(temp.Text))
 					return;
 
@@ -1500,12 +706,9 @@ namespace ECGViewer
 			{
 				if (CurrentECG != null)
 				{
-					CurrentECG.Dispose();
-					CurrentECG = null;
+					ShowECG(null, null);
 
-					this.statusBar.Text = "";
-
-					this.InnerECGPanel.Refresh();
+					this.statusBar.Text = "Â∑≤ÂÖ≥Èó≠Êñá‰ª∂";
 				}
 			}
 			catch (Exception ex)
@@ -1514,18 +717,36 @@ namespace ECGViewer
 			}
 		}
 
+		private void menuExit_Click(object sender, EventArgs e)
+		{
+			Close();
+		}
+
+		private void menuAbout_Click(object sender, EventArgs e)
+		{
+			Version version = typeof(ECGViewer).Assembly.GetName().Version;
+
+			MessageBox.Show(this,
+				AppTitle + "  ÁâàÊú¨ " + version.ToString(3) + "\n\n"
+				+ "ÊòæÁ§∫ÂíåËΩ¨Êç¢ SCP-ECG„ÄÅHL7 aECG Á≠âÊ†ºÂºèÁöÑÂøÉÁîµÂõæÊñá‰ª∂„ÄÇ\n\n"
+				+ "Âü∫‰∫éÂºÄÊ∫êÁöÑ ECG Conversion ToolkitÔºàApache License 2.0ÔºâÔºå\n"
+				+ "Copyright 2008-2010, 2019-2022 Thoraxcentrum, Erasmus MC, RotterdamÔºõ\n"
+				+ "Copyright 2012-2014 van Ettinger Information Technology, Lopik„ÄÇ",
+				"ÂÖ≥‰∫é" + AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
+		}
+
 		private void menuAddPluginFile_Click(object sender, System.EventArgs e)
 		{
 			try
 			{
-				openECGFileDialog.Title = "Open Plugin";
-				openECGFileDialog.Filter = "Assembly file (*.dll)|*.dll";
+				openECGFileDialog.Title = "Âä†ËΩΩÊèí‰ª∂";
+				openECGFileDialog.Filter = "Á®ãÂ∫èÈõÜÊñá‰ª∂ (*.dll)|*.dll";
 				DialogResult dr = openECGFileDialog.ShowDialog(this);
 
 				if (dr == DialogResult.OK)
 				{
 					if (ECGConverter.AddPlugin(openECGFileDialog.FileName) != 0)
-						MessageBox.Show(this, "Selected plugin file is not supported!", "Unsupported plugin!", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+						MessageBox.Show(this, "ÊâÄÈÄâÊñá‰ª∂‰∏çÊòØÂèóÊîØÊåÅÁöÑÊèí‰ª∂ÔºÅ", "Êèí‰ª∂‰∏çÂèóÊîØÊåÅ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
 				}
 			}
@@ -1544,7 +765,7 @@ namespace ECGViewer
 				if (dr == DialogResult.OK)
 				{
 					if (ECGConverter.AddPlugins(folderBrowserDialog.SelectedPath) != 0)
-						MessageBox.Show(this, "Couldn't load entire plugin directory!", "Unsupported plugin!", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+						MessageBox.Show(this, "Êú™ËÉΩÂä†ËΩΩËØ•ÁõÆÂΩï‰∏≠ÁöÑÂÖ®ÈÉ®Êèí‰ª∂ÔºÅ", "Êèí‰ª∂‰∏çÂèóÊîØÊåÅ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 				}
 			}
 			catch (Exception ex)
@@ -1553,24 +774,33 @@ namespace ECGViewer
 			}
 		}
 
-        private float _PaperSpeed = 25.0f;
-        private void InnerECGPanel_Paint(object sender, PaintEventArgs e)
+		private float _PaperSpeed = 25.0f;
+		private void InnerECGPanel_Paint(object sender, PaintEventArgs e)
 		{
+			SyncToolbar();
+
 			lock (this)
 			{
-				TopInfo(_CurrentECG);
-
 				if (_CurrentECG == null)
 				{
 					e.Graphics.Clear(this.ECGPanel.BackColor);
+
+					TextRenderer.DrawText(
+						e.Graphics,
+						"ÈÄâÊã©‚ÄúÊñá‰ª∂ ‚Üí ÊâìÂºÄ‚Äù(Ctrl+O)ÔºåÊàñÊääÂøÉÁîµÊñá‰ª∂ÊãñÂà∞ËøôÈáå",
+						this.Font,
+						this.InnerECGPanel.ClientRectangle,
+						SystemColors.GrayText,
+						TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
 
 					return;
 				}
 
 				if (_DrawBuffer == null)
 				{
-					int w = (int)e.Graphics.VisibleClipBounds.Width,
-						h = (int)e.Graphics.VisibleClipBounds.Height;
+					// The whole panel, not the clip rectangle: a partial repaint must not size the buffer.
+					int w = Math.Max(1, this.InnerECGPanel.ClientSize.Width),
+						h = Math.Max(1, this.InnerECGPanel.ClientSize.Height);
 
 					int n = 0;
 					int[,] s = {{782, 492}, {1042, 657}, {1302, 822}};
@@ -1619,54 +849,54 @@ namespace ECGViewer
 
 					_DrawBuffer = new Bitmap(w, h);
 
-                    ECGConversion.ECGSignals.Signals drawSignal = _CurrentSignal;
-                    int nTime = ECGTimeScrollbar.Value;
+					ECGConversion.ECGSignals.Signals drawSignal = _CurrentSignal;
+					int nTime = ECGTimeScrollbar.Value;
 					ECGDraw.DpiX = ECGDraw.DpiY = 25.4f * n;
 
-                    if (drawSignal.IsBuffered)
-                    {
-                        float fPixel_Per_s = (float)Math.Round(_PaperSpeed * ECGDraw.DpiX * ECGDraw.Inch_Per_mm);
+					if (drawSignal.IsBuffered)
+					{
+						float fPixel_Per_s = (float)Math.Round(_PaperSpeed * ECGDraw.DpiX * ECGDraw.Inch_Per_mm);
 
-                        ECGConversion.ECGSignals.BufferedSignals bs = drawSignal.AsBufferedSignals;
+						ECGConversion.ECGSignals.BufferedSignals bs = drawSignal.AsBufferedSignals;
 
-                        int nrSamplesToLoad = 10 * bs.RealRhythmSamplesPerSecond,
-                            value = bs.RealRhythmStart + ECGTimeScrollbar.Value;
+						int nrSamplesToLoad = 10 * bs.RealRhythmSamplesPerSecond,
+							value = bs.RealRhythmStart + ECGTimeScrollbar.Value;
 
-                        if (_DrawType == ECGConversion.ECGDraw.ECGDrawType.Regular)
-                        {
-                            nrSamplesToLoad = (int)((_DrawBuffer.Width * bs.RealRhythmSamplesPerSecond) / fPixel_Per_s);
+						if (_DrawType == ECGConversion.ECGDraw.ECGDrawType.Regular)
+						{
+							nrSamplesToLoad = (int)((_DrawBuffer.Width * bs.RealRhythmSamplesPerSecond) / fPixel_Per_s);
 
-                            int multiple = (int)Math.Floor(_DrawBuffer.Height / (((5 * bs.NrLeads) + 3) * ECGDraw.DpiX * ECGDraw.Inch_Per_mm * 5));
+							int multiple = (int)Math.Floor(_DrawBuffer.Height / (((5 * bs.NrLeads) + 3) * ECGDraw.DpiX * ECGDraw.Inch_Per_mm * 5));
 
-                            if (multiple > 1) 
-                                nrSamplesToLoad *= multiple;
-                        }
+							if (multiple > 1)
+								nrSamplesToLoad *= multiple;
+						}
 
-                        bs.LoadSignal(value, value + nrSamplesToLoad);
+						bs.LoadSignal(value, value + nrSamplesToLoad);
 
-                        nTime -= value;
+						nTime -= value;
 
-                        drawSignal = drawSignal.GetCopy();
-                    }
+						drawSignal = drawSignal.GetCopy();
+					}
 
-                    if (drawSignal != null)
-                    {
-                        if (!double.IsNaN(_BottomCutoff))
-                        {
-                            if (!double.IsNaN(_TopCutoff))
-                            {
-                                drawSignal = drawSignal.ApplyBandpassFilter(_BottomCutoff, _TopCutoff);
-                            }
-                            else
-                            {
-                                drawSignal = drawSignal.ApplyHighpassFilter(_BottomCutoff);
-                            }
-                        }
-                        else if (!double.IsNaN(_TopCutoff))
-                        {
-                            drawSignal = drawSignal.ApplyLowpassFilter(_TopCutoff);
-                        }
-                    }
+					if (drawSignal != null)
+					{
+						if (!double.IsNaN(_BottomCutoff))
+						{
+							if (!double.IsNaN(_TopCutoff))
+							{
+								drawSignal = drawSignal.ApplyBandpassFilter(_BottomCutoff, _TopCutoff);
+							}
+							else
+							{
+								drawSignal = drawSignal.ApplyHighpassFilter(_BottomCutoff);
+							}
+						}
+						else if (!double.IsNaN(_TopCutoff))
+						{
+							drawSignal = drawSignal.ApplyLowpassFilter(_TopCutoff);
+						}
+					}
 
 					int
 						oldSPS = _CurrentSignal.RhythmSamplesPerSecond,
@@ -1676,7 +906,7 @@ namespace ECGViewer
 					{
 						Graphics g = Graphics.FromImage(_DrawBuffer);
 
-                        ret = ECGDraw.DrawECG(g, drawSignal, ECGDraw.ECGDrawType.Regular, nTime, _PaperSpeed, _Gain);
+						ret = ECGDraw.DrawECG(g, drawSignal, ECGDraw.ECGDrawType.Regular, nTime, _PaperSpeed, _Gain);
 					}
 
 					if (_DrawType != ECGDraw.ECGDrawType.Median)
@@ -1706,8 +936,8 @@ namespace ECGViewer
 					{
 						ECGTimeScrollbar.Enabled = false;
 					}
-				}		
-	
+				}
+
 				if (_OffsetX < 0)
 					_OffsetX = 0;
 				else if (_OffsetX > (_DrawBuffer.Width - InnerECGPanel.Width))
@@ -1722,14 +952,100 @@ namespace ECGViewer
 			}
 		}
 
+		/// <summary>
+		/// Makes the toolbar's drop-downs show what the menus have checked.
+		/// </summary>
+		private void SyncToolbar()
+		{
+			if (_SyncingToolbar)
+				return;
+
+			_SyncingToolbar = true;
+
+			try
+			{
+				bool open = _CurrentECG != null;
+
+				SyncCombo(toolLeadFormat, _LeadFormatItems, open);
+				SyncCombo(toolGain, _GainItems, open);
+				SyncCombo(toolPaperSpeed, _PaperSpeedItems, open);
+				SyncCombo(toolFilter, _FilterItems, open);
+
+				toolZoomIn.Enabled = open && menuZoomIn.Enabled;
+				toolZoomOut.Enabled = open && menuZoomOut.Enabled;
+			}
+			finally
+			{
+				_SyncingToolbar = false;
+			}
+		}
+
+		private static void SyncCombo(ToolStripComboBox combo, ToolStripMenuItem[] items, bool enabled)
+		{
+			int index = Array.FindIndex(items, item => item.Checked);
+
+			if (combo.Enabled != enabled)
+				combo.Enabled = enabled;
+
+			if (combo.SelectedIndex != index)
+				combo.SelectedIndex = index;
+		}
+
+		private void ToolbarSelect(ToolStripComboBox combo, ToolStripMenuItem[] items)
+		{
+			if (_SyncingToolbar)
+				return;
+
+			int index = combo.SelectedIndex;
+
+			if ((index >= 0)
+			&&	(index < items.Length))
+			{
+				if (!items[index].Enabled)
+					this.statusBar.Text = "ÂΩìÂâçËÆ∞ÂΩï‰∏çÊîØÊåÅ‚Äú" + combo.SelectedItem + "‚Äù";
+				else if (!items[index].Checked)
+					items[index].PerformClick();
+			}
+
+			SyncToolbar();
+
+			this.InnerECGPanel.Focus();
+		}
+
+		private void toolLeadFormat_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			ToolbarSelect(toolLeadFormat, _LeadFormatItems);
+		}
+
+		private void toolGain_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			ToolbarSelect(toolGain, _GainItems);
+		}
+
+		private void toolPaperSpeed_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			ToolbarSelect(toolPaperSpeed, _PaperSpeedItems);
+		}
+
+		private void toolFilter_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			ToolbarSelect(toolFilter, _FilterItems);
+		}
+
 		public void TopInfo(IECGFormat format)
 		{
-			menuClose.Enabled = format != null;
-			menuSave.Enabled = format != null;
-			menuView.Enabled = format != null;
-			menuPaperSpeed.Enabled = format != null;
+			bool open = format != null;
 
-            if ((format == null)
+			menuClose.Enabled = open;
+			menuSaveFile.Enabled = open;
+			menuSaveSystems.Enabled = open && _HasSaveSystems;
+			menuView.Enabled = open;
+			menuPaperSpeed.Enabled = open;
+			toolSave.Enabled = open;
+			toolClose.Enabled = open;
+			headerPanel.Visible = open;
+
+			if ((format == null)
 			||	(format.Demographics == null))
 			{
 				this.labelPatient.Text = "";
@@ -1743,31 +1059,30 @@ namespace ECGViewer
 				try
 				{
 					StringBuilder sb = new StringBuilder();
-	
-					sb.Append("–’√˚:       ");
-	
+
+					sb.Append("ÂßìÂêçÔºö");
+
 					if ((format.Demographics.FirstName != null)
 					&&	(format.Demographics.FirstName.Length != 0))
 					{
 						sb.Append(format.Demographics.FirstName);
 						sb.Append(" ");
 					}
-	
+
 					sb.Append(format.Demographics.LastName);
-	
+
 					if ((format.Demographics.SecondLastName != null)
 					&&	(format.Demographics.SecondLastName.Length != 0))
 					{
 						sb.Append('-');
 						sb.Append(format.Demographics.SecondLastName);
 					}
-	
-					sb.Append('\n');
-					sb.Append("≤°»À ID: ");
+
+					sb.Append("\nÊÇ£ËÄÖ IDÔºö");
 					sb.Append(format.Demographics.PatientID);
-	
+
 					GlobalMeasurements gms;
-	
+
 					if ((format.GlobalMeasurements != null)
 					&&	(format.GlobalMeasurements.getGlobalMeasurements(out gms) == 0)
 					&&	(gms.measurment != null)
@@ -1779,117 +1094,112 @@ namespace ECGViewer
 							QRSdur = (gms.QRSdur == GlobalMeasurement.NoValue) ? 0 : (int) gms.measurment[0].QRSdur,
 							QT = (gms.QTdur == GlobalMeasurement.NoValue) ? 0 : (int) gms.measurment[0].QTdur,
 							QTc = (gms.QTc == GlobalMeasurement.NoValue) ? 0 : (int) gms.QTc;
-	
-						sb.Append("\n\n–ƒ¬ :      ");
-						PrintValue(sb, ventRate, 3);
-						sb.Append(" BPM");
-						
-						sb.Append("\nPR int:         ");
-						PrintValue(sb, PRint, 3);
-						sb.Append(" ms");
-	
-						sb.Append("\nQRS dur:        ");
-						PrintValue(sb, QRSdur, 3);
-						sb.Append(" ms");
-	
-						sb.Append("\nQT\\QTc:     ");
-						PrintValue(sb, QT, 3);
-						sb.Append('/');
-						PrintValue(sb, QTc, 3);
-						sb.Append(" ms");
-	
-						sb.Append("\nP-R-T axes: ");
-						sb.Append((gms.measurment[0].Paxis != GlobalMeasurement.NoAxisValue) ? gms.measurment[0].Paxis.ToString() : "999");
-						sb.Append(' ');
-						sb.Append((gms.measurment[0].QRSaxis != GlobalMeasurement.NoAxisValue) ? gms.measurment[0].QRSaxis.ToString() : "999");
-						sb.Append(' ');
-						sb.Append((gms.measurment[0].Taxis != GlobalMeasurement.NoAxisValue) ? gms.measurment[0].Taxis.ToString() : "999");
+
+						sb.Append("\nÂøÉÁéáÔºö");
+						sb.Append(ValueText(ventRate, " Ê¨°/ÂàÜ"));
+
+						sb.Append("\nPR Èó¥ÊúüÔºö");
+						sb.Append(ValueText(PRint, " ms"));
+						sb.Append("    QRS Êó∂ÈôêÔºö");
+						sb.Append(ValueText(QRSdur, " ms"));
+
+						sb.Append("\nQT/QTcÔºö");
+						sb.Append(ValueText(QT, ""));
+						sb.Append(" / ");
+						sb.Append(ValueText(QTc, " ms"));
+
+						sb.Append("\nP/QRS/T ÁîµËΩ¥Ôºö");
+						sb.Append(AxisText(gms.measurment[0].Paxis));
+						sb.Append(" / ");
+						sb.Append(AxisText(gms.measurment[0].QRSaxis));
+						sb.Append(" / ");
+						sb.Append(AxisText(gms.measurment[0].Taxis));
 					}
-	
+
 					this.labelPatient.Text = sb.ToString();
-	
+
 					sb = new StringBuilder();
-	
-					sb.Append("DOB:  ");
-	
+
+					sb.Append("Âá∫ÁîüÊó•ÊúüÔºö");
+
 					ECGConversion.ECGDemographics.Date birthDate = format.Demographics.PatientBirthDate;
-					if (birthDate != null)
+					if ((birthDate != null)
+					&&	(birthDate.Year > 0))
 					{
-						sb.Append(birthDate.Day.ToString("00"));
-						sb.Append(birthDate.Month.ToString("00"));
 						sb.Append(birthDate.Year.ToString("0000"));
+						sb.Append('-');
+						sb.Append(birthDate.Month.ToString("00"));
+						sb.Append('-');
+						sb.Append(birthDate.Day.ToString("00"));
 					}
-	
-					sb.Append("\nƒÍ¡‰:  ");
-	
+					else
+						sb.Append("‚Äî");
+
+					sb.Append("\nÂπ¥ÈæÑÔºö");
+
 					ushort ageVal;
 					ECGConversion.ECGDemographics.AgeDefinition ad;
-	
+
 					if (format.Demographics.getPatientAge(out ageVal, out ad) == 0)
 					{
 						sb.Append(ageVal);
-	
-						if (ad != ECGConversion.ECGDemographics.AgeDefinition.Years)
-						{
-							sb.Append(" ");
-							sb.Append(ad.ToString());
-						}
+						sb.Append(' ');
+						sb.Append(AgeUnitText(ad));
 					}
 					else
-						sb.Append("0");
-	
-					sb.Append("\n–‘±:  ");
-					if (format.Demographics.Gender != ECGConversion.ECGDemographics.Sex.Null)
-						sb.Append(format.Demographics.Gender.ToString());
-					sb.Append("\n≤ø√≈:  ");
-					sb.Append(format.Demographics.AcqDepartment);
-	
+						sb.Append("‚Äî");
+
+					sb.Append("\nÊÄßÂà´Ôºö");
+					sb.Append(GenderText(format.Demographics.Gender));
+					sb.Append("\nÁßëÂÆ§Ôºö");
+					sb.Append(string.IsNullOrEmpty(format.Demographics.AcqDepartment) ? "‚Äî" : format.Demographics.AcqDepartment);
+
 					this.labelPatientSecond.Text = sb.ToString();
 
 					DateTime dt = format.Demographics.TimeAcquisition;
 
-					this.labelTime.Text = (dt.Year > 1000) ? dt.ToString("yyyy/MM/dd HH:mm:ss") : " ±º‰Œ¥÷™";
-	
+					this.labelTime.Text = "Ê£ÄÊü•Êó∂Èó¥Ôºö" + ((dt.Year > 1000) ? dt.ToString("yyyy-MM-dd HH:mm:ss") : "Êú™Áü•");
+
 					Statements stat;
-	
+
 					if ((format.Diagnostics != null)
 					&&	(format.Diagnostics.getDiagnosticStatements(out stat) == 0))
 					{
 						if ((stat.statement != null)
-                        &&  (stat.statement.Length > 0))
+						&&  (stat.statement.Length > 0))
 						{
 							sb = new StringBuilder();
-	
+
 							foreach (string temp in stat.statement)
 							{
 								sb.Append(temp);
 								sb.Append("\r\n");
 							}
-	
+
 							string temp2 = stat.statement[stat.statement.Length-1];
-	
+
 							if ((temp2 != null)
-							&&	!temp2.StartsWith("»∑»œ ", StringComparison.InvariantCultureIgnoreCase)
-							&&	!temp2.StartsWith("Ω‚∂¡ ", StringComparison.InvariantCultureIgnoreCase)
-							&&	!temp2.StartsWith("∏¥∫À ", StringComparison.InvariantCultureIgnoreCase))
+							&&	!temp2.StartsWith("Á°ÆËÆ§ ", StringComparison.InvariantCultureIgnoreCase)
+							&&	!temp2.StartsWith("Ëß£ËØª ", StringComparison.InvariantCultureIgnoreCase)
+							&&	!temp2.StartsWith("Â§çÊ†∏ ", StringComparison.InvariantCultureIgnoreCase))
 							{
 								if ((format.Demographics.OverreadingPhysician != null)
 								&&	(format.Demographics.OverreadingPhysician.Length != 0))
 								{
 									if (stat.confirmed)
-										sb.Append("»∑»œ");
+										sb.Append("Á°ÆËÆ§ ");
 									else if (stat.interpreted)
-										sb.Append("Ω‚∂¡ ");
+										sb.Append("Ëß£ËØª ");
 									else
-										sb.Append("∏¥∫À ");
-	
+										sb.Append("Â§çÊ†∏ ");
+
 									sb.Append(format.Demographics.OverreadingPhysician);
-	
+
 								}
 								else
-									sb.Append("“‘…œƒ⁄»›”…ª˙∆˜◊‘∂Ø≤˙…˙£¨≤ª∂‘»Œ∫Œ∫Ûπ˚∏∫‘°£«Î◊Ò“Ω÷ˆ£°");
+									sb.Append("‰ª•‰∏äÂÜÖÂÆπÁî±Êú∫Âô®Ëá™Âä®‰∫ßÁîüÔºå‰∏çÂØπ‰ªª‰ΩïÂêéÊûúË¥üË¥£„ÄÇËØ∑ÈÅµÂåªÂò±ÔºÅ");
 							}
-	
+
 							this.labelDiagnostic.Text = sb.ToString();
 							this.labelDiagnostic.Visible = true;
 						}
@@ -1897,6 +1207,7 @@ namespace ECGViewer
 					else
 					{
 						this.labelDiagnostic.Text = "";
+						this.labelDiagnostic.Visible = false;
 					}
 				}
 				catch
@@ -1905,23 +1216,61 @@ namespace ECGViewer
 					this.labelPatientSecond.Text = "";
 					this.labelTime.Text = "";
 					this.labelDiagnostic.Text = "";
-                    this.menuView.Enabled = false;
-                    this.menuSave.Enabled = false;
-                    this.menuClose.Enabled = false;
-                    this.menuPaperSpeed.Enabled = false;
-                    this.statusBar.Text = "¥Úø™ ß∞‹ (”…”⁄“Ï≥£)!";
-					
+					this.menuView.Enabled = false;
+					this.menuSaveFile.Enabled = false;
+					this.menuSaveSystems.Enabled = false;
+					this.menuClose.Enabled = false;
+					this.menuPaperSpeed.Enabled = false;
+					this.toolSave.Enabled = false;
+					this.toolClose.Enabled = false;
+					this.headerPanel.Visible = false;
+					this.statusBar.Text = "ÊâìÂºÄÂ§±Ë¥•ÔºàÂèëÁîüÂºÇÂ∏∏ÔºâÔºÅ";
+
 					CurrentECG = null;
 				}
 			}
 		}
 
-		private static void PrintValue(StringBuilder sb, int val, int len)
+		private static string ValueText(int val, string unit)
 		{
-			int temp = sb.Length;
-			sb.Append(val.ToString());
-			if ((sb.Length - temp) < len)
-				sb.Append(' ', len - (sb.Length - temp));
+			return (val == 0) ? "‚Äî" : (val.ToString() + unit);
+		}
+
+		private static string AxisText(int axis)
+		{
+			return (axis == GlobalMeasurement.NoAxisValue) ? "‚Äî" : (axis.ToString() + "¬∞");
+		}
+
+		private static string AgeUnitText(ECGConversion.ECGDemographics.AgeDefinition ad)
+		{
+			switch (ad)
+			{
+				case ECGConversion.ECGDemographics.AgeDefinition.Months:
+					return "‰∏™Êúà";
+				case ECGConversion.ECGDemographics.AgeDefinition.Weeks:
+					return "Âë®";
+				case ECGConversion.ECGDemographics.AgeDefinition.Days:
+					return "Â§©";
+				case ECGConversion.ECGDemographics.AgeDefinition.Hours:
+					return "Â∞èÊó∂";
+				default:
+					return "Â≤Å";
+			}
+		}
+
+		private static string GenderText(ECGConversion.ECGDemographics.Sex sex)
+		{
+			switch (sex)
+			{
+				case ECGConversion.ECGDemographics.Sex.Male:
+					return "Áî∑";
+				case ECGConversion.ECGDemographics.Sex.Female:
+					return "Â•≥";
+				case ECGConversion.ECGDemographics.Sex.Unspecified:
+					return "Êú™Áü•";
+				default:
+					return "‚Äî";
+			}
 		}
 
 		private void menuLeadFormatRegular_Click(object sender, System.EventArgs e)
@@ -2005,83 +1354,53 @@ namespace ECGViewer
 			}
 		}
 
-		private void menuGain1_Click(object sender, System.EventArgs e)
+		private void SetGain(float gain)
 		{
-			if (Gain != 5f)
+			if (Gain != gain)
 			{
-				Gain = 5f;
+				Gain = gain;
 
 				DrawBuffer = null;
 			}
 
 			Refresh();
+		}
+
+		private void menuGain1_Click(object sender, System.EventArgs e)
+		{
+			SetGain(5f);
 		}
 
 		private void menuGain2_Click(object sender, System.EventArgs e)
 		{
-			if (Gain != 10f)
-			{
-				Gain = 10f;
-
-				DrawBuffer = null;
-			}
-
-			Refresh();
+			SetGain(10f);
 		}
 
 		private void menuGain3_Click(object sender, System.EventArgs e)
 		{
-			if (Gain != 20f)
-			{
-				Gain = 20f;
-
-				DrawBuffer = null;
-			}
-
-			Refresh();
+			SetGain(20f);
 		}
 
 		private void menuGain4_Click(object sender, System.EventArgs e)
 		{
-			if (Gain != 40f)
-			{
-				Gain = 40f;
-
-				DrawBuffer = null;
-			}
-
-			Refresh();
+			SetGain(40f);
 		}
 
-        private void menuGain8_Click(object sender, EventArgs e)
-        {
-            if (Gain != 80f)
-            {
-                Gain = 80f;
+		private void menuGain8_Click(object sender, EventArgs e)
+		{
+			SetGain(80f);
+		}
 
-                DrawBuffer = null;
-            }
+		private void menuGain16_Click(object sender, EventArgs e)
+		{
+			SetGain(160f);
+		}
 
-            Refresh();
-        }
-
-        private void menuGain16_Click(object sender, EventArgs e)
-        {
-            if (Gain != 160f)
-            {
-                Gain = 160f;
-
-                DrawBuffer = null;
-            }
-
-            Refresh();
-        }
-
-        private void ECGTimeScrollbar_Scroll(object sender, System.Windows.Forms.ScrollEventArgs e)
+		private void ECGTimeScrollbar_Scroll(object sender, System.Windows.Forms.ScrollEventArgs e)
 		{
 			lock(this)
 			{
-				_DrawBuffer = null;	
+				_DrawBuffer = null;
 			}
 
 			Refresh();
@@ -2091,9 +1410,14 @@ namespace ECGViewer
 		{
 			lock(this)
 			{
+				if (_CurrentECG == null)
+					return;
+
 				_CurrentECG.Anonymous();
 				_DrawBuffer = null;
 			}
+
+			TopInfo(CurrentECG);
 
 			Refresh();
 		}
@@ -2166,7 +1490,7 @@ namespace ECGViewer
 				return CheckVersion.CheckAllowed.Yes;
 			else if (dr == DialogResult.No)
 				return CheckVersion.CheckAllowed.No;
-			
+
 			return CheckVersion.CheckAllowed.Unknown;
 		}
 
@@ -2176,7 +1500,7 @@ namespace ECGViewer
 
 			if (dr == DialogResult.Yes)
 			{
-				ThreadPool.QueueUserWorkItem(new WaitCallback(this.LoadUrlDelayed), url); 
+				ThreadPool.QueueUserWorkItem(new WaitCallback(this.LoadUrlDelayed), url);
 			}
 		}
 
@@ -2218,105 +1542,51 @@ namespace ECGViewer
 				kind = 0;
 			}
 
+			Color back = Color.White,
+				text = Color.Black;
+
 			if (kind == 0)
 			{
-				this.menuColor1.Checked = true;
-				this.menuColor2.Checked = false;
-				this.menuColor3.Checked = false;
-				this.menuColor4.Checked = false;
-
-				// Might be intressting to add different colors.
-				this.ECGPanel.BackColor = Color.White;
-				this.labelPatient.BackColor = Color.White;
-				this.labelPatient.ForeColor = Color.Black;
-				this.labelPatientSecond.BackColor = Color.White;
-				this.labelPatientSecond.ForeColor = Color.Black;
-				this.labelTime.BackColor = Color.White;
-				this.labelTime.ForeColor = Color.Black;
-				this.labelDiagnostic.BackColor = Color.White;
-				this.labelDiagnostic.ForeColor = Color.Black;
-
-				ECGDraw.BackColor = Color.White;
 				ECGDraw.GraphColor = Color.FromArgb(255, 187, 187);
 				ECGDraw.GraphSecondColor = Color.FromArgb(255, 229, 229);
-				ECGDraw.SignalColor = Color.Black;
-				ECGDraw.TextColor = Color.Black;
 			}
 			else if (kind == 1)
 			{
-				this.menuColor1.Checked = false;
-				this.menuColor2.Checked = true;
-				this.menuColor3.Checked = false;
-				this.menuColor4.Checked = false;
-
-				// Might be intressting to add different colors.
-				this.ECGPanel.BackColor = Color.White;
-				this.labelPatient.BackColor = Color.White;
-				this.labelPatient.ForeColor = Color.Black;
-				this.labelPatientSecond.BackColor = Color.White;
-				this.labelPatientSecond.ForeColor = Color.Black;
-				this.labelTime.BackColor = Color.White;
-				this.labelTime.ForeColor = Color.Black;
-				this.labelDiagnostic.BackColor = Color.White;
-				this.labelDiagnostic.ForeColor = Color.Black;
-
-				ECGDraw.BackColor = Color.White;
 				ECGDraw.GraphColor = Color.FromArgb(187, 187, 255);
 				ECGDraw.GraphSecondColor = Color.FromArgb(229, 229, 255);
-				ECGDraw.SignalColor = Color.Black;
-				ECGDraw.TextColor = Color.Black;
 			}
 			else if (kind == 2)
 			{
-				this.menuColor1.Checked = false;
-				this.menuColor2.Checked = false;
-				this.menuColor3.Checked = true;
-				this.menuColor4.Checked = false;
-
-				// Might be intressting to add different colors.
-				this.ECGPanel.BackColor = Color.White;
-				this.labelPatient.BackColor = Color.White;
-				this.labelPatient.ForeColor = Color.Black;
-				this.labelPatientSecond.BackColor = Color.White;
-				this.labelPatientSecond.ForeColor = Color.Black;
-				this.labelTime.BackColor = Color.White;
-				this.labelTime.ForeColor = Color.Black;
-				this.labelDiagnostic.BackColor = Color.White;
-				this.labelDiagnostic.ForeColor = Color.Black;
-
-				ECGDraw.BackColor = Color.White;
 				ECGDraw.GraphColor = Color.FromArgb(28, 255, 28);
 				ECGDraw.GraphSecondColor = Color.FromArgb(204, 255, 204);
-				ECGDraw.SignalColor = Color.Black;
-				ECGDraw.TextColor = Color.Black;
 			}
 			else if (kind == 3)
 			{
-				this.menuColor1.Checked = false;
-				this.menuColor2.Checked = false;
-				this.menuColor3.Checked = false;
-				this.menuColor4.Checked = true;
+				back = Color.Black;
+				text = Color.Lime;
 
-				// Might be intressting to add different colors.
-				this.ECGPanel.BackColor = Color.Black;
-				this.labelPatient.BackColor = Color.Black;
-				this.labelPatient.ForeColor = Color.Lime;
-				this.labelPatientSecond.BackColor = Color.Black;
-				this.labelPatientSecond.ForeColor = Color.Lime;
-				this.labelTime.BackColor = Color.Black;
-				this.labelTime.ForeColor = Color.Lime;
-				this.labelDiagnostic.BackColor = Color.Black;
-				this.labelDiagnostic.ForeColor = Color.Lime;
-
-				ECGDraw.BackColor = Color.Black;
 				ECGDraw.GraphColor = Color.Gray;
 				ECGDraw.GraphSecondColor = Color.FromArgb(96, 96, 96);
-				ECGDraw.SignalColor = Color.Lime;
-				ECGDraw.TextColor = Color.Lime;
 			}
 
+			this.menuColor1.Checked = kind == 0;
+			this.menuColor2.Checked = kind == 1;
+			this.menuColor3.Checked = kind == 2;
+			this.menuColor4.Checked = kind == 3;
+
+			this.ECGPanel.BackColor = back;
+			this.labelPatient.ForeColor = text;
+			this.labelPatientSecond.ForeColor = text;
+			this.labelTime.ForeColor = text;
+			this.labelDiagnostic.BackColor = back;
+			this.labelDiagnostic.ForeColor = text;
+
+			ECGDraw.BackColor = back;
+			ECGDraw.SignalColor = text;
+			ECGDraw.TextColor = text;
+
 			this.DrawBuffer = null;
-			this.InnerECGPanel.Refresh();
+			this.ECGPanel.Refresh();
 		}
 
 		private void menuColor1_Click(object sender, System.EventArgs e)
@@ -2391,78 +1661,80 @@ namespace ECGViewer
 						_OffsetY = _DrawBuffer.Height - InnerECGPanel.Height;
 				}
 
-				Graphics g = Graphics.FromHwndInternal(this.InnerECGPanel.Handle);
-
-				if ((_LineX1 != int.MinValue)
-				&&	(_LineX2 != int.MinValue))
+				using (Graphics g = Graphics.FromHwndInternal(this.InnerECGPanel.Handle))
 				{
-					if (_OffsetX < 0)
-						_OffsetX = 0;
-					else if (_OffsetX > (_DrawBuffer.Width - InnerECGPanel.Width))
-						_OffsetX = _DrawBuffer.Width - InnerECGPanel.Width;
-
-					if (_OffsetY < 0)
-						_OffsetY = 0;
-					else if (_OffsetY > (_DrawBuffer.Height - InnerECGPanel.Height))
-						_OffsetY = _DrawBuffer.Height - InnerECGPanel.Height;
-
-					g.DrawImage(_DrawBuffer, this.InnerECGPanel.DisplayRectangle, _OffsetX, _OffsetY, this.InnerECGPanel.Size.Width, this.InnerECGPanel.Size.Height, GraphicsUnit.Pixel);
-				}
-
-				if (e.Button != System.Windows.Forms.MouseButtons.Left)
-				{
-					_LineX1 = e.X;
-					_LineY1 = e.Y;
-				}
-
-				_LineX2 = e.X;
-				_LineY2 = e.Y;
-
-				if (!menuCaliperOff.Checked)
-				{
-					Pen pen = new Pen(ECGDraw.TextColor);
-
-					if (menuCaliperDuration.Checked)
+					if ((_LineX1 != int.MinValue)
+					&&	(_LineX2 != int.MinValue))
 					{
-						if (_LineX1 != int.MinValue)
-							g.DrawLine(pen, _LineX1, 0, _LineX1, InnerECGPanel.Height);
+						if (_OffsetX < 0)
+							_OffsetX = 0;
+						else if (_OffsetX > (_DrawBuffer.Width - InnerECGPanel.Width))
+							_OffsetX = _DrawBuffer.Width - InnerECGPanel.Width;
 
-						if (_LineX2 != int.MinValue)
-							g.DrawLine(pen, _LineX2, 0, _LineX2, InnerECGPanel.Height);
+						if (_OffsetY < 0)
+							_OffsetY = 0;
+						else if (_OffsetY > (_DrawBuffer.Height - InnerECGPanel.Height))
+							_OffsetY = _DrawBuffer.Height - InnerECGPanel.Height;
 
-						this.statusBar.Text = ((_LineX1 == _LineX2) ? "" : Math.Round((Math.Abs(_LineX1 - _LineX2) * 1000 * ECGDraw.mm_Per_Inch) / (ECGDraw.DpiX * 25.0f), 0) + " ms");
+						g.DrawImage(_DrawBuffer, this.InnerECGPanel.DisplayRectangle, _OffsetX, _OffsetY, this.InnerECGPanel.Size.Width, this.InnerECGPanel.Size.Height, GraphicsUnit.Pixel);
 					}
-					else if (menuCaliperBoth.Checked)
+
+					if (e.Button != System.Windows.Forms.MouseButtons.Left)
 					{
-						if ((_LineX2 != int.MinValue)
-						&&  (_LineY2 != int.MinValue))
+						_LineX1 = e.X;
+						_LineY1 = e.Y;
+					}
+
+					_LineX2 = e.X;
+					_LineY2 = e.Y;
+
+					if (!menuCaliperOff.Checked)
+					{
+						Pen pen = new Pen(ECGDraw.TextColor);
+
+						if (menuCaliperDuration.Checked)
 						{
-							if ((_LineX1 != int.MinValue)
-							&&  (_LineY1 != int.MinValue)
-							&&	(_LineX1 != _LineX2)
-							&&	(_LineY1 != _LineY2))
-							{
-								g.DrawRectangle(
-									pen,
-									Math.Min(_LineX1, _LineX2),
-									Math.Min(_LineY1, _LineY2),
-									Math.Abs(_LineX1 - _LineX2),
-									Math.Abs(_LineY1 - _LineY2));
+							if (_LineX1 != int.MinValue)
+								g.DrawLine(pen, _LineX1, 0, _LineX1, InnerECGPanel.Height);
 
-								this.statusBar.Text = Math.Round((Math.Abs(_LineX1 - _LineX2) * 1000 * ECGDraw.mm_Per_Inch) / (ECGDraw.DpiX * 25.0f), 0) + " ms, "
-													+ Math.Round((Math.Abs(_LineY1 - _LineY2) * 1000 * ECGDraw.mm_Per_Inch) / (ECGDraw.DpiY * _Gain), 0) + " uV";
-							}
-							else
-							{
-								g.DrawLine(pen, _LineX2, 0, _LineX2, InnerECGPanel.Height-1);
-								g.DrawLine(pen, 0, _LineY2, InnerECGPanel.Width-1, _LineY2);
+							if (_LineX2 != int.MinValue)
+								g.DrawLine(pen, _LineX2, 0, _LineX2, InnerECGPanel.Height);
 
-								this.statusBar.Text = "";
+							// The width in ms depends on the paper speed (it was fixed at 25 mm/s before).
+							this.statusBar.Text = ((_LineX1 == _LineX2) ? "Êåâ‰ΩèÂ∑¶ÈîÆÊãñÂä®‰ª•ÊµãÈáèÊó∂Èó¥" : "Êó∂Èó¥Ôºö" + Math.Round((Math.Abs(_LineX1 - _LineX2) * 1000 * ECGDraw.mm_Per_Inch) / (ECGDraw.DpiX * _PaperSpeed), 0) + " ms");
+						}
+						else if (menuCaliperBoth.Checked)
+						{
+							if ((_LineX2 != int.MinValue)
+							&&  (_LineY2 != int.MinValue))
+							{
+								if ((_LineX1 != int.MinValue)
+								&&  (_LineY1 != int.MinValue)
+								&&	(_LineX1 != _LineX2)
+								&&	(_LineY1 != _LineY2))
+								{
+									g.DrawRectangle(
+										pen,
+										Math.Min(_LineX1, _LineX2),
+										Math.Min(_LineY1, _LineY2),
+										Math.Abs(_LineX1 - _LineX2),
+										Math.Abs(_LineY1 - _LineY2));
+
+									this.statusBar.Text = "Êó∂Èó¥Ôºö" + Math.Round((Math.Abs(_LineX1 - _LineX2) * 1000 * ECGDraw.mm_Per_Inch) / (ECGDraw.DpiX * _PaperSpeed), 0) + " msÔºåÁîµÂéãÔºö"
+														+ Math.Round((Math.Abs(_LineY1 - _LineY2) * 1000 * ECGDraw.mm_Per_Inch) / (ECGDraw.DpiY * _Gain), 0) + " ¬µV";
+								}
+								else
+								{
+									g.DrawLine(pen, _LineX2, 0, _LineX2, InnerECGPanel.Height-1);
+									g.DrawLine(pen, 0, _LineY2, InnerECGPanel.Width-1, _LineY2);
+
+									this.statusBar.Text = "Êåâ‰ΩèÂ∑¶ÈîÆÊãñÂä®‰ª•ÊµãÈáèÊó∂Èó¥ÂíåÁîµÂéã";
+								}
 							}
 						}
-					}
 
-					pen.Dispose();
+						pen.Dispose();
+					}
 				}
 			}
 
@@ -2474,8 +1746,6 @@ namespace ECGViewer
 		{
 			if (_DrawBuffer == null)
 				return;
-
-			Graphics g = Graphics.FromHwndInternal(this.InnerECGPanel.Handle);
 
 			if ((_LineX1 != int.MinValue)
 			&&	(_LineX2 != int.MinValue))
@@ -2490,9 +1760,13 @@ namespace ECGViewer
 				else if (_OffsetY > (_DrawBuffer.Height - InnerECGPanel.Height))
 					_OffsetY = _DrawBuffer.Height - InnerECGPanel.Height;
 
-				g.DrawImage(_DrawBuffer, this.InnerECGPanel.DisplayRectangle, _OffsetX, _OffsetY, this.InnerECGPanel.Size.Width, this.InnerECGPanel.Size.Height, GraphicsUnit.Pixel);
+				using (Graphics g = Graphics.FromHwndInternal(this.InnerECGPanel.Handle))
+				{
+					g.DrawImage(_DrawBuffer, this.InnerECGPanel.DisplayRectangle, _OffsetX, _OffsetY, this.InnerECGPanel.Size.Width, this.InnerECGPanel.Size.Height, GraphicsUnit.Pixel);
+				}
 
-				this.statusBar.Text = "";
+				if (!menuCaliperOff.Checked)
+					this.statusBar.Text = "";
 
 				_LineX1 = _LineX2 = int.MinValue;
 				_LineY1 = _LineY2 = int.MinValue;
@@ -2572,117 +1846,76 @@ namespace ECGViewer
 			}
 		}
 
-        private void menuFilterNone_Click(object sender, EventArgs e)
-        {
-            menuFilterNone.Checked = true;
-            menuFilter40Hz.Checked = false;
-            menuFilterMuscle.Checked = false;
-            menuItemHf.Checked = false;
-            _BottomCutoff = double.NaN;
-            _TopCutoff = double.NaN;
-            _Zoom = 1;
-			if(Gain == 80)
+		/// <summary>
+		/// Selects one filter. The high-frequency band needs a high gain; leaving it goes back to 5 mm/mV.
+		/// </summary>
+		private void SetFilter(ToolStripMenuItem item, double bottomCutoff, double topCutoff)
+		{
+			foreach (ToolStripMenuItem filter in _FilterItems)
+				filter.Checked = filter == item;
+
+			_BottomCutoff = bottomCutoff;
+			_TopCutoff = topCutoff;
+			_Zoom = 1;
+			menuZoomIn.Enabled = true;
+			menuZoomOut.Enabled = false;
+
+			if (item == menuItemHf)
+				Gain = 80f;
+			else if (Gain == 80f)
+				Gain = 5f;
+
+			DrawBuffer = null;
+			Refresh();
+		}
+
+		private void menuFilterNone_Click(object sender, EventArgs e)
+		{
+			SetFilter(menuFilterNone, double.NaN, double.NaN);
+		}
+
+		private void menuFilter40Hz_Click(object sender, EventArgs e)
+		{
+			SetFilter(menuFilter40Hz, 0.05, 40.0);
+		}
+
+		private void menuFilterMuscle_Click(object sender, EventArgs e)
+		{
+			SetFilter(menuFilterMuscle, 0.05, 35.0);
+		}
+
+		private void menuItemHf_Click(object sender, EventArgs e)
+		{
+			SetFilter(menuItemHf, 150, 250);
+		}
+
+		private void SetPaperSpeed(float speed)
+		{
+			if (_PaperSpeed != speed)
 			{
-                Gain = 5;
-                menuGain1.Checked = true;
-            }
+				_PaperSpeed = speed;
+				DrawBuffer = null;
+			}
 
-            DrawBuffer = null;
-            Refresh();
-        }
+			menupaperSpeed25.Checked = speed == 25f;
+			menupaperSpeed50.Checked = speed == 50f;
+			menupaperSpeed100.Checked = speed == 100f;
+			Refresh();
+		}
 
-        private void menuFilter40Hz_Click(object sender, EventArgs e)
-        {
-            menuFilterNone.Checked = false;
-            menuFilter40Hz.Checked = true;
-            menuFilterMuscle.Checked = false;
-            menuItemHf.Checked = false;
-            _BottomCutoff = 0.05;
-            _TopCutoff = 40.0;
-            _Zoom = 1;
-            if (Gain == 80)
-            {
-                Gain = 5;
-                menuGain1.Checked = true;
-            }
-            DrawBuffer = null;
-            Refresh();
-        }
+		private void menupaperSpeed25_Click(object sender, EventArgs e)
+		{
+			SetPaperSpeed(25f);
+		}
 
-        private void menuFilterMuscle_Click(object sender, EventArgs e)
-        {
-            menuFilterNone.Checked = false;
-            menuFilter40Hz.Checked = false;
-            menuFilterMuscle.Checked = true;
-            menuItemHf.Checked = false;
-            _BottomCutoff = 0.05;
-            _TopCutoff = 35.0;
-            _Zoom = 1;
-			if(Gain == 80)
-			{
-                Gain = 5;
-                menuGain1.Checked = true;
-            }
-            DrawBuffer = null;
-            Refresh();
-        }
-        private void menuItemHf_Click(object sender, EventArgs e)
-        {
-            menuFilterNone.Checked = false;
-            menuFilter40Hz.Checked = false;
-            menuFilterMuscle.Checked = false;
-			menuItemHf.Checked = true;
-            _BottomCutoff = 150;
-            _TopCutoff = 250;
-            DrawBuffer = null;
-			Gain = 80;
-			menuGain8.Checked = true;
-            _Zoom = 1;
-            Refresh();
-        }
+		private void menupaperSpeed50_Click(object sender, EventArgs e)
+		{
+			SetPaperSpeed(50f);
+		}
 
-        private void menupaperSpeed25_Click(object sender, EventArgs e)
-        {
-			if(_PaperSpeed!=25)
-			{
-				_PaperSpeed = 25;
-                DrawBuffer = null;
-            }
-			menupaperSpeed25.Checked = true;
-			menupaperSpeed50.Checked = false;
-			menupaperSpeed100.Checked = false;
-            Refresh();
-        }
-
-        private void menupaperSpeed50_Click(object sender, EventArgs e)
-        {
-            if (_PaperSpeed != 50)
-            {
-                _PaperSpeed = 50;
-                DrawBuffer = null;
-            }
-            menupaperSpeed25.Checked = false;
-            menupaperSpeed50.Checked = true;
-            menupaperSpeed100.Checked = false;
-            Refresh();
-        }
-
-        private void menupaperSpeed100_Click(object sender, EventArgs e)
-        {
-            if (_PaperSpeed != 100)
-            {
-                _PaperSpeed = 100;
-                DrawBuffer = null;
-            }
-            menupaperSpeed25.Checked = false;
-            menupaperSpeed50.Checked = false;
-            menupaperSpeed100.Checked = true;
-            Refresh();
-        }
-
-        private void labelPatient_Click(object sender, EventArgs e)
-        {
-
-        }
-    }
+		private void menupaperSpeed100_Click(object sender, EventArgs e)
+		{
+			SetPaperSpeed(100f);
+		}
+	}
 }

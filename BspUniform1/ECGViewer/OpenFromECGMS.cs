@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
 Copyright 2012, van Ettinger Information Technology, Lopik, The Netherlands
 Copyright 2008, Thoraxcentrum, Erasmus MC, Rotterdam, The Netherlands
 

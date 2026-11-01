@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
 Copyright 2019-2022, Thoraxcentrum, Erasmus MC, Rotterdam, The Netherlands
 Copyright 2012-2014, van Ettinger Information Technology, Lopik, The Netherlands
 Copyright 2008-2010, Thoraxcentrum, Erasmus MC, Rotterdam, The Netherlands
@@ -26,11 +26,11 @@ using System.Runtime.CompilerServices;
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
 //
-[assembly: AssemblyTitle("ECGViewer based on ECGConversion")]
+[assembly: AssemblyTitle("心电图查看器")]
 [assembly: AssemblyDescription("ECGViewer based on framework for ECG Conversion")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Thoraxcentrum, Erasmus MC")]
-[assembly: AssemblyProduct("")]
+[assembly: AssemblyProduct("ECGViewer based on ECGConversion")]
 [assembly: AssemblyCopyright("Copyright 2019-2022, Thoraxcentrum, Erasmus MC, Rotterdam, The Netherlands\nCopyright 2012-2014, van Ettinger Information Technology, Lopik, The Netherlands\nCopyright 2008-2010, Thoraxcentrum, Erasmus MC, Rotterdam, The Netherlands")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]	
