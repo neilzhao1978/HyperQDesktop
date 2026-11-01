@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Globalization;
 using System.Windows.Forms;
 using GUIUtils;
 using HyperQAnalysis.Settings;
@@ -235,19 +237,78 @@ namespace HyperQAnalysis.UI.Dialogs
 			LayoutDialog();
 		}
 
+		// The keys the dialog's own fields edit (through UpdateSettingParam), and those it must
+		// never show; every other key of bsp.properties is on a page (PropertySettings).
+		private static readonly string[] FormKeys = new string[10] { "HQ_ABS_REDUCTION", "HQ_REL_REDUCTION", "HQ_MAX_QRS", "HQ_MIN_POS_LEADS", "HQ_MIN_VALID_LEADS", "HQ_ONSET", "HQ_OFFSET", "SHORT_DATE_FORMAT", "FILTER_POWERLINE", "PROTOCOL" };
+
+		private static readonly string[] HiddenKeys = new string[5] { "LICENSE", "PASSWORD", "USERNAME", "LONG_DATE_FORMAT", "PDF_DIRECTORY" };
+
+		private const string PageAnalysis = "分析参数";
+		private const string PageDisplay = "显示与打印";
+		private const string PageData = "数据与连接";
+		private const string PageSystem = "系统";
+
+		// Defaults for 恢复默认设置: the runtime template's values. The site's own values (data
+		// folder, hospital, database, password, user.db) are left as they are.
+		private static readonly Dictionary<string, string> PropertyDefaults = new Dictionary<string, string>
+		{
+			{ "HQ_COLOR_CURVES", "1" },
+			{ "HQ_SIGNIFICANT_REDUCTION", "0.9" },
+			{ "HQ_PLOT_INDICATORS", "1" },
+			{ "PRINT_PAGES", "2" },
+			{ "PRINT_PAGE_ORDER", "WAVEFORM_FIRST" },
+			{ "REPORT_FORMAT", "Sprint" },
+			{ "REPORT_TEMPLATE", "Sprint_template.xlsx" },
+			{ "LANGUAGE", "cn" }
+		};
+
+		private PropertySettings _props;
+
+		private Label lblMissingKeys;
+
+		// The keys of bsp.properties besides the dialog's own fields, page by page.
+		private static IEnumerable<PropertyField> DescribedFields()
+		{
+			// Default: what the program uses while the key is missing; Comment: the runtime
+			// template's explanation, written above the key when the dialog adds it to the file.
+			yield return new PropertyField { Key = "HQ_COLOR_CURVES", Caption = "阳性导联曲线着色", Page = PageDisplay, Kind = PropertyKind.Switch, Default = "1", Comment = "导联曲线着色：1 = 阳性导联的曲线用颜色标出，0 = 不着色。" };
+			yield return new PropertyField { Key = "HQ_SIGNIFICANT_REDUCTION", Caption = "显著下降标注比例", Page = PageDisplay, Kind = PropertyKind.Decimal, Min = 0.1, Max = 1, NeedsRestart = true, Default = BSPConfig.SignificantReductionThr.ToString(CultureInfo.InvariantCulture), Hint = "下降达到两个阳性阈值的此比例时，在导联图上标注（0.9 = 90%）。只影响显示，不影响判定。", Comment = "导联图上标注\"显著下降\"的比例：下降达到两个阳性阈值的此比例即标注（0.9 = 90%）。只影响显示和报告图上的标注，不影响判定结果。" };
+			yield return new PropertyField { Key = "HQ_PLOT_INDICATORS", Caption = "导联图最小值/最大值标记", Page = PageDisplay, Kind = PropertyKind.Switch, NeedsRestart = true, Default = BSPConfig.ShowPlotIndicators ? "1" : "0", Comment = "导联图上显示最小值/最大值标记：1 = 显示，0 = 不显示。" };
+			yield return new PropertyField { Key = "PRINT_PAGES", Caption = "打印内容", Page = PageDisplay, Kind = PropertyKind.Choice, Default = "2", Choices = new string[2][] { new string[2] { "1", "只打印波形页" }, new string[2] { "2", "波形页加报告表格页" } }, Comment = "打印内容：1 = 只打印波形页，2 = 波形页加报告表格页。" };
+			yield return new PropertyField { Key = "PRINT_PAGE_ORDER", Caption = "打印页顺序", Page = PageDisplay, Kind = PropertyKind.Choice, Default = "WAVEFORM_FIRST", Choices = new string[2][] { new string[2] { "WAVEFORM_FIRST", "波形页在前" }, new string[2] { "TABLE_FIRST", "报告表格页在前" } }, Comment = "打印页顺序：WAVEFORM_FIRST = 波形页在前（默认），TABLE_FIRST = 报告表格页在前。" };
+			yield return new PropertyField { Key = "REPORT_FORMAT", Caption = "报告格式", Page = PageDisplay, Kind = PropertyKind.Choice, Default = "Sprint", Choices = new string[1][] { new string[2] { "Sprint", "Sprint" } }, Comment = "报告格式（目前只有一种：Sprint）。" };
+			yield return new PropertyField { Key = "REPORT_TEMPLATE", Caption = "报告模板", Page = PageDisplay, Kind = PropertyKind.Text, Default = "Sprint_template.xlsx", Hint = "Templates 文件夹中的文件名，或完整路径。", Comment = "报告模板：程序目录下 Templates\\ 中的文件名，或完整路径。" };
+			yield return new PropertyField { Key = "FILES_DIRECTORY", Caption = "数据文件夹", Page = PageData, Kind = PropertyKind.ReadOnly, Hint = "由主程序统一设置（主程序：设置 → 数据与报告 → 运动数据路径）。" };
+			yield return new PropertyField { Key = "HOSPITAL_NAME", Caption = "医院名称（备用）", Page = PageData, Kind = PropertyKind.Text, Optional = true, NeedsRestart = true, Hint = "仅在心电记录和检查数据库都没有医院名称时使用，可留空。", Comment = "医院名称（备用）。医院名称依次取自：心电记录（XML）中的医院名称，ENS 数据库（自定义1），最后才用此项。留空则不使用。" };
+			yield return new PropertyField { Key = "ENS_CONNECTION_STRING", Caption = "检查数据库服务器", Page = PageData, Kind = PropertyKind.EnsConnection, Optional = true, NeedsRestart = true, Hint = "Edan 心电工作站的数据库，用于读取科室、门诊号、住院号、病床号等。服务器地址留空则不读取。", Comment = "ENS 数据库（Edan 心电工作站）连接，用于读取检查信息（医院、科室、门诊号、住院号、病床号等）。Host 为数据库服务器地址。删除此行则不读取 ENS。" };
+			yield return new PropertyField { Key = "USER_DB_PATH", Caption = "用户数据库", Page = PageData, Kind = PropertyKind.Text, Optional = true, NeedsRestart = true, Hint = "user.db 的位置（药品和建议列表），可留空：自动查找主程序的 System\\user.db。", Comment = "用户数据库 user.db 的位置（药品列表、建议列表），相对路径以本程序 exe 所在文件夹为起点。不设置时按安装目录结构自动查找 System\\user.db。" };
+			yield return new PropertyField { Key = "LANGUAGE", Caption = "界面语言", Page = PageSystem, Kind = PropertyKind.Choice, NeedsRestart = true, Default = BSPAppSettings.GetLanguage(), Choices = new string[2][] { new string[2] { "cn", "中文" }, new string[2] { "en", "English" } }, Comment = "界面语言：cn = 中文，en = 英文。\"帮助\"中的切换语言按钮会修改此项，重新启动程序后生效。" };
+			yield return new PropertyField { Key = "SETTING_PASSWORD", Caption = "设置密码", Page = PageSystem, Kind = PropertyKind.Password, Default = BSPAppSettings.GetPwd() ?? string.Empty, Hint = "进入“设置”时需要输入的密码。", Comment = "进入\"设置\"时需要输入的密码。" };
+		}
+
 		private void LayoutDialog()
 		{
+			_props = new PropertySettings(BSPAppSettings.GetPropFile(), BSPAppSettings.ReadProperty, BSPAppSettings.SaveProperty, DescribedFields());
+			_props.AddRow(PageAnalysis, lblAbsReduction, absReduction, lblUnitAbs);
+			_props.AddRow(PageAnalysis, lblRelReduction, relReduction, lblUnitRel);
+			_props.AddRow(PageAnalysis, lblMaxQRS, txtMaxQRS, lblUnitQRS);
+			_props.AddRow(PageAnalysis, lblMinPosLeads, cbMinPosLeads, null);
+			_props.AddRow(PageAnalysis, lblMinValidLeads, cbMinValidLeads, null);
+			_props.AddRow(PageAnalysis, lblOnset, txtOnset, lblUnitOnset);
+			_props.AddRow(PageAnalysis, lblOffset, txtOffset, lblUnitOffset);
+			_props.AddRow(PageAnalysis, lblDateFormat, cbDateFormat, null);
+			_props.AddRow(PageAnalysis, lblPowerLine, cbPowerLine, null);
+			_props.AddRow(PageAnalysis, newCustomLabel, newCustomTextBox, null);
+			_props.AddUnknownKeys(FormKeys, HiddenKeys);
 			DialogLayout layout = new DialogLayout(this);
-			layout.Field(lblAbsReduction, absReduction, lblUnitAbs, 140);
-			layout.Field(lblRelReduction, relReduction, lblUnitRel, 140);
-			layout.Field(lblMaxQRS, txtMaxQRS, lblUnitQRS, 140);
-			layout.Field(lblMinPosLeads, cbMinPosLeads, null, 140);
-			layout.Field(lblMinValidLeads, cbMinValidLeads, null, 140);
-			layout.Field(lblOnset, txtOnset, lblUnitOnset, 140);
-			layout.Field(lblOffset, txtOffset, lblUnitOffset, 140);
-			layout.Field(lblDateFormat, cbDateFormat, null, 140);
-			layout.Field(lblPowerLine, cbPowerLine, null, 140);
-			layout.Field(newCustomLabel, newCustomTextBox, null, 140);
+			// Shown by LoadSettingsFromFile when the file lacks keys the dialog shows.
+			lblMissingKeys = new Label { ForeColor = Color.FromArgb(166, 77, 0), Visible = false };
+			layout.Text(lblMissingKeys, Color.FromArgb(166, 77, 0));
+			foreach (Control control in new Control[10] { absReduction, relReduction, txtMaxQRS, cbMinPosLeads, cbMinValidLeads, txtOnset, txtOffset, cbDateFormat, cbPowerLine, newCustomTextBox })
+			{
+				control.Width = 140;
+			}
+			layout.Row(_props.BuildTabs(layout.Font));
 			layout.LeftButtons(DefaultsButton);
 			layout.Buttons(OKbutton, buttonCancel);
 			layout.Finish();
@@ -347,6 +408,12 @@ namespace HyperQAnalysis.UI.Dialogs
 			{
 				return;
 			}
+			if (!_props.Validate(out string propertyMessage, out Control propertyField))
+			{
+				MessageBox.Show(propertyMessage, "错误", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+				propertyField?.Focus();
+				return;
+			}
 			bool changed = false;
 			if (_absReduction != absReduction.Text)
 			{
@@ -434,10 +501,17 @@ namespace HyperQAnalysis.UI.Dialogs
 				_protocol = newCustomTextBox.Text;
 				BSPAppSettings.UpdateSettingParam(_protocol, 13);
 			}
+			PropertySettings.SaveResult saved = _props.Save();
+			changed |= saved.Changed;
+			Recalculate |= saved.Recalculate;
+			if (saved.Failed.Count > 0)
+			{
+				MessageBox.Show("以下设置未能保存：" + string.Join("、", saved.Failed), "设置", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+			}
 			if (changed)
 			{
 				BSPAppSettings.UpdateSettings();
-				MessageBox.Show("设置修改成功", "设置", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+				MessageBox.Show(saved.NeedsRestart ? "设置修改成功。部分设置在重新启动程序后生效。" : "设置修改成功", "设置", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 			}
 			base.DialogResult = DialogResult.OK;
 			Close();
@@ -470,6 +544,13 @@ namespace HyperQAnalysis.UI.Dialogs
 			DateFormat = BSPAppSettings.SHORT_DATE_FORMAT;
 			PowerLineFilter = BSPAppSettings.FILTER_Powerline;
 			Protocol = BSPAppSettings.PROTOCOL_NAME;
+			_props.Load();
+			List<string> missing = new List<string>(_props.MissingKeys());
+			if (missing.Count > 0)
+			{
+				lblMissingKeys.Text = "配置文件 bsp.properties 缺少 " + missing.Count + " 项设置，下面显示的是程序当前使用的值。点击“确定”后将补入配置文件。";
+				lblMissingKeys.Visible = true;
+			}
 		}
 
 		public void LoadDefaults()
@@ -490,6 +571,7 @@ namespace HyperQAnalysis.UI.Dialogs
 			txtOnset.Text = (-100).ToString();
 			txtOffset.Text = 20.ToString();
 			newCustomTextBox.Text = "Bruce";
+			_props.ShowDefaults(PropertyDefaults);
 		}
 
 		protected override void Dispose(bool disposing)
