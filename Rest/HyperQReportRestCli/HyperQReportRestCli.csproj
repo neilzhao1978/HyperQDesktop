@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <AssemblyName>HyperQReportRestCli</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <!-- Console exe that turns saved rest tests (_bsp) into the Excel report and the PDF
+         the GUI's 保存PDF produces. Unlike HyperQAnalysisRestCli it is NOT window-free: the
+         printed summary page is drawn from HyperQWin's own controls, so it opens the test
+         in an off-screen HyperQWin and goes through the GUI's print path. -->
+    <OutputType>Exe</OutputType>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>AnyCPU;x86</Platforms>
+    <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net48 -->
+    <BaseOutputPath>..\bin\</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>7.3</LangVersion>
+    <RootNamespace>HyperQReportRestCli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="log4net">
+      <HintPath>..\libs\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="CommonUtils">
+      <HintPath>..\libs\CommonUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="BSPResources">
+      <HintPath>..\libs\BSPResources.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Configuration" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HyperQAnalysisRest\HyperQAnalysisRest.csproj" />
+    <!-- PrintPlugin.dll is deliberately not referenced: PrintManager.ExportReport loads it at
+         run time from the exe folder, exactly as the GUI's PrintManager.Execute does (and
+         PrintPlugin itself references HyperQAnalysisRest.exe from the bin, so a reference
+         back would be circular). The solution builds PrintPlugin first (ProjectDependencies
+         in the .sln); its OutputPath is the shared bin next to this exe. -->
+  </ItemGroup>
+</Project>

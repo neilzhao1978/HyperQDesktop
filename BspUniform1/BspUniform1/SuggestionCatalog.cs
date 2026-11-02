@@ -1,0 +1,325 @@
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data.SQLite;
+using System.IO;
+using System.Linq;
+using NPOI.SS.UserModel;
+using NPOI.XSSF.UserModel;
+
+namespace BspUniform1
+{
+    /// <summary>
+    /// The suggestions offered for the final conclusion in the analyzers' print windows
+    /// (显示建议>>): the table suggestion(ID, TYPE, DESCRIPTION, TEST_TYPE, SORT_ORDER) in
+    /// user.db, TEST_TYPE being STRESS or REST. It replaces the Excel files Templates\
+    /// Sdiagnosis.xlsx / Rdiagnosis.xlsx the print plugins used to read. The launcher creates
+    /// and edits it (设置 → 建议管理); the plugins only read it (PrintPlugin\SuggestionCatalog.cs),
+    /// so its name and columns must not change. SORT_ORDER keeps the list in the order it is
+    /// shown.
+    /// </summary>
+    internal static class SuggestionCatalog
+    {
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(SuggestionCatalog));
+
+        public const string STRESS = "STRESS";
+        public const string REST = "REST";
+        public const int MAX_TYPE_LENGTH = 20;
+        public const int MAX_DESCRIPTION_LENGTH = 500;
+
+        internal sealed class Suggestion
+        {
+            public long Id;
+            public string Type;
+            public string Description;
+            public string TestType;
+            public int SortOrder;
+        }
+
+        /// <summary>
+        /// Creates the table when user.db has none and fills it, per test type, from the analyzer's
+        /// own Excel file (so a site's edited list carries over), else from the list the product
+        /// shipped with. Runs at startup after DbConn.EnsureUserTable; a failure is logged and
+        /// only disables 建议管理.
+        /// </summary>
+        public static void EnsureTable(string databaseFile)
+        {
+            try
+            {
+                using (SQLiteConnection connection = Open(databaseFile))
+                using (SQLiteCommand cmd = connection.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'suggestion'";
+                    if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
+                    {
+                        return;
+                    }
+                    List<Suggestion> stress = Import(STRESS, "HyperQPath", Util.StressCalcEngine, "Sdiagnosis.xlsx", DefaultStress);
+                    List<Suggestion> rest = Import(REST, "HyperQRestPath", Util.RestCalcEngine, "Rdiagnosis.xlsx", DefaultRest);
+                    using (SQLiteTransaction transaction = connection.BeginTransaction())
+                    {
+                        cmd.Transaction = transaction;
+                        cmd.CommandText = "CREATE TABLE suggestion(ID INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                            "TYPE TEXT NOT NULL DEFAULT '', DESCRIPTION TEXT NOT NULL, " +
+                            "TEST_TYPE TEXT NOT NULL CHECK (TEST_TYPE IN ('STRESS', 'REST')), " +
+                            "SORT_ORDER INTEGER NOT NULL DEFAULT 0)";
+                        cmd.ExecuteNonQuery();
+                        foreach (Suggestion suggestion in stress.Concat(rest))
+                        {
+                            Insert(cmd, suggestion);
+                        }
+                        transaction.Commit();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Error("Could not prepare the suggestion table in " + databaseFile, ex);
+            }
+        }
+
+        public static List<Suggestion> Load(string databaseFile)
+        {
+            List<Suggestion> suggestions = new List<Suggestion>();
+            using (SQLiteConnection connection = Open(databaseFile))
+            using (SQLiteCommand cmd = connection.CreateCommand())
+            {
+                cmd.CommandText = "SELECT ID, TYPE, DESCRIPTION, TEST_TYPE, SORT_ORDER FROM suggestion ORDER BY TEST_TYPE, SORT_ORDER, ID";
+                using (SQLiteDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        suggestions.Add(new Suggestion
+                        {
+                            Id = reader.GetInt64(0),
+                            Type = reader.IsDBNull(1) ? "" : reader.GetString(1),
+                            Description = reader.GetString(2),
+                            TestType = reader.GetString(3),
+                            SortOrder = reader.GetInt32(4)
+                        });
+                    }
+                }
+            }
+            return suggestions;
+        }
+
+        /// <summary>Adds (Id 0, at the end of its test type's list) or updates a suggestion, SORT_ORDER included.</summary>
+        public static void Save(string databaseFile, Suggestion suggestion)
+        {
+            using (SQLiteConnection connection = Open(databaseFile))
+            using (SQLiteCommand cmd = connection.CreateCommand())
+            {
+                if (suggestion.Id == 0)
+                {
+                    cmd.CommandText = "SELECT ifnull(max(SORT_ORDER), 0) + 1 FROM suggestion WHERE TEST_TYPE = @testType";
+                    cmd.Parameters.AddWithValue("@testType", suggestion.TestType);
+                    suggestion.SortOrder = Convert.ToInt32(cmd.ExecuteScalar());
+                    Insert(cmd, suggestion);
+                    suggestion.Id = connection.LastInsertRowId;
+                    return;
+                }
+                cmd.CommandText = "UPDATE suggestion SET TYPE = @type, DESCRIPTION = @description, TEST_TYPE = @testType, SORT_ORDER = @order WHERE ID = @id";
+                cmd.Parameters.AddWithValue("@type", suggestion.Type ?? "");
+                cmd.Parameters.AddWithValue("@description", suggestion.Description);
+                cmd.Parameters.AddWithValue("@testType", suggestion.TestType);
+                cmd.Parameters.AddWithValue("@order", suggestion.SortOrder);
+                cmd.Parameters.AddWithValue("@id", suggestion.Id);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public static void Delete(string databaseFile, long id)
+        {
+            using (SQLiteConnection connection = Open(databaseFile))
+            using (SQLiteCommand cmd = connection.CreateCommand())
+            {
+                cmd.CommandText = "DELETE FROM suggestion WHERE ID = @id";
+                cmd.Parameters.AddWithValue("@id", id);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>Swaps the SORT_ORDER of two suggestions (上移 / 下移).</summary>
+        public static void Swap(string databaseFile, Suggestion first, Suggestion second)
+        {
+            using (SQLiteConnection connection = Open(databaseFile))
+            using (SQLiteTransaction transaction = connection.BeginTransaction())
+            using (SQLiteCommand cmd = connection.CreateCommand())
+            {
+                cmd.Transaction = transaction;
+                cmd.CommandText = "UPDATE suggestion SET SORT_ORDER = @order WHERE ID = @id";
+                cmd.Parameters.AddWithValue("@order", second.SortOrder);
+                cmd.Parameters.AddWithValue("@id", first.Id);
+                cmd.ExecuteNonQuery();
+                cmd.Parameters.Clear();
+                cmd.Parameters.AddWithValue("@order", first.SortOrder);
+                cmd.Parameters.AddWithValue("@id", second.Id);
+                cmd.ExecuteNonQuery();
+                transaction.Commit();
+            }
+            int order = first.SortOrder;
+            first.SortOrder = second.SortOrder;
+            second.SortOrder = order;
+        }
+
+        private static void Insert(SQLiteCommand cmd, Suggestion suggestion)
+        {
+            cmd.CommandText = "INSERT INTO suggestion(TYPE, DESCRIPTION, TEST_TYPE, SORT_ORDER) VALUES (@type, @description, @testType, @order)";
+            cmd.Parameters.Clear();
+            cmd.Parameters.AddWithValue("@type", suggestion.Type ?? "");
+            cmd.Parameters.AddWithValue("@description", suggestion.Description);
+            cmd.Parameters.AddWithValue("@testType", suggestion.TestType);
+            cmd.Parameters.AddWithValue("@order", suggestion.SortOrder);
+            cmd.ExecuteNonQuery();
+        }
+
+        // The analyzer's Templates\<file> (next to the exe its path setting names, else next to
+        // stresslib\ / restlib\), read like the plugins read it: the header row holding 类型 and
+        // 描述 within the first 20 rows (else row 1, columns A and B), then every non-empty row.
+        // Falls back to the shipped list when there is no such file or it cannot be read.
+        private static List<Suggestion> Import(string testType, string pathSetting, string libExe, string file, string[,] defaults)
+        {
+            List<string> candidates = new List<string>();
+            string configured = Util.ResolveAppPath(ConfigurationManager.AppSettings[pathSetting]);
+            if (!string.IsNullOrWhiteSpace(configured))
+            {
+                candidates.Add(Path.Combine(Path.GetDirectoryName(configured), "Templates", file));
+            }
+            candidates.Add(Path.Combine(Path.GetDirectoryName(Util.ResolveAppPath(libExe)), "Templates", file));
+            foreach (string path in candidates)
+            {
+                if (!File.Exists(path))
+                {
+                    continue;
+                }
+                try
+                {
+                    List<Suggestion> imported = ReadExcel(path, testType);
+                    if (imported.Count > 0)
+                    {
+                        _log.Info("Suggestion table: " + imported.Count + " " + testType + " suggestions imported from " + path);
+                        return imported;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _log.Warn("Could not import suggestions from " + path, ex);
+                }
+            }
+            List<Suggestion> suggestions = new List<Suggestion>();
+            for (int i = 0; i < defaults.GetLength(0); i++)
+            {
+                suggestions.Add(new Suggestion { Type = defaults[i, 0], Description = defaults[i, 1], TestType = testType, SortOrder = i + 1 });
+            }
+            _log.Info("Suggestion table: no " + file + " found; " + suggestions.Count + " default " + testType + " suggestions");
+            return suggestions;
+        }
+
+        private static List<Suggestion> ReadExcel(string path, string testType)
+        {
+            List<Suggestion> suggestions = new List<Suggestion>();
+            using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                IWorkbook workbook = new XSSFWorkbook(stream);
+                ISheet sheet = workbook.GetSheetAt(0);
+                DataFormatter formatter = new DataFormatter();
+                int headerRow = 0, typeColumn = 0, descriptionColumn = 1;
+                for (int r = sheet.FirstRowNum; r <= Math.Min(sheet.LastRowNum, sheet.FirstRowNum + 19); r++)
+                {
+                    IRow row = sheet.GetRow(r);
+                    if (row == null)
+                    {
+                        continue;
+                    }
+                    int type = -1, description = -1;
+                    foreach (ICell cell in row.Cells)
+                    {
+                        string text = formatter.FormatCellValue(cell).Trim();
+                        if (text == "类型") type = cell.ColumnIndex;
+                        else if (text == "描述") description = cell.ColumnIndex;
+                    }
+                    if (type >= 0 && description >= 0)
+                    {
+                        headerRow = r;
+                        typeColumn = type;
+                        descriptionColumn = description;
+                        break;
+                    }
+                }
+                for (int r = headerRow + 1; r <= sheet.LastRowNum; r++)
+                {
+                    IRow row = sheet.GetRow(r);
+                    if (row == null)
+                    {
+                        continue;
+                    }
+                    string type = formatter.FormatCellValue(row.GetCell(typeColumn)).Trim();
+                    string description = formatter.FormatCellValue(row.GetCell(descriptionColumn)).Trim();
+                    if (description.Length > 0)
+                    {
+                        suggestions.Add(new Suggestion { Type = type, Description = description, TestType = testType, SortOrder = suggestions.Count + 1 });
+                    }
+                }
+            }
+            return suggestions;
+        }
+
+        private static SQLiteConnection Open(string databaseFile)
+        {
+            SQLiteConnection connection = new SQLiteConnection(new SQLiteConnectionStringBuilder
+            {
+                DataSource = databaseFile,
+                FailIfMissing = true
+            }.ToString());
+            connection.Open();
+            return connection;
+        }
+
+        // The lists the product shipped as Templates\Sdiagnosis.xlsx and Rdiagnosis.xlsx (2026-10).
+        private static readonly string[,] DefaultStress =
+        {
+            { "冠脉狭窄", "存在轻度（<50%）冠脉狭窄可能。" },
+            { "冠脉狭窄", "存在中度（50-70%）冠脉狭窄可能。" },
+            { "冠脉狭窄", "存在重度（>70%）冠脉狭窄可能。" },
+            { "冠脉狭窄", "不排除冠脉狭窄可能。" },
+            { "心肌桥", "不排除心肌桥可能。" },
+            { "冠脉微循环", "不排除冠脉微循环障碍可能。" },
+            { "检查建议", "建议行冠脉CTA或冠脉造影检测，进一步排除冠脉狭窄或心肌桥可能。" },
+            { "检查建议", "必要时，建议进一步进行心肌缺血检查及确诊，考虑ECT/核素心肌灌注显像等" },
+            { "检查建议", "长期服药，定期复查肝肾功能、同型半胱氨酸、电解质等，以评估靶器官损伤。" },
+            { "检查建议", "长期服药，定期复查HyperQ高频QRS检查，进一步疗效评估。" },
+            { "检查建议", "建议定期复查心脏彩超。" },
+            { "检查建议", "建议进行24小时动态心电图。" },
+            { "检查建议", "建议定期复查血脂全套、血糖、血压等各项指标。" },
+            { "检查建议", "建议进行脂蛋白LP（a）、神经酰胺的检测、离子通道遗传突变基因检测等检查，进一步分析冠脉相关风险" },
+            { "检查建议", "建议定期（3-6个月）复查HyperQ高频QRS检查，随访。" },
+            { "检查建议", "建议一周后复查HyperQ高频QRS检查，再进一步心血管风险评估。" },
+            { "注意事项", "【备注：运动负荷检测未达到目标心率（最大心率80%以上），不排除心率持续升高心肌缺血风险加重可能。】" },
+            { "注意事项", "【备注：服用降血压、降血脂、降血糖、控制心率、扩张血管等药物，检测结果可能受到药物影响。】" },
+            { "注意事项", "【备注：存在噪声导联，检测结果真实情况掩盖。】" },
+            { "注意事项", "【备注：心肌供血指标，与血糖、血压、心率等相似，一天内不同时间或不同状态下，存在较大的生理性变化。本分析报告，仅针对检测时间及状态下对应的指标评估。】" },
+            { "注意事项", "【备注：心血管疾病突发事件，多数都是在相应心血管指标处于异常或者极值状态下发生。因此，提前发现极值状态下的心血管异常指标，可预防心血管恶性事件的突发。】" },
+            { "注意事项", "【备注：本次检测结论仅供临床参考。】" }
+        };
+
+        private static readonly string[,] DefaultRest =
+        {
+            { "冠脉狭窄", "存在轻度（<50%）冠脉狭窄可能。" },
+            { "冠脉狭窄", "存在中度（50-70%）冠脉狭窄可能。" },
+            { "冠脉狭窄", "存在重度（>70%）冠脉狭窄可能。" },
+            { "心肌桥", "不排除心肌桥可能。" },
+            { "冠脉微循环", "不排除冠脉微循环障碍可能。" },
+            { "检查建议", "建议进行24小时动态心电图，了解心脏搏动数量及频率等指标。" },
+            { "检查建议", "长期服药，定期复查肝肾功能、同型半胱氨酸、电解质等，以评估靶器官损伤。" },
+            { "检查建议", "建议心脏彩超，排除先天性结构问题。" },
+            { "检查建议", "建议行冠脉CTA或冠脉造影检测，进一步排除冠脉狭窄或心肌桥可能。" },
+            { "检查建议", "建议定期复查血脂全套、血糖、血压等各项指标。" },
+            { "检查建议", "建议定期（3-7个月）复查HyperQ高频QRS检查，观察心肌缺血改善情况。" },
+            { "注意事项", "【备注：运动负荷检测未达到目标心率（最大心率80%以上），检测结果可能会加重。】" },
+            { "注意事项", "【备注：服用降血压、降血脂、降血糖、控制心率、扩张血管等药物，检测结果可能受到药物影响。】" },
+            { "注意事项", "【备注：存在噪声导联，检测结果可能会加重。】" },
+            { "注意事项", "【备注：心肌供血指标，与血糖、血压、心率等相似，一天内不同时间或不同状态下，存在较大的生理性变化。本分析报告，仅针对检测时间及状态下对应的指标评估。】" },
+            { "注意事项", "【备注：心血管疾病突发事件，多数都是在相应心血管指标处于异常或者极值状态下发生。因此，提前发现极值状态下的心血管异常指标，可预防心血管恶性事件的突发。】" }
+        };
+    }
+}

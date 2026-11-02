@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>PdfMerger</RootNamespace>
+    <AssemblyName>PdfMerger</AssemblyName>
+    <ApplicationIcon>PdfMerger.ico</ApplicationIcon>
+    <!--
+      PdfMerger needs PdfSharp 1.50, while the launcher's folder holds the PdfSharp 1.32 the
+      Stress code uses. So PdfSharp 1.50 goes to PdfMergerLib\, which App.config names as
+      its codeBase, and that folder travels with the exe (CopyToLauncher.targets).
+    -->
+    <LauncherPrivateFolder>PdfMergerLib</LauncherPrivateFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PdfSharp" Version="1.50.5147" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="MainForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="MainForm.Designer.cs">
+      <DependentUpon>MainForm.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <Target Name="CopyPdfSharpToPrivateFolder" AfterTargets="Build" BeforeTargets="CopyToLauncher">
+    <Copy SourceFiles="$(OutDir)PdfSharp.dll" DestinationFolder="$(OutDir)$(LauncherPrivateFolder)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Import Project="..\CopyToLauncher.targets" />
+</Project>

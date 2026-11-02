@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Report</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm 1cm; /* Adjust the top and bottom margins */
+        }
+
+        .body {
+            font-family: Arial, sans-serif;
+            margin: 100px,40px,40px,40px;
+            padding: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table, th, td {
+            border: 1px solid black;
+        }
+
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .footer {
+            text-align: right;
+            font-size: medium;
+            margin-top: 10px; /* Adjust the top margin */
+        }
+    </style>
+</head>
+<body class="body">
+    <h1 style="margin: 100px">Hyperq 结果</h1>
+    <table style="font-size: larger; margin: 10px,40px,100px,40px;">
+        <tr>
+            <td>姓名</td>
+            <td>Text#name</td>
+            <td>年龄</td>
+            <td>Text#age</td>
+            <td>性别</td>
+            <td>Text#gender</td>
+        </tr>
+        <tr>
+            <td>身高</td>
+            <td>Text#Height</td>
+            <td>体重</td>
+            <td>Text#Weight</td>
+            <td>方案</td>
+            <td>Text#Protocol</td>
+        </tr>
+        <tr>
+            <td>时长</td>
+            <td>Text#Duration</td>
+            <td>最大心率</td>
+            <td>Text#MaxHr</td>
+            <td>QRS间期</td>
+            <td>Text#QRSDuration</td>
+        </tr>
+        <tr>
+            <td>结论</td>
+            <td>Text#Result</td>
+            <td>日期</td>
+            <td>Text#Date</td>
+            <td>阳性导联数</td>
+            <td>Text#PositiveNum</td>
+        </tr>
+    </table>
+
+    <table style="margin: 10px,40px,100px,40px;">
+        <tr>
+            <td style="width: 25%;">img#1</td>
+            <td style="width: 25%;">img#aVR</td>
+            <td style="width: 25%;">img#V1</td>
+            <td style="width: 25%;">img#V4</td>
+        </tr>
+        <tr>
+            <td style="width: 25%;">img#2</td>
+            <td style="width: 25%;">img#aVL</td>
+            <td style="width: 25%;">img#V2</td>
+            <td style="width: 25%;">img#V5</td>
+        </tr>
+        <tr>
+            <td style="width: 25%; ">img#3</td>
+            <td style="width: 25%;">img#aVF</td>
+            <td style="width: 25%;">img#V3</td>
+            <td style="width: 25%;">img#V6</td>
+        </tr>
+    </table>
+    <h1 style="margin: 100px">诊断结论</h1>
+
+    <div style="border: 1px solid black; height: 400px; width: 100%; position: relative;">
+
+    </div>
+    <div class="footer">
+        <div style="margin-right: 300px; margin-top: 40px; font-size: x-large; ">医师签名：</div>
+        <div style="margin-right: 300px; margin-top: 40px; font-size: x-large; ">日期：</div>
+        <p style="font-size: small; margin-right: 50px; margin-top: 40px; ">以上结论仅供临床医生参考</p>
+    </div>
+</body>
+</html>

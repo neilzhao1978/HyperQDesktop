@@ -1,0 +1,116 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="12.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProductVersion>10.0.0</ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{CEB2CACC-7698-4A3D-AA24-B77AEBA0E024}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>ECGViewer</RootNamespace>
+    <AssemblyName>ECGViewer</AssemblyName>
+    <StartupObject>ECGViewer.Program</StartupObject>
+    <ApplicationIcon>ECGViewer.ico</ApplicationIcon>
+    <ReleaseVersion>2.2</ReleaseVersion>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <TargetFrameworkProfile>
+    </TargetFrameworkProfile>
+    <FileUpgradeFlags>
+    </FileUpgradeFlags>
+    <UpgradeBackupLocation>
+    </UpgradeBackupLocation>
+    <OldToolsVersion>3.5</OldToolsVersion>
+    <PublishUrl>publish\</PublishUrl>
+    <Install>true</Install>
+    <InstallFrom>Disk</InstallFrom>
+    <UpdateEnabled>false</UpdateEnabled>
+    <UpdateMode>Foreground</UpdateMode>
+    <UpdateInterval>7</UpdateInterval>
+    <UpdateIntervalUnits>Days</UpdateIntervalUnits>
+    <UpdatePeriodically>false</UpdatePeriodically>
+    <UpdateRequired>false</UpdateRequired>
+    <MapFileExtensions>true</MapFileExtensions>
+    <ApplicationRevision>0</ApplicationRevision>
+    <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
+    <IsWebBootstrapper>false</IsWebBootstrapper>
+    <UseApplicationTrust>false</UseApplicationTrust>
+    <BootstrapperEnabled>true</BootstrapperEnabled>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>True</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>False</Optimize>
+    <OutputPath>bin\Debug</OutputPath>
+    <DefineConstants>DEBUG;</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <ConsolePause>False</ConsolePause>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>none</DebugType>
+    <Optimize>True</Optimize>
+    <OutputPath>bin\Release</OutputPath>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <ConsolePause>False</ConsolePause>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+  <ItemGroup>
+    <Compile Include="AssemblyInfo.cs" />
+    <Compile Include="Config.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="ECGViewer.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="ECGViewer.Designer.cs">
+      <DependentUpon>ECGViewer.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Program.cs" />
+    <Compile Include="OpenFromECGMS.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="SaveToECGMS.cs">
+      <SubType>Form</SubType>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="app.config" />
+    <None Include="ECGViewer.ico" />
+  </ItemGroup>
+  <!--
+    The same ECG Conversion Toolkit packages as the launcher (BspUniform1.csproj), so the exe
+    reads the same formats wherever it runs. ECGCpluginaECG is the reader for HL7 aECG / Edan
+    XML; without it next to the exe only SCP, CSV and raw files open. (Until 2026-10-31 this
+    was a ProjectReference to ..\ECGConversion\ECGConversion, which carries no plugin.)
+  -->
+  <ItemGroup>
+    <PackageReference Include="ECGConversion" Version="3.0.0" />
+    <PackageReference Include="ECGCpluginaECG" Version="3.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="ECGViewer.resx">
+      <DependentUpon>ECGViewer.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="OpenFromECGMS.resx" />
+    <EmbeddedResource Include="SaveToECGMS.resx" />
+    <EmbeddedResource Include="Config.resx" />
+  </ItemGroup>
+  <!--
+    ECGViewer.exe (心电图查看器) ships next to BspUniform1.exe, and the launcher also references
+    it to show the viewer in-process. Until 2026-10-31 this project was a library; a stale
+    ECGViewer.dll left in the launcher folder would be loaded instead of the exe (the CLR
+    probes .dll before .exe), so it is deleted there.
+  -->
+  <Import Project="..\CopyToLauncher.targets" />
+  <Target Name="RemoveStaleLauncherDll" AfterTargets="CopyToLauncher">
+    <Delete Files="$(LauncherOutDir)ECGViewer.dll;$(LauncherOutDir)ECGViewer.dll.config" Condition="Exists('$(LauncherOutDir)ECGViewer.dll')" />
+  </Target>
+</Project>

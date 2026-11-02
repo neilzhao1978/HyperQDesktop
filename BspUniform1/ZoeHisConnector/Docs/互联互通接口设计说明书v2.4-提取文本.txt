@@ -1,0 +1,3656 @@
+密级
+公开（√）普通（）秘密（）机密（）绝密（）
+
+
+
+
+
+
+
+
+互联互通交互服务
+检查接口设计说明书
+
+
+
+文档修订记录		序号	版本号	版本日期	编辑人	复核人	修订内容			V2.0	2020-03-06	苏灵勤											
+文档类别、阅读范围		编辑部门		类别		文档编号			阅读范围	
+
+		说明1、编辑部门：指由公司内部哪个机构主导编写与发布，如研发中心、运营中心、商务中心、新疆分公司等；2、类别：制度、公告、公文、会议纪要、行政、研发、运营、商务、营销等，各中心可自行扩展，如研发-系统设计、运营-测试报告、商务-需求调研、行政-会议纪要等。3、列明本文档阅读对象、分发对象，为空表示不限对象阅读。		
+文档摘要				说明：文档内容超过5页（不含封面与摘要页）必须将文档主要内容写在“文档摘要”中，以方便快速阅读。		
+目录
+ TOC \o "1-3" \h \z \u  HYPERLINK \l "_Toc37691780" 1. 引言	 PAGEREF _Toc37691780 \h 3
+ HYPERLINK \l "_Toc37691781" 1.1. 编写目的	 PAGEREF _Toc37691781 \h 3
+ HYPERLINK \l "_Toc37691782" 1.2. 术语定义	 PAGEREF _Toc37691782 \h 3
+ HYPERLINK \l "_Toc37691783" 1.3. 参考资料	 PAGEREF _Toc37691783 \h 3
+ HYPERLINK \l "_Toc37691784" 2. 综合描述	 PAGEREF _Toc37691784 \h 3
+ HYPERLINK \l "_Toc37691785" 2.1. 系统概述	 PAGEREF _Toc37691785 \h 3
+ HYPERLINK \l "_Toc37691786" 2.2. webservice接口设计	 PAGEREF _Toc37691786 \h 3
+ HYPERLINK \l "_Toc37691787" 3. 系统模块设计	 PAGEREF _Toc37691787 \h 3
+ HYPERLINK \l "_Toc37691788" 3.1. 医疗卫生科室注册服务	 PAGEREF _Toc37691788 \h 3
+ HYPERLINK \l "_Toc37691789" 3.1.1. 新增医疗卫生科室注册服务	 PAGEREF _Toc37691789 \h 3
+ HYPERLINK \l "_Toc37691790" 3.1.2. 医疗卫生科室信息更新服务	 PAGEREF _Toc37691790 \h 9
+ HYPERLINK \l "_Toc37691791" 3.1.3. 医疗卫生科室信息查询服务	 PAGEREF _Toc37691791 \h 15
+ HYPERLINK \l "_Toc37691792" 3.2. 医疗卫生人员注册服务	 PAGEREF _Toc37691792 \h 22
+ HYPERLINK \l "_Toc37691793" 3.2.1. 医疗卫生人员注册服务	 PAGEREF _Toc37691793 \h 22
+ HYPERLINK \l "_Toc37691794" 3.2.2. 医疗卫生人员信息更新服务	 PAGEREF _Toc37691794 \h 28
+ HYPERLINK \l "_Toc37691795" 3.2.3. 医疗卫生人员信息查询服务	 PAGEREF _Toc37691795 \h 34
+ HYPERLINK \l "_Toc37691796" 3.3. 电子病历文档注册服务	 PAGEREF _Toc37691796 \h 41
+ HYPERLINK \l "_Toc37691797" 3.3.1. 电子病历文档注册服务	 PAGEREF _Toc37691797 \h 41
+ HYPERLINK \l "_Toc37691798" 3.3.2. 电子病历文档检索服务	 PAGEREF _Toc37691798 \h 47
+ HYPERLINK \l "_Toc37691799" 3.3.3. 电子病历文档调阅服务	 PAGEREF _Toc37691799 \h 54
+ HYPERLINK \l "_Toc37691800" 3.4. 申请单信息交互服务	 PAGEREF _Toc37691800 \h 61
+ HYPERLINK \l "_Toc37691801" 3.4.1. 检查申请信息新增服务	 PAGEREF _Toc37691801 \h 61
+ HYPERLINK \l "_Toc37691802" 3.4.2. 检查申请信息更新服务	 PAGEREF _Toc37691802 \h 71
+ HYPERLINK \l "_Toc37691803" 3.4.3. 检查申请信息查询服务	 PAGEREF _Toc37691803 \h 81
+ HYPERLINK \l "_Toc37691804" 3.5. 预约信息交互服务	 PAGEREF _Toc37691804 \h 92
+ HYPERLINK \l "_Toc37691805" 3.5.1. 检查预约状态信息新增服务	 PAGEREF _Toc37691805 \h 92
+ HYPERLINK \l "_Toc37691806" 3.5.2. 检查预约状态信息更新服务	 PAGEREF _Toc37691806 \h 99
+ HYPERLINK \l "_Toc37691807" 3.5.3. 检查预约状态信息查询服务	 PAGEREF _Toc37691807 \h 105
+ HYPERLINK \l "_Toc37691808" 3.6. 状态信息交互服务	 PAGEREF _Toc37691808 \h 112
+ HYPERLINK \l "_Toc37691809" 3.6.1. 检查状态信息更新服务	 PAGEREF _Toc37691809 \h 112
+ HYPERLINK \l "_Toc37691810" 3.6.2. 检查状态信息查询服务	 PAGEREF _Toc37691810 \h 120
+ HYPERLINK \l "_Toc37691811" 3.7. 报告交互服务	 PAGEREF _Toc37691811 \h 127
+ HYPERLINK \l "_Toc37691812" 3.7.1. 放射发送报告	 PAGEREF _Toc37691812 \h 127
+ HYPERLINK \l "_Toc37691813" 3.7.2. 超声发送报告	 PAGEREF _Toc37691813 \h 129
+ HYPERLINK \l "_Toc37691814" 3.7.3. 内镜发送报告	 PAGEREF _Toc37691814 \h 131
+ HYPERLINK \l "_Toc37691815" 3.7.4. 心电发送报告	 PAGEREF _Toc37691815 \h 133
+ HYPERLINK \l "_Toc37691816" 3.8. 危急值交互（XML）	 PAGEREF _Toc37691816 \h 135
+ HYPERLINK \l "_Toc37691817" 3.8.1. 发送检查危急值	 PAGEREF _Toc37691817 \h 135
+ HYPERLINK \l "_Toc37691818" 3.8.2. 危急值反馈服务	 PAGEREF _Toc37691818 \h 137
+ HYPERLINK \l "_Toc37691819" 3.9. 单点登录交互（XML）	 PAGEREF _Toc37691819 \h 138
+
+
+
+
+
+引言
+编写目的
+本文档在《医院信息平台交互规范（报批稿）》的指导下对集成平台互联互通成熟度测评过程中涉及的交互服务进行了进一步的业务说明，同时在此基础上对于接口进行详细设计，约定接口实现方式及入出参规范。文档提供给项目开发人员、测试人员、评审人员作为规范或参考。
+
+术语定义
+术语、缩略语	解释		HIS	医院信息管理系统		EMR	电子病历系统		HIP	医院信息集成平台		
+参考资料
+文档名称	编号/版本	作者或来源		《医院信息平台交互规范（报批稿）》	2017	卫生部		《HL7_V3_NormativeEdition2009》	NE2009	HL7委员会		《基于电子病历的医院信息平台技术规范》	WS/T 447-2014	卫生部		综合描述
+系统概述
+集成平台对外提供统一的接口服务供第三方业务系统调用，第三方业务系统通过调用集成平台接口进行互联互通交互，主要涉及到互联互通成熟度测评中的三级、四级指标。通过action区分具体的业务操作。
+webservice接口设计
+功能说明	集成平台与第三方系统业务交互统一入口		服务地址	智业实施人员提供		方法名	string CallInterface(string msgHeader,string msgBody)		入参说明	msgHeader:业务交互具体对应的服务名(action)、消息类型、操作者、凭证号。
+msgBody:消息体，此处为接口入参参数。		返回值说明	Xml格式返回		备注	msgHeader消息头格式:
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+<serverName>服务名,如GetDeptDict</serverName>
+<format>xml</format>	
+<callOperator>调用操作者,可为空</callOperator>
+<certificate>凭证号（智业实施人员提供）</certificate>
+</root>		
+系统模块设计
+获取诊疗项目字典
+方法名称	GetClinicItemDict	中文名称	获取诊疗项目字典		接口说明			入参格式	<?xml version="1.0" encoding="utf-8"?>
+<root>
+<orgCode>机构代码</orgCode>
+<itemName>项目姓名</itemName>
+</root>		入参说明	机构代码为空时，默认当前机构（总院）。
+itemName 可支持模糊查询 必填		出参格式	<?xml version="1.0" encoding="utf-8"?>
+<root> 
+	<returnContents> 
+		<returnContent>
+			<itemCode>项目代码</itemCode>
+			<classCode>类别</classCode>
+			<itemName>项目姓名</itemName>
+			<itemSpec>药品规格</itemSpec>
+			<itemSpecUnit>药品规格单位</itemSpecUnit>
+			<itemPrice>单价</itemPrice>
+			<unitName>单位名称</unitName>
+			<spellCode>拼音码</spellCode>
+			<wbzxCode>五笔音首码</wbzxCodee>
+		</returnContent>
+	</returnContents> 
+</root>		备注			
+医疗卫生科室服务
+医疗卫生科室信息查询服务
+业务概述
+集成平台提供医疗卫生科室信息查询服务供业务系统调用，业务系统根据查询参数（科室ID/科室名称）进行医疗卫生科室信息查询，集成平台返回符合查询条件的科室相关信息。
+参数定义
+action	OrganizationInfoQuery	操作名称	医疗卫生机构信息查询		message	<PRPM_IN406010UV01 xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ITSVersion="XML_1.0" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/PRPM_IN406010UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="PRPM_IN406010UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension ="111"/>
+			</id>	
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension ="111"/>
+			</id>
+		</device>
+	</sender>
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<queryByParameterPayload>
+			<!--查询事件的状态-->
+			<statusCode code="new"/>
+			<!--医疗卫生机构（科室）ID-->
+			<organizationID>
+				<value root="2.16.156.10011.1.26" extension="医疗卫生机构（科室）标识"/>
+			</organizationID>
+			<!--医疗卫生机构（科室）实体名称-->
+			<organizationName>
+				<value>
+					<part value="医疗卫生机构（科室）实体名称"/>
+				</value>
+			</organizationName>
+			<!--医疗卫生机构（科室）状态AssignedEntity.statusCode-->
+			<status>
+				<value code="active"/>
+			</status>
+		</queryByParameterPayload>
+	</controlActProcess>
+</PRPM_IN406010UV01>		正向响应	<PRPM_IN406110UV01 xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ITSVersion="XML_1.0" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/PRPM_IN406110UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="PRPM_IN406110UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension ="111"/>
+			</id>	
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension ="111"/>
+			</id>
+		</device>
+	</sender>
+	<acknowledgement typeCode="AA">
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="对应请求消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<!--处理结果说明-->
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<subject typeCode="SUBJ">
+			<registrationEvent classCode="REG" moodCode="EVN">
+				<statusCode code="active"/>
+				<subject1 typeCode="SBJ">
+					<assignedEntity classCode="ASSIGNED ">
+						<!--医疗卫生机构（科室）标识-科室为例-->
+						<id>
+							<item root="2.16.156.10011.1.26" extension="1234567890"/>
+						</id>
+						<!--医疗卫生机构（科室）类别-科室为例-->
+						<code code="医疗卫生机构（科室）标识分类代码" codeSystem="2.16.156.10011.2.3.2.62" codeSystemName="医疗卫生机构业务科室分类与代码表">
+							<displayName value="医疗卫生机构（科室）标识分类代码对应名称"/>
+						</code>
+						<!--医疗卫生机构（科室）角色名称-->
+						<name xsi:type="LIST_EN">
+							<item>
+								<part value="医疗卫生机构（科室）角色名称"/>
+							</item>
+						</name>
+						<!--工作地址-->
+						<addr xsi:type="DSET_AD">
+							<item>
+							<part value="工作地址"/>
+							</item>
+						</addr>
+						<!--工作联系方式：电话、邮箱地址等-->
+						<telecom xsi:type="DSET_TEL">
+							<item value ="工作联系电话"/>
+						</telecom>					
+						<!--角色状态RoleStatus-->
+						<statusCode code="active"/>
+						<assignedPrincipalOrganization classCode="ORG" determinerCode="INSTANCE">
+							<!--医疗卫生机构（科室）实体名称-->
+							<name xsi:type="LIST_EN">
+								<item>
+									<part value="医疗卫生机构（科室）实体名称"/>
+								</item>
+							</name>
+						</assignedPrincipalOrganization>
+					</assignedEntity>
+				</subject1>
+				<!--注册责任者-->
+				<custodian typeCode="CST">
+					<assignedEntity classCode="ASSIGNED">
+						<!--医务人员ID-->
+						<id>
+							<item root="2.16.156.10011.1.4" extension="申请人ID"/>
+						</id>
+						<assignedPerson classCode="PSN" determinerCode="INSTANCE">
+							<name xsi:type="LIST_EN">
+								<item>
+									<part value="申请人名称"/>
+								</item>
+							</name>
+						</assignedPerson>
+						<representedOrganization classCode="ORG" determinerCode="INSTANCE">
+							<!--科室号标识-->
+							<id>
+								<item root="2.16.156.10011.1.26" extension="医疗卫生机构（科室）标识"/>
+							</id>
+							<name xsi:type="LIST_EN">
+								<item>
+									<part value="医疗卫生机构（科室）标识名称"/>
+								</item>
+							</name>
+							<contactParty classCode="CON">
+								<contactPerson classCode="PSN" determinerCode="INSTANCE">
+									<name xsi:type="LIST_EN">
+										<item>
+											<part value="医疗卫生机构（科室）联系人"/>
+										</item>
+									</name>
+								</contactPerson>
+							</contactParty>
+						</representedOrganization>
+					</assignedEntity>
+				</custodian>
+			</registrationEvent>
+		</subject>
+		<queryAck>
+			<queryResponseCode code="查询结果代码"/>
+		</queryAck>
+	</controlActProcess>
+</PRPM_IN406110UV01>		异常响应	<PRPM_IN406110UV01 xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ITSVersion="XML_1.0" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/PRPM_IN406110UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="PRPM_IN406110UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension ="111"/>
+			</id>	
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension ="122"/>
+			</id>
+		</device>
+	</sender>
+	<acknowledgement typeCode="AE">
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<!--处理结果说明-->
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<queryAck>
+			<queryResponseCode code="查询结果代码"/>
+		</queryAck>
+	</controlActProcess>
+</PRPM_IN406110UV01>		
+医疗卫生人员服务
+医疗卫生人员信息查询服务
+业务概述
+集成平台提供医护人员信息查询服务供业务系统调用，当业务系统需要查询某个医护人员的信息时，通过提交查询参数（医护人员ID/姓名/性别/出生日期）进行医护人员信息查询，集成平台将检索到的数据返回给业务系统。
+参数定义
+action	ProviderInfoQuery	操作名称	医护人员信息查询		message	<PRPM_IN306010UV01 xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ITSVersion="XML_1.0" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/PRPM_IN306010UV01.xsd">
+	<id root=" 2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId extension="PRPM_IN306010UV01" root="2.16.156.10011.2.5.1.2"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<telecom/>
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension ="11"/>
+			</id>	
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<telecom/>
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension ="11"/>
+			</id>
+		</device>
+	</sender>
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<queryByParameterPayload>
+			<statusCode code="new"/>
+			<administrativeGender>
+				<value code="性别代码" codeSystem="2.16.156.10011.2.3.3.4">
+					<displayName value="性别描述"/>
+				</value>
+			</administrativeGender>
+			<dOB>
+				<value>
+					<low value="角色有效期间（下限）"/>
+					<high value="角色有效期间（上限）"/>
+				</value>
+			</dOB>
+			<providerID>
+				<!--医护人员标识-->
+				<value root="2.16.156.10011.1.4" extension="医护人员标识"/>
+				<!--医护人员身份证件号码-->
+				<value root="2.16.156.10011.1.3" extension="医护人员身份证件号码"/>
+			</providerID>
+			<providerName>
+				<value>
+					<part value="姓名"/>
+				</value>
+			</providerName>
+		</queryByParameterPayload>
+	</controlActProcess>
+</PRPM_IN306010UV01>		正常响应	<PRPM_IN306011UV01 xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ITSVersion="XML_1.0" xsi:schemaLocation=" urn:hl7-org:v3 ../multicacheschemas/PRPM_IN306011UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="PRPM_IN306011UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<telecom/>
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension=""/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<telecom/>
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension=""/>
+			</id>
+		</device>
+	</sender>
+	<acknowledgement typeCode="AA">
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail typeCode="I">
+			<!--处理结果说明-->
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<subject typeCode="SUBJ">
+			<registrationEvent classCode="REG" moodCode="EVN">
+				<statusCode code="active"/>
+				<subject1 typeCode="SBJ">
+					<healthCareProvider classCode="PROV">
+						<!--医务人员ID-->
+						<id>
+							<item root="2.16.156.10011.1.4" extension="医务人员工号 "/>
+						</id>
+						<!--专业技术职务代码-->
+						<code code="专业技术职务类别代码" codeSystem="2.16.156.10011.2.3.1.209" codeSystemName="专业技术职务类别代码表">
+							<displayName value="专业技术职务类别描述"/>
+						</code>
+						<!--工作地址-->
+						<addr xsi:type="DSET_AD"/>
+						<!--工作联系方式：电话、邮箱地址等-->
+						<telecom xsi:type="DSET_TEL"/>
+						<!--角色状态RoleStatus-->
+						<statusCode code="active"/>
+						<!--角色有效期间-->
+						<effectiveTime>
+							<low value="角色有效期间（起始）"/>
+							<high value="角色有效期间（结束）"/>
+						</effectiveTime>
+						<healthCarePrincipalPerson classCode="PSN" determinerCode="INSTANCE">
+							<!--身份证号-->
+							<id>
+								<item root="2.16.156.10011.1.3" extension="身份证号"/>
+							</id>
+							<idCategory code="证件类型代码" codeSystem="2.16.156.10011.2.3.1.1" codeSystemName="身份证件类别代码表">
+								<displayName value="证件类型描述"/>
+							</idCategory>
+							<!--姓名-->
+							<name xsi:type="LIST_EN">
+								<item>
+									<part value="姓名"/>
+								</item>
+							</name>
+							<!--性别-->
+							<administrativeGenderCode code="性别代码" codeSystem="2.16.156.10011.2.3.3.4" codeSystemName="生理性别代码表(GB/T 2261.1)">
+								<displayName value="性别描述"/>
+							</administrativeGenderCode>
+							<!--出生日期-->
+							<birthTime value="出生日期"/>
+							<!--隶属-->
+							<asAffiliate classCode="AFFL">
+								<code/>
+								<effectiveTime/>
+								<affiliatedPrincipalOrganization classCode="ORG" determinerCode="INSTANCE">
+									<!--科室号标识-->
+									<id>
+										<item root="2.16.156.10011.1.26" extension="科室号"/>
+									</id>
+									<name xsi:type="LIST_EN">
+										<item>
+											<part value="科室名称"/>
+										</item>
+									</name>
+								</affiliatedPrincipalOrganization>
+							</asAffiliate>
+							<!--出生地-->
+							<birthplace classCode="出生地">
+								<addr/>
+							</birthplace>
+						</healthCarePrincipalPerson>
+					</healthCareProvider>
+				</subject1>
+				<custodian typeCode="CST">
+					<assignedEntity classCode="ASSIGNED">
+						<!--医务人员ID-->
+						<id>
+							<item root="2.16.156.10011.1.4" extension="申请者工号"/>
+						</id>
+						<assignedPerson classCode="PSN" determinerCode="INSTANCE">
+							<name xsi:type="LIST_EN">
+								<item>
+									<part value="申请者姓名"/>
+								</item>
+							</name>
+						</assignedPerson>
+						<representedOrganization classCode="ORG" determinerCode="INSTANCE">
+							<!--科室号标识-->
+							<id>
+								<item root="2.16.156.10011.1.26" extension="科室号"/>
+							</id>
+							<name xsi:type="LIST_EN">
+								<item>
+									<part value="科室名称"/>
+								</item>
+							</name>
+							<contactParty classCode="CON">
+								<contactPerson classCode="PSN" determinerCode="INSTANCE">
+									<name xsi:type="LIST_EN">
+										<item>
+											<part value="科室联系人名称"/>
+										</item>
+									</name>
+								</contactPerson>
+							</contactParty>
+						</representedOrganization>
+					</assignedEntity>
+				</custodian>
+			</registrationEvent>
+		</subject>
+		<queryAck>
+			<queryResponseCode code="ok"/>
+		</queryAck>
+	</controlActProcess>
+</PRPM_IN306011UV01>		异常响应	<PRPM_IN306011UV01 xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ITSVersion="XML_1.0" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/PRPM_IN306011UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="PRPM_IN306011UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<telecom/>
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension=""/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<telecom/>
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension=""/>
+			</id>
+		</device>
+	</sender>
+	<!--typeCode为处理结果，AA表示成功 AE表示失败-->
+	<acknowledgement typeCode="AE">
+		<targetMessage>
+			<!--请求消息ID-->
+			<id root="2.16.156.10011.2.5.1.1" extension="请求消息ID "/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<!--处理结果说明-->
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<queryAck>
+			<queryResponseCode code="error"/>
+		</queryAck>
+	</controlActProcess>
+</PRPM_IN306011UV01>		
+申请单信息交互服务
+检查申请信息新增服务
+业务概述
+集成平台提供检查申请单信息新增服务供业务系统调用，当业务系统进行申请单信息新增时，需要将信息发送
+给集成平台，集成平台通知第三方系统。
+参数定义
+action	CheckAppInfoAdd	操作名称	检查申请信息新增服务		message	<POOR_IN200901UV ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/POOR_IN200901UV.xsd">
+    <!-- 消息ID -->
+    <id root="2.16.156.10011.2.5.1.1" extension="消息ID " />
+    <!-- 消息创建时间 -->
+    <creationTime value="消息创建时间" />
+    <!-- 消息的服务标识-->
+    <interactionId root="2.16.156.10011.2.5.1.2" extension="POOR_IN200901UV" />
+    <!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+    <processingCode code="P" />
+    <!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+        processing) -->
+    <processingModeCode />
+    <!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+    <acceptAckCode code="AL" />
+    <!-- 接受者 -->
+    <receiver typeCode="RCV">
+        <device classCode="DEV" determinerCode="INSTANCE">
+            <!-- 接受者ID -->
+            <id>
+                <item root="2.16.156.10011.2.5.1.3" extension="接受者ID " />
+            </id>
+        </device>
+    </receiver>
+    <!-- 发送者 -->
+    <sender typeCode="SND">
+        <device classCode="DEV" determinerCode="INSTANCE">
+            <!-- 发送者ID -->
+            <id>
+                <item root="2.16.156.10011.2.5.1.3" extension="发送者ID " />
+            </id>
+        </device>
+    </sender>
+    <!-- 封装的消息内容 -->
+    <controlActProcess classCode="CACT" moodCode="EVN">
+        <subject typeCode="SUBJ">
+            <observationRequest classCode="OBS" moodCode="RQO">
+                <!-- 检查申请单编号 必须项已使用 -->
+                <id>
+                    <item root="2.16.156.10011.1.24" extension="检查申请单编号" />
+                </id>
+                <!--总费用（金额）-->
+                <charges>
+                    <item value="总费用（金额）" />
+                </charges>
+                <code />
+                <!-- 申请单详细内容 -->
+                <text value="申请单详细内容" />
+                <!-- 必须项未使用 -->
+                <statusCode />
+                <!--检查申请有效日期时间 -->
+                <effectiveTime xsi:type="IVL_TS">
+                    <low value="申请单有效日期时间上限" />
+                    <high value="申请单有效日期时间下限" />
+                </effectiveTime>
+                <!--优先（紧急）度-->
+                <priorityCode code="优先（紧急）度代码：0，普通医嘱；1，紧急医嘱">
+                    <displayName value="优先（紧急）度" />
+                </priorityCode>
+                <!--开单医生/送检医生 -->
+                <author typeCode="AUT">
+                    <!-- 开单时间 -->
+                    <time value="开单时间" />
+                    <!--申请单开立者签名-->
+                    <signatureText value="申请单开立者" />
+                    <assignedEntity classCode="ASSIGNED">
+                        <!--开单医生工号 -->
+                        <id>
+                            <item extension="开单医生工号" root="2.16.156.10011.1.4" />
+                        </id>
+                        <!--开单医生姓名 -->
+                        <assignedPerson determinerCode="INSTANCE" classCode="PSN">
+                            <name xsi:type="BAG_EN">
+                                <item>
+                                    <part value="开单医生姓名" />
+                                </item>
+                            </name>
+                        </assignedPerson>
+                        <!-- 申请科室信息 -->
+                        <representedOrganization determinerCode="INSTANCE" classCode="ORG">
+                            <!--申请科室编码
+                            必须项已使用 -->
+                            <id>
+                                <item extension="申请科室编码" root="2.16.156.10011.1.26" />
+                            </id>
+                            <!--申请科室名称 -->
+                            <name xsi:type="BAG_EN">
+                                <item>
+                                    <part value="申请科室名称" />
+                                </item>
+                            </name>
+                        </representedOrganization>
+                    </assignedEntity>
+                </author>
+                <!--审核者-->
+                <verifier typeCode="VRF">
+                    <!--审核日期时间 -->
+                    <time value="审核日期时间" />
+                    <assignedEntity classCode="ASSIGNED">
+                        <!--审核者工号 -->
+                        <id>
+                            <item extension="审核者工号" root="2.16.156.10011.1.4" />
+                        </id>
+                        <assignedPerson determinerCode="INSTANCE" classCode="PSN">
+                            <!--审核者姓名 -->
+                            <name xsi:type="DSET_EN">
+                                <item>
+                                    <part value="审核者姓名" />
+                                </item>
+                            </name>
+                        </assignedPerson>
+                    </assignedEntity>
+                </verifier>
+                <!-- 多个检查项目循环component2 -->
+                <component2>
+                    <observationRequest classCode="OBS" moodCode="RQO">
+                        <id>
+                            <!--医嘱ID-->
+                            <item root="2.16.156.10011.1.28" extension="医嘱ID " />
+                        </id>
+                        <!--检查项目编码
+                        必须项已使用 -->
+                        <code code="检查项目编码">
+                            <!--检查项目名称 -->
+                            <displayName value="检查项目名称" />
+                        </code>
+                        <!-- 必须项未使用 -->
+                        <statusCode />
+                        <methodCode>
+                            <!--检查方式编码 -->
+                            <item code="检查方式编码" codeSystem="2.16.156.10011.2.3.2.47"
+                                codeSystemName="检查方式代码表">
+                                <!--检查方式名称 -->
+                                <displayName value="检查方式名称" />
+                            </item>
+                            <!--检查类型编码 -->
+                            <item code="检查类型编码">
+                                <!--检查类型名称 -->
+                                <displayName value="检查类型名称" />
+                            </item>
+                        </methodCode>
+                        <!--检查部位编码 -->
+                        <targetSiteCode>
+                            <item code="检查部位编码 ">
+                                <!--检查部位名称 -->
+                                <displayName value="检查部位名称" />
+                            </item>
+                        </targetSiteCode>
+                        <!--执行科室 -->
+                        <location typeCode="LOC">
+                            <!-- 执行时间 -->
+                            <time>
+                                <any value="执行时间" />
+                            </time>
+                            <serviceDeliveryLocation classCode="SDLOC">
+                                <serviceProviderOrganization determinerCode="INSTANCE"
+                                    classCode="ORG">
+                                    <!--执行科室编码 -->
+                                    <id>
+                                        <item extension="执行科室编码" root="2.16.156.10011.1.26" />
+                                    </id>
+                                    <!-- 执行科室名称 -->
+                                    <name xsi:type="DSET_EN">
+                                        <item>
+                                            <part value="执行科室名称" />
+                                        </item>
+                                    </name>
+                                </serviceProviderOrganization>
+                            </serviceDeliveryLocation>
+                        </location>
+                    </observationRequest>
+                </component2>
+                <subjectOf6 contextConductionInd="false">
+                    <!-- 必须项 未使用 default=false -->
+                    <seperatableInd value="false" />
+                    <!--申请注意事项 -->
+                    <annotation>
+                        <text value="申请注意事项" />
+                        <statusCode code="completed" />
+                        <author>
+                            <assignedEntity classCode="ASSIGNED" />
+                        </author>
+                    </annotation>
+                </subjectOf6>
+                <pertinentInformation typeCode="SUBJ" contextConductionInd="true">
+                    <organizer classCode="CONTAINER" moodCode="EVN">
+                        <component typeCode="COMP">
+                            <observation classCode="OBS" moodCode="EVN">
+                                <code code="16">
+                                    <originalText value="病史摘要" />
+                                </code>
+                                <value xsi:type="ST" value="病史信息" />
+                            </observation>
+                        </component>
+                        <component typeCode="COMP">
+                            <observation classCode="OBS" moodCode="EVN">
+                                <code code="25">
+                                    <originalText value="主诉信息" />
+                                </code>
+                                <value xsi:type="ST" value="主诉信息" />
+                            </observation>
+                        </component>
+                        <component typeCode="COMP">
+                            <observation classCode="OBS" moodCode="EVN">
+                                <code code="26">
+                                    <originalText value="体格检查" />
+                                </code>
+                                <value xsi:type="ST" value="体格检查" />
+                            </observation>
+                        </component>
+                        <component typeCode="COMP">
+                            <observation classCode="OBS" moodCode="EVN">
+                                <code code="27">
+                                    <originalText value="临床印象" />
+                                </code>
+                                <value xsi:type="ST" value="临床印象" />
+                            </observation>
+                        </component>
+                        <component typeCode="COMP">
+                            <observation classCode="OBS" moodCode="EVN">
+                                <code code="05">
+                                    <originalText value="注意事项" />
+                                </code>
+                                <value xsi:type="ST" value="注意事项" />
+                            </observation>
+                        </component>
+                    </organizer>
+                </pertinentInformation>
+                <!--就诊 -->
+                <componentOf1 contextConductionInd="false" xsi:nil="false" typeCode="COMP">
+                    <!--就诊 -->
+                    <encounter classCode="ENC" moodCode="EVN">
+                        <id>
+                            <!-- 就诊次数 -->
+                            <item extension="就诊次数" root="2.16.156.10011.2.5.1.8" />
+                            <!-- 就诊流水号 -->
+                            <item extension="就诊流水号" root="2.16.156.10011.2.5.1.9" />
+                        </id>
+                        <!--就诊类别编码-->
+                        <code codeSystem="2.16.156.10011.2.3.1.271" codeSystemName="患者类型代码表"
+                            code="就诊类别编码">
+                            <!-- 就诊类别名称 -->
+                            <displayName value="就诊类别名称" />
+                        </code>
+                        <!--必须项未使用 -->
+                        <statusCode />
+                        <!--病人
+                        必须项未使用 -->
+                        <subject typeCode="SBJ">
+                            <patient classCode="PAT">
+                                <id>
+                                    <!-- 域ID -->
+                                    <item root="2.16.156.10011.2.5.1.5" extension="域ID " />
+                                    <!-- 患者ID -->
+                                    <item root="2.16.156.10011.2.5.1.4" extension="患者ID " />
+                                    <!--门（急）诊号标识 -->
+                                    <item root="2.16.156.10011.1.11" extension="门（急）诊号标识" />
+                                    <!--住院号标识-->
+                                    <item root="2.16.156.10011.1.12" extension="住院号标识" />
+                                </id>
+                                <!--个人信息
+                                必须项已使用 -->
+                                <patientPerson classCode="PSN">
+                                    <!-- 身份证号/医保卡号 -->
+                                    <id>
+                                        <!-- 身份证号 -->
+                                        <item extension="身份证号" root="2.16.156.10011.1.3" />
+                                        <!-- 医保卡号 -->
+                                        <item extension="医保卡号" root="2.16.156.10011.1.15" />
+                                    </id>
+                                    <!--姓名 -->
+                                    <name xsi:type="DSET_EN">
+                                        <item>
+                                            <part value="姓名" />
+                                        </item>
+                                    </name>
+                                    <!-- 联系电话 -->
+                                    <telecom xsi:type="BAG_TEL">
+                                        <!-- 联系电话 -->
+                                        <item value="联系电话" />
+                                    </telecom>
+                                    <!--性别代码 -->
+                                    <administrativeGenderCode code="性别代码"
+                                        codeSystem="2.16.156.10011.2.3.3.4" />
+                                    <!--出生日期 -->
+                                    <birthTime value="出生日期">
+                                        <!--年龄 -->
+                                        <originalText value="年龄" />
+                                    </birthTime>
+                                    <!--住址 -->
+                                    <addr xsi:type="BAG_AD">
+                                        <item use="H">
+                                            <part type="AL" value="住址" />
+                                        </item>
+                                    </addr>
+                                </patientPerson>
+                            </patient>
+                        </subject>
+                        <!--住院位置-->
+                        <location typeCode="LOC">
+                            <time />
+                            <serviceDeliveryLocation classCode="SDLOC">
+                                <location classCode="PLC" determinerCode="INSTANCE">
+                                    <!--DE01.00.026.00
+                                    病床号-->
+                                    <id>
+                                        <item extension="病床编号" />
+                                    </id>
+                                    <name xsi:type="BAG_EN">
+                                        <item use="IDE">
+                                            <part value="病床号" />
+                                        </item>
+                                    </name>
+                                    <asLocatedEntityPartOf classCode="LOCE">
+                                        <location classCode="PLC" determinerCode="INSTANCE">
+                                            <!--DE01.00.019.00
+                                            病房号-->
+                                            <id>
+                                                <item extension="病房编号" />
+                                            </id>
+                                            <name xsi:type="BAG_EN">
+                                                <item use="IDE">
+                                                    <part value="病房号" />
+                                                </item>
+                                            </name>
+                                        </location>
+                                    </asLocatedEntityPartOf>
+                                </location>
+                                <serviceProviderOrganization classCode="ORG"
+                                    determinerCode="INSTANCE">
+                                    <!--DE08.10.026.00
+                                    科室名称-->
+                                    <id>
+                                        <item extension="科室名称ID" />
+                                    </id>
+                                    <name xsi:type="BAG_EN">
+                                        <item use="IDE">
+                                            <part value="科室名称" />
+                                        </item>
+                                    </name>
+                                    <asOrganizationPartOf classCode="PART">
+                                        <!-- DE08.10.054.00 病区名称 -->
+                                        <wholeOrganization classCode="ORG" determinerCode="INSTANCE">
+                                            <id>
+                                                <item extension="病区ID" />
+                                            </id>
+                                            <name xsi:type="BAG_EN">
+                                                <item use="IDE">
+                                                    <part value="病区名称" />
+                                                </item>
+                                            </name>
+                                        </wholeOrganization>
+                                    </asOrganizationPartOf>
+                                </serviceProviderOrganization>
+                            </serviceDeliveryLocation>
+                        </location>
+                        <!--诊断(检查申请原因) -->
+                        <pertinentInformation1 typeCode="PERT" xsi:nil="false">
+                            <observationDx classCode="OBS" moodCode="EVN">
+                                <!--诊断类别编码
+                                必须项已使用 -->
+                                <code code="诊断类别编码" codeSystem="2.16.156.10011.2.5.1.10">
+                                    <!--诊断类别名称 -->
+                                    <displayName value="诊断类别名称" />
+                                </code>
+                                <!-- 必须项未使用 -->
+                                <statusCode code="active" />
+                                <!--诊断日期 -->
+                                <effectiveTime>
+                                    <any value="诊断日期" />
+                                </effectiveTime>
+                                <!-- 疾病编码 必须项已使用 -->
+                                <value code="疾病编码" codeSystem="2.16.156.10011.2.3.3.11">
+                                    <!-- 疾病名称 -->
+                                    <displayName value="疾病名称" />
+                                    <originalText value="就诊原因描述" />
+                                </value>
+                            </observationDx>
+                        </pertinentInformation1>
+                    </encounter>
+                </componentOf1>
+            </observationRequest>
+        </subject>
+    </controlActProcess>
+</POOR_IN200901UV>
+		正常响应	<MCCI_IN000002UV01 ITSVersion="XML_1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:hl7-org:v3" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/MCCI_IN000002UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息GUID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2"  extension="MCCI_IN000002UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode code="I"/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+			<item root="2.16.156.10011.2.5.1.3" extension="接收者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+			<item root="2.16.156.10011.2.5.1.3"  extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	 <!--typeCode为处理结果，AA表示成功 AE表示失败-->
+	<acknowledgement typeCode="AA">
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+		<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+</MCCI_IN000002UV01>		异常响应	<MCCI_IN000002UV01 ITSVersion="XML_1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:hl7-org:v3" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/MCCI_IN000002UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息GUID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="MCCI_IN000002UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<acknowledgement typeCode="AE">
+		<!--请求消息ID-->
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求的消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+</MCCI_IN000002UV01>		检查申请信息更新服务
+业务概述
+集成平台提供检查申请单信息更新服务供业务系统调用，当业务系统进行申请单信息更新时，需要将信息发送
+给集成平台，集成平台通知第三方系统。
+参数定义
+action	CheckAppInfoUpdate	操作名称	检查申请信息更新服务		message	<POOR_IN200902UV ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/POOR_IN200902UV.xsd">
+	<!-- 消息ID -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID "/>
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间"/>
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="POOR_IN200901UV"/>
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P"/>
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL"/>
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接受者ID "/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID "/>
+			</id>
+		</device>
+	</sender>
+
+	<!-- 封装的消息内容 -->
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<code code="POOR_TE200901UV" codeSystem="2.16.840.1.113883.1.6"/>
+			<subject typeCode="SUBJ">
+			<observationRequest classCode="OBS" moodCode="RQO">
+				<!-- 检查申请单编号 必须项已使用 -->
+				<id>
+					<item root="2.16.156.10011.1.24" extension="检查申请单编号"/>
+				</id>
+              <!--总费用（金额）-->
+				<charges>
+					<item value="总费用（金额）"/>
+				</charges>
+				<code/>
+				<!-- 申请单详细内容 -->
+				<text value="申请单详细内容"/>
+				<!-- 必须项未使用 -->
+				<statusCode code="X"/>
+				<!--检查申请有效日期时间 -->
+				<effectiveTime xsi:type="IVL_TS">
+					<low value="申请单有效日期时间上限"/>
+					<high value="申请单有效日期时间下限"/>
+				</effectiveTime>
+				<!--优先（紧急）度-->
+				<priorityCode code="优先（紧急）度代码：0，普通医嘱；1，紧急医嘱">
+					<displayName value="优先（紧急）度"/>
+				</priorityCode>
+				<!--开单医生/送检医生 -->
+				<author typeCode="AUT">
+					<!-- 开单时间 -->
+					<time value="开单时间"/>
+					<!--申请单开立者签名-->
+					<signatureText value="申请单开立者"/>
+					<assignedEntity classCode="ASSIGNED">
+						<!--开单医生工号 -->
+						<id>
+							<item extension="开单医生工号" root="2.16.156.10011.1.4"/>
+						</id>
+						<!--开单医生姓名 -->
+						<assignedPerson determinerCode="INSTANCE" classCode="PSN">
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="开单医生姓名"/>
+								</item>
+							</name>
+						</assignedPerson>
+						<!-- 申请科室信息 -->
+						<representedOrganization determinerCode="INSTANCE" classCode="ORG">
+							<!--申请科室编码 必须项已使用 -->
+							<id>
+								<item extension="申请科室编码" root="2.16.156.10011.1.26"/>
+							</id>
+							<!--申请科室名称 -->
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="申请科室名称"/>
+								</item>
+							</name>
+						</representedOrganization>
+					</assignedEntity>
+				</author>
+				<!--审核者-->
+				<verifier typeCode="VRF">
+					<!--审核日期时间 -->
+					<time value="审核日期时间"/>
+					<assignedEntity classCode="ASSIGNED">
+						<!--审核者工号 -->
+						<id>
+							<item extension="审核者工号" root="2.16.156.10011.1.4"/>
+						</id>
+						<assignedPerson determinerCode="INSTANCE" classCode="PSN">
+							<!--审核者姓名 -->
+							<name xsi:type="DSET_EN">
+								<item>
+									<part value="审核者姓名"/>
+								</item>
+							</name>
+						</assignedPerson>
+					</assignedEntity>
+				</verifier>
+				<!-- 多个检查项目循环component2 -->
+				<component2>
+					<observationRequest classCode="OBS" moodCode="RQO">
+						<id>
+							<!--医嘱ID-->
+							<item root="2.16.156.10011.1.28" extension="医嘱ID "/>
+						</id>
+						<!--检查项目编码 必须项已使用 -->
+						<code code="检查项目编码">
+							<!--检查项目名称 -->
+							<displayName value="检查项目名称"/>
+						</code>
+						<!-- 必须项未使用 -->
+						<statusCode/>
+						<methodCode>
+							<!--检查方式编码 -->
+							<item code="检查方式编码" codeSystem="2.16.156.10011.2.3.2.47" codeSystemName="检查方式代码表">
+								<!--检查方式名称 -->
+								<displayName value="检查方式名称"/>
+							</item>
+							<!--检查类型编码 -->
+							<item code="检查类型编码">
+								<!--检查类型名称 -->
+								<displayName value="检查类型名称"/>
+							</item>
+						</methodCode>
+						<!--检查部位编码 -->
+						<targetSiteCode>
+							<item code="检查部位编码 ">
+								<!--检查部位名称 -->
+								<displayName value="检查部位名称"/>
+							</item>
+						</targetSiteCode>
+						<!--执行科室 -->
+						<location typeCode="LOC">
+							<!-- 执行时间 -->
+							<time>
+								<any value="执行时间"/>
+							</time>
+							<serviceDeliveryLocation classCode="SDLOC">
+								<serviceProviderOrganization determinerCode="INSTANCE" classCode="ORG">
+									<!--执行科室编码 -->
+									<id>
+										<item extension="执行科室编码" root="2.16.156.10011.1.26"/>
+									</id>
+									<!-- 执行科室名称 -->
+									<name xsi:type="DSET_EN">
+										<item>
+											<part value="执行科室名称"/>
+										</item>
+									</name>
+								</serviceProviderOrganization>
+							</serviceDeliveryLocation>
+						</location>
+					</observationRequest>
+				</component2>
+				<subjectOf6 contextConductionInd="false">
+					<!-- 必须项 未使用 default=false -->
+					<seperatableInd value="false"/>
+					<!--申请注意事项 -->
+					<annotation>
+						<text value="申请注意事项"/>
+						<statusCode code="completed"/>
+						<author>
+							<assignedEntity classCode="ASSIGNED"/>
+						</author>
+					</annotation>
+				</subjectOf6>
+<pertinentInformation typeCode="SUBJ" contextConductionInd="true">
+					<organizer classCode="CONTAINER" moodCode="EVN">
+<component typeCode="COMP">
+							<observation classCode="OBS" moodCode="EVN">
+								<code code="16">
+									<originalText value="病史摘要"/>
+								</code>
+								<value xsi:type="ST"  value="病史信息"/>
+							</observation>
+						</component>
+<component typeCode="COMP">
+							<observation classCode="OBS" moodCode="EVN">
+								<code code="25">
+									<originalText value="主诉信息"/>
+								</code>
+								<value xsi:type="ST"  value="主诉信息"/>
+							</observation>
+						</component>
+<component typeCode="COMP">
+							<observation classCode="OBS" moodCode="EVN">
+								<code code="26">
+									<originalText value="体格检查"/>
+								</code>
+								<value xsi:type="ST"  value="体格检查"/>
+							</observation>
+						</component>
+<component typeCode="COMP">
+							<observation classCode="OBS" moodCode="EVN">
+								<code code="27">
+									<originalText value="临床印象"/>
+								</code>
+								<value xsi:type="ST"  value="临床印象"/>
+							</observation>
+						</component>
+					</organizer>
+					</pertinentInformation>
+				<!--就诊 -->
+				<componentOf1 contextConductionInd="false" xsi:nil="false" typeCode="COMP">
+					<!--就诊 -->
+					<encounter classCode="ENC" moodCode="EVN">
+						<id>
+							<!-- 就诊次数 -->
+							<item extension="就诊次数" root="2.16.156.10011.2.5.1.8"/>
+							<!-- 就诊流水号 -->
+							<item extension="就诊流水号" root="2.16.156.10011.2.5.1.9"/>
+						</id>
+						<!--就诊类别编码-->
+						<code codeSystem="2.16.156.10011.2.3.1.271" codeSystemName="患者类型代码表" code="就诊类别编码">
+							<!-- 就诊类别名称 -->
+							<displayName value="就诊类别名称"/>
+						</code>
+						<!--必须项未使用 -->
+						<statusCode/>
+						<!--病人 必须项未使用 -->
+						<subject typeCode="SBJ">
+							<patient classCode="PAT">
+								<id>
+									<!-- 域ID -->
+									<item root="2.16.156.10011.2.5.1.5" extension="域ID "/>
+									<!-- 患者ID -->
+									<item root="2.16.156.10011.2.5.1.4" extension="患者ID "/>
+									<!--门（急）诊号标识 -->
+									<item root="2.16.156.10011.1.11" extension="门（急）诊号标识"/>
+									<!--住院号标识-->
+									<item root="2.16.156.10011.1.12" extension="住院号标识"/>
+								</id>
+								<!--个人信息 必须项已使用 -->
+								<patientPerson classCode="PSN">
+									<!-- 身份证号/医保卡号 -->
+									<id>
+										<!-- 身份证号 -->
+										<item extension="身份证号" root="2.16.156.10011.1.3"/>
+										<!-- 医保卡号 -->
+										<item extension="医保卡号" root="2.16.156.10011.1.15"/>
+									</id>
+									<!--姓名 -->
+									<name xsi:type="DSET_EN">
+										<item>
+											<part value="姓名"/>
+										</item>
+									</name>
+									<!-- 联系电话 -->
+									<telecom xsi:type="BAG_TEL">
+										<!-- 联系电话 -->
+										<item value="联系电话"/>
+									</telecom>
+									<!--性别代码 -->
+									<administrativeGenderCode code="性别代码" codeSystem="2.16.156.10011.2.3.3.4"/>
+									<!--出生日期 -->
+									<birthTime value="出生日期">
+										<!--年龄 -->
+										<originalText value="年龄"/>
+									</birthTime>
+									<!--住址 -->
+									<addr xsi:type="BAG_AD">
+										<item use="H">
+											<part type="AL" value="住址"/>
+										</item>
+									</addr>
+								</patientPerson>
+							</patient>
+						</subject>
+						<!--住院位置-->
+						<location typeCode="LOC">
+							<time/>
+							<serviceDeliveryLocation classCode="SDLOC">
+								<location classCode="PLC" determinerCode="INSTANCE">
+									<!--DE01.00.026.00	病床号-->
+									<id>
+										<item extension="病床编号"/>
+									</id>
+									<name xsi:type="BAG_EN">
+										<item use="IDE">
+											<part value="病床号"/>
+										</item>
+									</name>
+									<asLocatedEntityPartOf classCode="LOCE">
+										<location classCode="PLC" determinerCode="INSTANCE">
+											<!--DE01.00.019.00	病房号-->
+											<id>
+												<item extension="病房编号"/>
+											</id>
+											<name xsi:type="BAG_EN">
+												<item use="IDE">
+													<part value="病房号"/>
+												</item>
+											</name>
+										</location>
+									</asLocatedEntityPartOf>
+								</location>
+								<serviceProviderOrganization classCode="ORG" determinerCode="INSTANCE">
+									<!--DE08.10.026.00	科室名称-->
+									<id>
+										<item extension="科室名称ID"/>
+									</id>
+									<name xsi:type="BAG_EN">
+										<item use="IDE">
+											<part value="科室名称"/>
+										</item>
+									</name>
+									<asOrganizationPartOf classCode="PART">
+										<!-- DE08.10.054.00	病区名称 -->
+										<wholeOrganization classCode="ORG" determinerCode="INSTANCE">
+											<id>
+												<item extension="病区ID"/>
+											</id>
+											<name xsi:type="BAG_EN">
+												<item use="IDE">
+													<part value="病区名称"/>
+												</item>
+											</name>
+										</wholeOrganization>
+									</asOrganizationPartOf>
+								</serviceProviderOrganization>
+							</serviceDeliveryLocation>
+						</location>
+						<!--诊断(检查申请原因) -->
+						<pertinentInformation1 typeCode="PERT" xsi:nil="false">
+							<observationDx classCode="OBS" moodCode="EVN">
+								<!--诊断类别编码 必须项已使用 -->
+								<code code="诊断类别编码" codeSystem="2.16.156.10011.2.5.1.10">
+									<!--诊断类别名称 -->
+									<displayName value="诊断类别名称"/>
+								</code>
+								<!-- 必须项未使用 -->
+								<statusCode code="active"/>
+								<!--诊断日期 -->
+								<effectiveTime>
+									<any value="诊断日期"/>
+								</effectiveTime>
+								<!-- 疾病编码 必须项已使用 -->
+								<value code="疾病编码" codeSystem="2.16.156.10011.2.3.3.11">
+									<!-- 疾病名称 -->
+									<displayName value="疾病名称"/>
+<originalText value="就诊原因描述"/>
+								</value>
+							</observationDx>
+						</pertinentInformation1>
+					</encounter>
+				</componentOf1>
+			</observationRequest>
+		</subject>
+	</controlActProcess>
+</POOR_IN200902UV>		正常响应	MCCI_IN000002UV01 ITSVersion="XML_1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:hl7-org:v3" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/MCCI_IN000002UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息GUID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2"  extension="MCCI_IN000002UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode code="I"/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+			<item root="2.16.156.10011.2.5.1.3" extension="接收者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+			<item root="2.16.156.10011.2.5.1.3"  extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	 <!--typeCode为处理结果，AA表示成功 AE表示失败-->
+	<acknowledgement typeCode="AA">
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+		<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+</MCCI_IN000002UV01>		异常响应	<MCCI_IN000002UV01 ITSVersion="XML_1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:hl7-org:v3" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/MCCI_IN000002UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息GUID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="MCCI_IN000002UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<acknowledgement typeCode="AE">
+		<!--请求消息ID-->
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求的消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+</MCCI_IN000002UV01>		检查申请信息查询服务
+业务概述
+集成平台提供检查申请单信息查询服务供业务系统调用，当业务系统进行申请单信息查询时，需要将信息发送
+给集成平台，集成平台查询结果返回给第三方系统。
+参数定义
+action	CheckAppInfoQuery	操作名称	检查申请信息查询服务		message	<QUMT_IN020030UV01 ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/QUMT_IN020030UV01.xsd">
+	<!-- 消息ID -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID "/>
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间"/>
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="QUMT_IN020030UV01"/>
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P"/>
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL"/>
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接受者ID "/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID "/>
+			</id>
+		</device>
+	</sender>
+	<!-- 封装的消息内容 -->
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<queryByParameter>
+			<statusCode code="new"/>
+			<queryByParameterPayload>
+				<statusCode code="new"/>
+				<actId>
+					<value>
+						<!--申请单编号-->
+						<item root="2.16.156.10011.1.24" extension="申请单编号"/>
+						<!--住院号-->
+						<item root="2.16.156.10011.1.12" extension="住院号"/>
+						<!--门诊号-->
+						<item root="2.16.156.10011.1.11" extension="门急诊号"/>
+					</value>
+				</actId>
+				<!--申请单开立者ID(医务人员ID)-->
+				<authorId>
+					<value>
+						<item root="2.16.156.10011.1.4" extension="申请单开立者ID "/>
+					</value>
+				</authorId>
+				<!--申请单有效期间-->
+				<effectiveTime>
+					<value>
+				    <low value="申请单有效日期时间上限"/>
+					<high value="申请单有效日期时间下限"/>
+					</value>
+				</effectiveTime>
+				<!--患者ID-->
+				<patientId>
+					<value>
+						<!-- 身份证号 -->
+						<item extension="身份证号" root="2.16.156.10011.1.3"/>
+						<!-- 医保卡号 -->
+						<item extension="医保卡号" root="2.16.156.10011.1.15"/>
+						<!-- 患者ID -->
+						<item root="2.16.156.10011.2.5.1.4" extension="患者ID "/>
+					</value>
+				</patientId>
+			</queryByParameterPayload>
+		</queryByParameter>
+	</controlActProcess>
+</QUMT_IN020030UV01>		正常响应	<QUMT_IN020040UV01 xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ITSVersion="XML_1.0" xsi:schemaLocation=" urn:hl7-org:v3 ../multicacheschemas/QUMT_IN020040UV01YZ.xsd">
+	<!-- 消息ID -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID "/>
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间"/>
+	<!-- 消息的服务标识-->
+
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="QUMT_IN020040UV01"/>
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P"/>
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL"/>
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接受者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<!--typeCode为处理结果，AA表示成功 AE表示失败-->
+	<acknowledgement typeCode="AA">
+		<targetMessage>
+			<!--请求的消息ID-->
+			<id root="2.16.156.10011.2.5.1.1" extension="22a0f9e0-4454-11dc-a6be-3603d6866807"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<!--处理结果说明-->
+			<text value="接收成功"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<!-- 可以返回多个检查申请单，返回多个检查申请单循环subject -->
+		<subject typeCode="SUBJ">
+			<observationRequest classCode="OBS" moodCode="RQO">
+				<!-- 检查申请单编号 必须项已使用 -->
+				<id>
+					<item root="2.16.156.10011.1.24" extension="检查申请单编号"/>
+				</id>
+              <!--总费用（金额）-->
+				<charges>
+					<item value="总费用（金额）"/>
+				</charges>
+				<code/>
+				<!-- 申请单详细内容 -->
+				<text value="申请单详细内容"/>
+				<!-- 必须项未使用 -->
+				<statusCode/>
+				<!--检查申请有效日期时间 -->
+				<effectiveTime xsi:type="IVL_TS">
+					<low value="申请单有效日期时间上限"/>
+					<high value="申请单有效日期时间下限"/>
+				</effectiveTime>
+				<!--优先（紧急）度-->
+				<priorityCode code="优先（紧急）度代码：0，普通医嘱；1，紧急医嘱">
+					<displayName value="优先（紧急）度"/>
+				</priorityCode>
+				<!--开单医生/送检医生 -->
+				<author typeCode="AUT">
+					<!-- 开单时间 -->
+					<time value="开单时间"/>
+					<!--申请单开立者签名-->
+					<signatureText value="申请单开立者"/>
+					<assignedEntity classCode="ASSIGNED">
+						<!--开单医生工号 -->
+						<id>
+							<item extension="开单医生工号" root="2.16.156.10011.1.4"/>
+						</id>
+						<!--开单医生姓名 -->
+						<assignedPerson determinerCode="INSTANCE" classCode="PSN">
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="开单医生姓名"/>
+								</item>
+							</name>
+						</assignedPerson>
+						<!-- 申请科室信息 -->
+						<representedOrganization determinerCode="INSTANCE" classCode="ORG">
+							<!--申请科室编码 必须项已使用 -->
+							<id>
+								<item extension="申请科室编码" root="2.16.156.10011.1.26"/>
+							</id>
+							<!--申请科室名称 -->
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="申请科室名称"/>
+								</item>
+							</name>
+						</representedOrganization>
+					</assignedEntity>
+				</author>
+				<!--审核者-->
+				<verifier typeCode="VRF">
+					<!--审核日期时间 -->
+					<time value="审核日期时间"/>
+					<assignedEntity classCode="ASSIGNED">
+						<!--审核者工号 -->
+						<id>
+							<item extension="审核者工号" root="2.16.156.10011.1.4"/>
+						</id>
+						<assignedPerson determinerCode="INSTANCE" classCode="PSN">
+							<!--审核者姓名 -->
+							<name xsi:type="DSET_EN">
+								<item>
+									<part value="审核者姓名"/>
+								</item>
+							</name>
+						</assignedPerson>
+					</assignedEntity>
+				</verifier>
+				<!-- 多个检查项目循环component2 -->
+				<component2>
+					<observationRequest classCode="OBS" moodCode="RQO">
+						<id>
+							<!--医嘱ID-->
+							<item root="2.16.156.10011.1.28" extension="医嘱ID "/>
+						</id>
+						<!--检查项目编码 必须项已使用 -->
+						<code code="检查项目编码">
+							<!--检查项目名称 -->
+							<displayName value="检查项目名称"/>
+						</code>
+						<!-- 必须项未使用 -->
+						<statusCode/>
+						<methodCode>
+							<!--检查方式编码 -->
+							<item code="检查方式编码" codeSystem="2.16.156.10011.2.3.2.47" codeSystemName="检查方式代码表">
+								<!--检查方式名称 -->
+								<displayName value="检查方式名称"/>
+							</item>
+							<!--检查类型编码 -->
+							<item code="检查类型编码">
+								<!--检查类型名称 -->
+								<displayName value="检查类型名称"/>
+							</item>
+						</methodCode>
+						<!--检查部位编码 -->
+						<targetSiteCode>
+							<item code="检查部位编码 ">
+								<!--检查部位名称 -->
+								<displayName value="检查部位名称"/>
+							</item>
+						</targetSiteCode>
+						<!--执行科室 -->
+						<location typeCode="LOC">
+							<!-- 执行时间 -->
+							<time>
+								<any value="执行时间"/>
+							</time>
+							<serviceDeliveryLocation classCode="SDLOC">
+								<serviceProviderOrganization determinerCode="INSTANCE" classCode="ORG">
+									<!--执行科室编码 -->
+									<id>
+										<item extension="执行科室编码" root="2.16.156.10011.1.26"/>
+									</id>
+									<!-- 执行科室名称 -->
+									<name xsi:type="DSET_EN">
+										<item>
+											<part value="执行科室名称"/>
+										</item>
+									</name>
+								</serviceProviderOrganization>
+							</serviceDeliveryLocation>
+						</location>
+					</observationRequest>
+				</component2>
+				<subjectOf6 contextConductionInd="false">
+					<!-- 必须项 未使用 default=false -->
+					<seperatableInd value="false"/>
+					<!--申请注意事项 -->
+					<annotation>
+						<text value="申请注意事项"/>
+						<statusCode code="completed"/>
+						<author>
+							<assignedEntity classCode="ASSIGNED"/>
+						</author>
+					</annotation>
+				</subjectOf6>
+<pertinentInformation typeCode="SUBJ" contextConductionInd="true">
+					<organizer classCode="CONTAINER" moodCode="EVN">
+<component typeCode="COMP">
+							<observation classCode="OBS" moodCode="EVN">
+								<code code="16">
+									<originalText value="病史摘要"/>
+								</code>
+								<value xsi:type="ST"  value="病史信息"/>
+							</observation>
+						</component>
+<component typeCode="COMP">
+							<observation classCode="OBS" moodCode="EVN">
+								<code code="25">
+									<originalText value="主诉信息"/>
+								</code>
+								<value xsi:type="ST"  value="主诉信息"/>
+							</observation>
+						</component>
+<component typeCode="COMP">
+							<observation classCode="OBS" moodCode="EVN">
+								<code code="26">
+									<originalText value="体格检查"/>
+								</code>
+								<value xsi:type="ST"  value="体格检查"/>
+							</observation>
+						</component>
+<component typeCode="COMP">
+							<observation classCode="OBS" moodCode="EVN">
+								<code code="27">
+									<originalText value="临床印象"/>
+								</code>
+								<value xsi:type="ST"  value="临床印象"/>
+							</observation>
+						</component>
+					</organizer>
+					</pertinentInformation>
+				<!--就诊 -->
+				<componentOf1 contextConductionInd="false" xsi:nil="false" typeCode="COMP">
+					<!--就诊 -->
+					<encounter classCode="ENC" moodCode="EVN">
+						<id>
+							<!-- 就诊次数 -->
+							<item extension="就诊次数" root="2.16.156.10011.2.5.1.8"/>
+							<!-- 就诊流水号 -->
+							<item extension="就诊流水号" root="2.16.156.10011.2.5.1.9"/>
+						</id>
+						<!--就诊类别编码-->
+						<code codeSystem="2.16.156.10011.2.3.1.271" codeSystemName="患者类型代码表" code="就诊类别编码">
+							<!-- 就诊类别名称 -->
+							<displayName value="就诊类别名称"/>
+						</code>
+						<!--必须项未使用 -->
+						<statusCode/>
+						<!--病人 必须项未使用 -->
+						<subject typeCode="SBJ">
+							<patient classCode="PAT">
+								<id>
+									<!-- 域ID -->
+									<item root="2.16.156.10011.2.5.1.5" extension="域ID "/>
+									<!-- 患者ID -->
+									<item root="2.16.156.10011.2.5.1.4" extension="患者ID "/>
+									<!--门（急）诊号标识 -->
+									<item root="2.16.156.10011.1.11" extension="门（急）诊号标识"/>
+									<!--住院号标识-->
+									<item root="2.16.156.10011.1.12" extension="住院号标识"/>
+								</id>
+								<!--个人信息 必须项已使用 -->
+								<patientPerson classCode="PSN">
+									<!-- 身份证号/医保卡号 -->
+									<id>
+										<!-- 身份证号 -->
+										<item extension="身份证号" root="2.16.156.10011.1.3"/>
+										<!-- 医保卡号 -->
+										<item extension="医保卡号" root="2.16.156.10011.1.15"/>
+									</id>
+									<!--姓名 -->
+									<name xsi:type="DSET_EN">
+										<item>
+											<part value="姓名"/>
+										</item>
+									</name>
+									<!-- 联系电话 -->
+									<telecom xsi:type="BAG_TEL">
+										<!-- 联系电话 -->
+										<item value="联系电话"/>
+									</telecom>
+									<!--性别代码 -->
+									<administrativeGenderCode code="性别代码" codeSystem="2.16.156.10011.2.3.3.4"/>
+									<!--出生日期 -->
+									<birthTime value="出生日期">
+										<!--年龄 -->
+										<originalText value="年龄"/>
+									</birthTime>
+									<!--住址 -->
+									<addr xsi:type="BAG_AD">
+										<item use="H">
+											<part type="AL" value="住址"/>
+										</item>
+									</addr>
+								</patientPerson>
+							</patient>
+						</subject>
+						<!--住院位置-->
+						<location typeCode="LOC">
+							<time/>
+							<serviceDeliveryLocation classCode="SDLOC">
+								<location classCode="PLC" determinerCode="INSTANCE">
+									<!--DE01.00.026.00	病床号-->
+									<id>
+										<item extension="病床编号"/>
+									</id>
+									<name xsi:type="BAG_EN">
+										<item use="IDE">
+											<part value="病床号"/>
+										</item>
+									</name>
+									<asLocatedEntityPartOf classCode="LOCE">
+										<location classCode="PLC" determinerCode="INSTANCE">
+											<!--DE01.00.019.00	病房号-->
+											<id>
+												<item extension="病房编号"/>
+											</id>
+											<name xsi:type="BAG_EN">
+												<item use="IDE">
+													<part value="病房号"/>
+												</item>
+											</name>
+										</location>
+									</asLocatedEntityPartOf>
+								</location>
+								<serviceProviderOrganization classCode="ORG" determinerCode="INSTANCE">
+									<!--DE08.10.026.00	科室名称-->
+									<id>
+										<item extension="科室名称ID"/>
+									</id>
+									<name xsi:type="BAG_EN">
+										<item use="IDE">
+											<part value="科室名称"/>
+										</item>
+									</name>
+									<asOrganizationPartOf classCode="PART">
+										<!-- DE08.10.054.00	病区名称 -->
+										<wholeOrganization classCode="ORG" determinerCode="INSTANCE">
+											<id>
+												<item extension="病区ID"/>
+											</id>
+											<name xsi:type="BAG_EN">
+												<item use="IDE">
+													<part value="病区名称"/>
+												</item>
+											</name>
+										</wholeOrganization>
+									</asOrganizationPartOf>
+								</serviceProviderOrganization>
+							</serviceDeliveryLocation>
+						</location>
+						<!--诊断(检查申请原因) -->
+						<pertinentInformation1 typeCode="PERT" xsi:nil="false">
+							<observationDx classCode="OBS" moodCode="EVN">
+								<!--诊断类别编码 必须项已使用 -->
+								<code code="诊断类别编码" codeSystem="2.16.156.10011.2.5.1.10">
+									<!--诊断类别名称 -->
+									<displayName value="诊断类别名称"/>
+								</code>
+								<!-- 必须项未使用 -->
+								<statusCode code="active"/>
+								<!--诊断日期 -->
+								<effectiveTime>
+									<any value="诊断日期"/>
+								</effectiveTime>
+								<!-- 疾病编码 必须项已使用 -->
+								<value code="疾病编码" codeSystem="2.16.156.10011.2.3.3.11">
+									<!-- 疾病名称 -->
+									<displayName value="疾病名称"/>
+<originalText value="就诊原因描述"/>
+								</value>
+							</observationDx>
+						</pertinentInformation1>
+					</encounter>
+				</componentOf1>
+			</observationRequest>
+		</subject>
+		<queryAck>
+			<queryResponseCode code="ok"/>
+		</queryAck>
+	</controlActProcess>
+</QUMT_IN020040UV01>		异常响应	<QUMT_IN020040UV01 xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ITSVersion="XML_1.0" xsi:schemaLocation=" urn:hl7-org:v3 ../multicacheschemas/QUMT_IN020040UV01.xsd">
+	<!-- 消息ID -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息GUID"/>
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间"/>
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="QUMT_IN020040UV01"/>
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P"/>
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL"/>
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<!--typeCode为处理结果，AA表示成功 AE表示失败-->
+	<acknowledgement typeCode="AE">
+		<targetMessage>
+			<!--请求的消息ID-->
+			<id root="2.16.156.10011.2.5.1.1" extension="请求的消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<!--处理结果说明-->
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+	<controlActProcess classCode="CACT" moodCode="APT">
+	<queryAck>
+		<queryResponseCode code="OK"/>
+	</queryAck>
+	</controlActProcess>
+</QUMT_IN020040UV01>		
+预约信息交互服务
+检查预约状态信息新增服务
+业务概述
+集成平台提供检查预约状态信息新增服务供业务系统调用，当业务系统进行检查预约状态新增时，需要将检查预约状态信息发送给集成平台，集成平台对检查预约状态信息进行存储
+参数定义
+action	CheckAppointStatusInfoAdd	操作名称	检查预约状态信息新增服务		message	<PRSC_IN010101UV01 ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/PRSC_IN010101UV01.xsd">
+	<!-- 消息流水号 -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息流水号"/>
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间"/>
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="PRSC_IN010101UV01"/>
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P"/>
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL"/>
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接受者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<!-- 封装的消息内容 -->
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<subject typeCode="SUBJ">
+			<actAppointment classCode="ACT" moodCode="APT " xsi:nil="false">
+				<!--预约号 预约单流水号，全局唯一号-->
+				<id extension="预约单流水号"/>
+				<!--就诊类别:住院/门诊/急诊 -->
+				<code code="就诊类别编码" codeSystem="2.16.156.10011.2.3.1.271">
+					<displayName value="就诊类别名称"/>
+				</code>
+				<effectiveTime xsi:type="IVL_TS">
+					<!-- 预约检查时间  -->
+					<any value="预约检查时间"/>
+				</effectiveTime>
+				<!--患者信息  -->
+				<subject typeCode="SBJ">
+					<patient classCode="PAT">
+						<!--患者ID -->
+						<id>
+							<!-- 域ID -->
+							<item root="2.16.156.10011.2.5.1.5" extension="域ID"/>
+							<!-- 患者ID -->
+							<item root="2.16.156.10011.2.5.1.4" extension="患者ID"/>
+							<!--门（急）诊号标识 -->
+							<item root="2.16.156.10011.1.11" extension="门（急）诊号标识"/>
+							<!--住院号标识-->
+							<item root="2.16.156.10011.1.12" extension="住院号标识"/>
+							<!-- 就诊次数 -->
+							<item root="2.16.156.10011.2.5.1.8" extension="就诊次数"/>
+							<!-- 就诊流水号 -->
+							<item root="2.16.156.10011.2.5.1.9" extension="就诊流水号"/>
+							<!-- 预约排序号-->
+							<item root="2.16.156.10011.2.5.1.11" extension="预约排序号"/>
+						</id>
+						<patientPerson>
+							<name xsi:type="LIST_EN">
+								<item>
+									<!-- 患者姓名 -->
+									<part value="患者姓名"/>
+								</item>
+							</name>
+						</patientPerson>
+						<providerOrganization classCode="ORG" determinerCode="INSTANCE">
+							<!--病人科室编码-->
+							<id>
+								<item extension="病人科室编码" root="2.16.156.10011.1.26"/>
+							</id>
+							<!--病人科室名称 -->
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="病人科室名称"/>
+								</item>
+							</name>
+							<contactParty classCode="CON"/>
+						</providerOrganization>
+					</patient>
+				</subject>
+				<!--预约设备  -->
+				<reusableDevice typeCode="RDV" xsi:nil="false">
+					<manufacturedDevice classCode="MANU ">
+						<manufacturedDevice classCode="DEV " determinerCode="INSTANCE ">
+							<!-- 预约设备编码 -->
+							<id extension="预约设备编码"/>
+							<!-- 预约设备名称 -->
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="预约设备名称"/>
+								</item>
+							</name>
+						</manufacturedDevice>
+					</manufacturedDevice>
+				</reusableDevice>
+				<performer typeCode="PRF " xsi:nil="false ">
+					<assignedPerson classCode="ASSIGNED">
+						<!--预约员编码 -->
+						<id>
+							<item extension="预约员编码" root="2.16.156.10011.1.4"/>
+						</id>
+						<!--预约员姓名-->
+						<assignedPerson determinerCode="INSTANCE" classCode="PSN">
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="预约员姓名"/>
+								</item>
+							</name>
+						</assignedPerson>
+					</assignedPerson>
+				</performer>
+				<!--执行科室  -->
+				<location typeCode="LOC " xsi:nil="false">
+					<serviceDeliveryLocation classCode="SDLOC ">
+						<!--执行科室编码 -->
+						<id>
+							<item extension="执行科室编码" root="2.16.156.10011.1.26"/>
+						</id>
+						<!--执行科室名称 -->
+						<addr xsi:type="BAG_AD">
+							<item>
+								<part value="执行科室名称"/>
+							</item>
+						</addr>
+					</serviceDeliveryLocation>
+				</location>
+				<!--检查申请单编号 -->
+				<referencedOrder typeCode="OREF" xsi:nil="false">
+					<actOrder classCode="ACT" moodCode="RQO">
+						<!--此处指的是需要进行预约的检查的检查申请单号 -->
+						<id root="2.16.156.10011.1.24" extension="检查申请单编号"/>
+					</actOrder>
+				</referencedOrder>
+				<!--  医嘱号  -->
+				<referencedOrder typeCode="OREF">
+					<actOrder classCode="ACT" moodCode="RQO">
+						<!--此处指的是需要进行预约的检查的检查医嘱号 -->
+						<id root="2.16.156.10011.1.28" extension="医嘱号"/>
+					</actOrder>
+				</referencedOrder>
+			</actAppointment>
+		</subject>
+	</controlActProcess>
+</PRSC_IN010101UV01>		正常响应	<MCCI_IN000002UV01 ITSVersion="XML_1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:hl7-org:v3" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/MCCI_IN000002UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="MCCI_IN000002UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收方"/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送方"/>
+			</id>
+		</device>
+	</sender>
+	<acknowledgement typeCode="AA">
+		<!--请求消息ID-->
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求的消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+</MCCI_IN000002UV01>		异常响应	<MCCI_IN000002UV01 ITSVersion="XML_1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:hl7-org:v3" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/MCCI_IN000002UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="MCCI_IN000002UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收者"/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送方"/>
+			</id>
+		</device>
+	</sender>
+	<acknowledgement typeCode="处理结果，固定值"AE"表示失败">
+		<!--请求消息ID-->
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求的消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+</MCCI_IN000002UV01>		
+检查预约状态信息更新服务
+业务概述
+集成平台提供检查预约状态信息更新服务供业务系统调用，当业务系统有对检查预约状态进行更新时，需要调用集成平台检查预约状态信息更新服务，集成平台对检查预约状态信息进行更新。
+参数定义
+action	CheckAppointStatusInfoUpdate	操作名称	检查预约状态信息更新服务		message	<PRSC_IN010201UV01 ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/PRSC_IN010201UV01.xsd">
+	<!-- 消息流水号 -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID" />
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间" />
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="PRSC_IN010201UV01" />
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P" />
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL" />
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收方"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送方"/>
+			</id>
+		</device>
+	</sender>
+
+	<!-- 封装的消息内容 -->
+	<controlActProcess classCode="CACT" moodCode="EVN">	
+		<subject typeCode="SUBJ">
+				<actAppointment classCode="ACT" moodCode="APT "
+				xsi:nil="false">
+				<!--预约号 预约单流水号，全局唯一号-->
+				<id extension="预约单流水号" />
+				<!--就诊类别-->
+				<code code="就诊类别" codeSystem="2.16.156.10011.2.3.1.271">
+					<displayName value="就诊类别名称" />
+				</code>
+				<effectiveTime xsi:type="IVL_TS">
+					<!-- 预约检查时间  -->
+					<any value="预约检查时间"/>
+				</effectiveTime>
+				<!--患者信息  -->
+				<subject typeCode="SBJ">
+					<patient classCode="PAT">
+						<!--患者ID -->
+						<id>
+							<!-- 域ID -->
+							<item root="2.16.156.10011.2.5.1.5" extension="域ID" />
+							<!-- 患者ID -->
+							<item root="2.16.156.10011.2.5.1.4" extension="患者ID" />
+							<!--门（急）诊号标识 -->
+							<item root="2.16.156.10011.1.11" extension="门（急）诊号标识"/>
+							<!--住院号标识-->
+							<item root="2.16.156.10011.1.12" extension="住院号标识"/>
+							<!-- 就诊次数 -->
+							<item root="2.16.156.10011.2.5.1.8" extension="就诊次数" />
+                                 <!-- 就诊流水号 -->
+							<item root="2.16.156.10011.2.5.1.9" extension="就诊流水号"/>
+							<!-- 预约排序号-->
+							<item root="2.16.156.10011.2.5.1.11" extension="预约排序号" />	
+						</id>
+						<patientPerson>
+							<name xsi:type="LIST_EN">
+							    <item>
+							        <!-- 患者姓名 -->
+							        <part value="患者姓名"/>
+							    </item>
+							</name>
+						</patientPerson>
+						<providerOrganization classCode="ORG"
+							determinerCode="INSTANCE">
+							<!--病人科室编码-->
+							<id>
+								<item extension="病人科室编码" root="2.16.156.10011.1.26"/>
+							</id>
+							<!--病人科室名称 -->
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="病人科室名称" />
+								</item>
+							</name>
+							<contactParty classCode="CON"/>
+						</providerOrganization>			
+					</patient>
+				</subject>
+				<!--预约设备  -->
+				<reusableDevice typeCode="RDV" xsi:nil="false">
+					<manufacturedDevice classCode="MANU ">
+						<manufacturedDevice classCode="DEV "
+							determinerCode="INSTANCE ">
+							<!-- 预约设备编码 -->
+							<id extension="预约设备编码" />
+							<!-- 预约设备名称 -->
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="预约设备名称" />
+								</item>
+							</name>
+						</manufacturedDevice>
+					</manufacturedDevice>
+				</reusableDevice>
+				<performer typeCode="PRF " xsi:nil="false ">
+					<assignedPerson classCode="ASSIGNED">
+						<!--预约员编码 -->
+						<id>
+							<item extension="预约员编码" root="2.16.156.10011.1.4" />
+						</id>
+						<!--预约员姓名-->
+						<assignedPerson determinerCode="INSTANCE"
+							classCode="PSN">
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="预约员姓名" />
+								</item>
+							</name>
+						</assignedPerson>
+					</assignedPerson>
+				</performer>
+				<!--执行科室  -->
+				<location typeCode="LOC " xsi:nil="false">
+					<serviceDeliveryLocation classCode="SDLOC ">
+						<!--执行科室编码 -->
+						<id>
+							<item extension="执行科室编码" root="2.16.156.10011.1.26"/>
+						</id>
+					
+						<!--执行科室名称 -->
+						<addr xsi:type="BAG_AD">
+							<item>
+								<part value="执行科室名称" />
+							</item>
+						</addr>	
+					</serviceDeliveryLocation>
+				</location>
+				<!--检查申请单编号 -->
+				<referencedOrder typeCode="OREF" xsi:nil="false">
+					<actOrder classCode="ACT" moodCode="RQO" >
+						<!--此处指的是需要进行预约的检查的检查申请单号 -->
+						<id root="2.16.156.10011.1.24" extension="此处指的是需要进行预约的检查的检查申请单号" />
+					</actOrder>
+				</referencedOrder>
+				<!--  医嘱号  -->
+				<referencedOrder typeCode="OREF">
+					<actOrder classCode="ACT" moodCode="RQO">
+						<!--此处指的是需要进行预约的检查的检查医嘱号 -->
+						<id root="2.16.156.10011.1.28"  extension="此处指的是需要进行预约的检查的检查医嘱号" />
+					</actOrder>
+				</referencedOrder>
+			</actAppointment>
+		</subject>
+	</controlActProcess>
+</PRSC_IN010201UV01>		正常响应	<MCCI_IN000002UV01 ITSVersion="XML_1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:hl7-org:v3" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/MCCI_IN000002UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="MCCI_IN000002UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收者"/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="请求者"/>
+			</id>
+		</device>
+	</sender>
+	<acknowledgement typeCode="AA">
+		<!--请求消息ID-->
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求的消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+</MCCI_IN000002UV01>		异常响应	<MCCI_IN000002UV01 ITSVersion="XML_1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:hl7-org:v3" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/MCCI_IN000002UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="MCCI_IN000002UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收方"/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="请求方"/>
+			</id>
+		</device>
+	</sender>
+	<acknowledgement typeCode="AE">
+		<!--请求消息ID-->
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求的消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+</MCCI_IN000002UV01>		
+检查预约状态信息查询服务
+业务概述
+集成平台提供检查预约状态信息查询服务供业务系统调用，业务系统提交查询参数到集成平台，集成平台查询数据返回给业务系统。
+参数定义
+action	CheckAppointStatusInfoQuery	操作名称	检查预约状态信息查询服务		message	<QUMT_IN020030UV01 ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3"	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"	xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/QUMT_IN020030UV01YY.xsd">
+    <!-- 消息ID -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间" />
+	<!-- 交互ID -->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="QUMT_IN020030UV01"/>
+	<!-- 消息用途: P(Production); D(Debugging); T(Training) -->
+	<processingCode code="P" />
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current processing) -->
+	<processingModeCode code="T" />
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL" />
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<telecom/>
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接受者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<telecom/>
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+
+	<!-- 封装的消息内容 -->
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<queryByParameter>
+			<statusCode code="new"/>
+			<queryByParameterPayload>
+				<statusCode code="new"/>
+				<!--预约号-->
+				<actId>
+					<value>
+						<!--预约号-->
+						<item extension="预约号"/>
+					</value>
+					<semanticsText value="Act.ID"/>
+				</actId>			
+				<effectiveTime>
+					<value xsi:type="IVL_TS">
+					    <!-- 查询开始时间 -->
+					    <low value="查询开始时间"/>
+					    <!-- 查询结束时间 -->
+					    <high value="查询结束时间"/>
+					</value>
+				</effectiveTime>
+				<!--患者ID-->
+				<patientId>
+					<value>
+						<item extension="患者ID" root="2.16.156.10011.2.5.1.4"/>
+					</value>
+					<semanticsText value="recordTarget.Patient.ID"/>
+				</patientId>
+				<!--关联的申请单ID-->
+				<actOrderId>
+					<value>
+						<item extension="关联的申请单ID" root="2.16.156.10011.1.24"/>
+					</value>
+					<semanticsText value="referencedOrder.actOrder.ID"/>
+				</actOrderId>					
+			</queryByParameterPayload>
+		</queryByParameter>
+	</controlActProcess>
+</QUMT_IN020030UV01>		正常响应	<QUMT_IN020040UV01 xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ITSVersion="XML_1.0" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/QUMT_IN020040UV01.xsd">
+	<!-- 消息流水号 -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间"/>
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="QUMT_IN020040UV01"/>
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P"/>
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL"/>
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接受者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<!--typeCode为处理结果，AA表示成功 AE表示失败-->
+	<acknowledgement typeCode="AA">
+		<targetMessage>
+			<!--请求的消息ID-->
+			<id root="2.16.156.10011.2.5.1.1" extension="请求的消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<!--处理结果说明-->
+			<text value="接收成功"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<!-- 可返回多个检查预约信息，多个检查预约循环subject -->
+		<subject typeCode="SUBJ">
+			<actAppointment classCode="ACT" moodCode="APT " xsi:nil="false">
+				<!--预约号 预约单流水号，全局唯一号-->
+				<id extension="预约号"/>
+				<!--就诊类别:住院/门诊/急诊 -->
+				<code code="就诊类别编码" codeSystem="2.16.156.10011.2.3.1.271" codeSystemName="患者类型代码表">
+							<displayName value="就诊类别"/>
+						</code>
+				<effectiveTime xsi:type="IVL_TS">
+					<!-- 预约检查时间  -->
+					<any value="预约检查时间"/>
+				</effectiveTime>
+				<!--患者信息  -->
+				<subject typeCode="SBJ">
+					<patient classCode="PAT">
+						<!--患者ID -->
+						<id>
+							<!-- 域ID -->
+							<item root="2.16.156.10011.2.5.1.5" extension="域ID"/>
+							<!-- 患者ID -->
+							<item root="2.16.156.10011.2.5.1.4" extension="患者ID"/>
+							<!--门（急）诊号标识 -->
+							<item root="2.16.156.10011.1.11" extension="门（急）诊号标识"/>
+							<!--住院号标识-->
+							<item root="2.16.156.10011.1.12" extension="住院号标识"/>
+							<!-- 就诊次数 -->
+							<item root="2.16.156.10011.2.5.1.8" extension="就诊次数"/>
+							<!-- 就诊流水号 -->
+							<item root="2.16.156.10011.2.5.1.9" extension="就诊流水号"/>
+							<!-- 预约排序号-->
+							<item root="2.16.156.10011.2.5.1.11" extension="预约排序号"/>
+						</id>
+						<patientPerson>
+							<name xsi:type="LIST_EN">
+								<item>
+									<!-- 患者姓名 -->
+									<part value="患者姓名"/>
+								</item>
+							</name>
+						</patientPerson>
+						<providerOrganization classCode="ORG" determinerCode="INSTANCE">
+							<!--病人科室编码-->
+							<id>
+								<item extension="病人科室编码" root="2.16.156.10011.1.26"/>
+							</id>
+							<!--病人科室名称 -->
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="病人科室名称"/>
+								</item>
+							</name>
+							<contactParty classCode="CON"/>
+						</providerOrganization>
+					</patient>
+				</subject>
+				<!--预约设备  -->
+				<reusableDevice typeCode="RDV" xsi:nil="false">
+					<manufacturedDevice classCode="MANU ">
+						<manufacturedDevice classCode="DEV " determinerCode="INSTANCE ">
+							<!-- 预约设备编码 -->
+							<id extension="预约设备编码"/>
+							<!-- 预约设备名称 -->
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="预约设备名称"/>
+								</item>
+							</name>
+						</manufacturedDevice>
+					</manufacturedDevice>
+				</reusableDevice>
+				<performer typeCode="PRF " xsi:nil="false ">
+					<assignedPerson classCode="ASSIGNED">
+						<!--预约员编码 -->
+						<id>
+							<item extension="预约员编码" root="2.16.156.10011.1.4"/>
+						</id>
+						<!--预约员姓名-->
+						<assignedPerson determinerCode="INSTANCE" classCode="PSN">
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="预约员姓名"/>
+								</item>
+							</name>
+						</assignedPerson>
+					</assignedPerson>
+				</performer>
+				<!--执行科室  -->
+				<location typeCode="LOC " xsi:nil="false">
+					<serviceDeliveryLocation classCode="SDLOC ">
+						<!--执行科室编码 -->
+						<id>
+							<item extension="执行科室编码" root="2.16.156.10011.1.26"/>
+						</id>
+						<!--执行科室名称 -->
+						<addr xsi:type="BAG_AD">
+							<item>
+								<part value="执行科室名称"/>
+							</item>
+						</addr>
+					</serviceDeliveryLocation>
+				</location>
+				<!--检查申请单编号 -->
+				<referencedOrder typeCode="OREF" xsi:nil="false">
+					<actOrder classCode="ACT" moodCode="RQO">
+						<!--此处指的是需要进行预约的检查的检查申请单号 -->
+						<id root="2.16.156.10011.1.24" extension="检查申请单编号"/>
+					</actOrder>
+				</referencedOrder>
+				<!--  医嘱号  -->
+				<referencedOrder typeCode="OREF">
+					<actOrder classCode="ACT" moodCode="RQO">
+						<!--此处指的是需要进行预约的检查的检查医嘱号 -->
+						<id root="2.16.156.10011.1.28" extension="医嘱号"/>
+					</actOrder>
+				</referencedOrder>
+			</actAppointment>
+		</subject>
+		<queryAck>
+			<queryResponseCode code="查询结果代码"/>
+		</queryAck>
+	</controlActProcess>
+</QUMT_IN020040UV01>		异常响应	<QUMT_IN020040UV01 xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ITSVersion="XML_1.0" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/QUMT_IN020040UV01.xsd">
+	<!-- 消息ID -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+    <!-- 消息创建时间 -->
+	<creationTime value="消息创建时间"/>
+	<!-- 交互ID -->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="QUMT_IN020040UV01"/>
+	<!-- 消息用途: P(Production); D(Debugging); T(Training) -->
+	<processingCode code="P"/>
+    <!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current processing) -->
+	<processingModeCode code="R"/>
+    <!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL"/>
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接受者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<!--typeCode为处理结果，AA表示成功 AE表示失败-->
+	<acknowledgement typeCode="AE">
+		<targetMessage>
+			<!--请求的消息ID-->
+			<id root="2.16.156.10011.2.5.1.1" extension="请求的消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<!--处理结果说明-->
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+		<controlActProcess classCode="CACT" moodCode="APT">
+		<queryAck>
+			<queryResponseCode code="查询结果代码"/>
+		</queryAck>
+	</controlActProcess>
+</QUMT_IN020040UV01>		
+状态信息交互服务
+检查状态信息更新服务
+业务概述
+集成平台提供检查状态信息更新服务供业务系统调用，当业务系统有对检查状态信息进行更新时，需要调用集成平台检查状态信息更新服务，集成平台对检查状态信息进行更新。
+参数定义
+action	CheckStatusInfoUpdate	操作名称	检查状态更新服务		message	<POOR_IN200902UV ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/POOR_IN200902UV.xsd">
+	<!-- 消息流水号 -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间"/>
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="POOR_IN200902UV"/>
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P"/>
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL"/>
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<!-- 封装的消息内容(按Excel填写) -->
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<subject typeCode="SUBJ" xsi:nil="false">
+			<placerGroup>
+				<!-- 1..n可循环  检查状态信息 -->
+				<component2>
+					<observationRequest classCode="OBS">
+						<!-- 必须项已使用 -->
+						<id>
+							<!-- 申请单号 -->
+							<item extension="申请单号" root="2.16.156.10011.1.24"/>
+						</id>
+						<!-- 必须项未使用 -->
+						<code/>
+						<!-- 必须项未使用 -->
+						<statusCode code="状态代码" />
+						<!-- 必须项未使用 -->
+						<effectiveTime xsi:type="IVL_TS"/>
+						<!-- 操作人 -->
+						<performer typeCode="PRF">
+							<time>
+								<!-- 操作日期 -->
+								<low value="操作日期"/>
+							</time>
+							<assignedEntity classCode="ASSIGNED">
+								<!-- 操作人工号 -->
+								<id>
+									<item extension="操作人工号" root="2.16.156.10011.1.4"/>
+								</id>
+								<assignedPerson determinerCode="INSTANCE" classCode="PSN">
+									<!-- 操作人姓名 必须项已使用 -->
+									<name xsi:type="BAG_EN">
+										<item>
+											<part value="操作人姓名"/>
+										</item>
+									</name>
+								</assignedPerson>
+							</assignedEntity>
+						</performer>
+						<!--执行科室 -->
+						<location typeCode="LOC" xsi:nil="false">
+							<!--必须项未使用 -->
+							<time/>
+							<!--就诊机构/科室 -->
+							<serviceDeliveryLocation classCode="SDLOC">
+								<serviceProviderOrganization determinerCode="INSTANCE" classCode="ORG">
+									<!--执行科室编码 -->
+									<id>
+										<item extension="执行科室编码" root="2.16.156.10011.1.26"/>
+									</id>
+									<!--执行科室名称 -->
+									<name xsi:type="BAG_EN">
+										<item>
+											<part value="执行科室名称"/>
+										</item>
+									</name>
+								</serviceProviderOrganization>
+							</serviceDeliveryLocation>
+						</location>
+						<!-- 检查状态 -->
+						<component1 contextConductionInd="true">
+							<processStep classCode="PROC">
+								<code code="检查状态编码" codeSystem="2.16.156.10011. 2.5.1.12">
+									<!--检查状态名称 -->
+									<displayName value="检查状态名称"/>
+								</code>
+							</processStep>
+						</component1>
+					</observationRequest>
+				</component2>
+				<!--就诊 -->
+				<componentOf1 contextConductionInd="false" xsi:nil="false" typeCode="COMP">
+					<!--就诊 -->
+					<encounter classCode="ENC" moodCode="EVN">
+						<id>
+							<!-- 就诊次数 必须项已使用 -->
+							<item extension="就诊次数" root="2.16.156.10011.2.5.1.8"/>
+							<!-- 就诊流水号 -->
+							<item extension="就诊流水号" root="2.16.156.10011.2.5.1.9"/>
+						</id>
+						<!--就诊类别编码-->
+						<code codeSystem="2.16.156.10011.2.3.1.271" code="患者类型代码表">
+							<!-- 就诊类别名称 -->
+							<displayName value="就诊类别编码"/>
+						</code>
+						<!--必须项未使用 -->
+						<statusCode code="Active"/>
+						<!--病人 必须项未使用 -->
+						<subject typeCode="SBJ">
+							<patient classCode="PAT">
+								<id>
+									<!--域ID -->
+									<item root="2.16.156.10011.2.5.1.5" extension="域ID"/>
+									<!-- 患者ID -->
+									<item root="2.16.156.10011.2.5.1.4" extension="患者ID"/>
+									<!-- 门诊号 -->
+									<item root="2.16.156.10011.1.11" extension="门（急）诊号标识"/>
+									<!-- 住院号 -->
+									<item root="2.16.156.10011.1.12" extension="住院号标识"/>
+								</id>
+								<patientPerson classCode="PSN" determinerCode="INSTANCE" xsi:nil="false">
+									<!-- 患者姓名 -->
+									<name xsi:type="DSET_EN">
+										<item>
+											<part value="患者姓名"/>
+										</item>
+									</name>
+								</patientPerson>
+							</patient>
+						</subject>
+						<!--住院位置-->
+						<location typeCode="LOC">
+							<time/>
+							<serviceDeliveryLocation classCode="SDLOC">
+								<location classCode="PLC" determinerCode="INSTANCE">
+									<!--DE01.00.026.00	病床编码 -->
+									<id>
+										<item extension="病床编码"/>
+									</id>
+									<!-- 病床号 -->
+									<name xsi:type="BAG_EN">
+										<item use="IDE">
+											<part value="病床号"/>
+										</item>
+									</name>
+									<asLocatedEntityPartOf classCode="LOCE">
+										<location classCode="PLC" determinerCode="INSTANCE">
+											<!--DE01.00.019.00	病房编码 -->
+											<id>
+												<item extension="病房编号"/>
+											</id>
+											<!-- 病房号 -->
+											<name xsi:type="BAG_EN">
+												<item use="IDE">
+													<part value="病房号"/>
+												</item>
+											</name>
+										</location>
+									</asLocatedEntityPartOf>
+								</location>
+								<serviceProviderOrganization classCode="ORG" determinerCode="INSTANCE">
+									<!--DE08.10.026.00	科室编码 -->
+									<id>
+										<item extension="科室编码"/>
+									</id>
+									<!-- 科室名称 -->
+									<name xsi:type="BAG_EN">
+										<item use="IDE">
+											<part value="科室名称"/>
+										</item>
+									</name>
+									<asOrganizationPartOf classCode="PART">
+										<!-- DE08.10.054.00	病区编码 -->
+										<wholeOrganization classCode="ORG" determinerCode="INSTANCE">
+											<id>
+												<item extension="病区编码"/>
+											</id>
+											<!-- 病区名称 -->
+											<name xsi:type="BAG_EN">
+												<item use="IDE">
+													<part value="病区名称 "/>
+												</item>
+											</name>
+										</wholeOrganization>
+									</asOrganizationPartOf>
+								</serviceProviderOrganization>
+							</serviceDeliveryLocation>
+						</location>
+					</encounter>
+				</componentOf1>
+			</placerGroup>
+		</subject>
+	</controlActProcess>
+</POOR_IN200902UV>		正常响应	<MCCI_IN000002UV01 ITSVersion="XML_1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:hl7-org:v3" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/MCCI_IN000002UV01.xsd">
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<creationTime value="消息创建时间"/>
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="MCCI_IN000002UV01"/>
+	<processingCode code="P"/>
+	<processingModeCode/>
+	<acceptAckCode code="AL"/>
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收者id"/>
+			</id>
+		</device>
+	</receiver>
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者id"/>
+			</id>
+		</device>
+	</sender>
+	<acknowledgement typeCode="处理结果，固定值"AA"表示成功">
+		<!--请求消息ID-->
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+</MCCI_IN000002UV01>		异常响应	<QUMT_IN020040UV01 ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3"	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"	xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/QUMT_IN020040UV01.xsd">
+	<!-- 消息流水号 -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID" />
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间" />
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="QUMT_IN020040UV01" />
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P" />
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL" />
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.0.1.1" extension="接受者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<!--typeCode为处理结果，AA表示成功 AE表示失败-->
+	<acknowledgement typeCode="处理结果，固定值"AE"表示失败">
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+	<controlActProcess classCode="CACT" moodCode="APT">
+		<queryAck>
+			<queryResponseCode></queryResponseCode>
+		</queryAck>
+	</controlActProcess>
+</QUMT_IN020040UV01>		
+检查状态信息查询服务
+业务概述
+集成平台提供检查状态信息查询服务供业务系统调用，业务系统提交查询参数到集成平台，集成平台查询数据返回给业务系统。
+参数定义
+action	CheckStatusInfoQuery	操作名称	检查状态信息查询服务		message	<QUMT_IN020030UV01 ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/QUMT_IN020030UV01.xsd">
+	<!-- 消息流水号 -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间"/>
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="QUMT_IN020030UV01"/>
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P"/>
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL"/>
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="申请单编号"/>
+			</id>
+		</device>
+	</sender>
+	<!-- 封装的消息内容(按Excel填写) -->
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<queryByParameter>
+			<statusCode code="new"/>
+			<queryByParameterPayload>
+				<statusCode code="new"/>
+				<!--申请单ID-->
+				<actId>
+					<value>
+						<!--申请单号 -->
+						<item extension="申请单ID" root="2.16.156.10011.1.24"/>
+					</value>
+					<semanticsText value="Act.ID"/>
+				</actId>
+				<!-- 医嘱操作人ID(医务人员ID)-->
+				<authorId>
+					<value>
+						<item extension="医嘱操作人工号(医护人员工号)" root="2.16.156.10011.1.4"/>
+					</value>
+					<semanticsText value="author.Entity.ID"/>
+				</authorId>
+				<!-- 操作日期 -->
+				<effectiveTime>
+					<value>
+						<low value="操作日期时间范围（低值)"/>
+						<high value="操作日期时间范围（高值)"/>
+					</value>
+					<semanticsText value="EffectiveTime"/>
+				</effectiveTime>
+				<!--患者ID-->
+				<patientId>
+					<value>
+						<item extension="患者ID" root="2.16.156.10011.2.5.1.4"/>
+					</value>
+					<semanticsText value="recordTarget.Patient.ID"/>
+				</patientId>
+			</queryByParameterPayload>
+		</queryByParameter>
+	</controlActProcess>
+</QUMT_IN020030UV01>		正常响应	<QUMT_IN020040UV01 ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/QUMT_IN020040UV01.xsd">
+	<!-- 消息流水号 -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID"/>
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间"/>
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="QUMT_IN020040UV01"/>
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P"/>
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL"/>
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="接收者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<!--typeCode为处理结果，AA表示成功 AE表示失败-->
+	<acknowledgement typeCode="处理结果标识">
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+	<controlActProcess classCode="CACT" moodCode="EVN">
+		<!-- 可返回多个检查的最新状态，多个循环subject -->
+		<subject typeCode="SUBJ">
+			<actGenericStatus classCode="CACT" moodCode="RQO">
+				<id>
+					<!-- 申请单号 -->
+					<item extension="申请单号" root="2.16.156.10011.1.24"/>
+				</id>
+				<!-- 检查状态 -->
+				<statusCode code="检查状态"/>
+				<authorOrPerformer typeCode="PRF">
+					<time>
+						<!-- 操作日期 -->
+						<any value="20120304055055"/>
+					</time>
+					<assignedEntity classCode="ASSIGNED">
+						<!-- 操作人工号 -->
+						<id>
+							<item extension="操作人工号" root="2.16.156.10011.1.4"/>
+						</id>
+						<assignedPerson determinerCode="INSTANCE" classCode="PSN">
+							<!-- 操作人姓名 必须项已使用 -->
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="操作人姓名"/>
+								</item>
+							</name>
+						</assignedPerson>
+						<!-- 操作科室 -->
+						<representedOrganization classCode="ORG" determinerCode="INSTANCE">
+							<!--DE08.10.026.00	科室名称-->
+							<id>
+								<item root="2.16.156.10011.1.26" extension="操作科室编码"/>
+							</id>
+							<name xsi:type="BAG_EN">
+								<item>
+									<part value="操作科室名称"/>
+								</item>
+							</name>
+						</representedOrganization>
+					</assignedEntity>
+				</authorOrPerformer>
+				<!--就诊 -->
+				<componentOf xsi:nil="false" typeCode="COMP">
+					<!--就诊 -->
+					<encounter classCode="ENC" moodCode="EVN">
+						<id>
+							<!-- 就诊次数 必须项已使用 -->
+							<item extension="就诊次数" root="2.16.156.10011.2.5.1.8"/>
+							<!-- 就诊流水号 -->
+							<item extension="就诊流水号" root="2.16.156.10011.2.5.1.9"/>
+						</id>
+						<!--就诊类别编码-->
+						<code code="就诊类别编码" codeSystem="2.16.156.10011.2.3.1.271" codeSystemName="患者类型代码表">
+							<displayName value="就诊类别名称"/>
+						</code>
+						<!--必须项未使用 -->
+						<statusCode code="Active"/>
+						<!--病人 必须项未使用 -->
+						<subject typeCode="SBJ">
+							<patient classCode="PAT">
+								<id>
+									<!--域ID -->
+									<item root="2.16.156.10011.2.5.1.5" extension="域ID"/>
+									<!-- 患者ID -->
+									<item root="2.16.156.10011.2.5.1.4" extension="患者ID"/>
+									<!-- 门诊号 -->
+									<item root="2.16.156.10011.1.11" extension="门诊号"/>
+									<!-- 住院号 -->
+									<item root="2.16.156.10011.1.12" extension="住院号"/>
+								</id>
+								<patientPerson classCode="PSN" determinerCode="INSTANCE" xsi:nil="false">
+									<!-- 患者姓名 -->
+									<name xsi:type="DSET_EN">
+										<item>
+											<part value="患者姓名"/>
+										</item>
+									</name>
+								</patientPerson>
+							</patient>
+						</subject>
+						<!--住院位置-->
+						<location typeCode="LOC">
+							<time/>
+							<serviceDeliveryLocation classCode="SDLOC">
+								<location classCode="PLC" determinerCode="INSTANCE">
+									<!--DE01.00.026.00	病床编码 -->
+									<id>
+										<item extension="病床编码"/>
+									</id>
+									<!-- 病床号 -->
+									<name xsi:type="BAG_EN">
+										<item use="IDE">
+											<part value="病床号"/>
+										</item>
+									</name>
+									<asLocatedEntityPartOf classCode="LOCE">
+										<location classCode="PLC" determinerCode="INSTANCE">
+											<!--DE01.00.019.00	病房编码 -->
+											<id>
+												<item extension="病房编号"/>
+											</id>
+											<!-- 病房号 -->
+											<name xsi:type="BAG_EN">
+												<item use="IDE">
+													<part value="病房号"/>
+												</item>
+											</name>
+										</location>
+									</asLocatedEntityPartOf>
+								</location>
+								<serviceProviderOrganization classCode="ORG" determinerCode="INSTANCE">
+									<!--DE08.10.026.00	科室编码 -->
+									<id>
+										<item extension="科室编码"/>
+									</id>
+									<!-- 科室名称 -->
+									<name xsi:type="BAG_EN">
+										<item use="IDE">
+											<part value="科室名称"/>
+										</item>
+									</name>
+									<asOrganizationPartOf classCode="PART">
+										<!-- DE08.10.054.00	病区编码 -->
+										<wholeOrganization classCode="ORG" determinerCode="INSTANCE">
+											<id>
+												<item extension="病区编码"/>
+											</id>
+											<!-- 病区名称 -->
+											<name xsi:type="BAG_EN">
+												<item use="IDE">
+													<part value="病区名称 "/>
+												</item>
+											</name>
+										</wholeOrganization>
+									</asOrganizationPartOf>
+								</serviceProviderOrganization>
+							</serviceDeliveryLocation>
+						</location>
+					</encounter>
+				</componentOf>
+			</actGenericStatus>
+		</subject>
+		<queryAck>
+			<queryId extension="18204"/>
+			<queryResponseCode code="查询响应代码"/>
+		</queryAck>
+	</controlActProcess>
+</QUMT_IN020040UV01>		异常响应	<QUMT_IN020040UV01 ITSVersion="XML_1.0" xmlns="urn:hl7-org:v3"	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"	xsi:schemaLocation="urn:hl7-org:v3 ../multicacheschemas/QUMT_IN020040UV01.xsd">
+	<!-- 消息流水号 -->
+	<id root="2.16.156.10011.2.5.1.1" extension="消息ID" />
+	<!-- 消息创建时间 -->
+	<creationTime value="消息创建时间" />
+	<!-- 消息的服务标识-->
+	<interactionId root="2.16.156.10011.2.5.1.2" extension="QUMT_IN020040UV01" />
+	<!--处理代码，标识此消息是否是产品、训练、调试系统的一部分。D：调试；P：产品；T：训练 -->
+	<processingCode code="P" />
+	<!-- 消息处理模式: A(Archive); I(Initial load); R(Restore from archive); T(Current 
+		processing) -->
+	<processingModeCode/>
+	<!-- 消息应答: AL(Always); ER(Error/reject only); NE(Never) -->
+	<acceptAckCode code="AL" />
+	<!-- 接受者 -->
+	<receiver typeCode="RCV">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 接受者ID -->
+			<id>
+				<item root="2.16.156.10011.0.1.1" extension="接收者ID"/>
+			</id>
+		</device>
+	</receiver>
+	<!-- 发送者 -->
+	<sender typeCode="SND">
+		<device classCode="DEV" determinerCode="INSTANCE">
+			<!-- 发送者ID -->
+			<id>
+				<item root="2.16.156.10011.2.5.1.3" extension="发送者ID"/>
+			</id>
+		</device>
+	</sender>
+	<!--typeCode为处理结果，AA表示成功 AE表示失败-->
+	<acknowledgement typeCode="处理结果，固定值"AE"表示失败">
+		<targetMessage>
+			<id root="2.16.156.10011.2.5.1.1" extension="请求消息ID"/>
+		</targetMessage>
+		<acknowledgementDetail>
+			<text value="处理结果说明"/>
+		</acknowledgementDetail>
+	</acknowledgement>
+	<controlActProcess classCode="CACT" moodCode="APT">
+		<queryAck>
+			<queryResponseCode></queryResponseCode>
+		</queryAck>
+	</controlActProcess>
+</QUMT_IN020040UV01>		
+报告交互服务
+放射发送报告
+方法名称	SendRisReport	中文名称	放射发送报告		入参格式	<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <patientId>病人ID（HIS的病人ID）</patientId>
+  <visitNo>就诊号（门诊挂号号/住院号）</visitNo >
+  <visitType>就诊类型1门诊2住院 3体检</visitType>
+<emergencyFlag>急诊标志，0普通，1急诊</emergencyFlag>
+  <patientName>姓名</patientName>
+  <patientSex>性别（0男,1女,8未定,9未知）</patientSex>
+  <patientBirthDay>出生日期</patientBirthDay>
+  <patientAge>年龄</patientAge>
+  <bedNo>床号</bedNo>
+  <diagnoseCode>诊断代码</diagnoseCode>
+  <diagnoseName>诊断名称</diagnoseName>
+  <medicalHistory>病史</medicalHistory>
+  <applyNos>
+    <applyNo>申请单号</applyNo>
+    <applyNo></applyNo>
+  </applyNos>
+  <applyOperator>申请人（姓名/工牌）</applyOperator>
+  <applyDeptCode>申请科室代码</applyDeptCode>
+  <applyDeptName>申请科室名称</applyDeptName>
+  <applyTime>申请时间</applyTime>
+  <reportNo>报告单号</reportNo>
+  <reportTitle>报告标题</reportTitle>
+  <subjectClass>  020201	超声检查
+    020202	放射检查
+    020203	核医学检查
+    020204	内窥镜检查
+    020205	病理检查
+    020206	心电检查
+    020207	脑电图检查
+    020208	肌电图检查
+    020209	胃肠动力检查
+    020210	肺功能检查
+    020211	睡眠呼吸监测
+    020212	常规病理检查
+    020213	快速病理检查
+    020214	液基细胞检查
+    020215	细胞学检查
+    020216	病理会诊检查
+    020299	其他检查记录
+</subjectClass>
+  <itemCode>检查项目代码</itemCode>
+  <itemName>检查项目名称</itemName>
+  <examMethod>检查方法</examMethod>
+  <examPart>检查部位</examPart>
+  <examPartDesc>检查部位描述</examPartDesc>
+  <visitStateDesc>病情描述</visitStateDesc>
+  <examImgDesc>影像描述</examImgDesc>
+  <examPurpose>检查目的</examPurpose>
+  <examDevice>检查设备</examDevice>
+  <examDeviceName>检查设备名称</examDeviceName>
+  <registerTime>登记时间</registerTime>
+  <registerOperator>登记人（姓名/工牌）</registerOperator>
+  <examTime>检查时间</examTime>
+  <examDept>检查科室</examDept>
+  <examOperator>检查人（姓名/工牌）</examOperator>
+  <reportTime>报告时间</reportTime>
+  <reportOperator>报告人（姓名/工牌）</reportOperator>
+  <auditTime>审核时间</auditTime>
+  <auditOperator>审核人（姓名/工牌）</auditOperator>
+  <printTime>打印时间</printTime>
+  <printOperator>打印人员（姓名/工牌）</printOperator>
+  <remark>备注</remark>
+  <parmDetails>--心脏彩超独有
+<!-- 左户前后径，室间隔或左室后壁厚，主动脉根部内景，左室前后径，射血分数(
+    <parmDetail parmItemNo="参数代码" parmEngName="参数英文名称" parmChiName="参数中文名称" parmValue="参数值" parmSortNo="排序号" remark="备注"></parmDetail>
+    ......
+  </parmDetails>
+  <reportPdfurl>PDF报告Url地址，没有PDF报告可不提供</reportPdfurl>
+  <images>--没有单独图像可不提供
+    <image code="图像代码" sub="图像序号" typeCode="图像类型(1普通图像2dicom)" remark="备注">图片路径</image>
+  </images>
+<examResult>检查结果</examResult>
+<abnormalFlag>异常标志0正常1异常</abnormalFlag>
+</root>		入参说明			出参格式			出参说明			超声发送报告
+方法名称	SendUisReport	中文名称	超声发送报告		入参格式	<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <patientId>病人ID（HIS的病人ID）</patientId>
+  <visitNo>就诊号（门诊挂号号/住院号）</visitNo >
+  <visitType>就诊类型1门诊2住院 3体检</visitType>
+<emergencyFlag>急诊标志，0普通，1急诊</emergencyFlag>
+  <patientName>姓名</patientName>
+  <patientSex>性别（0男,1女,8未定,9未知）</patientSex>
+  <patientBirthDay>出生日期</patientBirthDay>
+  <patientAge>年龄</patientAge>
+  <bedNo>床号</bedNo>
+  <diagnoseCode>诊断代码</diagnoseCode>
+  <diagnoseName>诊断名称</diagnoseName>
+  <medicalHistory>病史</medicalHistory>
+  <applyNos>
+    <applyNo>申请单号</applyNo>
+    <applyNo></applyNo>
+  </applyNos>
+  <applyOperator>申请人（姓名/工牌）</applyOperator>
+  <applyDeptCode>申请科室代码</applyDeptCode>
+  <applyDeptName>申请科室名称</applyDeptName>
+  <applyTime>申请时间</applyTime>
+  <reportNo>报告单号</reportNo>
+  <reportTitle>报告标题</reportTitle>
+  <subjectClass>  020201	超声检查
+    020202	放射检查
+    020203	核医学检查
+    020204	内窥镜检查
+    020205	病理检查
+    020206	心电检查
+    020207	脑电图检查
+    020208	肌电图检查
+    020209	胃肠动力检查
+    020210	肺功能检查
+    020211	睡眠呼吸监测
+    020212	常规病理检查
+    020213	快速病理检查
+    020214	液基细胞检查
+    020215	细胞学检查
+    020216	病理会诊检查
+    020299	其他检查记录
+</subjectClass>
+  <itemCode>检查项目代码</itemCode>
+  <itemName>检查项目名称</itemName>
+  <examMethod>检查方法</examMethod>
+  <examPart>检查部位</examPart>
+  <examPartDesc>检查部位描述</examPartDesc>
+  <visitStateDesc>病情描述</visitStateDesc>
+  <examImgDesc>影像描述</examImgDesc>
+  <examPurpose>检查目的</examPurpose>
+  <examDevice>检查设备</examDevice>
+  <examDeviceName>检查设备名称</examDeviceName>
+  <registerTime>登记时间</registerTime>
+  <registerOperator>登记人（姓名/工牌）</registerOperator>
+  <examTime>检查时间</examTime>
+  <examDept>检查科室</examDept>
+  <examOperator>检查人（姓名/工牌）</examOperator>
+  <reportTime>报告时间</reportTime>
+  <reportOperator>报告人（姓名/工牌）</reportOperator>
+  <auditTime>审核时间</auditTime>
+  <auditOperator>审核人（姓名/工牌）</auditOperator>
+  <printTime>打印时间</printTime>
+  <printOperator>打印人员（姓名/工牌）</printOperator>
+  <remark>备注</remark>
+  <parmDetails>--心脏彩超独有
+<!-- 左户前后径，室间隔或左室后壁厚，主动脉根部内景，左室前后径，射血分数(
+    <parmDetail parmItemNo="参数代码" parmEngName="参数英文名称" parmChiName="参数中文名称" parmValue="参数值" parmSortNo="排序号" remark="备注"></parmDetail>
+    ......
+  </parmDetails>
+  <reportPdfurl>PDF报告Url地址，没有PDF报告可不提供</reportPdfurl>
+  <images>--没有单独图像可不提供
+    <image code="图像代码" sub="图像序号" typeCode="图像类型(1普通图像2dicom)" remark="备注">图片路径</image>
+  </images>
+<examResult>检查结果</examResult>
+<abnormalFlag>异常标志0正常1异常</abnormalFlag>
+</root>		入参说明			出参格式			出参说明			内镜发送报告
+方法名称	SendEssReport	中文名称	内镜发送报告		入参格式	<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <patientId>病人ID（HIS的病人ID）</patientId>
+  <visitNo>就诊号（门诊挂号号/住院号）</visitNo >
+  <visitType>就诊类型1门诊2住院 3体检</visitType>
+<emergencyFlag>急诊标志，0普通，1急诊</emergencyFlag>
+  <patientName>姓名</patientName>
+  <patientSex>性别（0男,1女,8未定,9未知）</patientSex>
+  <patientBirthDay>出生日期</patientBirthDay>
+  <patientAge>年龄</patientAge>
+  <bedNo>床号</bedNo>
+  <diagnoseCode>诊断代码</diagnoseCode>
+  <diagnoseName>诊断名称</diagnoseName>
+  <medicalHistory>病史</medicalHistory>
+  <applyNos>
+    <applyNo>申请单号</applyNo>
+    <applyNo></applyNo>
+  </applyNos>
+  <applyOperator>申请人（姓名/工牌）</applyOperator>
+  <applyDeptCode>申请科室代码</applyDeptCode>
+  <applyDeptName>申请科室名称</applyDeptName>
+  <applyTime>申请时间</applyTime>
+  <reportNo>报告单号</reportNo>
+  <reportTitle>报告标题</reportTitle>
+  <subjectClass>  020201	超声检查
+    020202	放射检查
+    020203	核医学检查
+    020204	内窥镜检查
+    020205	病理检查
+    020206	心电检查
+    020207	脑电图检查
+    020208	肌电图检查
+    020209	胃肠动力检查
+    020210	肺功能检查
+    020211	睡眠呼吸监测
+    020212	常规病理检查
+    020213	快速病理检查
+    020214	液基细胞检查
+    020215	细胞学检查
+    020216	病理会诊检查
+    020299	其他检查记录
+</subjectClass>
+  <itemCode>检查项目代码</itemCode>
+  <itemName>检查项目名称</itemName>
+  <examMethod>检查方法</examMethod>
+  <examPart>检查部位</examPart>
+  <examPartDesc>检查部位描述</examPartDesc>
+  <visitStateDesc>病情描述</visitStateDesc>
+  <examImgDesc>影像描述</examImgDesc>
+  <examPurpose>检查目的</examPurpose>
+  <examDevice>检查设备</examDevice>
+  <examDeviceName>检查设备名称</examDeviceName>
+  <registerTime>登记时间</registerTime>
+  <registerOperator>登记人（姓名/工牌）</registerOperator>
+  <examTime>检查时间</examTime>
+  <examDept>检查科室</examDept>
+  <examOperator>检查人（姓名/工牌）</examOperator>
+  <reportTime>报告时间</reportTime>
+  <reportOperator>报告人（姓名/工牌）</reportOperator>
+  <auditTime>审核时间</auditTime>
+  <auditOperator>审核人（姓名/工牌）</auditOperator>
+  <printTime>打印时间</printTime>
+  <printOperator>打印人员（姓名/工牌）</printOperator>
+  <remark>备注</remark>
+  <parmDetails>--心脏彩超独有
+<!-- 左户前后径，室间隔或左室后壁厚，主动脉根部内景，左室前后径，射血分数(
+    <parmDetail parmItemNo="参数代码" parmEngName="参数英文名称" parmChiName="参数中文名称" parmValue="参数值" parmSortNo="排序号" remark="备注"></parmDetail>
+    ......
+  </parmDetails>
+  <reportPdfurl>PDF报告Url地址，没有PDF报告可不提供</reportPdfurl>
+  <images>--没有单独图像可不提供
+    <image code="图像代码" sub="图像序号" typeCode="图像类型(1普通图像2dicom)" remark="备注">图片路径</image>
+  </images>
+<examResult>检查结果</examResult>
+<abnormalFlag>异常标志0正常1异常</abnormalFlag>
+</root>		入参说明			出参格式			出参说明			心电发送报告
+方法名称	SendEcgReport	中文名称	心电发送报告		入参格式	<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <patientId>病人ID（HIS的病人ID）</patientId>
+  <visitNo>就诊号（门诊挂号号/住院号）</visitNo >
+  <visitType>就诊类型1门诊2住院 3体检</visitType>
+<emergencyFlag>急诊标志，0普通，1急诊</emergencyFlag>
+  <patientName>姓名</patientName>
+  <patientSex>性别（0男,1女,8未定,9未知）</patientSex>
+  <patientBirthDay>出生日期</patientBirthDay>
+  <patientAge>年龄</patientAge>
+  <bedNo>床号</bedNo>
+  <diagnoseCode>诊断代码</diagnoseCode>
+  <diagnoseName>诊断名称</diagnoseName>
+  <medicalHistory>病史</medicalHistory>
+  <applyNos>
+    <applyNo>申请单号</applyNo>
+    <applyNo></applyNo>
+  </applyNos>
+  <applyOperator>申请人（姓名/工牌）</applyOperator>
+  <applyDeptCode>申请科室代码</applyDeptCode>
+  <applyDeptName>申请科室名称</applyDeptName>
+  <applyTime>申请时间</applyTime>
+  <reportNo>报告单号</reportNo>
+  <reportTitle>报告标题</reportTitle>
+  <subjectClass>  020201	超声检查
+    020202	放射检查
+    020203	核医学检查
+    020204	内窥镜检查
+    020205	病理检查
+    020206	心电检查
+    020207	脑电图检查
+    020208	肌电图检查
+    020209	胃肠动力检查
+    020210	肺功能检查
+    020211	睡眠呼吸监测
+    020212	常规病理检查
+    020213	快速病理检查
+    020214	液基细胞检查
+    020215	细胞学检查
+    020216	病理会诊检查
+    020299	其他检查记录
+</subjectClass>
+  <itemCode>检查项目代码</itemCode>
+  <itemName>检查项目名称</itemName>
+  <examMethod>检查方法</examMethod>
+  <examPart>检查部位</examPart>
+  <examPartDesc>检查部位描述</examPartDesc>
+  <visitStateDesc>病情描述</visitStateDesc>
+  <examImgDesc>影像描述</examImgDesc>
+  <examPurpose>检查目的</examPurpose>
+  <examDevice>检查设备</examDevice>
+  <examDeviceName>检查设备名称</examDeviceName>
+  <registerTime>登记时间</registerTime>
+  <registerOperator>登记人（姓名/工牌）</registerOperator>
+  <examTime>检查时间</examTime>
+  <examDept>检查科室</examDept>
+  <examOperator>检查人（姓名/工牌）</examOperator>
+  <reportTime>报告时间</reportTime>
+  <reportOperator>报告人（姓名/工牌）</reportOperator>
+  <auditTime>审核时间</auditTime>
+  <auditOperator>审核人（姓名/工牌）</auditOperator>
+  <printTime>打印时间</printTime>
+  <printOperator>打印人员（姓名/工牌）</printOperator>
+  <remark>备注</remark>
+  <parmDetails>--心脏彩超独有
+<!-- 左户前后径，室间隔或左室后壁厚，主动脉根部内景，左室前后径，射血分数(
+    <parmDetail parmItemNo="参数代码" parmEngName="参数英文名称" parmChiName="参数中文名称" parmValue="参数值" parmSortNo="排序号" remark="备注"></parmDetail>
+    ......
+  </parmDetails>
+  <reportPdfurl>PDF报告Url地址，没有PDF报告可不提供</reportPdfurl>
+  <images>--没有单独图像可不提供
+    <image code="图像代码" sub="图像序号" typeCode="图像类型(1普通图像2dicom)" remark="备注">图片路径</image>
+  </images>
+<examResult>检查结果</examResult>
+<abnormalFlag>异常标志0正常1异常</abnormalFlag>
+</root>		入参说明			出参格式			出参说明			报告上传存储中心
+为了防止数据丢失，规范化医院检查报告的存储。现医院要求检查报告需要统一存储管理，要求各个检查厂商将检查报告上传到医院统一存储中心进行存储。
+放射系统在报告审核以后需要将生成的PDF或者jpg（jpg优先）的报告文件上传到信息科的存储中心。
+放射上传固定格式路径为:
+服务器网络地址\报告存储中心\RIS\20140925（报告日期）\报告号\报告文件.pdf(或图片文件)
+日期文件夹需要自己根据每天的工作量动态创建。
+如：
+ HYPERLINK "file:///\\\\168.1.1.125\\ECG\\20140925\\0023943234\\2-048307293944-23ddss.pdf" \\IP地址\RIS\20140925\0023943234\2-048307293944-23ddss.pdf
+ HYPERLINK "file:///\\\\168.1.1.125\\ECG\\20140925\\0023943234\\2-048307293944-23ddss.jpg" \\IP地址\RIS\20140925\0023943234\2-048307293944-23ddss.jpg
+报告上传完成后，放射系统在调用集成平台的检查报告推送服务，将地址推送给集成平台。（放置报告文档reportPdfurl节点）
+地址账号密码:根据实际现场提供		
+危急值交互（XML）
+发送检查危急值
+方法名称	SendUisCriticalValue	中文名称	发送超声危急值信息		入参格式	<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <patientId>病人ID</patientId>
+  <messageEventNo>门诊挂号号/住院号/体检号</messageEventNo>
+  <serialNo>住院序号</serialNo>
+  <visitType>1-门诊 2-住院 3-体检 </visitType>
+  <emerFlag>急诊标志</emerFlag>
+  <subjectClass>
+      020201	超声检查
+    020202	放射检查
+    020203	核医学检查
+    020204	内窥镜检查
+    020205	病理检查
+    020206	心电检查
+    020207	脑电图检查
+    020208	肌电图检查
+    020209	胃肠动力检查
+    020210	肺功能检查
+    020211	睡眠呼吸监测
+    020212	常规病理检查
+    020213	快速病理检查
+    020214	液基细胞检查
+    020215	细胞学检查
+    020216	病理会诊检查
+    020299	其他检查记录
+  </subjectClass>
+  <prescrobeNo>医嘱号</prescrobeNo>
+  <hisBillNo>单据号</hisBillNo>
+  <reportBillNo>报告单号</reportBillNo>
+  <billTitle>报告名称</billTitle>
+  <reportTime>报告时间</reportTime>
+  <sendOperator>发送人/工号</sendOperator>
+  <recieveOperator>接收人/工号</recieveOperator>
+  <patientName>患者姓名</patientName>
+  <deptCode>科室代码</deptCode>
+  <recheckResult>复查前结果</recheckResult>
+   <items>
+    <item itemCode="项目代码1" itemName="项目名称1" itemResult="当前值或描述" referenceLowLimit="低参考值" referenceHighLimit="高参考值" normalResult="正常范围" />
+    <item itemCode="项目代码2" itemName="项目名称2" itemResult="当前值或描述" referenceLowLimit="低参考值" referenceHighLimit="高参考值" normalResult="正常范围" />
+  </items>
+</root>		入参说明			出参格式			出参说明			
+方法名称	SendRisCriticalValue	中文名称	发送反射危急值信息		入参格式	同上		入参说明			出参格式			出参说明			
+方法名称	SendEssCriticalValue	中文名称	发送反内镜危急值信息		入参格式	同上		入参说明			出参格式			出参说明			
+方法名称	SendEcgCriticalValue	中文名称	发送心电危急值信息		入参格式	同上		入参说明			出参格式			出参说明			
+危急值反馈服务
+方法名称	ResponseUisCriticalValue	中文名称	超声危急值反馈		入参格式	<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <patientId>病人ID</patientId>
+  <visitNo>事件号(门诊挂号号/住院号)</visitNo>
+  <visitType>1-门急诊 2-住院 3-体检 </visitType>
+<subjectClass>  
+020201	超声检查
+    020202	放射检查
+    020203	核医学检查
+    020204	内窥镜检查
+    020205	病理检查
+    020206	心电检查
+    020299	其他检查记录
+</subjectClass>
+<reportBillNo>报告单号</reportBillNo>
+<itemName>项目名称</ itemName >
+<itemCode>项目代码</ itemCode >
+  <accepterName>处理人姓名</ accepterName >
+  <accepterNo>处理人工号</accepterNo>
+  <accepterComputer>处理人电脑</ accepterComputer>
+  <accepterMobile>处理人手机号码</accepterMobile>
+  <responeTime>处理时间</responeTime>
+  <feedBack>处理意见</feedBack>
+</root>		入参说明			出参格式			出参说明			
+方法名称	ResponseRisCriticalValue	中文名称	反馈放射危急值信息		入参格式	同上		入参说明			出参格式			出参说明			
+方法名称	ResponseEssCriticalValue	中文名称	反馈内镜危急值信息		入参格式	同上		入参说明			出参格式			出参说明			
+方法名称	ResponseEcgCriticalValue	中文名称	反馈心电危急值信息		入参格式	同上		入参说明			出参格式			出参说明			单点登录交互（XML）
+ HYPERLINK "智业集成平台_单点登录功能_接口说明（20191105）.doc" 智业集成平台_单点登录功能_接口说明（20191105）.doc
+
+
+
+PAGE  \* Arabic  \* MERGEFORMAT180
+
+
+

@@ -1,0 +1,61 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.32112.339
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ECGConversion-core", "ECGConversion\ECGConversion-core.csproj", "{04C9DE58-F328-47C9-8CB5-26FEEB6A92C1}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "aECG-core", "aECG\aECG-core.csproj", "{015B9C16-FA5C-4599-9311-52EE2E493EBB}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DICOM-core", "DICOM\DICOM-core.csproj", "{3A9DF6F6-C1A9-482A-83D5-61EB4D0F30F6}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ISHNE-core", "ISHNE\ISHNE-core.csproj", "{675FC5F0-B519-4CAF-8F39-DE6C08F7B965}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MUSEXML-core", "MUSEXML\MUSEXML-core.csproj", "{D58E678C-2DB1-450C-9D7C-04355D1A175A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OmronECG-core", "OmronECG\OmronECG-core.csproj", "{7F99B27E-8E10-4CC7-B570-64406AC837FA}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PDF-core", "PDF\PDF-core.csproj", "{3367EFF7-D85A-4944-BD29-894422343E91}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{04C9DE58-F328-47C9-8CB5-26FEEB6A92C1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{04C9DE58-F328-47C9-8CB5-26FEEB6A92C1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{04C9DE58-F328-47C9-8CB5-26FEEB6A92C1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{04C9DE58-F328-47C9-8CB5-26FEEB6A92C1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{015B9C16-FA5C-4599-9311-52EE2E493EBB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{015B9C16-FA5C-4599-9311-52EE2E493EBB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{015B9C16-FA5C-4599-9311-52EE2E493EBB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{015B9C16-FA5C-4599-9311-52EE2E493EBB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3A9DF6F6-C1A9-482A-83D5-61EB4D0F30F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3A9DF6F6-C1A9-482A-83D5-61EB4D0F30F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3A9DF6F6-C1A9-482A-83D5-61EB4D0F30F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3A9DF6F6-C1A9-482A-83D5-61EB4D0F30F6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{675FC5F0-B519-4CAF-8F39-DE6C08F7B965}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{675FC5F0-B519-4CAF-8F39-DE6C08F7B965}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{675FC5F0-B519-4CAF-8F39-DE6C08F7B965}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{675FC5F0-B519-4CAF-8F39-DE6C08F7B965}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D58E678C-2DB1-450C-9D7C-04355D1A175A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D58E678C-2DB1-450C-9D7C-04355D1A175A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D58E678C-2DB1-450C-9D7C-04355D1A175A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D58E678C-2DB1-450C-9D7C-04355D1A175A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7F99B27E-8E10-4CC7-B570-64406AC837FA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7F99B27E-8E10-4CC7-B570-64406AC837FA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7F99B27E-8E10-4CC7-B570-64406AC837FA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7F99B27E-8E10-4CC7-B570-64406AC837FA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3367EFF7-D85A-4944-BD29-894422343E91}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3367EFF7-D85A-4944-BD29-894422343E91}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3367EFF7-D85A-4944-BD29-894422343E91}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3367EFF7-D85A-4944-BD29-894422343E91}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {BA726DF2-6CDA-4673-B60F-A370C686B6CC}
+	EndGlobalSection
+EndGlobal

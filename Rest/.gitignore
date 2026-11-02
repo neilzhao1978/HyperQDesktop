@@ -1,0 +1,18 @@
+# Build outputs
+bin/
+obj/
+
+# NuGet packages.config restore folder (PrintPlugin)
+packages/
+
+# IDE
+.vs/
+*.user
+
+# Claude
+.claude/
+
+# Logs
+*.txt
+!*.csproj
+!*.sln

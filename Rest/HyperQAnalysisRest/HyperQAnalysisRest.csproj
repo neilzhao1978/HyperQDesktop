@@ -1,0 +1,157 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <AssemblyName>HyperQAnalysisRest</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>AnyCPU;x86</Platforms>
+    <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net48 -->
+    <BaseOutputPath>..\bin\</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>7.3</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <RootNamespace>HyperQAnalysisRest</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="HyperQAnalysisRest.exe.licenses" />
+    <EmbeddedResource Include="HyperQAnalysisRest.exe.licenses" LogicalName="HyperQAnalysisRest.exe.licenses" />
+  </ItemGroup>
+  <!--
+    Manifest-name override for the one .resx whose type namespace does not mirror its folder.
+    MainMenu.cs is in namespace 'HyperQAnalysis.UI.Controls' (no 'Rest' — a decompilation quirk),
+    so its ComponentResourceManager(typeof(MainMenu)) looks up 'HyperQAnalysis.UI.Controls.MainMenu.resources'.
+    RootNamespace-based naming would produce 'HyperQAnalysisRest.UI.Controls.MainMenu.resources', so pin it here.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Update="UI\Controls\MainMenu.resx" LogicalName="HyperQAnalysis.UI.Controls.MainMenu.resources" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="log4net">
+      <HintPath>..\libs\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="AlgorithmInterface">
+      <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Xml" />
+    <Reference Include="License">
+      <HintPath>..\libs\License.dll</HintPath>
+    </Reference>
+    <Reference Include="CommonUtils">
+      <HintPath>..\libs\CommonUtils.dll</HintPath>
+    </Reference>
+    <Reference Include="BSPResources">
+      <HintPath>..\libs\BSPResources.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Core" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="ChartFX.WinForms.Adornments">
+      <HintPath>..\libs\ChartFX.WinForms.Adornments.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms">
+      <HintPath>..\libs\ChartFX.WinForms.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Base">
+      <HintPath>..\libs\ChartFX.WinForms.Base.dll</HintPath>
+    </Reference>
+    <Reference Include="ChartFX.WinForms.Annotation">
+      <HintPath>..\libs\ChartFX.WinForms.Annotation.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Printing" />
+  </ItemGroup>
+  <!--
+    Native (unmanaged) runtime dependencies, so no <Reference> can pull them in:
+    BSP_Engine_Algorithm.dll imports hasp_windows_84934.dll directly, and the HASP
+    runtime LoadLibrary's haspds_windows.dll / hdinst_windows.dll. Without them the
+    engine fails as "Could not load ... 'AlgorithmInterface.dll' or one of its
+    dependencies" (ERROR_MOD_NOT_FOUND), which names the managed wrapper rather
+    than the native DLL actually missing.
+  -->
+  <ItemGroup>
+    <None Include="..\libs\hasp_windows_84934.dll;..\libs\haspds_windows.dll;..\libs\hdinst_windows.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <!--
+    App-local x86 VC++ 2015-2022 runtime (2026-10-26): BSP_Engine_Algorithm.dll and
+    AlgorithmInterface.dll import MSVCP140/VCRUNTIME140, so without these next to the
+    exe a PC needs the VC++ redistributable installed. See ..\libs\vcruntime\README.md.
+  -->
+  <ItemGroup>
+    <None Include="..\libs\vcruntime\*.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
+  <!-- SQLite for the print plugin's medicine list (user.db); see ..\libs\sqlite\README.md. -->
+  <ItemGroup>
+    <None Include="..\libs\sqlite\System.Data.SQLite.dll">
+      <Link>System.Data.SQLite.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+    <None Include="..\libs\sqlite\x86\SQLite.Interop.dll">
+      <Link>x86\SQLite.Interop.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- DAQInterface comes from the in-solution decompiled project (not the
+         libs\ binary): the Edan reader added 2026-08 only exists in the
+         rebuilt assembly, and the exe compiles against DEVICE_TYPES.Edan.
+         The rebuilt DLL is copied into the shared bin, replacing the seeded
+         2014 deployment copy. -->
+    <ProjectReference Include="..\DAQInterface\DAQInterface.csproj" />
+    <ProjectReference Include="..\GUIUtils\GUIUtils.csproj" />
+    <ProjectReference Include="..\Persistence\Persistence.csproj" />
+  </ItemGroup>
+  <!--
+    Npgsql 3.2.7 (Ens\EnsDbReader.cs, net451) plus its System.Threading.Tasks.Extensions
+    dependency. Ordinary references since the net48 retarget (2026-09-23); while the exe was
+    net40 they had to be injected past the reference-assembly framework check
+    (MSB3274) by an AfterTargets="ResolveAssemblyReferences" target.
+  -->
+  <ItemGroup>
+    <Reference Include="Npgsql">
+      <HintPath>..\libs\Npgsql.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Threading.Tasks.Extensions">
+      <HintPath>..\libs\System.Threading.Tasks.Extensions.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <!--
+    The app reads runtime data as siblings of the exe's parent: ../config
+    (bsp.properties), ../Help, ../reports (relative to the exe in net48\), and
+    as siblings of the exe itself: Resources\Resources.<lang>.lang, which
+    Program.Main loads through ResourceManager.LoadResource("Resources\\", ...)
+    before log4net is configured, so a missing folder there is an unlogged
+    DirectoryNotFoundException at startup rather than a diagnosable error, and
+    Templates\Rprint_template.xlsx / Rdiagnosis.xlsx, which PrintPlugin reads
+    at print time (missing = report/diagnosis broken, GUI otherwise fine).
+    None of these are build outputs, so a wiped shared bin leaves them missing.
+    Recreate the folders from the tracked ..\runtime\ template after each build,
+    copying only files that are absent so live bsp.properties edits, translated
+    .lang files and generated report files are never overwritten or deleted.
+  -->
+  <Target Name="EnsureRuntimeFolders" AfterTargets="Build">
+    <ItemGroup>
+      <!-- runtime\Resources\ and runtime\Templates\ land next to the exe; everything else one level up. -->
+      <RuntimeSeed Include="$(MSBuildProjectDirectory)\..\runtime\**\*" Exclude="$(MSBuildProjectDirectory)\..\runtime\Resources\**\*;$(MSBuildProjectDirectory)\..\runtime\Templates\**\*" />
+      <RuntimeExeSeed Include="$(MSBuildProjectDirectory)\..\runtime\Resources\**\*" />
+      <RuntimeTemplateSeed Include="$(MSBuildProjectDirectory)\..\runtime\Templates\**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(OutDir)..\Config;$(OutDir)..\Help;$(OutDir)..\reports;$(OutDir)Resources;$(OutDir)Templates" />
+    <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed->'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(RuntimeExeSeed)" DestinationFiles="@(RuntimeExeSeed->'$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(RuntimeTemplateSeed)" DestinationFiles="@(RuntimeTemplateSeed->'$(OutDir)Templates\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)Templates\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+</Project>

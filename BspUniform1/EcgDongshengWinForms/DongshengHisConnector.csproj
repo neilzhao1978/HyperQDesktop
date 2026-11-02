@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MySqlConnector" Version="2.4.0" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="PdfSharp" Version="1.50.5147" />
+    <PackageReference Include="System.Net.Http.Json" Version="8.0.0" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="Forms\FrmInterfaceConfig.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FrmInterfaceConfig.Designer.cs">
+      <DependentUpon>FrmInterfaceConfig.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Forms\FrmPacsWorklist.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FrmPacsWorklist.Designer.cs">
+      <DependentUpon>FrmPacsWorklist.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Forms\FrmReportInput.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FrmReportInput.Designer.cs">
+      <DependentUpon>FrmReportInput.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <Target Name="CopyOutputToBspUniformBin" AfterTargets="Build">
+    <PropertyGroup>
+      <BspUniformConnectorDir>$(MSBuildProjectDirectory)\..\BspUniform1\bin\$(Configuration)\$(TargetFramework)\DongShengHisConnector\</BspUniformConnectorDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <DongShengHisConnectorOutput Include="$(TargetDir)**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(BspUniformConnectorDir)" />
+    <Copy
+      SourceFiles="@(DongShengHisConnectorOutput)"
+      DestinationFiles="@(DongShengHisConnectorOutput->'$(BspUniformConnectorDir)%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+  </Target>
+</Project>

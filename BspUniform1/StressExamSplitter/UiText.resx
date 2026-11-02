@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>运动试验 XML 分段工具</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>选择文件，调整运动起止时间，导出静息、运动和恢复三段数据</value></data>
+  <data name="Input" xml:space="preserve"><value>输入 XML 文件</value></data>
+  <data name="Browse" xml:space="preserve"><value>选择文件…</value></data>
+  <data name="FileFilter" xml:space="preserve"><value>运动试验 XML (*.xml)|*.xml</value></data>
+  <data name="DropHint" xml:space="preserve"><value>请选择或拖入一个 XML 文件</value></data>
+  <data name="Timeline" xml:space="preserve"><value>分段时间轴</value></data>
+  <data name="TimelineHint" xml:space="preserve"><value>拖动两个标记调整边界；也可在下方输入秒数。方向键微调，空格切换标记。</value></data>
+  <data name="Start" xml:space="preserve"><value>运动开始（秒）</value></data>
+  <data name="End" xml:space="preserve"><value>运动结束（秒）</value></data>
+  <data name="StartMarker" xml:space="preserve"><value>运动开始</value></data>
+  <data name="EndMarker" xml:space="preserve"><value>运动结束</value></data>
+  <data name="Reset" xml:space="preserve"><value>重置起止时间</value></data>
+  <data name="Rest" xml:space="preserve"><value>静息</value></data>
+  <data name="Exercise" xml:space="preserve"><value>运动</value></data>
+  <data name="Recovery" xml:space="preserve"><value>恢复</value></data>
+  <data name="Summary" xml:space="preserve"><value>{0} 导联 · {1:0.###} Hz · 总时长 {2}</value></data>
+  <data name="Detected" xml:space="preserve"><value>已读取 XML 中的运动起止时间。原始文件保持不变。</value></data>
+  <data name="RangeMissing" xml:space="preserve"><value>未找到有效的运动起止时间，暂按三等分设置。请调整标记后导出。</value></data>
+  <data name="AssumedRate" xml:space="preserve"><value>文件未提供采样间隔，沿用原分段功能的 1000 Hz。</value></data>
+  <data name="Output" xml:space="preserve"><value>输出到原文件所在文件夹</value></data>
+  <data name="PhaseDetails" xml:space="preserve"><value>{0} → {1} · 时长 {2}</value></data>
+  <data name="OutputHint" xml:space="preserve"><value>三个区间连续且不重叠，每个采样点只导出一次。</value></data>
+  <data name="Export" xml:space="preserve"><value>导出三个 XML 文件</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>打开输出文件夹</value></data>
+  <data name="Loading" xml:space="preserve"><value>正在读取和检查 XML 数据…</value></data>
+  <data name="Exporting" xml:space="preserve"><value>正在导出三个 XML 文件…</value></data>
+  <data name="Complete" xml:space="preserve"><value>已导出三个 XML 文件，保存在原文件旁。</value></data>
+  <data name="Error" xml:space="preserve"><value>操作失败：{0}</value></data>
+  <data name="Overwrite" xml:space="preserve"><value>以下输出文件已存在，是否替换？
+
+{0}</value></data>
+  <data name="BusyClose" xml:space="preserve"><value>文件处理尚未完成，请等待处理结束后关闭。</value></data>
+  <data name="InvalidXml" xml:space="preserve"><value>请选择 AnnotatedECG 格式的运动试验 XML 文件。</value></data>
+  <data name="NoSamples" xml:space="preserve"><value>未找到可分段的 ECG 采样数据。</value></data>
+  <data name="InvalidSamples" xml:space="preserve"><value>采样数据必须是由空白分隔的整数。</value></data>
+  <data name="DifferentLengths" xml:space="preserve"><value>各导联的采样点数不同，无法按同一时间轴分段。</value></data>
+  <data name="DifferentTiming" xml:space="preserve"><value>各序列的采样间隔或时间起点不同，无法按同一时间轴分段。</value></data>
+  <data name="InvalidInterval" xml:space="preserve"><value>XML 中的采样间隔无效；支持 s、ms 和 us 单位。</value></data>
+  <data name="InvalidBoundaries" xml:space="preserve"><value>边界必须满足：0 &lt; 运动开始 &lt; 运动结束 &lt; 总时长，且每段至少包含一个采样点。</value></data>
+  <data name="OutputExists" xml:space="preserve"><value>输出文件已存在，请确认替换后重试。</value></data>
+  <data name="RollbackFailed" xml:space="preserve"><value>保存输出时发生错误，部分文件无法自动还原。原文件的备份位于：{0}</value></data>
+  <data name="TimelineAccessible" xml:space="preserve"><value>运动起止时间双标记滑块</value></data>
+</root>
