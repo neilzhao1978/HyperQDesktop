@@ -1,0 +1,5 @@
+# Build and test output at the top level
+/log/
+/package/
+# Screenshots from earlier sessions
+/*.png
