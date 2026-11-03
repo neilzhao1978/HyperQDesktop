@@ -216,6 +216,7 @@
     <Compile Include="PrintFormStyle.cs" />
     <Compile Include="PrinterChoice.cs" />
     <Compile Include="ReportDirectory.cs" />
+    <Compile Include="ReportFont.cs" />
     <Compile Include="ReportLogo.cs" />
     <Compile Include="SuggestionCatalog.cs" />
     <Compile Include="WaveformCatalog.cs" />

@@ -31,6 +31,7 @@ public class RestExcelReportExporter : IRestReportWriter
     public void Print(string filePath, string documentName = "Spreadsheet", string printerName = null, bool showDialog = false)
     {
         ExcelFile wb = ExcelFile.Load(filePath);
+        ReportFont.Apply(wb);   // the report is 宋体, also one written before the font was forced
 
         string targetPrinter = printerName;
 
@@ -73,6 +74,7 @@ public class RestExcelReportExporter : IRestReportWriter
     private static List<System.Drawing.Image> RenderToImages(string filePath)
     {
         ExcelFile wb = ExcelFile.Load(filePath);
+        ReportFont.Apply(wb);   // the report is 宋体, also one written before the font was forced
 
         var pages = new List<System.Drawing.Image>();
         var options = new ImageSaveOptions(ImageSaveFormat.Tiff)
@@ -120,6 +122,7 @@ public class RestExcelReportExporter : IRestReportWriter
 
         // Load template
         var workbook = ExcelFile.Load(templatePath);
+        ReportFont.Apply(workbook);   // the report is 宋体, whatever fonts the template carries
         var ws = workbook.Worksheets[0]; // Or use named sheet if you like
 
         // Which flavour of the template is installed - the cell addresses differ, and

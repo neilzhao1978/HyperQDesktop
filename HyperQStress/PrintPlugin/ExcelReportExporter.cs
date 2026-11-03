@@ -60,6 +60,7 @@ namespace PrintPlugin
             }
 
             ExcelFile wb = ExcelFile.Load(_templatePath);
+            ReportFont.Apply(wb);   // the report is 宋体, whatever fonts the template carries
             var ws = wb.Worksheets[0];
 
             // Which flavour of the template is installed - the cell addresses differ.
@@ -92,6 +93,7 @@ namespace PrintPlugin
         {
             string reportPath = ExportToExcel();
             ExcelFile wb = ExcelFile.Load(reportPath);
+            ReportFont.Apply(wb);
 
             string targetPrinter = printerName;
 
@@ -136,6 +138,7 @@ namespace PrintPlugin
         private static List<System.Drawing.Image> RenderToImages(string filePath)
         {
             ExcelFile wb = ExcelFile.Load(filePath);
+            ReportFont.Apply(wb);   // also for a report written before the font was forced
 
             var pages = new List<System.Drawing.Image>();
             var options = new ImageSaveOptions(ImageSaveFormat.Tiff)
