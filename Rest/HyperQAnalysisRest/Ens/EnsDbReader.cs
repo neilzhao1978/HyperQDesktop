@@ -3,6 +3,7 @@ using System.Configuration;
 using System.Data;
 using System.Globalization;
 using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Npgsql;
@@ -344,7 +345,7 @@ namespace HyperQAnalysisRest.Ens
 			NpgsqlConnection connection = new NpgsqlConnection(_lookupConnectionString);
 			try
 			{
-				connection.Open();
+				OpenWithin(connection, TimeSpan.FromSeconds(LOOKUP_CONNECT_TIMEOUT_SECONDS));
 			}
 			catch
 			{
@@ -360,6 +361,39 @@ namespace HyperQAnalysisRest.Ens
 				_log.Info("ENS database connection opened; kept until the main window closes");
 			}
 			return connection;
+		}
+
+		// Opens the connection, giving up after timeout. Npgsql 3.2.7's Timeout bounds only the
+		// TCP connect: a server - or a proxy / VPN adapter in between - that accepts the
+		// connection and then never answers the startup message keeps Open() reading for a
+		// minute or more. So Open runs on a worker thread, and when it is not done in time the
+		// connection is disposed, which closes the socket and ends the stuck read at once.
+		private static void OpenWithin(NpgsqlConnection connection, TimeSpan timeout)
+		{
+			Task openTask = Task.Run(delegate
+			{
+				connection.Open();
+			});
+			bool finished;
+			try
+			{
+				finished = openTask.Wait(timeout);
+			}
+			catch (AggregateException ex)
+			{
+				ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+				throw;
+			}
+			if (!finished)
+			{
+				connection.Dispose();
+				// The aborted Open fails with an exception of its own; observe it.
+				openTask.ContinueWith(delegate(Task t)
+				{
+					_ = t.Exception;
+				}, TaskContinuationOptions.OnlyOnFaulted);
+				throw new TimeoutException("The ENS database did not answer within " + timeout.TotalSeconds + " s");
+			}
 		}
 
 		// Called with _connectionLock held.

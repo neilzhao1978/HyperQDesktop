@@ -42,6 +42,9 @@ namespace PrintPlugin
         private bool _mainWindowExamApplied;
         private EnsExamRecord _deferredMainWindowExam;
 
+        // How long the headless paths wait for the main window's ENS lookup (as in Stress).
+        private const int ENS_WAIT_SECONDS = 15;
+
         private sealed class ReportFormatState
         {
             internal IRestReportFactory Factory;
@@ -345,6 +348,32 @@ namespace PrintPlugin
                 _log.Error("Applying the main window's cached examination failed", ex);
                 if (!IsDisposed && !Disposing)
                     lblEnsStatus.Text = "主界面未提供完整检查信息，缺失项目请手动填写。";
+            }
+        }
+
+        // Headless paths (AutoPrint, ExportReport): nothing can fill the ENS values in after the
+        // report is written, so the main window's lookup is waited for on the calling thread
+        // when it has not answered yet, like Stress's WaitForEnsExam. Applied after
+        // EnsureReportInitialized, whose published exam info may have emptied fields the
+        // lookup had not filled yet; ApplyEnsExam only fills what is still empty. The
+        // dialog never comes here and keeps BeginApplyMainWindowExam.
+        private void WaitForMainWindowExam()
+        {
+            Task<EnsExamRecord> loaded = GetMainWindowEnsExam();
+            if (loaded == null) return;
+            try
+            {
+                if (!loaded.Wait(TimeSpan.FromSeconds(ENS_WAIT_SECONDS)))
+                {
+                    _log.Warn("The main window's ENS lookup did not answer within " + ENS_WAIT_SECONDS + " s; the report keeps its own values");
+                    return;
+                }
+                ApplyEnsExam(loaded.Result);
+                _mainWindowExamApplied = true;
+            }
+            catch (Exception ex)
+            {
+                _log.Error("Applying the main window's ENS exam to the report failed", ex);
             }
         }
 

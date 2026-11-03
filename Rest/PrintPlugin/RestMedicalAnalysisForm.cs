@@ -2043,6 +2043,7 @@ namespace PrintPlugin
         {
             _log.Info($"ExportReport started, Excel: {excelOutputPath}, PDF: {pdfOutputPath ?? "(none)"}");
             EnsureReportInitialized();
+            WaitForMainWindowExam();
 
             IRestReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
             if (File.Exists(excelOutputPath))
@@ -2082,8 +2083,10 @@ namespace PrintPlugin
 
         public void AutoPrint()
         {
-            // No dialog/message loop: use the same template task and available main-window data.
+            // No dialog/message loop: use the same template task, and wait for the main
+            // window's ENS lookup, since nothing can fill those values in afterwards.
             EnsureReportInitialized();
+            WaitForMainWindowExam();
 
             try
             {
