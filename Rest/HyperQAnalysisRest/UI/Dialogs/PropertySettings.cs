@@ -20,6 +20,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		Choice,          // a fixed list of values
 		Password,        // masked text
 		ReadOnly,        // shown, not edited here (FILES_DIRECTORY: the launcher sets it)
+		Folder,          // a folder path, typed or picked with 浏览…; relative to the exe folder
 		EnsConnection    // ENS_CONNECTION_STRING, edited as server / port / database / user / password
 	}
 
@@ -189,7 +190,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		private void CreateEditor(PropertyField field)
 		{
 			List<Control[]> rows = Rows(field.Page);
-			Label unit = (field.Unit != null) ? new Label { Text = field.Unit, AutoSize = true } : null;
+			Control unit = (field.Unit != null) ? new Label { Text = field.Unit, AutoSize = true } : null;
 			switch (field.Kind)
 			{
 			case PropertyKind.Switch:
@@ -222,13 +223,21 @@ namespace HyperQAnalysisRest.UI.Dialogs
 				}
 			default:
 				{
-					bool wide = field.Kind == PropertyKind.Text || field.Kind == PropertyKind.ReadOnly;
-					field.Editor = new TextBox
+					bool wide = field.Kind == PropertyKind.Text || field.Kind == PropertyKind.ReadOnly || field.Kind == PropertyKind.Folder;
+					TextBox box = new TextBox
 					{
 						Width = wide ? WideEditorWidth : 100,
 						ReadOnly = field.Kind == PropertyKind.ReadOnly,
 						UseSystemPasswordChar = field.Kind == PropertyKind.Password
 					};
+					field.Editor = box;
+					if (field.Kind == PropertyKind.Folder)
+					{
+						// 浏览… sits where a unit would; the box stays editable (or can be cleared).
+						Button browse = new Button { Text = "浏览…", AutoSize = true, UseVisualStyleBackColor = true };
+						browse.Click += (s, e) => BrowseFolder(box, field.Caption);
+						unit = browse;
+					}
 					break;
 				}
 			}
@@ -236,6 +245,42 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			if (!string.IsNullOrEmpty(field.Hint))
 			{
 				rows.Add(new Control[] { null, HintLabel(field.Hint), null, null });
+			}
+		}
+
+		// The folder picker of a Folder field. It opens at the folder the box names (a relative
+		// path counts from the exe folder, as the program reads it), else at the exe folder, and
+		// puts the chosen folder's full path into the box.
+		private static void BrowseFolder(TextBox box, string caption)
+		{
+			using (FolderBrowserDialog dialog = new FolderBrowserDialog
+			{
+				Description = "选择" + caption.TrimEnd(':', '：'),
+				ShowNewFolderButton = true
+			})
+			{
+				string start = Application.StartupPath;
+				try
+				{
+					string typed = box.Text.Trim();
+					if (typed.Length > 0)
+					{
+						string full = Path.GetFullPath(Path.Combine(Application.StartupPath, typed));
+						if (Directory.Exists(full))
+						{
+							start = full;
+						}
+					}
+				}
+				catch (Exception)
+				{
+					// A path that cannot be parsed: start at the exe folder.
+				}
+				dialog.SelectedPath = start;
+				if (dialog.ShowDialog(box.FindForm()) == DialogResult.OK && dialog.SelectedPath.Length > 0)
+				{
+					box.Text = dialog.SelectedPath;
+				}
 			}
 		}
 
@@ -293,7 +338,10 @@ namespace HyperQAnalysisRest.UI.Dialogs
 					continue;
 				}
 				Plain(unit);
-				unit.ForeColor = SystemColors.GrayText;
+				if (!(unit is Button))
+				{
+					unit.ForeColor = SystemColors.GrayText;
+				}
 				unit.Anchor = AnchorStyles.Left;
 				unit.Margin = new Padding(8, 0, 0, 0);
 				FlowLayoutPanel withUnit = new FlowLayoutPanel
