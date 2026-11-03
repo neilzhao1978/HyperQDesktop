@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 
@@ -8,6 +9,11 @@ namespace BspUniform1
     internal sealed class UserImageStore
     {
         internal const int MaximumImageBytes = 100 * 1024;
+        // A larger source is refused before decoding; ReadSignature shrinks anything in between.
+        internal const long MaximumSourceBytes = 50L * 1024 * 1024;
+        private const int ShrinkStartSide = 1600;
+        private const int ShrinkMinimumSide = 64;
+        private const int ExifOrientationId = 0x0112;
         private readonly string databaseDirectory;
 
         internal UserImageStore(string databaseFile)
@@ -19,12 +25,7 @@ namespace BspUniform1
 
         internal static byte[] ReadJpeg(string fileName)
         {
-            string extension = Path.GetExtension(fileName);
-            if (!string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidDataException(UserManagementResources.Get("JpegOnly"));
-            }
+            CheckJpegExtension(fileName);
 
             // Check the size before reading or decoding the image. Keep the validated bytes so
             // later changes to the source file cannot bypass validation when the user saves.
@@ -48,6 +49,117 @@ namespace BspUniform1
                 }
                 using (CreatePreview(bytes)) { }
                 return bytes;
+            }
+        }
+
+        // The user editor's picker: a JPEG under the limit is taken as it is (ReadJpeg); a larger
+        // one is scaled down and re-encoded until it fits, so a photographed signature can be used.
+        internal static byte[] ReadSignature(string fileName, out long originalBytes)
+        {
+            CheckJpegExtension(fileName);
+            originalBytes = new FileInfo(fileName).Length;
+            if (originalBytes < MaximumImageBytes)
+            {
+                return ReadJpeg(fileName);
+            }
+            if (originalBytes > MaximumSourceBytes)
+            {
+                throw new InvalidDataException(UserManagementResources.Get("SourceTooLarge"));
+            }
+
+            try
+            {
+                using (var stream = new MemoryStream(File.ReadAllBytes(fileName), false))
+                using (var image = Image.FromStream(stream, true, true))
+                {
+                    if (image.RawFormat.Guid != ImageFormat.Jpeg.Guid)
+                    {
+                        throw new InvalidDataException(UserManagementResources.Get("JpegOnly"));
+                    }
+                    return ShrinkJpeg(image);
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                throw new InvalidDataException(UserManagementResources.Get("InvalidImage"), ex);
+            }
+            catch (OutOfMemoryException ex)
+            {
+                throw new InvalidDataException(UserManagementResources.Get("InvalidImage"), ex);
+            }
+        }
+
+        // Longest side first capped at ShrinkStartSide, then reduced by a quarter while no quality
+        // step brings the file under the limit.
+        internal static byte[] ShrinkJpeg(Image image)
+        {
+            RotateFlipType orientation = ExifOrientation(image);
+            bool swapped = orientation == RotateFlipType.Rotate90FlipNone || orientation == RotateFlipType.Rotate270FlipNone ||
+                orientation == RotateFlipType.Rotate90FlipX || orientation == RotateFlipType.Rotate270FlipX;
+            ImageCodecInfo encoder = Array.Find(ImageCodecInfo.GetImageEncoders(), codec => codec.FormatID == ImageFormat.Jpeg.Guid);
+            double side = Math.Min(Math.Max(image.Width, image.Height), ShrinkStartSide);
+            while (side >= ShrinkMinimumSide)
+            {
+                double scale = side / Math.Max(image.Width, image.Height);
+                int width = Math.Max(1, (int)Math.Round(image.Width * scale));
+                int height = Math.Max(1, (int)Math.Round(image.Height * scale));
+                using (var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb))
+                {
+                    using (Graphics graphics = Graphics.FromImage(bitmap))
+                    {
+                        graphics.Clear(Color.White);
+                        graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                        graphics.DrawImage(image, 0, 0, width, height);
+                    }
+                    // The bitmap carries no EXIF, so apply a camera's orientation to the pixels.
+                    bitmap.RotateFlip(orientation);
+                    foreach (long quality in new long[] { 90, 80, 70, 60 })
+                    {
+                        using (var output = new MemoryStream())
+                        using (var parameters = new EncoderParameters(1))
+                        {
+                            parameters.Param[0] = new EncoderParameter(Encoder.Quality, quality);
+                            bitmap.Save(output, encoder, parameters);
+                            if (output.Length < MaximumImageBytes)
+                            {
+                                return output.ToArray();
+                            }
+                        }
+                    }
+                }
+                side *= 0.75;
+            }
+            throw new InvalidDataException(UserManagementResources.Get("ImageTooLarge"));
+        }
+
+        private static RotateFlipType ExifOrientation(Image image)
+        {
+            if (Array.IndexOf(image.PropertyIdList, ExifOrientationId) < 0)
+            {
+                return RotateFlipType.RotateNoneFlipNone;
+            }
+            byte[] value = image.GetPropertyItem(ExifOrientationId).Value;
+            switch (value != null && value.Length > 0 ? value[0] : 1)
+            {
+                case 2: return RotateFlipType.RotateNoneFlipX;
+                case 3: return RotateFlipType.Rotate180FlipNone;
+                case 4: return RotateFlipType.Rotate180FlipX;
+                case 5: return RotateFlipType.Rotate90FlipX;
+                case 6: return RotateFlipType.Rotate90FlipNone;
+                case 7: return RotateFlipType.Rotate270FlipX;
+                case 8: return RotateFlipType.Rotate270FlipNone;
+                default: return RotateFlipType.RotateNoneFlipNone;
+            }
+        }
+
+        private static void CheckJpegExtension(string fileName)
+        {
+            string extension = Path.GetExtension(fileName);
+            if (!string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException(UserManagementResources.Get("JpegOnly"));
             }
         }
 

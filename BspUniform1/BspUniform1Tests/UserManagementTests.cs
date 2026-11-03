@@ -110,6 +110,54 @@ namespace BspUniform1Tests
         }
 
         [TestMethod]
+        public void ReadSignature_KeepsSmallJpegUnchanged()
+        {
+            byte[] expected = CreateJpeg();
+            string path = Path.Combine(directory, "small.jpg");
+            File.WriteAllBytes(path, expected);
+            long original;
+            CollectionAssert.AreEqual(expected, UserImageStore.ReadSignature(path, out original));
+            Assert.AreEqual(expected.Length, original);
+        }
+
+        [TestMethod]
+        public void ReadSignature_ShrinksLargeJpegBelowLimit()
+        {
+            string path = Path.Combine(directory, "large.jpg");
+            using (var bitmap = new Bitmap(3000, 2000))
+            {
+                // Noise does not compress, so the source is far above 100 KB.
+                var random = new Random(1);
+                for (int y = 0; y < bitmap.Height; y += 4)
+                {
+                    for (int x = 0; x < bitmap.Width; x += 4)
+                    {
+                        bitmap.SetPixel(x, y, Color.FromArgb(random.Next(256), random.Next(256), random.Next(256)));
+                    }
+                }
+                bitmap.Save(path, ImageFormat.Jpeg);
+            }
+            long original;
+            byte[] bytes = UserImageStore.ReadSignature(path, out original);
+            Assert.IsTrue(original >= UserImageStore.MaximumImageBytes);
+            Assert.IsTrue(bytes.Length < UserImageStore.MaximumImageBytes);
+            using (Image preview = UserImageStore.CreatePreview(bytes))
+            {
+                Assert.AreEqual(3, Math.Round(preview.Width * 2.0 / preview.Height));
+            }
+            File.Delete(path);
+        }
+
+        [TestMethod]
+        public void ReadSignature_RejectsLargeNonJpegContent()
+        {
+            string path = Path.Combine(directory, "large.jpg");
+            File.WriteAllBytes(path, new byte[100 * 1024]);
+            long original;
+            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadSignature(path, out original));
+        }
+
+        [TestMethod]
         public void Save_CopiesValidatedBytesToUniqueDefaultPaths()
         {
             byte[] bytes = CreateJpeg();

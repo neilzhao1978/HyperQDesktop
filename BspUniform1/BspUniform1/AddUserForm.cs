@@ -149,18 +149,24 @@ namespace BspUniform1
                 dialog.Multiselect = false;
                 dialog.RestoreDirectory = true;
                 byte[] candidateBytes = null;
+                long originalBytes = 0;
                 // FileOk runs before the dialog accepts a choice; cancellation keeps the picker open.
                 dialog.FileOk += delegate(object dialogSender, CancelEventArgs args)
                 {
                     try
                     {
-                        candidateBytes = UserImageStore.ReadJpeg(dialog.FileName);
+                        Cursor = Cursors.WaitCursor;
+                        candidateBytes = UserImageStore.ReadSignature(dialog.FileName, out originalBytes);
                     }
                     catch (Exception ex) when (IsImageException(ex))
                     {
                         args.Cancel = true;
                         MessageBox.Show(this, string.Format(UserManagementResources.Get("ImageReadFailed"), ex.Message),
                             Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                    finally
+                    {
+                        Cursor = Cursors.Default;
                     }
                 };
 
@@ -170,8 +176,14 @@ namespace BspUniform1
                     selectedImageBytes = candidateBytes;
                     imageChanged = true;
                     UserManagementStyle.SetPreview(imagePreview, preview);
-                    imageStatus.Text = string.Format(UserManagementResources.Get("ImageSelected"),
-                        Path.GetFileName(dialog.FileName), candidateBytes.Length / 1024d);
+                    bool shrunk = originalBytes != candidateBytes.Length;
+                    imageStatus.Text = string.Format(UserManagementResources.Get(shrunk ? "ImageShrunk" : "ImageSelected"),
+                        Path.GetFileName(dialog.FileName), candidateBytes.Length / 1024d, originalBytes / 1024d);
+                    if (shrunk)
+                    {
+                        _log.Info("Signature image " + Path.GetFileName(dialog.FileName) + " shrunk from " +
+                            originalBytes + " to " + candidateBytes.Length + " bytes");
+                    }
                     removeImageButton.Enabled = true;
                 }
             }
@@ -219,7 +231,8 @@ namespace BspUniform1
 
         private static bool IsImageException(Exception ex)
         {
-            return ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException ||
+            // InvalidDataException (UserImageStore's size/format rejection) is not an IOException.
+            return ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException ||
                 ex is NotSupportedException || ex is OutOfMemoryException || ex is System.Runtime.InteropServices.ExternalException;
         }
     }
