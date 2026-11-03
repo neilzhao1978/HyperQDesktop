@@ -112,7 +112,7 @@ namespace BspUniform1
             using (SQLiteCommand cmd = connection.CreateCommand())
             {
                 cmd.CommandText = "CREATE TABLE IF NOT EXISTS login_log("
-                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, 用户名 varchar(16), 角色 varchar(16), "
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, 用户名 varchar(64), 角色 varchar(16), "
                     + "登录时间 TEXT, 退出时间 TEXT, 计算机 TEXT)";
                 cmd.ExecuteNonQuery();
             }

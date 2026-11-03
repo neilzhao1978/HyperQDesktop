@@ -15,7 +15,7 @@
   <data name="Password" xml:space="preserve"><value>密码</value></data>
   <data name="PasswordConfirm" xml:space="preserve"><value>确认密码</value></data>
   <data name="Role" xml:space="preserve"><value>角色</value></data>
-  <data name="NameHelp" xml:space="preserve"><value>最多 8 个字符，用户名不可重复</value></data>
+  <data name="NameHelp" xml:space="preserve"><value>最多 64 个字符，用户名不可重复</value></data>
   <data name="PasswordHelp" xml:space="preserve"><value>密码最多 8 个字符</value></data>
   <data name="EditPasswordHelp" xml:space="preserve"><value>两项均留空可保留原密码；新密码最多 8 个字符</value></data>
   <data name="UserImage" xml:space="preserve"><value>用户签名图片</value></data>
@@ -46,7 +46,7 @@
   <data name="NoSelection" xml:space="preserve"><value>请选择一位用户</value></data>
   <data name="EnterName" xml:space="preserve"><value>请输入用户名。</value></data>
   <data name="DuplicateName" xml:space="preserve"><value>用户名已存在。</value></data>
-  <data name="NameTooLong" xml:space="preserve"><value>用户名不能超过 8 个字符。</value></data>
+  <data name="NameTooLong" xml:space="preserve"><value>用户名不能超过 64 个字符。</value></data>
   <data name="PasswordMismatch" xml:space="preserve"><value>两次输入的密码不一致。</value></data>
   <data name="PasswordTooLong" xml:space="preserve"><value>密码不能超过 8 个字符。</value></data>
   <data name="SelectRole" xml:space="preserve"><value>请选择角色。</value></data>
@@ -92,4 +92,21 @@
   <data name="SuggestionDeleteConfirm" xml:space="preserve"><value>确定要删除这条建议吗？
 {0}</value></data>
   <data name="SuggestionLoadFailed" xml:space="preserve"><value>无法加载建议列表：{0}</value></data>
+  <data name="LogoTitle" xml:space="preserve"><value>报告 LOGO</value></data>
+  <data name="LogoSubtitle" xml:space="preserve"><value>分析程序打印报告时左上角显示的 LOGO，运动与静息分析共用</value></data>
+  <data name="LogoShow" xml:space="preserve"><value>在报告上显示 LOGO</value></data>
+  <data name="LogoCustom" xml:space="preserve"><value>当前：自定义 LOGO</value></data>
+  <data name="LogoDefault" xml:space="preserve"><value>当前：默认 LOGO（毕胜普 HyperQ）</value></data>
+  <data name="LogoHidden" xml:space="preserve"><value>报告上不显示 LOGO</value></data>
+  <data name="LogoChoose" xml:space="preserve"><value>选择图片…</value></data>
+  <data name="LogoUseDefault" xml:space="preserve"><value>使用默认 LOGO</value></data>
+  <data name="LogoHelp" xml:space="preserve"><value>支持 PNG、JPEG、BMP、GIF，建议使用透明背景的横幅图片；保存后，分析程序下次打印报告时生效。</value></data>
+  <data name="LogoDialogTitle" xml:space="preserve"><value>选择 LOGO 图片</value></data>
+  <data name="LogoDialogFilter" xml:space="preserve"><value>图片文件 (*.png;*.jpg;*.jpeg;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.bmp;*.gif</value></data>
+  <data name="LogoTooLarge" xml:space="preserve"><value>图片文件为空或过大（超过 20 MB），请另选一张。</value></data>
+  <data name="LogoInvalid" xml:space="preserve"><value>无法读取该图片，请选择 PNG、JPEG、BMP 或 GIF 图片。</value></data>
+  <data name="LogoLoadFailed" xml:space="preserve"><value>无法读取报告 LOGO 设置：{0}</value></data>
+  <data name="LogoSaveFailed" xml:space="preserve"><value>无法保存报告 LOGO 设置：{0}</value></data>
+  <data name="LogoSaved" xml:space="preserve"><value>报告 LOGO 已保存，分析程序下次打印报告时生效。</value></data>
+  <data name="LogoUnsaved" xml:space="preserve"><value>报告 LOGO 的修改尚未保存，确定要关闭吗？</value></data>
 </root>

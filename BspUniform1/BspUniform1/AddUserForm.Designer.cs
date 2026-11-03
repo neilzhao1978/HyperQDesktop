@@ -108,7 +108,7 @@ namespace BspUniform1
             {
                 Name = "role", Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, TabIndex = 3
             };
-            role.Items.AddRange(new object[] { "admin", "doctor", "nurse", "other" });
+            role.Items.AddRange(UserRoles.Standard);
             role.SelectedIndex = 0;
             account.Controls.Add(CreateFieldLabel("UserName"), 0, 1);
             account.Controls.Add(userName, 1, 1);

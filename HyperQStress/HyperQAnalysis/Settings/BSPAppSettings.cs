@@ -25,6 +25,8 @@ namespace HyperQAnalysis.Settings
 			public const bool HQ_ColorCurves = true;
 			public const int PRINT_PAGES = 2;
 			public const string SHORT_DATE_FORMAT = "yyyy-MM-dd";
+			public const int MinDiskSpaceMb = 200;
+			public const int MinRAMMb = 20;
 		}
 
 		private static readonly ILog _log;
@@ -42,6 +44,9 @@ namespace HyperQAnalysis.Settings
 		public static bool HQ_ColorCurves;
 		public static int PRINT_PAGES;
 		public static string SHORT_DATE_FORMAT;
+		// Startup check (Program.CheckFreeSpace): the least free disk space / RAM in MB.
+		public static int MinDiskSpaceMb;
+		public static int MinRAMMb;
 		public static string DEFAULT_DATA_DIR;
 		private static string CURRENT_DATA_DIR;
 		private static string LICENSE_ID;
@@ -399,6 +404,14 @@ namespace HyperQAnalysis.Settings
 							{
 								PWD = settingValue;
 							}
+							else if (key.ToUpper().Equals("MIN_DISK_SPACE_MB"))
+							{
+								MinDiskSpaceMb = int.Parse(settingValue);
+							}
+							else if (key.ToUpper().Equals("MIN_RAM_SPACE_MB"))
+							{
+								MinRAMMb = int.Parse(settingValue);
+							}
 							else if (key.ToUpper().Equals("PASSWORD"))
 							{
 								PASSWORD = settingValue;
@@ -540,6 +553,8 @@ namespace HyperQAnalysis.Settings
 			HQ_ColorCurves = true;
 			PRINT_PAGES = Defaults.PRINT_PAGES;
 			SHORT_DATE_FORMAT = "yyyy-MM-dd";
+			MinDiskSpaceMb = Defaults.MinDiskSpaceMb;
+			MinRAMMb = Defaults.MinRAMMb;
 			DEFAULT_DATA_DIR = "C:\\Temp";
 			CURRENT_DATA_DIR = "C:\\Temp";
 			LICENSE_ID = "NULL";

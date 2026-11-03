@@ -88,6 +88,7 @@ namespace BspUniform1
             };
             dataGridView1.ColumnHeadersDefaultCellStyle.BackColor = UserManagementStyle.Background;
             dataGridView1.ColumnHeadersDefaultCellStyle.ForeColor = UserManagementStyle.Muted;
+            UserManagementStyle.StyleGridHeader(dataGridView1);
             dataGridView1.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
             dataGridView1.DefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
             dataGridView1.DefaultCellStyle.SelectionBackColor = Color.FromArgb(224, 237, 251);

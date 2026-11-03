@@ -155,6 +155,8 @@
   <data name="UsersDescription" xml:space="preserve"><value>登录账号、角色及打印报告用的用户签名图片。</value></data>
   <data name="MedicinesDescription" xml:space="preserve"><value>“48小时内用药”的候选药品，分析程序中可按拼音首字母查找。</value></data>
   <data name="SuggestionsDescription" xml:space="preserve"><value>打印窗口“显示建议”中的结论建议，运动负荷与静息各一套。</value></data>
+  <data name="ManageReportLogo" xml:space="preserve"><value>报告 LOGO</value></data>
+  <data name="ReportLogoDescription" xml:space="preserve"><value>分析程序报告左上角的 LOGO：可上传本院 LOGO，也可设为不显示。</value></data>
   <data name="PathNotSet" xml:space="preserve"><value>未设置</value></data>
   <data name="PathFound" xml:space="preserve"><value>{0}</value></data>
   <data name="PathMissing" xml:space="preserve"><value>未找到：{0}</value></data>

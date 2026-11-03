@@ -79,7 +79,7 @@ namespace BspUniform1
                         {
                             return true;
                         }
-                        cmd.CommandText = "CREATE TABLE user(用户名 varchar(16) primary key,密码 varchar(16), 角色 varchar(16) )";
+                        cmd.CommandText = "CREATE TABLE user(用户名 varchar(64) primary key,密码 varchar(16), 角色 varchar(16) )";
                         cmd.ExecuteNonQuery();
                         cmd.CommandText = "INSERT INTO user(用户名, 密码, 角色) VALUES (@name, @password, @role)";
                         cmd.Parameters.AddWithValue("@name", DEFAULT_ADMIN_NAME);

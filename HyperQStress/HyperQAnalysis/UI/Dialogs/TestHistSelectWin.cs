@@ -180,7 +180,7 @@ namespace HyperQAnalysis.UI.Dialogs
 			string[] cellValues = new string[9];
 			for (int i = 0; i < _stressTestHistorys.Count; i++)
 			{
-				cellValues[0] = _stressTestHistorys[i].Created.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm:ss");
+				cellValues[0] = _stressTestHistorys[i].Created.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm:ss", CultureInfo.InvariantCulture);
 				cellValues[1] = ((_stressTestHistorys[i].AbsReduction != -1f) ? _stressTestHistorys[i].AbsReduction.ToString() : "NA");
 				cellValues[2] = ((_stressTestHistorys[i].RelReduction != -1) ? _stressTestHistorys[i].RelReduction.ToString() : "NA");
 				cellValues[3] = ((_stressTestHistorys[i].MaxQRS != -1) ? _stressTestHistorys[i].MaxQRS.ToString() : "NA");

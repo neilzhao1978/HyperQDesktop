@@ -18,7 +18,7 @@ namespace HyperQAnalysisRest.Settings
 			public const float HQ_Borderline = 5f;
 			public const bool HQ_ColorCurves = true;
 			public const bool UseCustomICMI = false;
-			public const float MaxPeakRatio = 4f;
+			public const float MaxPeakRatio = 3f;
 			public const int HQ_MinPosLeads = 4;
 			public const string DATE_FORMAT = "yyyy-MM-dd";
 			public const int FILTER_Powerline = 50;
@@ -728,13 +728,13 @@ namespace HyperQAnalysisRest.Settings
 			HQ_Borderline = 5f;
 			HQ_ColorCurves = true;
 			UseCustomICMI = false;
-			MaxPeakRatio = 4f;
+			MaxPeakRatio = 3f;
 			HQ_MinPosLeads = 4;
 			HQ_MaxQRSROI = 200;
 			PRINT_PAGES = Defaults.PRINT_PAGES;
 			FILTER_Powerline = 50;
-			MinDiskSpaceMb = 2;
-			MinRAMMb = 2;
+			MinDiskSpaceMb = 200;
+			MinRAMMb = 20;
 			stressChars = "ACEGIKMOQSUWY02468";
 			restChars = "BDFHJLNPRTVXZ13579";
 		}

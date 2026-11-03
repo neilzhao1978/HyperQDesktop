@@ -234,7 +234,7 @@ namespace HyperQAnalysis
 			patientTestInfoControl.IsShown = true;
 			AnalysisTestInfo analysisTestInfo = TestManager.GetInstance().AnalysisTestInfo;
 			PatientInfo patientInfo = TestManager.GetInstance().PatientInfo;
-			string startTimeText = analysisTestInfo.StartTime.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm");
+			string startTimeText = analysisTestInfo.StartTime.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 			string patientName = GetPatientName(patientInfo);
 			if (patientName != null && patientName.Length > 35)
 			{

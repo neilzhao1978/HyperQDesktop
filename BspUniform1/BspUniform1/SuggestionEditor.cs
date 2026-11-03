@@ -377,6 +377,7 @@ namespace BspUniform1
             };
             grid.ColumnHeadersDefaultCellStyle.BackColor = UserManagementStyle.Background;
             grid.ColumnHeadersDefaultCellStyle.ForeColor = UserManagementStyle.Muted;
+            UserManagementStyle.StyleGridHeader(grid);
             grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
             grid.DefaultCellStyle.Padding = new Padding(8, 6, 8, 6);
             grid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;

@@ -190,7 +190,7 @@ namespace HyperQAnalysis.UI.Dialogs
 			{
 				TestFilesInfo testFiles = (TestFilesInfo)enumerator.Current;
 				string[] cellValues = new string[8];
-				cellValues[0] = testFiles.Date.ToString(BSPAppSettings.SHORT_DATE_FORMAT);
+				cellValues[0] = testFiles.Date.ToString(BSPAppSettings.SHORT_DATE_FORMAT, CultureInfo.InvariantCulture);
 				cellValues[1] = testFiles.Id;
 				cellValues[2] = testFiles.LastName;
 				cellValues[3] = testFiles.FirstName;

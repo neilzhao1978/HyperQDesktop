@@ -331,6 +331,7 @@ namespace BspUniform1
             };
             grid.ColumnHeadersDefaultCellStyle.BackColor = UserManagementStyle.Background;
             grid.ColumnHeadersDefaultCellStyle.ForeColor = UserManagementStyle.Muted;
+            UserManagementStyle.StyleGridHeader(grid);
             grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
             grid.DefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
             grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(224, 237, 251);

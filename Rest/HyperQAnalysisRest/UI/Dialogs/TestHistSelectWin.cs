@@ -164,7 +164,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			string[] cellValues = new string[5];
 			for (int i = 0; i < _restTestHistorys.Count; i++)
 			{
-				cellValues[0] = _restTestHistorys[i].Created.ToString(BSPAppSettings.DATE_FORMAT + " HH:mm:ss");
+				cellValues[0] = _restTestHistorys[i].Created.ToString(BSPAppSettings.DATE_FORMAT + " HH:mm:ss", CultureInfo.InvariantCulture);
 				cellValues[1] = ((_restTestHistorys[i].RazThreshold != -1f) ? _restTestHistorys[i].RazThreshold.ToString() : "NA");
 				cellValues[2] = ((_restTestHistorys[i].MinPositiveLeads != -1) ? _restTestHistorys[i].MinPositiveLeads.ToString() : "NA");
 				cellValues[3] = ((_restTestHistorys[i].MaxQRS != -1) ? _restTestHistorys[i].MaxQRS.ToString() : "NA");

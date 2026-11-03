@@ -44,7 +44,7 @@ namespace BspUniform1
         /// Settings with a navigation list on the left and one page per topic on the right:
         /// 程序路径 (the analyzers and side tools), 数据与报告 (data, the Stress and Rest
         /// analyzers' data folders, PDF and HIS connector),
-        /// 界面 (UiType) and 数据管理 (the user.db editors). The path settings are editable text
+        /// 界面 (UiType) and 数据管理 (the user.db editors, the report logo among them). The path settings are editable text
         /// boxes with 浏览… and a status line saying whether the file or folder exists; the
         /// footer saves or discards the app settings. The control names Setting.cs uses are
         /// unchanged.
@@ -147,6 +147,8 @@ namespace BspUniform1
                 resources.GetString("MedicinesDescription"), this.EditMedicines_Click));
             AddToPage(databasePage, CreateDatabaseTile("suggestionsTile", resources.GetString("ManageSuggestions"),
                 resources.GetString("SuggestionsDescription"), this.EditSuggestions_Click));
+            AddToPage(databasePage, CreateDatabaseTile("reportLogoTile", resources.GetString("ManageReportLogo"),
+                resources.GetString("ReportLogoDescription"), this.EditReportLogo_Click));
 
             string[] pageTitles = { resources.GetString("NavPaths"), resources.GetString("NavData"),
                 resources.GetString("NavInterface"), resources.GetString("NavDatabase") };

@@ -90,27 +90,27 @@ namespace PrintPlugin
             btnSaveExamInfo.Anchor = AnchorStyles.Right | AnchorStyles.Top;
             btnSaveExamInfo.Margin = new Padding(0, 6, 0, 0);
             btnSaveExamInfo.Click += BtnSaveExamInfo_Click;
-            // Fields, 保存, the status line, then the signature at the bottom of the card.
+            // Fields, 保存, then the status line.
             var content = new TableLayoutPanel
             {
-                Name = "examInfo", ColumnCount = 1, RowCount = 5, Margin = Padding.Empty
+                Name = "examInfo", AutoSize = true, ColumnCount = 1, RowCount = 3, Margin = Padding.Empty
             };
             content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             content.Controls.Add(fields, 0, 0);
             content.Controls.Add(btnSaveExamInfo, 0, 1);
             content.Controls.Add(lblEnsStatus, 0, 2);
-            content.Controls.Add(BuildSignaturePanel(), 0, 4);
-            grpExamInfo = PrintFormStyle.CreateCard(this.Font, "grpExamInfo", "检查信息", content, true);
+            grpExamInfo = PrintFormStyle.CreateCard(this.Font, "grpExamInfo", "检查信息", content);
             examInfoColumn.Controls.Add(grpExamInfo, 0, 0);
+            // The signature has its own card, under the 高频QRS分析结论 card (row 1).
+            TableLayoutPanel grpSignature = PrintFormStyle.CreateCard(this.Font, "grpSignature", "签名", BuildSignaturePanel());
+            grpSignature.Margin = Padding.Empty;
+            examInfoColumn.Controls.Add(grpSignature, 0, 2);
         }
 
-        // 签名 under the exam fields: the logged-in user's signature as the report prints it,
-        // and who that is.
+        // The 签名 card: the logged-in user's signature as the report prints it, and who that is.
         private Control BuildSignaturePanel()
         {
             picSignature = new PictureBox
@@ -129,22 +129,17 @@ namespace PrintPlugin
                 ForeColor = PrintFormStyle.Muted,
                 Margin = new Padding(0, 4, 0, 0)
             };
+            // The card's title says 签名, so the box needs no caption of its own.
             var signature = new TableLayoutPanel
             {
                 Name = "signature", Dock = DockStyle.Fill, AutoSize = true,
-                ColumnCount = 2, RowCount = 2, Margin = new Padding(0, 4, 0, 0)
+                ColumnCount = 1, RowCount = 2, Margin = Padding.Empty
             };
-            signature.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             signature.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             signature.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             signature.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            Label caption = PrintFormStyle.CreateCaption("签名:");
-            caption.Dock = DockStyle.None;
-            caption.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-            caption.Margin = new Padding(0, 6, 6, 0);
-            signature.Controls.Add(caption, 0, 0);
-            signature.Controls.Add(picSignature, 1, 0);
-            signature.Controls.Add(lblSignedBy, 1, 1);
+            signature.Controls.Add(picSignature, 0, 0);
+            signature.Controls.Add(lblSignedBy, 0, 1);
             this.FormClosed += (s, e) => picSignature.Image?.Dispose();
             return signature;
         }

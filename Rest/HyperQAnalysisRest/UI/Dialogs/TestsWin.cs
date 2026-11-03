@@ -172,7 +172,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			{
 				StoreTests.SavedTestInfo savedTest = (StoreTests.SavedTestInfo)enumerator.Current;
 				string[] rowValues = new string[7];
-				rowValues[0] = savedTest.Date.ToString(BSPAppSettings.DATE_FORMAT);
+				rowValues[0] = savedTest.Date.ToString(BSPAppSettings.DATE_FORMAT, CultureInfo.InvariantCulture);
 				rowValues[1] = savedTest.Id;
 				rowValues[2] = savedTest.LastName;
 				rowValues[3] = savedTest.FirstName;

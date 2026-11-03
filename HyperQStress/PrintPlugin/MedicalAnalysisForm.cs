@@ -84,7 +84,7 @@ namespace PrintPlugin
         private const string QRS_CARD_TITLE = "高频QRS分析结论";
         private const int EXAM_INFO_COLUMN_WIDTH = 300;
         private const int LEAD_COLUMN_WIDTH = 40;
-        private TableLayoutPanel examInfoColumn;    // right column: 检查信息 (row 0), QRS card (row 1)
+        private TableLayoutPanel examInfoColumn;    // right column: 检查信息 (row 0), QRS card (row 1), 签名 (row 2)
         private FlowLayoutPanel riskLevelOptions;   // the risk radio group
 
         // put with the other fields
@@ -330,7 +330,6 @@ namespace PrintPlugin
             txtPositiveCritical = new TextBox();
             Field(qrsFields, 0, 0, "阳性/临界导联:", txtPositiveCritical, "QRSAnalysisResult");
             grpQRSAnalysis = PrintFormStyle.CreateCard(this.Font, "grpQRSAnalysis", QRS_CARD_TITLE, qrsFields);
-            grpQRSAnalysis.Margin = Padding.Empty;
 
             // ---- Risk Level group ----
             rbLowRisk = new RadioButton { Text = "低风险" };
@@ -384,15 +383,18 @@ namespace PrintPlugin
                 grpPatientInfo, grpMeasurements, grpIndicators, grpSTAnalysis, grpRiskLevel);
             leftColumn.Margin = new Padding(0, 0, PrintFormStyle.CardGap, 0);
 
-            // InitReportFormat puts the 检查信息 card into row 0.
+            // Top down: 检查信息 (row 0) and 签名 (row 2), both put in by InitReportFormat, with
+            // the 高频QRS分析结论 card between them; the room left over stays empty at the bottom.
             examInfoColumn = new TableLayoutPanel
             {
                 Name = "examInfoColumn", Dock = DockStyle.Fill,
-                ColumnCount = 1, RowCount = 2, Margin = Padding.Empty
+                ColumnCount = 1, RowCount = 4, Margin = Padding.Empty
             };
             examInfoColumn.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            examInfoColumn.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             examInfoColumn.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            examInfoColumn.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            examInfoColumn.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            examInfoColumn.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             examInfoColumn.Controls.Add(grpQRSAnalysis, 0, 1);
 
             var columns = new TableLayoutPanel
@@ -1063,10 +1065,8 @@ namespace PrintPlugin
 
             try
             {
-                // 2. Create the target reports folder
-                string parentDir = Directory.GetParent(Application.StartupPath).FullName;
-                string reportsDir = Path.Combine(parentDir, "reports");
-                Directory.CreateDirectory(reportsDir);
+                // 2. The report folder (REPORT_DIRECTORY, else ..\reports)
+                string reportsDir = ReportDirectory.Get();
 
                 // 3. Build the output file name
                 string timeStamp = testManager?.AnalysisTestInfo != null
@@ -2072,10 +2072,8 @@ namespace PrintPlugin
 
         public string GetReportOutputPath(TestManager testManager)
         {
-            // (2) ===== target folder  ..\reports  =================================
-            string parentDir = Directory.GetParent(Application.StartupPath).FullName;
-            string reportsDir = Path.Combine(parentDir, "reports");
-            Directory.CreateDirectory(reportsDir); // ok if it already exists
+            // (2) ===== target folder: REPORT_DIRECTORY, else ..\reports =========
+            string reportsDir = ReportDirectory.Get();
 
             // (3) build an output file name:  <Name>_yyyyMMdd_HHmmss.xlsx
             string timeStamp = testManager.AnalysisTestInfo.StartTime.ToString("yyyyMMdd_HHmmss");
@@ -2137,13 +2135,11 @@ namespace PrintPlugin
 
             try
             {
-                // (2) ===== target folder  ..\repors  =================================
-                string parentDir = Directory.GetParent(Application.StartupPath).FullName;
-                string reportsDir = Path.Combine(parentDir, "reports");
-                Directory.CreateDirectory(reportsDir);              // ok if it already exists
+                // (2) ===== target folder: REPORT_DIRECTORY, else ..\reports =========
+                string reportsDir = ReportDirectory.Get();
 
                 // The intermediate report carries the same name as the PDF 保存PDF offers,
-                // so the two files of one test sit next to each other in ..\reports.
+                // so the two files of one test sit next to each other in the report folder.
 
                 DataManager dm = DataManager.GetInstance(); // Ensure DataManager is initialized
 
@@ -2285,13 +2281,10 @@ namespace PrintPlugin
             return PdfSaveLocation.Read(BSPAppSettings.GetPropFile()) ?? GetReportsDir();
         }
 
-        // ..\reports next to the exe folder (created on demand).
+        // The report folder: REPORT_DIRECTORY, else ..\reports next to the exe folder (created on demand).
         private static string GetReportsDir()
         {
-            string parentDir = Directory.GetParent(Application.StartupPath).FullName;
-            string reportsDir = Path.Combine(parentDir, "reports");
-            Directory.CreateDirectory(reportsDir);
-            return reportsDir;
+            return ReportDirectory.Get();
         }
 
         private static string GetDefaultPdfFileName()

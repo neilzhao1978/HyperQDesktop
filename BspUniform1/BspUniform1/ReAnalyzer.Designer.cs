@@ -64,7 +64,7 @@ namespace BspUniform1
             this.ClientSize = new Size(780, 600);
             this.MinimumSize = new Size(640, 420);
             this.FormBorderStyle = FormBorderStyle.Sizable;
-            this.MinimizeBox = false;
+            this.MinimizeBox = true;
             this.ShowIcon = false;
             this.StartPosition = FormStartPosition.CenterParent;
             this.Name = "ReAnalyzer";

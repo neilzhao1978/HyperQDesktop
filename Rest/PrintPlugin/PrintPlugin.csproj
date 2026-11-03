@@ -215,6 +215,7 @@
     <Compile Include="PinyinInitials.cs" />
     <Compile Include="PrintFormStyle.cs" />
     <Compile Include="PrinterChoice.cs" />
+    <Compile Include="ReportDirectory.cs" />
     <Compile Include="ReportLogo.cs" />
     <Compile Include="SuggestionCatalog.cs" />
     <Compile Include="PrintPlugin.cs" />

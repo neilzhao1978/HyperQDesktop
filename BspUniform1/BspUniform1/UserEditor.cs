@@ -64,7 +64,7 @@ namespace BspUniform1
             userCount.Text = string.Format(UserManagementResources.Get("UserCount"), mTable?.Rows.Count ?? 0);
             UserManagementStyle.SetPreview(imagePreview, null);
             selectedUserName.Text = hasSelection ? row["用户名"].ToString() : UserManagementResources.Get("NoSelection");
-            selectedUserRole.Text = hasSelection ? row["角色"].ToString() : "";
+            selectedUserRole.Text = hasSelection ? UserRoles.DisplayName(row["角色"].ToString()) : "";
             imageStatus.Text = UserManagementResources.Get("NoImage");
 
             if (hasSelection)
@@ -160,6 +160,11 @@ namespace BspUniform1
             if (dataGridView1.Columns[e.ColumnIndex].Name == "imageColumn")
             {
                 e.Value = UserManagementResources.Get(string.IsNullOrWhiteSpace(Convert.ToString(e.Value)) ? "NoImage" : "ImageSet");
+                e.FormattingApplied = true;
+            }
+            else if (dataGridView1.Columns[e.ColumnIndex].Name == "roleColumn")
+            {
+                e.Value = UserRoles.DisplayName(Convert.ToString(e.Value));
                 e.FormattingApplied = true;
             }
         }

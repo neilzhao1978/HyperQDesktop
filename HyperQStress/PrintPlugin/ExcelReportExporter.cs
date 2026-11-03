@@ -205,7 +205,7 @@ namespace PrintPlugin
             Set(ws, layout.MedicationCell, _patientData.MedName);
         }
 
-        // 医院名称 / ID / 申请科室 / 门诊号 / 住院号 / 病床号 / 运动方案 / 检查时间 / 检查医生: the
+        // 医院名称 / ID / 申请科室 / 门诊号 / 住院号 / 病床号 / 运动方案 / 检查日期 / 检查医生: the
         // values the form's 检查信息 panel holds (filled from ENS and the test, then editable),
         // written to the cells the report format names for this layout. A field the layout
         // has no cell for is not in the list; an empty value leaves its cell blank.

@@ -51,7 +51,7 @@ namespace HyperQAnalysis.Printouts
 				{
 					startTime = DateTime.Now;
 				}
-				startTimeText = startTime.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm");
+				startTimeText = startTime.ToString(BSPAppSettings.SHORT_DATE_FORMAT + " HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 			}
 			labelName.Text = patientText.Trim() + "      " + startTimeText;
 		}

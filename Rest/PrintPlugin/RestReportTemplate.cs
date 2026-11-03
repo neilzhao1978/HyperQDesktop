@@ -12,7 +12,7 @@ namespace PrintPlugin
     ///           indicator rows 11-16, and two conclusions: 1、常规心电图报告 (A19) plus
     ///           2、高频QRS静息检测报告 (A22).
     ///   Previous - hospital name in the title, ID / 门诊号 /
-    ///           住院号 / 申请科室 / 检查时间, height/weight/BMI on their own row 3 with the
+    ///           住院号 / 申请科室 / 检查日期, height/weight/BMI on their own row 3 with the
     ///           units inside the captions (身高(cm)：) rather than in cells of their own,
     ///           everything below shifted down two rows (parameters in row 9, indicators in
     ///           13-18), and a single 高频QRS静息检测结论 (A20) - the ECG report block is gone.
@@ -196,7 +196,7 @@ namespace PrintPlugin
             PatientWeightCell = "D5",   // caption 体重(kg)： C5
             PatientBmiCell = "G5",      // caption BMI(kg/m2)： F5
             MedicationCell = "B6",      // B6:O6, caption 用药(48h)： A6
-            ExamTimeCell = "I22",       // I22:K22, caption 检查时间： H22
+            ExamTimeCell = "I22",       // I22:K22, caption 检查日期： H22
             DoctorCell = "N22",         // N22:O22, caption 检查医生: M22
 
             RestingHrCell = "B10",      // the "结果" row; captions in row 9

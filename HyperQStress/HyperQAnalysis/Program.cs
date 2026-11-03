@@ -104,6 +104,10 @@ namespace HyperQAnalysis
 				{
 					return;
 				}
+				if (!CheckFreeSpace(args != null && args.Any((string a) => a == "-h"), log))
+				{
+					return;
+				}
 				_ = string.Empty;
 				string ecgFilename = string.Empty;
 				if (args != null && args.Length > 1)
@@ -213,6 +217,42 @@ namespace HyperQAnalysis
 				}
 				EventLog.WriteLogErrorEntry($"{fatalEx.Message}\r\nSOURCE: {fatalEx.Source}\r\nINNER EXCEPTION: {fatalEx.InnerException}");
 			}
+		}
+
+		// The startup check Rest has always had: MIN_DISK_SPACE_MB free on the program's drive and
+		// MIN_RAM_SPACE_MB available memory (bsp.properties; defaults 200 / 20). Below either, a
+		// message and no start; in hidden mode (-h) only the log, so no box blocks a batch run.
+		private static bool CheckFreeSpace(bool hiddenMode, ILog log)
+		{
+			try
+			{
+				int freeDisk = DiskInfo.GetFreeSpace(BSPAppSettings.GetRunDir());
+				if (BSPAppSettings.MinDiskSpaceMb > freeDisk)
+				{
+					log.Warn($"Not started: {freeDisk} MB free disk space, MIN_DISK_SPACE_MB is {BSPAppSettings.MinDiskSpaceMb}");
+					if (!hiddenMode)
+					{
+						GUIUtils.BSPMessageBox.Show(Texts.InsufficientDiskSpace, Texts.InsufficientSpaceTitle, GUIUtils.BSPMessageBox.MessageBoxButtons.OK, GUIUtils.BSPMessageBox.MessageBoxIcon.Error);
+					}
+					return false;
+				}
+				int freeRam = DiskInfo.GetAvailableRAM();
+				if (BSPAppSettings.MinRAMMb > freeRam)
+				{
+					log.Warn($"Not started: {freeRam} MB available RAM, MIN_RAM_SPACE_MB is {BSPAppSettings.MinRAMMb}");
+					if (!hiddenMode)
+					{
+						GUIUtils.BSPMessageBox.Show(Texts.InsufficientRAM, Texts.InsufficientSpaceTitle, GUIUtils.BSPMessageBox.MessageBoxButtons.OK, GUIUtils.BSPMessageBox.MessageBoxIcon.Error);
+					}
+					return false;
+				}
+			}
+			catch (Exception ex)
+			{
+				// The check must never keep the program from starting by itself failing.
+				log.Warn("Free space check skipped: " + ex.Message);
+			}
+			return true;
 		}
 
 		// Writes crashes to the log. A UI-thread exception still gets the standard WinForms

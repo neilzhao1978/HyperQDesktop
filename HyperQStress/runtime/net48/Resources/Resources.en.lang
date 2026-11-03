@@ -154,6 +154,9 @@
 		<Label name="ChangeECGFile" value="Change ECG file" />
 
 		<Label name="RAZThreshold" value="RAZ Threshold:" />
+		<Label name="InsufficientDiskSpace" value="Insufficient disk space" />
+		<Label name="InsufficientRAM" value="Insufficient memory" />
+		<Label name="InsufficientSpaceTitle" value="Error" />
 	</Labels>
 	<Images>
 		<Image name="PrintMenuItem" state="Default" resourceName="PrintMenuItem_en_white" />

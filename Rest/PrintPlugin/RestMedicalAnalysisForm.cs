@@ -963,7 +963,7 @@ namespace PrintPlugin
 
             Dent dent = new Dent();
 
-            var totalArea = dent.CalculateTotalArea(envelope, sigma: 2.0);
+            var totalArea = dent.CalculateTotalArea(envelope, sigma: 2.0, maxPeakRatio: BSPAppSettings.MaxPeakRatio);
 
             Console.WriteLine($"Total significant dent area: {totalArea:F4}");
             return string.Format("{0:f2}", totalArea);
@@ -1914,13 +1914,10 @@ namespace PrintPlugin
             return PdfSaveLocation.Read(BSPAppSettings.GetPropFile()) ?? GetReportsDir();
         }
 
-        // ..\reports next to the exe folder (created on demand).
+        // The report folder: REPORT_DIRECTORY, else ..\reports next to the exe folder (created on demand).
         private static string GetReportsDir()
         {
-            string parentDir = Directory.GetParent(Application.StartupPath).FullName;
-            string reportsDir = Path.Combine(parentDir, "reports");
-            Directory.CreateDirectory(reportsDir);
-            return reportsDir;
+            return ReportDirectory.Get();
         }
 
         private static string GetDefaultPdfFileName()
@@ -2096,10 +2093,8 @@ namespace PrintPlugin
 
             try
             {
-                // 2. Create the target reports folder
-                string parentDir = Directory.GetParent(Application.StartupPath).FullName;
-                string reportsDir = Path.Combine(parentDir, "reports");
-                Directory.CreateDirectory(reportsDir);
+                // 2. The report folder (REPORT_DIRECTORY, else ..\reports)
+                string reportsDir = ReportDirectory.Get();
 
                 // 3. Build the output file name
                 string timeStamp = testManager?.AnalysisTestInfo != null

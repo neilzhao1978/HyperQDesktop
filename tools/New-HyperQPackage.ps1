@@ -15,7 +15,8 @@
   Build order is Stress, Rest, BspUniform1, Stress again: BspUniform1's .sln builds the
   Stress libraries as AnyCPU over the Stress x86 output, the last build puts them back.
   Config/Help/reports come from each analyzer's tracked runtime\ template, never from a
-  live bin folder. Debug symbols and local logs are left out; the log folders are
+  live bin folder, and so do the exe folders' Resources\ (.lang) and Templates\ (report
+  templates, logo), which a build does not refresh once they exist. Debug symbols and local logs are left out; the log folders are
   created empty. Each exe folder carries the app-local x86 VC++ runtime from the
   solutions' libs\vcruntime\, so no VC++ redistributable install is needed. Third-party side tools (bsp.exe, bsp_mi.exe,
   model\, DongShengHisConnector\, ...; ecgview1.exe is replaced by ECGViewer.exe) are not built from this source:
@@ -80,14 +81,28 @@ $packageRoot = Join-Path $OutputDirectory $packageName
 $suite = Join-Path $packageRoot 'HyperBio HyperQ Analyzer'
 $logDirs = @('log', 'Log', 'Logs')
 
-# Analyzer folders: exe folder -> bin\, tracked runtime template -> Config\ Help\ reports\
+# The data folders the runtime template seeds into an exe folder. The build copies them only
+# when a file is missing (EnsureRuntimeFolders), so a bin folder keeps an old copy after the
+# tracked file changed (a report template, a .lang file); the package takes them from the
+# template. DLLs are not overlaid: the rebuilt ones in bin must win over the seeded copies.
+$exeDataDirs = @('Resources', 'Templates')
+function Copy-RuntimeData([string]$ExeData, [string]$ExeFolder) {
+    foreach ($sub in $exeDataDirs) {
+        $src = Join-Path $ExeData $sub
+        if (Test-Path -LiteralPath $src) { Copy-Tree $src (Join-Path $ExeFolder $sub) }
+    }
+}
+
+# Analyzer folders: exe folder -> bin\, tracked runtime template -> Config\ Help\ reports\,
+# and ExeData (what the template puts next to the exe) over bin\Resources and bin\Templates.
 $analyzers = @(
-    @{ Name = 'Analyzer Stress'; Bin = $stressBin; Runtime = Join-Path $stressRoot 'runtime'; LogDir = 'log' },
-    @{ Name = 'Analyzer Rest'; Bin = $restBin; Runtime = Join-Path $restRoot 'runtime'; LogDir = 'Log' }
+    @{ Name = 'Analyzer Stress'; Bin = $stressBin; Runtime = Join-Path $stressRoot 'runtime'; ExeData = Join-Path $stressRoot 'runtime\net48'; LogDir = 'log' },
+    @{ Name = 'Analyzer Rest'; Bin = $restBin; Runtime = Join-Path $restRoot 'runtime'; ExeData = Join-Path $restRoot 'runtime'; LogDir = 'Log' }
 )
 foreach ($a in $analyzers) {
     $target = Join-Path $suite $a.Name
     Copy-Tree $a.Bin (Join-Path $target 'bin') -ExcludeDirs $logDirs
+    Copy-RuntimeData $a.ExeData (Join-Path $target 'bin')
     foreach ($sub in 'Config', 'Help', 'reports') {
         $src = Join-Path $a.Runtime $sub
         $dst = Join-Path $target $sub
@@ -102,6 +117,8 @@ $null = New-Item -ItemType Directory -Path (Join-Path $suite 'Analyzer Rest\bin\
 $system = Join-Path $suite 'System'
 Copy-Tree $launcherBin $system -ExcludeDirs $logDirs
 Copy-Tree $stressBin $system -ExcludeDirs $logDirs -OnlyNew
+# The launcher has no Resources\ or Templates\ of its own; they come from the Stress side.
+Copy-RuntimeData (Join-Path $stressRoot 'runtime\net48') $system
 Copy-Tree (Join-Path $suite 'Analyzer Stress\bin') (Join-Path $system 'stresslib') -ExcludeDirs $logDirs
 Copy-Tree (Join-Path $suite 'Analyzer Rest\bin') (Join-Path $system 'restlib') -ExcludeDirs ($logDirs + 'report')
 foreach ($sub in 'Log', 'Logs', 'Reports', 'stresslib\Log', 'restlib\Log') {

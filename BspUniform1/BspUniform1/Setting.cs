@@ -300,7 +300,7 @@ namespace BspUniform1
             cn.Open();
             SQLiteCommand cmd = new SQLiteCommand();
             cmd.Connection = cn;
-            cmd.CommandText = "CREATE TABLE user(用户名 varchar(16) primary key,密码 varchar(16), 角色 varchar(16) )";
+            cmd.CommandText = "CREATE TABLE user(用户名 varchar(64) primary key,密码 varchar(16), 角色 varchar(16) )";
             cmd.ExecuteNonQuery();
 
             cn.Close();
@@ -325,6 +325,14 @@ namespace BspUniform1
             using (SuggestionEditor suggestionEditor = new SuggestionEditor())
             {
                 suggestionEditor.ShowDialog(this);
+            }
+        }
+
+        private void EditReportLogo_Click(object sender, EventArgs e)
+        {
+            using (ReportLogoEditor reportLogoEditor = new ReportLogoEditor())
+            {
+                reportLogoEditor.ShowDialog(this);
             }
         }
 
