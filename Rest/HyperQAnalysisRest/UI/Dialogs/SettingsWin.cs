@@ -124,9 +124,16 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			set
 			{
 				_dateFormat = value;
+				cbDateFormat.Items.Clear();
+				cbDateFormat.Items.Add("yyyy-MM-dd");
 				cbDateFormat.Items.Add("dd/MM/yyyy");
 				cbDateFormat.Items.Add("MM/dd/yyyy");
-				cbDateFormat.SelectedIndex = ((!(_dateFormat == "dd/MM/yyyy")) ? 1 : 0);
+				// A format typed into bsp.properties by hand is offered as it is, so 确定 keeps it.
+				if (!string.IsNullOrEmpty(_dateFormat) && !cbDateFormat.Items.Contains(_dateFormat))
+				{
+					cbDateFormat.Items.Add(_dateFormat);
+				}
+				cbDateFormat.SelectedItem = _dateFormat;
 			}
 		}
 
@@ -405,9 +412,9 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		public void LoadDefaults()
 		{
-			razThreshold.Text = 49f.ToString();
+			razThreshold.Text = 8f.ToString();
 			cbMinPosLeads.SelectedIndex = 3;
-			cbDateFormat.SelectedItem = "dd/MM/yyyy";
+			cbDateFormat.SelectedItem = "yyyy-MM-dd";
 			cbPowerLine.SelectedIndex = PowerLineIndex(50);
 			textBox2.Text = 200.ToString();
 			_props.ShowDefaults(PropertyDefaults);

@@ -14,7 +14,7 @@ namespace HyperQAnalysisRest.Settings
 		public class Defaults
 		{
 			public const int NUM_LEADS = 12;
-			public const float HQ_RAZThreshold = 49f;
+			public const float HQ_RAZThreshold = 8f;
 			public const float HQ_Borderline = 5f;
 			public const bool HQ_ColorCurves = true;
 			public const bool UseCustomICMI = false;
@@ -724,7 +724,7 @@ namespace HyperQAnalysisRest.Settings
 			LICENSE_ID = "NULL";
 			PWD = "NULL";
 			HQ_NoiseAvg = float.Parse("0");
-			HQ_RAZThreshold = 49f;
+			HQ_RAZThreshold = 8f;
 			HQ_Borderline = 5f;
 			HQ_ColorCurves = true;
 			UseCustomICMI = false;

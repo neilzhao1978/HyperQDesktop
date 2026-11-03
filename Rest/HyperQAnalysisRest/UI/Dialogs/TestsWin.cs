@@ -428,8 +428,8 @@ namespace HyperQAnalysisRest.UI.Dialogs
 				try
 				{
 					CultureInfo provider = new CultureInfo("en-GB", useUserOverride: false);
-					DateTime date1 = DateTime.ParseExact(DateUtils.FixDateChars(e.CellValue1.ToString()), BSPAppSettings.DATE_FORMAT, provider);
-					DateTime date2 = DateTime.ParseExact(DateUtils.FixDateChars(e.CellValue2.ToString()), BSPAppSettings.DATE_FORMAT, provider);
+					DateTime date1 = DateTime.ParseExact(DateUtils.FixDateChars(e.CellValue1.ToString()), DateUtils.FixDateChars(BSPAppSettings.DATE_FORMAT), provider);
+					DateTime date2 = DateTime.ParseExact(DateUtils.FixDateChars(e.CellValue2.ToString()), DateUtils.FixDateChars(BSPAppSettings.DATE_FORMAT), provider);
 					e.SortResult = date1.CompareTo(date2);
 				}
 				catch (Exception message)

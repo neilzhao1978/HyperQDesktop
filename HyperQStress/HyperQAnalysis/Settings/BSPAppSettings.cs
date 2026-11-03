@@ -24,7 +24,7 @@ namespace HyperQAnalysis.Settings
 			public const int FILTER_Powerline = 50;
 			public const bool HQ_ColorCurves = true;
 			public const int PRINT_PAGES = 2;
-			public const string SHORT_DATE_FORMAT = "dd/MM/yyyy";
+			public const string SHORT_DATE_FORMAT = "yyyy-MM-dd";
 		}
 
 		private static readonly ILog _log;
@@ -412,6 +412,11 @@ namespace HyperQAnalysis.Settings
 								PROTOCOL_NAME = settingValue;
 							}
 						}
+						else if (parts.Length == 1 && parts[0].ToUpper().Equals("PROTOCOL"))
+						{
+							// "PROTOCOL" with no value: no default protocol (the template's default).
+							PROTOCOL_NAME = "";
+						}
 					}
 					catch (Exception ex)
 					{
@@ -515,7 +520,7 @@ namespace HyperQAnalysis.Settings
 
 		static BSPAppSettings()
 		{
-			PROTOCOL_NAME = "Bruce";
+			PROTOCOL_NAME = "";
 			_log = LogManager.GetLogger(typeof(BSPAppSettings));
 			LEAD_NAMES = new string[12]
 			{
@@ -534,7 +539,7 @@ namespace HyperQAnalysis.Settings
 			FILTER_Powerline = 50;
 			HQ_ColorCurves = true;
 			PRINT_PAGES = Defaults.PRINT_PAGES;
-			SHORT_DATE_FORMAT = "dd/MM/yyyy";
+			SHORT_DATE_FORMAT = "yyyy-MM-dd";
 			DEFAULT_DATA_DIR = "C:\\Temp";
 			CURRENT_DATA_DIR = "C:\\Temp";
 			LICENSE_ID = "NULL";
