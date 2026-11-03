@@ -482,7 +482,7 @@ namespace PrintPlugin
 
         // Right before the host page prints: publish the form's current values and redraw the
         // page's exam-info labels from them (the page was built before the plugin had them).
-        // Also sets the page order (PRINT_PAGE_ORDER).
+        // Also sets the page order (PRINT_PAGE_ORDER) and the printer chosen in the button bar.
         private void PrepareHostPage()
         {
             PublishExamInfo();
@@ -490,6 +490,7 @@ namespace PrintPlugin
             if (_hostPrintForm != null)
             {
                 _hostPrintForm.ReportPagesFirst = ReportPageOrder.TableFirst();
+                _hostPrintForm.PrinterName = PrinterChoice.Selected(cmbPrinters);
             }
         }
     }

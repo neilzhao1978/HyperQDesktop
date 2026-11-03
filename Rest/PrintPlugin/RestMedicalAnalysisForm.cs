@@ -84,6 +84,7 @@ namespace PrintPlugin
         private Label lblMedRequired;
 
         private Button btnPrint;
+        private ComboBox cmbPrinters;          // the printer for 打印 (PrinterChoice)
         private Button btnSavePdf;
         private Button btnClose;
 
@@ -387,15 +388,18 @@ namespace PrintPlugin
             };
             scroll.Controls.Add(columns);
 
-            // The print job resolves the Windows default printer only when printing.
-            Label defaultPrinterNotice = new Label
+            // ---- Button bar: printer choice on the left, actions on the right ----
+            Label choosePrinter = new Label
             {
-                Text = "使用系统默认打印机",
+                Text = "打印机：",
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
                 ForeColor = PrintFormStyle.Muted,
                 Margin = new Padding(0, 0, 6, 0)
             };
+
+            // 打印 uses this printer; the Windows default printer is left as it is.
+            cmbPrinters = PrinterChoice.CreateBox();
 
             btnPrint = new Button { Name = "btnPrint", Text = "打印" };
             PrintFormStyle.StyleButton(btnPrint, true);
@@ -421,13 +425,15 @@ namespace PrintPlugin
             var footer = new TableLayoutPanel
             {
                 Name = "buttonBar", Dock = DockStyle.Fill, BackColor = Color.White,
-                ColumnCount = 2, RowCount = 1, Padding = new Padding(20, 10, 20, 10), Margin = Padding.Empty
+                ColumnCount = 3, RowCount = 1, Padding = new Padding(20, 10, 20, 10), Margin = Padding.Empty
             };
-            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            footer.Controls.Add(defaultPrinterNotice, 0, 0);
-            footer.Controls.Add(actions, 1, 0);
+            footer.Controls.Add(choosePrinter, 0, 0);
+            footer.Controls.Add(cmbPrinters, 1, 0);
+            footer.Controls.Add(actions, 2, 0);
 
             // Add to form
             var layout = new TableLayoutPanel
@@ -2145,7 +2151,7 @@ namespace PrintPlugin
                     PrepareHostPage();
                     if (this._hostPrintForm != null)
                     {
-                        this._hostPrintForm.Execute(reportDocument); // Silent print to default printer
+                        this._hostPrintForm.Execute(reportDocument); // Silent print to the chosen printer
                     }
                     else if (reportDocument != null)
                     {

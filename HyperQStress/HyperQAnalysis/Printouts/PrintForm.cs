@@ -34,6 +34,10 @@ namespace HyperQAnalysis.Printouts
 		// True: the chained report (table) pages print before the form (waveform) page. Set by
 		// the print plugin from PRINT_PAGE_ORDER in bsp.properties before Execute; default false.
 		public bool ReportPagesFirst { get; set; }
+
+		// The printer for a print job (not a PDF): the one chosen in the print plugin's printer
+		// box, set before Execute. Empty, or not installed, means the Windows default printer.
+		public string PrinterName { get; set; }
 		private const int NUMBER_OF_LEADS = 12;
 		private const int TEMPLATE_LENGTH = 500;
 
@@ -102,6 +106,15 @@ namespace HyperQAnalysis.Printouts
 					}
 					printDocument.PrinterSettings.PrintToFile = true;
 					printDocument.PrinterSettings.PrintFileName = pdfOutputPath;
+				}
+				else if (!string.IsNullOrEmpty(PrinterName))
+				{
+					printDocument.PrinterSettings.PrinterName = PrinterName;
+					if (!printDocument.PrinterSettings.IsValid)
+					{
+						_log.Warn($"Printer '{PrinterName}' is not available; printing to the Windows default printer");
+						printDocument.PrinterSettings = new PrinterSettings();
+					}
 				}
 				if (!printDocument.PrinterSettings.DefaultPageSettings.PaperSize.PaperName.Contains("A4"))
 				{

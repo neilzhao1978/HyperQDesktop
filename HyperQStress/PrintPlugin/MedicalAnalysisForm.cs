@@ -104,7 +104,7 @@ namespace PrintPlugin
         private StressReportTemplate _reportTemplate = StressReportTemplate.Current;
 
         private readonly PrintForm _hostPrintForm;
-        private ComboBox cmbPrinters;          // ← NEW
+        private ComboBox cmbPrinters;          // the printer for 打印 (PrinterChoice)
         private TextBox txtHeight;
         private TextBox txtWeight;
 
@@ -419,33 +419,15 @@ namespace PrintPlugin
             // ---- Button bar: printer choice on the left, actions on the right ----
             Label chooseDefaultPrinter = new Label
             {
-                Text = "修改系统默认打印机：",
+                Text = "打印机：",
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
                 ForeColor = PrintFormStyle.Muted,
                 Margin = new Padding(0, 0, 6, 0)
             };
 
-            // PRINTER  SELECTOR — NEW —
-            cmbPrinters = new ComboBox
-            {
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Anchor = AnchorStyles.Left,
-                Width = 260,
-                Margin = Padding.Empty
-            };
-            // fill with installed devices
-            foreach (string p in PrinterSettings.InstalledPrinters)
-                cmbPrinters.Items.Add(p);
-
-            // select Windows default
-            string def = new PrinterSettings().PrinterName;
-            if (cmbPrinters.Items.Contains(def))
-                cmbPrinters.SelectedItem = def;
-            else if (cmbPrinters.Items.Count > 0)
-                cmbPrinters.SelectedIndex = 0;
-
-            cmbPrinters.SelectedIndexChanged += CmbPrinters_SelectedIndexChanged;
+            // 打印 uses this printer; the Windows default printer is left as it is.
+            cmbPrinters = PrinterChoice.CreateBox();
 
             btnPrint = new Button { Name = "btnPrint", Text = "打印" };
             PrintFormStyle.StyleButton(btnPrint, true);
@@ -2339,29 +2321,6 @@ namespace PrintPlugin
             string baseFileName = $"{tm.PatientInfo.FirstName}_{patientIdPart}";
             return new string(baseFileName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
         }
-
-        private void CmbPrinters_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            string selected = cmbPrinters.SelectedItem as string;
-            if (string.IsNullOrEmpty(selected)) return;
-
-            // Try to make it the system default for the current user
-            if (!SetDefaultPrinter(selected))
-            {
-                int err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
-                MessageBox.Show($"无法设置默认打印机（错误代码 {err}）",
-                                "打印机设置失败",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Warning);
-            }
-            // else success – no UI needed, but you can notify the user if you like
-        }
-
-        // Win32 → sets the per-user default printer
-        [System.Runtime.InteropServices.DllImport("winspool.drv",
-            CharSet = System.Runtime.InteropServices.CharSet.Auto,
-            SetLastError = true)]
-        private static extern bool SetDefaultPrinter(string pszPrinter);
 
         private void BtnClose_Click(object sender, EventArgs e)
         {

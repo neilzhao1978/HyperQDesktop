@@ -39,6 +39,10 @@ namespace HyperQAnalysisRest.Printouts
 		// the print plugin from PRINT_PAGE_ORDER in bsp.properties before Execute; default false.
 		public bool ReportPagesFirst { get; set; }
 
+		// The printer for a print job (not a PDF): the one chosen in the print plugin's printer
+		// box, set before Execute. Empty, or not installed, means the Windows default printer.
+		public string PrinterName { get; set; }
+
 		// Windows' built-in PDF printer driver, used by Execute(continuation, pdfOutputPath).
 		public static readonly string PDF_PRINTER_NAME = "Microsoft Print to PDF";
 
@@ -102,6 +106,15 @@ namespace HyperQAnalysisRest.Printouts
 					}
 					printDocument.PrinterSettings.PrintToFile = true;
 					printDocument.PrinterSettings.PrintFileName = pdfOutputPath;
+				}
+				else if (!string.IsNullOrEmpty(PrinterName))
+				{
+					printDocument.PrinterSettings.PrinterName = PrinterName;
+					if (!printDocument.PrinterSettings.IsValid)
+					{
+						_log.Warn($"Printer '{PrinterName}' is not available; printing to the Windows default printer");
+						printDocument.PrinterSettings = new PrinterSettings();
+					}
 				}
 				if (!printDocument.PrinterSettings.DefaultPageSettings.PaperSize.PaperName.Contains("A4"))
 				{
