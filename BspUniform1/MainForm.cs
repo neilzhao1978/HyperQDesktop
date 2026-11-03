@@ -130,16 +130,12 @@ namespace BspUniform1
             string workpath = Path.GetDirectoryName(hyperqExePath);
             if (hyperqExePath.Contains("HyperQAnalysisRest") )
             {
-                if(!File.Exists(workpath + "\\edan_boying_hq.exe"))
-                {
-                    MessageBox.Show("请将文件转换器复制到可执行文件目录。");
-                    return;
-                }
+                // HyperQAnalysisRest 直接读取 Edan XML，无需先转换文件。
                 pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-                pro.StartInfo.FileName = "edan_boying_hq.exe"; //启动的程序路径
+                pro.StartInfo.FileName = hyperqExePath; //启动的程序路径
                 pro.StartInfo.UseShellExecute = true;
                 pro.StartInfo.Verb = "runas";
-                pro.StartInfo.Arguments = ("-i ") + latestFile + " -t " + @".\template.xml" + " -o " + @".\HyperQAnalysisRest.exe";
+                pro.StartInfo.Arguments = "cn \"" + latestFile + "\"";
                 pro.Start();
                 pro.WaitForExit();
             }

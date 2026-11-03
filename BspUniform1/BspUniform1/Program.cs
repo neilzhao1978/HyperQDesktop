@@ -64,7 +64,7 @@ namespace BspUniform1
         [STAThread]
         static void Main()
         {
-            // Relative paths below - the Logs\ folder, .\template.xml, ./Resources - must mean
+            // Relative paths below - the Logs\ folder, ./Resources - must mean
             // this program's folder however it was started (a shortcut with another "Start in",
             // a command prompt elsewhere). log4net 1.2.10 here resolves its file paths against
             // the working directory, so without this the logs landed wherever the launch came from.

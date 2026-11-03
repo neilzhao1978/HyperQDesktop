@@ -587,7 +587,7 @@ namespace BspUniform1
 
         // 新版 HyperQAnalysisRest 直接读取原始 XML：Edan (FDA-XML) 文件本身同时
         // 包含病人信息和波形数据，席勒文件则需要在命令行上给出同名的 .ful 数据文件。
-        // 因此这里不再调用 edan_boying_hq.exe 生成 new_*.xml / new_*.ful。
+        // 因此这里直接把原始文件交给引擎，不再先转换文件。
         // 开头的 "cn" 是引擎命令行的占位参数：Program.Main 只在参数多于一个时才解析
         // 文件名，并且只在第二个参数之后查找 -h/-p。
         private string buildRestEngineArguments(string targetFile, bool forPrint, bool quiet)
