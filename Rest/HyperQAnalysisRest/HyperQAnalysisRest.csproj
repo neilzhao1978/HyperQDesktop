@@ -91,6 +91,19 @@
       <Visible>false</Visible>
     </None>
   </ItemGroup>
+  <!-- Free Spire.XLS, which draws the print plugin's report pages; see ..\libs\spire\README.md. -->
+  <ItemGroup>
+    <None Include="..\libs\spire\Spire.XLS.dll">
+      <Link>Spire.XLS.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+    <None Include="..\libs\spire\Spire.Pdf.dll">
+      <Link>Spire.Pdf.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
+  </ItemGroup>
   <!-- SQLite for the print plugin's medicine list (user.db); see ..\libs\sqlite\README.md. -->
   <ItemGroup>
     <None Include="..\libs\sqlite\System.Data.SQLite.dll">

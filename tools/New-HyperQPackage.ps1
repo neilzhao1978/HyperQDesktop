@@ -184,6 +184,10 @@ $required = @(
 foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'System\stresslib', 'System\restlib') {
     $required += "$exeDir\msvcp140.dll", "$exeDir\vcruntime140.dll"
 }
+# Free Spire.XLS draws the print plugin's report pages (each analyzer's libs\spire\).
+foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System\stresslib', 'System\restlib') {
+    $required += "$exeDir\Spire.XLS.dll", "$exeDir\Spire.Pdf.dll"
+}
 $missing = @($required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $suite $_)) })
 if ($missing.Count) { throw "Missing package files:`n  " + ($missing -join "`n  ") }
 # ECGViewer was a library before 2026-10-31; the CLR would load a leftover ECGViewer.dll

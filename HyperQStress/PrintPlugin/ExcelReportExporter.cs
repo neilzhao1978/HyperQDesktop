@@ -134,47 +134,10 @@ namespace PrintPlugin
             return new ExcelReportPrintDocument(RenderToImages(filePath));
         }
 
-        // Renders every printable page of the workbook to an image.
+        // Renders every printable page of the workbook to an image (Free Spire.XLS, in 宋体).
         private static List<System.Drawing.Image> RenderToImages(string filePath)
         {
-            ExcelFile wb = ExcelFile.Load(filePath);
-            ReportFont.Apply(wb);   // also for a report written before the font was forced
-
-            var pages = new List<System.Drawing.Image>();
-            var options = new ImageSaveOptions(ImageSaveFormat.Tiff)
-            {
-                PageCount = int.MaxValue,   // all pages into one multi-frame TIFF
-                DpiX = 200,
-                DpiY = 200
-            };
-
-            using (var ms = new MemoryStream())
-            {
-                wb.Save(ms, options);
-                ms.Position = 0;
-
-                using (var tiff = System.Drawing.Image.FromStream(ms))
-                {
-                    var dimension = new System.Drawing.Imaging.FrameDimension(tiff.FrameDimensionsList[0]);
-                    int frameCount = tiff.GetFrameCount(dimension);
-                    for (int i = 0; i < frameCount; i++)
-                    {
-                        tiff.SelectActiveFrame(dimension, i);
-
-                        // Re-draw each frame onto a plain 24bpp white bitmap: some
-                        // PDF printer drivers mishandle the pixel formats GDI+
-                        // reports for TIFF frames, producing broken output.
-                        var page = new System.Drawing.Bitmap(tiff.Width, tiff.Height,
-                            System.Drawing.Imaging.PixelFormat.Format24bppRgb);
-                        using (var g = System.Drawing.Graphics.FromImage(page))
-                        {
-                            g.Clear(System.Drawing.Color.White);
-                            g.DrawImage(tiff, 0, 0, tiff.Width, tiff.Height);
-                        }
-                        pages.Add(page);
-                    }
-                }
-            }
+            List<System.Drawing.Image> pages = ReportPages.Render(filePath);
 
             _log.Info($"Rendered {pages.Count} report page(s) from {filePath}");
             return pages;

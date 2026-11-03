@@ -39,6 +39,14 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\libs\HyperQAnalysisRest.exe</HintPath>
     </Reference>
+    <Reference Include="Spire.XLS">
+      <HintPath>..\libs\spire\Spire.XLS.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Spire.Pdf">
+      <HintPath>..\libs\spire\Spire.Pdf.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="System.Data.SQLite">
       <HintPath>..\libs\sqlite\System.Data.SQLite.dll</HintPath>
       <Private>False</Private>
@@ -151,6 +159,7 @@
     <Compile Include="PrinterChoice.cs" />
     <Compile Include="ReportDirectory.cs" />
     <Compile Include="ReportFont.cs" />
+    <Compile Include="ReportPages.cs" />
     <Compile Include="ReportLogo.cs" />
     <Compile Include="SuggestionCatalog.cs" />
     <Compile Include="WaveformCatalog.cs" />
