@@ -84,7 +84,7 @@ namespace PrintPlugin
         private const string QRS_CARD_TITLE = "高频QRS分析结论";
         private const int EXAM_INFO_COLUMN_WIDTH = 300;
         private const int LEAD_COLUMN_WIDTH = 40;
-        private TableLayoutPanel examInfoColumn;    // right column: 检查信息 (row 0), QRS card (row 1), 签名 (row 2)
+        private TableLayoutPanel examInfoColumn;    // right column: 检查信息 (row 0), QRS card (row 1), 签名 at the bottom (row 3)
         private FlowLayoutPanel riskLevelOptions;   // the risk radio group
 
         // put with the other fields
@@ -383,8 +383,9 @@ namespace PrintPlugin
                 grpPatientInfo, grpMeasurements, grpIndicators, grpSTAnalysis, grpRiskLevel);
             leftColumn.Margin = new Padding(0, 0, PrintFormStyle.CardGap, 0);
 
-            // Top down: 检查信息 (row 0) and 签名 (row 2), both put in by InitReportFormat, with
-            // the 高频QRS分析结论 card between them; the room left over stays empty at the bottom.
+            // Top down: 检查信息 (row 0, put in by InitReportFormat) and the 高频QRS分析结论 card;
+            // the room left over (row 2) stays empty, so the 签名 card (row 3, InitReportFormat)
+            // sits at the bottom of the column, level with the last card on the left.
             examInfoColumn = new TableLayoutPanel
             {
                 Name = "examInfoColumn", Dock = DockStyle.Fill,
@@ -393,8 +394,8 @@ namespace PrintPlugin
             examInfoColumn.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             examInfoColumn.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             examInfoColumn.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            examInfoColumn.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             examInfoColumn.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            examInfoColumn.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             examInfoColumn.Controls.Add(grpQRSAnalysis, 0, 1);
 
             var columns = new TableLayoutPanel
@@ -1782,7 +1783,8 @@ namespace PrintPlugin
             return maxRMS;
         }
 
-        // order in which shapes are rotated
+        // The waveform names when the launcher's user.db has no list (设置 → 运动波形管理):
+        // the shapes the row used to cycle through.
         private static readonly string[] _waveCycle =
             { CurveShape.L.ToString(), CurveShape.U.ToString(),
                 CurveShape.V.ToString(),CurveShape.bV.ToString(), CurveShape.Other.ToLocalizedString() };
@@ -1797,20 +1799,22 @@ namespace PrintPlugin
 
             if (!rowItem.Name.Contains("波形")) return;
 
-            // current value
-            DataGridViewCell cell = dgvIndicators.Rows[e.RowIndex].Cells[e.ColumnIndex];
-            string current = cell.Value as string ?? string.Empty;
+            // A dropdown of the waveform names under the cell; the pick is written below.
+            int rowIndex = e.RowIndex, columnIndex = e.ColumnIndex;
+            WaveformPicker.Show(dgvIndicators, rowIndex, columnIndex,
+                WaveformCatalog.Load(WaveformCatalog.STRESS, _waveCycle),
+                next => SetWaveform(rowItem, rowIndex, columnIndex, next));
+        }
 
-            // compute next shape in the cycle
-            int idx = Array.IndexOf(_waveCycle, current);
-            int nextIdx = (idx + 1) % _waveCycle.Length;
-            string next = _waveCycle[nextIdx];
+        private void SetWaveform(DataItem rowItem, int rowIndex, int columnIndex, string next)
+        {
+            DataGridViewCell cell = dgvIndicators.Rows[rowIndex].Cells[columnIndex];
 
             // --- 1. update UI ---
             cell.Value = next;
 
             // --- 2. keep the bound DataItem in sync ----------------------------
-            string colName = dgvIndicators.Columns[e.ColumnIndex].Name;   // e.g. "V3"
+            string colName = dgvIndicators.Columns[columnIndex].Name;   // e.g. "V3"
             switch (colName)
             {
                 case "I": rowItem.IValue = next; break;

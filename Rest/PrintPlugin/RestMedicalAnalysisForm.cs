@@ -1480,6 +1480,8 @@ namespace PrintPlugin
             }
         }
 
+        // The waveform names when the launcher's user.db has no list (设置 → 静息波形管理):
+        // the shapes the row used to cycle through.
         private static readonly string[] _waveCycle =
         {
             CurveShape.单峰.ToLocalizedString(),
@@ -1497,16 +1499,20 @@ namespace PrintPlugin
             var rowItem = dataSource[e.RowIndex];
             if (!string.Equals(rowItem.Name, "高频QRS波形", StringComparison.Ordinal)) return;
 
-            DataGridViewCell cell = dgvIndicators.Rows[e.RowIndex].Cells[e.ColumnIndex];
-            string current = cell.Value as string ?? string.Empty;
+            // A dropdown of the waveform names under the cell; the pick is written below.
+            int rowIndex = e.RowIndex, columnIndex = e.ColumnIndex;
+            WaveformPicker.Show(dgvIndicators, rowIndex, columnIndex,
+                WaveformCatalog.Load(WaveformCatalog.REST, _waveCycle),
+                next => SetWaveform(rowItem, rowIndex, columnIndex, next));
+        }
 
-            int idx = Array.IndexOf(_waveCycle, current);
-            int nextIdx = (idx + 1) % _waveCycle.Length;
-            string next = _waveCycle[nextIdx];
+        private void SetWaveform(DataItem rowItem, int rowIndex, int columnIndex, string next)
+        {
+            DataGridViewCell cell = dgvIndicators.Rows[rowIndex].Cells[columnIndex];
 
             cell.Value = next;
 
-            string colName = dgvIndicators.Columns[e.ColumnIndex].Name;
+            string colName = dgvIndicators.Columns[columnIndex].Name;
             switch (colName)
             {
                 case "I": rowItem.IValue = next; break;

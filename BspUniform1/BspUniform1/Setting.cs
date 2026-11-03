@@ -328,6 +328,22 @@ namespace BspUniform1
             }
         }
 
+        private void EditStressWaveforms_Click(object sender, EventArgs e)
+        {
+            using (WaveformEditor waveformEditor = new WaveformEditor(WaveformCatalog.STRESS))
+            {
+                waveformEditor.ShowDialog(this);
+            }
+        }
+
+        private void EditRestWaveforms_Click(object sender, EventArgs e)
+        {
+            using (WaveformEditor waveformEditor = new WaveformEditor(WaveformCatalog.REST))
+            {
+                waveformEditor.ShowDialog(this);
+            }
+        }
+
         private void EditReportLogo_Click(object sender, EventArgs e)
         {
             using (ReportLogoEditor reportLogoEditor = new ReportLogoEditor())

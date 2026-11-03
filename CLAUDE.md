@@ -95,6 +95,7 @@ The top-level `BspUniform1\*.cs` and `BspUniform1\BspUniform1.csproj` (FreeSql/D
   - The `user.db` committed at the repo root is a different, older database: SQLCipher 3 encrypted with the key in `DbConn`, holding `UserInfo` / `LicenseInfo` tables from the old `Entities` project. The current launcher cannot use it.
   - **Medicine list (2026-10-29):** table `medicine(id, 药品名称, 拼音首字母)`, created with a default list of common cardiac drugs at startup and edited in 设置 → 药品管理. The analyzers' print plugins read it read-only for the 48小时内用药 dropdown (pinyin-initial search). They find `user.db` through `USER_DB_PATH` in their `bsp.properties`, else in the package layout (`SystemSer.db`), and ship `System.Data.SQLite` from `libssqlite`. Details in each analyzer's CLAUDE.md.
   - **Suggestion list (2026-10-29):** table `suggestion(ID, TYPE, DESCRIPTION, TEST_TYPE, SORT_ORDER)` (`TEST_TYPE` = `STRESS` / `REST`) replaces the analyzers' `Sdiagnosis.xlsx` / `Rdiagnosis.xlsx` for the print window's 显示建议>> list. The launcher imports those files on first start and edits the table in 设置 → 建议管理; the plugins read it read-only and fall back to the Excel file when there is no `user.db`.
+  - **Waveform lists (2026-11-03):** table `waveform(ID, TEST_TYPE, NAME, SORT_ORDER)` (`TEST_TYPE` = `STRESS` / `REST`) holds the values of the print windows' lead-table waveform row (Stress 高频QRS时间-强度曲线(波形), Rest 高频QRS波形). The launcher creates it at startup with the values the rows used to cycle through (Stress L, U, V, bV, 其他; Rest 单峰, 双峰, 三峰, 多峰, 平直, 拖尾; `WaveformCatalog.cs`) and edits it in 设置 → 数据管理 → 运动波形管理 / 静息波形管理 (`WaveformEditor.cs`: add, rename, delete, 上移 / 下移). In the print windows a click on a waveform cell now opens a dropdown of that list under the cell (`PrintPlugin\WaveformPicker.cs` and `WaveformCatalog.cs`, the same in both plugins; read read-only each time); a value the list lacks is offered first so it can be kept. Without the table the built-in list is used.
 - `LicenseToolWindow` / `License.cs`: the launcher's own license. It clones a private Git repository (LibGit2Sharp) into `<exeDir>\License\` and reads and pushes `license.txt` / `addlicense.txt` per machine code. A connectivity probe targets `hyperq.xyz`.
 
 **Caveats noticed while reading:**
@@ -198,7 +199,7 @@ The print plugins fill `Templates\Sprint_template.xlsx` (Stress) and `Templates\
   - `IStressReportFactory` creates the layout, the exam-information fields, the writer (`ExcelReportExporter`) and the reader (`StressExcelReportImporter`) of one format.
   - The format is chosen in `bsp.properties` with `REPORT_FORMAT` (default `Sprint`) and `REPORT_TEMPLATE` (default `Sprint_template.xlsx`, under `Templates\`, or a full path).
   - To add a format, implement the interface and register it in `StressReportFactories`.
-- **The form's 检查信息 panel** (`MedicalAnalysisForm.ExamInfo.cs`) is built from the format's field list: 医院名称, 申请科室, 门诊号, 住院号, 病床号, 运动方案, BMI, 检查日期 and 检查医生 for the current template.
+- **The form's 检查信息 panel** (`MedicalAnalysisForm.ExamInfo.cs`) is built from the format's field list: 医院名称, 申请科室, 门诊号, 住院号, 病床号, 运动方案, BMI, 检查时间 and 检查医生 for the current template.
   - ENS only fills fields that are still empty, so values from the recording, the analysis or a saved report win.
   - ENS also fills age, height and weight, and resting HR, max HR and exercise time, when the analysis lacks them.
   - For a new report, the ST remark is built from Edan's `stress_st_*` / METs / Duke / stop reason.
@@ -215,7 +216,7 @@ The print plugins fill `Templates\Sprint_template.xlsx` (Stress) and `Templates\
 - **Rest carries the same design (2026-10-26).**
   - **Reader:** `EnsExamKey`, `EnsExamRecord` and `EnsDbReader` live in `Rest\HyperQAnalysisRest\Ens\`, inside the exe's assembly for historical reasons. The connection lifetime and lookup timing are the same as Stress's. The record adds `heart_rate`.
   - **Factory:** `PrintPlugin\RestReportFactory.cs`. The format is `Rprint`, selected with `REPORT_FORMAT` / `REPORT_TEMPLATE` in Rest's own `bsp.properties`. It has no reader product, because the Rest form doesn't reload saved reports.
-  - **Panel:** `RestMedicalAnalysisForm.ExamInfo.cs` shows 医院名称, 申请科室, 门诊号, 住院号, 病床号, 检查日期 and 检查医生 (N22). BMI stays in the form's own box.
+  - **Panel:** `RestMedicalAnalysisForm.ExamInfo.cs` shows 医院名称, 申请科室, 门诊号, 住院号, 病床号, 检查时间 and 检查医生 (N22). BMI stays in the form's own box.
   - **Analyzer side:** `ExamInfo`, `SetExamInfo`, `HeaderForm.RefreshExamInfo` and `PrintForm.RefreshExamInfo` mirror the Stress analyzer.
   - **Rest-only fills:** 常规心电图报告 comes from the matched exam's `diag_result`; it used to be looked up by patient name when the form was constructed. 静息心率 falls back to `heart_rate`, which fixes the long-standing 0 for reopened tests.
   - **Rest exam ids:** they often can't be derived from the patient id. The sample rest file's exam id is `2026080600076` for patient `202602110003`, so the timepointEvent code is required.
@@ -261,7 +262,7 @@ The analyzers' dialogs used to be skinned: borderless windows drawn from stretch
 - **Not changed:** the main window and its menu. Their captions are painted into the button images (see the menu-button README).
 - **Dialog layout (2026-10-28):** `GUIUtilsDialogLayout.cs` (the same file in both repos) now lays every popup out like a Windows dialog: system font, white content with aligned caption/field columns, a grey button bar with the buttons on the right, standard grids, Windows icons in the message box, and resizable list dialogs. Each dialog ends its constructor with `LayoutDialog()` and keeps its control names and events. Details are in `HyperQStressCLAUDE.md`.
 
-**Main-window patient panel (2026-10-28):** Stress now uses Rest's design. One aligned table holds four rows: ID/姓名/年龄/性别/检查日期; 医院名称/申请科室/门诊号/住院号/病床号; 身高/体重/运动方案/运动持续时间/最大心率/高频QRS时限; and the 检查结果 line. Details are in `HyperQStress\CLAUDE.md`.
+**Main-window patient panel (2026-10-28):** Stress now uses Rest's design. One aligned table holds four rows: ID/姓名/年龄/性别/检查时间; 医院名称/申请科室/门诊号/住院号/病床号; 身高/体重/运动方案/运动持续时间/最大心率/高频QRS时限; and the 检查结果 line. Details are in `HyperQStress\CLAUDE.md`.
 
 **Rest lead concerns (2026-10-28):** Rest's 检查结果 line also lists the print form's 一级关注 / 二级关注 / 噪声导联, from one shared rule in `RestHyperQAnalysisResteadconcerns.cs`. details are in `restclaude.md`.
 
@@ -304,7 +305,7 @@ Every program writes one log file per day; a new file starts automatically at mi
 
 ## Printed summary page (2026-10-28)
 
-The analyzers' own report page (the page before the plugin's xlsx pages) now has the hospital name above the title and four rows like the main window's panel: ID/姓名/年龄/性别/检查日期; 申请科室/门诊号/住院号/病床号; 身高/体重/(Stress) 运动方案/运动持续时间/最大心率 or (Rest) 心率/高频QRS时限; 检查结果. Layout: `Printouts\InfoGrid.cs` (same file in both) and `HeaderForm.ArrangeInfo`. Stress no longer prints the 高频QRS时间强度变化 table, and its lead charts print with the phase backgrounds (pre-exercise lavender, exercise yellow, recovery green; `GUIUtils\BackgroundMarkerGraph.Copy`). Details in each analyzer's CLAUDE.md.
+The analyzers' own report page (the page before the plugin's xlsx pages) now has the hospital name above the title and four rows like the main window's panel: ID/姓名/年龄/性别/检查时间; 申请科室/门诊号/住院号/病床号; 身高/体重/(Stress) 运动方案/运动持续时间/最大心率 or (Rest) 心率/高频QRS时限; 检查结果. Layout: `Printouts\InfoGrid.cs` (same file in both) and `HeaderForm.ArrangeInfo`. **Stress since 2026-11-03:** four columns over five rows instead - ID/姓名/年龄/性别; 检查时间/申请科室/身高/体重; 门诊号/住院号/病床号/运动方案; 运动持续时间/最大心率/高频QRS时限; 检查结果 - so that 门诊号, 住院号 and 病床号 each have a column with room for 16 characters (`InfoGrid.Reserve`, `HeaderForm.VISIT_NUMBER_LENGTH`); six columns with that room do not fit the page. Rest keeps its four rows in five columns, which fit with the same 16-character room for the three numbers. Stress no longer prints the 高频QRS时间强度变化 table, and its lead charts print with the phase backgrounds (pre-exercise lavender, exercise yellow, recovery green; `GUIUtils\BackgroundMarkerGraph.Copy`). Details in each analyzer's CLAUDE.md.
 
 ## Printed page order (2026-10-30)
 

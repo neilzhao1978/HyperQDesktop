@@ -147,6 +147,10 @@ namespace BspUniform1
                 resources.GetString("MedicinesDescription"), this.EditMedicines_Click));
             AddToPage(databasePage, CreateDatabaseTile("suggestionsTile", resources.GetString("ManageSuggestions"),
                 resources.GetString("SuggestionsDescription"), this.EditSuggestions_Click));
+            AddToPage(databasePage, CreateDatabaseTile("stressWaveformsTile", resources.GetString("ManageStressWaveforms"),
+                resources.GetString("StressWaveformsDescription"), this.EditStressWaveforms_Click));
+            AddToPage(databasePage, CreateDatabaseTile("restWaveformsTile", resources.GetString("ManageRestWaveforms"),
+                resources.GetString("RestWaveformsDescription"), this.EditRestWaveforms_Click));
             AddToPage(databasePage, CreateDatabaseTile("reportLogoTile", resources.GetString("ManageReportLogo"),
                 resources.GetString("ReportLogoDescription"), this.EditReportLogo_Click));
 

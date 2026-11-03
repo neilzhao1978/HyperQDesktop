@@ -20,6 +20,16 @@ namespace HyperQAnalysisRest.Printouts
 		private const float MIN_VALUE_WIDTH = 40f;
 		private const string COLON = "：";
 
+		/// <summary>
+		/// Keeps the value's column at least as wide as <paramref name="characters"/> digits,
+		/// whatever the label holds now: for values whose length is not known when the page
+		/// is laid out (门诊号, 住院号, 病床号 come from the HIS / ENS).
+		/// </summary>
+		public static void Reserve(Label value, int characters)
+		{
+			value.Tag = new string('8', characters);
+		}
+
 		/// <summary>"年龄: " and "医院名称" both become "年龄：" / "医院名称：".</summary>
 		public static string Caption(string text)
 		{
@@ -74,14 +84,25 @@ namespace HyperQAnalysisRest.Printouts
 			}
 		}
 
-		// In the printer's units (1/100 inch), which is what the label locations are drawn in.
+		// In the printer's units (1/100 inch), which is what the label locations are drawn in;
+		// at least the width Reserve asked for.
 		private static float Measure(Graphics graphics, Label label)
 		{
-			if (string.IsNullOrEmpty(label.Text))
+			float width = MeasureText(graphics, label.Text, label.Font);
+			if (label.Tag is string reserved)
+			{
+				width = Math.Max(width, MeasureText(graphics, reserved, label.Font));
+			}
+			return width;
+		}
+
+		private static float MeasureText(Graphics graphics, string text, Font font)
+		{
+			if (string.IsNullOrEmpty(text))
 			{
 				return 0f;
 			}
-			return graphics.MeasureString(label.Text, label.Font).Width * 100f / graphics.DpiX;
+			return graphics.MeasureString(text, font).Width * 100f / graphics.DpiX;
 		}
 	}
 }

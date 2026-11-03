@@ -152,6 +152,8 @@
     <Compile Include="ReportDirectory.cs" />
     <Compile Include="ReportLogo.cs" />
     <Compile Include="SuggestionCatalog.cs" />
+    <Compile Include="WaveformCatalog.cs" />
+    <Compile Include="WaveformPicker.cs" />
     <Compile Include="PrintPlugin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Util.cs" />

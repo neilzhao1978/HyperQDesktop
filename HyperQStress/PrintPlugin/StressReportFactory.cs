@@ -21,7 +21,7 @@ namespace PrintPlugin
         BedNo,          // 病床号
         Protocol,       // 运动方案
         Bmi,            // BMI, calculated from height and weight
-        ExamTime,       // 检查日期
+        ExamTime,       // 检查时间
         Doctor          // 检查医生
     }
 
@@ -129,7 +129,7 @@ namespace PrintPlugin
             Add(fields, ExamInfoField.BedNo, "病床号", layout.BedNoCell);
             Add(fields, ExamInfoField.Protocol, "运动方案", layout.TestProtocolCell);
             Add(fields, ExamInfoField.Bmi, "BMI(kg/m2)", layout.PatientBmiCell, calculated: true);
-            Add(fields, ExamInfoField.ExamTime, "检查日期", layout.ExamTimeCell);
+            Add(fields, ExamInfoField.ExamTime, "检查时间", layout.ExamTimeCell);
             Add(fields, ExamInfoField.Doctor, "检查医生", layout.DoctorCell);
             return fields;
         }

@@ -93,6 +93,7 @@ namespace BspUniform1
             DbConn.EnsureUserTable();
             MedicineCatalog.EnsureTable(DbConn.DBFile);
             SuggestionCatalog.EnsureTable(DbConn.DBFile);
+            WaveformCatalog.EnsureTable(DbConn.DBFile);
             LoginForm loginForm = new LoginForm();
             loginForm.ShowDialog();
 

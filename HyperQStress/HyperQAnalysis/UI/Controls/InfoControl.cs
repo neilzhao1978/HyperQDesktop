@@ -7,7 +7,7 @@ namespace HyperQAnalysis.UI.Controls
 {
 	// The patient panel above the lead graphs, in the style of Rest's (2026-10-28): one table
 	// holds every caption/value pair, so all rows share column boundaries.
-	//   row 0  ID, 姓名, 年龄, 性别, 检查日期
+	//   row 0  ID, 姓名, 年龄, 性别, 检查时间
 	//   row 1  医院名称, 申请科室, 门诊号, 住院号, 病床号
 	//   row 2  身高, 体重, 运动方案, 运动持续时间, 最大心率, 高频QRS时限
 	//   row 3  检查结果 (HyperQ result, description and positive leads on one line)

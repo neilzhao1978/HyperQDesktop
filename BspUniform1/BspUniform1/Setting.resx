@@ -157,6 +157,10 @@
   <data name="SuggestionsDescription" xml:space="preserve"><value>打印窗口“显示建议”中的结论建议，运动负荷与静息各一套。</value></data>
   <data name="ManageReportLogo" xml:space="preserve"><value>报告 LOGO</value></data>
   <data name="ReportLogoDescription" xml:space="preserve"><value>分析程序报告左上角的 LOGO：可上传本院 LOGO，也可设为不显示。</value></data>
+  <data name="ManageStressWaveforms" xml:space="preserve"><value>运动波形管理</value></data>
+  <data name="StressWaveformsDescription" xml:space="preserve"><value>运动分析打印窗口中“高频QRS时间-强度曲线(波形)”的下拉选项。</value></data>
+  <data name="ManageRestWaveforms" xml:space="preserve"><value>静息波形管理</value></data>
+  <data name="RestWaveformsDescription" xml:space="preserve"><value>静息分析打印窗口中“高频QRS波形”的下拉选项。</value></data>
   <data name="PathNotSet" xml:space="preserve"><value>未设置</value></data>
   <data name="PathFound" xml:space="preserve"><value>{0}</value></data>
   <data name="PathMissing" xml:space="preserve"><value>未找到：{0}</value></data>

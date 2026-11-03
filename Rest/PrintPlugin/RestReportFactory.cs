@@ -19,7 +19,7 @@ namespace PrintPlugin
         OutpatientNo,   // 门诊号
         InpatientNo,    // 住院号
         BedNo,          // 病床号
-        ExamTime,       // 检查日期
+        ExamTime,       // 检查时间
         Doctor          // 检查医生
     }
 
@@ -112,7 +112,7 @@ namespace PrintPlugin
             Add(fields, ExamInfoField.OutpatientNo, "门诊号", layout.OutpatientNoCell);
             Add(fields, ExamInfoField.InpatientNo, "住院号", layout.InpatientNoCell);
             Add(fields, ExamInfoField.BedNo, "病床号", layout.BedNoCell);
-            Add(fields, ExamInfoField.ExamTime, "检查日期", layout.ExamTimeCell);
+            Add(fields, ExamInfoField.ExamTime, "检查时间", layout.ExamTimeCell);
             Add(fields, ExamInfoField.Doctor, "检查医生", layout.DoctorCell);
             return fields;
         }

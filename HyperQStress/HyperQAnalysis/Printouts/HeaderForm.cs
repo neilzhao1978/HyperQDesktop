@@ -38,7 +38,7 @@ namespace HyperQAnalysis.Printouts
 		protected Label labelOutpatientNo;
 		protected Label bspLabelInpatient;
 		protected Label labelInpatientNo;
-		// The fields the four-row patient block adds (ID / 姓名 / 检查日期, 病床号, 检查结果),
+		// The fields the four-row patient block adds (ID / 姓名 / 检查时间, 病床号, 检查结果),
 		// made in CreateInfoLabels with the fonts of the designer's caption and value labels.
 		protected Label bspLabelPatientId;
 		protected Label labelPatientId;
@@ -52,15 +52,17 @@ namespace HyperQAnalysis.Printouts
 		protected Label labelResult;
 
 		// The patient block (ArrangeInfo), in form units: the hospital name on its own line above
-		// the report title, then four rows - ID/姓名/年龄/性别/检查日期; 申请科室/门诊号/住院号/
-		// 病床号; 身高/体重/运动方案/运动持续时间/最大心率/高频QRS时限; 检查结果 - above the
-		// lead charts (y=261). The width is that of the chart grid.
+		// the report title, then five rows in four columns - ID/姓名/年龄/性别; 检查时间/申请科室/
+		// 身高/体重; 门诊号/住院号/病床号/运动方案; 运动持续时间/最大心率/高频QRS时限; 检查结果 -
+		// above the lead charts (y=261). The width is that of the chart grid.
 		private const int INFO_LEFT = 88;
 		private const int INFO_RIGHT = 1020;
 		private const int HOSPITAL_TOP = 46;
 		private const int TITLE_TOP = 72;
 		private const int ROWS_TOP = 106;
 		private const int ROW_HEIGHT = 26;
+		// The longest 门诊号 / 住院号 / 病床号 the block keeps room for.
+		private const int VISIT_NUMBER_LENGTH = 16;
 
 		public HeaderForm()
 		{
@@ -165,7 +167,7 @@ namespace HyperQAnalysis.Printouts
 			labelSummaryDesc.Visible = false;
 			labelSummaryDesc.Text = "";
 			labelQRS.Text = TestManager.GetInstance().GetQRSDuration() + $" {Texts.Milliseconds}";
-			// ID, 姓名, 检查日期 and 检查结果 read exactly as on the main window's patient panel.
+			// ID, 姓名, 检查时间 and 检查结果 read exactly as on the main window's patient panel.
 			labelPatientId.Text = MainWindowLabel(appWin, "patientId")?.Text ?? testManager.ShortPatientId;
 			labelPatientName.Text = MainWindowLabel(appWin, "patientDisplayName")?.Text ?? "";
 			labelExamTime.Text = MainWindowLabel(appWin, "examinationTime")?.Text ?? "";
@@ -208,11 +210,18 @@ namespace HyperQAnalysis.Printouts
 			labelHospitalName.Location = new Point(INFO_LEFT, HOSPITAL_TOP);
 			labelHeader.Location = new Point(INFO_LEFT, TITLE_TOP);
 			bspLabelPrt.Text = Texts.ExerciseProtocol;
-			Label[][] rows = new Label[4][]
+			// 门诊号, 住院号 and 病床号 come from the HIS / ENS and may be up to 16 characters, so
+			// each has a column of its own with that much room (InfoGrid.Reserve). Six columns
+			// with that room do not fit the page, so the block has four columns over five rows.
+			InfoGrid.Reserve(labelOutpatientNo, VISIT_NUMBER_LENGTH);
+			InfoGrid.Reserve(labelInpatientNo, VISIT_NUMBER_LENGTH);
+			InfoGrid.Reserve(labelBedNo, VISIT_NUMBER_LENGTH);
+			Label[][] rows = new Label[5][]
 			{
-				new Label[10] { bspLabelPatientId, labelPatientId, bspLabelPatientName, labelPatientName, bspLabelage, labelAge, bspLabelgen, labelGender, bspLabelExamTime, labelExamTime },
-				new Label[8] { bspLabelDept, labelDepartment, bspLabelOutpatient, labelOutpatientNo, bspLabelInpatient, labelInpatientNo, bspLabelBedNo, labelBedNo },
-				new Label[12] { bspLabelH, labelHeight, bspLabelW, labelWeight, bspLabelPrt, topLabelProtocol_off, bspLabeldur, labelDuration, bspLabelmHR, labelMaxHRHeader, labelRepQRSDur, labelQRS },
+				new Label[8] { bspLabelPatientId, labelPatientId, bspLabelPatientName, labelPatientName, bspLabelage, labelAge, bspLabelgen, labelGender },
+				new Label[8] { bspLabelExamTime, labelExamTime, bspLabelDept, labelDepartment, bspLabelH, labelHeight, bspLabelW, labelWeight },
+				new Label[8] { bspLabelOutpatient, labelOutpatientNo, bspLabelInpatient, labelInpatientNo, bspLabelBedNo, labelBedNo, bspLabelPrt, topLabelProtocol_off },
+				new Label[6] { bspLabeldur, labelDuration, bspLabelmHR, labelMaxHRHeader, labelRepQRSDur, labelQRS },
 				new Label[2] { bspLabelResult, labelResult }
 			};
 			foreach (Label[] row in rows)

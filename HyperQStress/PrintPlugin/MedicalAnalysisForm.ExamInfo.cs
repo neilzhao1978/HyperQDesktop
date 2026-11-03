@@ -104,10 +104,11 @@ namespace PrintPlugin
             content.Controls.Add(lblEnsStatus, 0, 2);
             grpExamInfo = PrintFormStyle.CreateCard(this.Font, "grpExamInfo", "检查信息", content);
             examInfoColumn.Controls.Add(grpExamInfo, 0, 0);
-            // The signature has its own card, under the 高频QRS分析结论 card (row 1).
+            // The signature has its own card, at the bottom of the column (row 3; row 2 is the
+            // empty room under the 高频QRS分析结论 card).
             TableLayoutPanel grpSignature = PrintFormStyle.CreateCard(this.Font, "grpSignature", "签名", BuildSignaturePanel());
             grpSignature.Margin = Padding.Empty;
-            examInfoColumn.Controls.Add(grpSignature, 0, 2);
+            examInfoColumn.Controls.Add(grpSignature, 0, 3);
         }
 
         // The 签名 card: the logged-in user's signature as the report prints it, and who that is.

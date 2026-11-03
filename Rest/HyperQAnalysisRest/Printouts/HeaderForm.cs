@@ -52,7 +52,7 @@ namespace HyperQAnalysisRest.Printouts
 		private RestHQGraph graphHQLeadAVF;
 		private RestHQGraph graphHQLeadIII;
 		private Label labelSummaryDesc;
-		// The fields the four-row patient block adds (ID / 姓名 / 检查日期, 病床号, 心率, 检查结果),
+		// The fields the four-row patient block adds (ID / 姓名 / 检查时间, 病床号, 心率, 检查结果),
 		// made in CreateInfoLabels with the fonts of the designer's caption and value labels.
 		protected Label bspLabelPatientId;
 		protected Label labelPatientId;
@@ -68,15 +68,18 @@ namespace HyperQAnalysisRest.Printouts
 		protected Label labelResult;
 
 		// The patient block (ArrangeInfo), in form units: the hospital name on its own line above
-		// the report title, then four rows - ID/姓名/年龄/性别/检查日期; 申请科室/门诊号/住院号/
+		// the report title, then four rows - ID/姓名/年龄/性别/检查时间; 申请科室/门诊号/住院号/
 		// 病床号; 身高/体重/心率/高频QRS时限; 检查结果 - above the lead charts (y=232). The width
-		// is that of the chart grid. The Stress analyzer's page uses the same rows and spacing.
+		// is that of the chart grid. The Stress analyzer's page has more fields and uses five rows
+		// in four columns instead (2026-11-03).
 		private const int INFO_LEFT = 52;
 		private const int INFO_RIGHT = 1051;
 		private const int HOSPITAL_TOP = 46;
 		private const int TITLE_TOP = 72;
 		private const int ROWS_TOP = 106;
 		private const int ROW_HEIGHT = 26;
+		// The longest 门诊号 / 住院号 / 病床号 the block keeps room for.
+		private const int VISIT_NUMBER_LENGTH = 16;
 
 		public HeaderForm()
 		{
@@ -164,7 +167,7 @@ namespace HyperQAnalysisRest.Printouts
 			bspLabelDept.Text = EnsTexts.Department + ENS_CAPTION_SEPARATOR;
 			bspLabelOutpatient.Text = EnsTexts.OutpatientNo + ENS_CAPTION_SEPARATOR;
 			bspLabelInpatient.Text = EnsTexts.InpatientNo + ENS_CAPTION_SEPARATOR;
-			// ID, 姓名, 检查日期, 心率 and 检查结果 read exactly as on the main window's patient panel.
+			// ID, 姓名, 检查时间, 心率 and 检查结果 read exactly as on the main window's patient panel.
 			labelPatientId.Text = MainWindowLabel(appWin, "patientId")?.Text ?? "";
 			labelPatientName.Text = MainWindowLabel(appWin, "patientDisplayName")?.Text ?? "";
 			labelExamTime.Text = MainWindowLabel(appWin, "examinationTime")?.Text ?? "";
@@ -207,6 +210,11 @@ namespace HyperQAnalysisRest.Printouts
 			labelHospitalName.Font = new Font(labelHeader.Font.FontFamily, 14f, FontStyle.Bold);
 			labelHospitalName.Location = new Point(INFO_LEFT, HOSPITAL_TOP);
 			labelHeader.Location = new Point(INFO_LEFT, TITLE_TOP);
+			// 门诊号, 住院号 and 病床号 come from the HIS / ENS and may be up to 16 characters: their
+			// columns keep that much room (InfoGrid.Reserve). The five columns still fit the page.
+			InfoGrid.Reserve(labelOutpatientNo, VISIT_NUMBER_LENGTH);
+			InfoGrid.Reserve(labelInpatientNo, VISIT_NUMBER_LENGTH);
+			InfoGrid.Reserve(labelBedNo, VISIT_NUMBER_LENGTH);
 			Label[][] rows = new Label[4][]
 			{
 				new Label[10] { bspLabelPatientId, labelPatientId, bspLabelPatientName, labelPatientName, bspLabelage, labelAge, bspLabelgen, labelGender, bspLabelExamTime, labelExamTime },

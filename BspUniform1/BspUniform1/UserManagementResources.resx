@@ -109,4 +109,23 @@
   <data name="LogoSaveFailed" xml:space="preserve"><value>无法保存报告 LOGO 设置：{0}</value></data>
   <data name="LogoSaved" xml:space="preserve"><value>报告 LOGO 已保存，分析程序下次打印报告时生效。</value></data>
   <data name="LogoUnsaved" xml:space="preserve"><value>报告 LOGO 的修改尚未保存，确定要关闭吗？</value></data>
+  <data name="WaveformStressTitle" xml:space="preserve"><value>运动波形管理</value></data>
+  <data name="WaveformRestTitle" xml:space="preserve"><value>静息波形管理</value></data>
+  <data name="WaveformStressSubtitle" xml:space="preserve"><value>运动分析打印窗口“导联指标”中“高频QRS时间-强度曲线(波形)”的可选值</value></data>
+  <data name="WaveformRestSubtitle" xml:space="preserve"><value>静息分析打印窗口“导联指标”中“高频QRS波形”的可选值</value></data>
+  <data name="WaveformCount" xml:space="preserve"><value>波形列表 · {0} 项</value></data>
+  <data name="WaveformOrder" xml:space="preserve"><value>顺序</value></data>
+  <data name="WaveformName" xml:space="preserve"><value>波形名称</value></data>
+  <data name="WaveformAdd" xml:space="preserve"><value>新增波形</value></data>
+  <data name="WaveformEdit" xml:space="preserve"><value>修改波形</value></data>
+  <data name="WaveformHelp" xml:space="preserve"><value>列表顺序即打印窗口下拉列表中的顺序，可用“上移”“下移”调整。</value></data>
+  <data name="WaveformSelectionHelp" xml:space="preserve"><value>选中波形后在右侧修改；分析程序下次打开打印窗口时生效</value></data>
+  <data name="WaveformAddButton" xml:space="preserve"><value>新增波形</value></data>
+  <data name="WaveformDeleteButton" xml:space="preserve"><value>删除波形</value></data>
+  <data name="WaveformUp" xml:space="preserve"><value>上移</value></data>
+  <data name="WaveformDown" xml:space="preserve"><value>下移</value></data>
+  <data name="WaveformDuplicate" xml:space="preserve"><value>该波形名称已存在。</value></data>
+  <data name="WaveformDeleteConfirm" xml:space="preserve"><value>确定要删除波形“{0}”吗？已打印的报告不受影响。</value></data>
+  <data name="WaveformLoadFailed" xml:space="preserve"><value>无法加载波形列表：{0}</value></data>
+  <data name="WaveformSaveFailed" xml:space="preserve"><value>无法保存波形列表：{0}</value></data>
 </root>
