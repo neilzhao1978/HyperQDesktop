@@ -3,3 +3,5 @@
 /package/
 # Screenshots from earlier sessions
 /*.png
+# StressTrace build output (engine DLLs copied by Build-StressTrace.ps1)
+/HyperQStress/tools/StressTrace/bin/

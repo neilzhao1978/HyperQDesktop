@@ -1,7 +1,8 @@
 # tools
 
 Small PowerShell helpers for editing the app's *baked* resources — the two places
-where user-visible strings are not plain text in the source.
+where user-visible strings are not plain text in the source — plus `StressTrace`
+(section 3), which traces the HyperQ engine for the algorithm specification.
 
 ## 1. Main-menu captions are images, not strings
 
@@ -97,6 +98,39 @@ editing a `.lang` also copy it over `bin\x86\Debug\net48\Resources\` (or delete
 the stale copy) or the running app keeps the old strings. The same applies when
 overlaying a build onto `E:\HyperQTest`: an encrypted `.lang` left behind there
 will not load.
+
+## 3. `StressTrace` — engine trace for the algorithm specification
+
+`StressTrace\StressTrace.cs` drives the shipped engine (`AlgorithmInterface.dll` →
+`BSP_Engine_Algorithm.dll`) the way the Stress analyzer does for an Edan HL7 aECG
+recording. It prints every intermediate result, numbered like the stages of
+`doc\STRESS_ALGORITHM_SPEC.md`: per-segment beats and heart rate, the QRS window, the
+noise-controlled HF-QRS trend, and the lead verdicts and summary type. It also
+re-computes the HF-QRS measurement, the trend and the lead verdicts independently from
+the spec and prints the difference to the engine. Use it to check a spec change or a
+port of the engine against the real thing.
+
+```powershell
+# after building HyperQAnalysis.sln (x86); copies the engine DLLs next to the exe
+tools\StressTrace\Build-StressTrace.ps1 [-Configuration Debug]
+
+tools\StressTrace\bin\StressTrace.exe <recording.xml> <outDir> [HQ_MAX_QRS]
+```
+
+- Output in `<outDir>`: `trace.txt` (what the console shows), `hq_trend.csv` (final RMS
+  and noise per lead and segment) and the engine's own `Log\BSPAlgorithm.log`.
+- No licence is used and nothing is written next to the recording; the analyzer's
+  `Patients.csv`, `_bsp` and registry are not touched.
+- Engine settings are the `runtime\Config\bsp.properties` defaults (HQ_ABS_REDUCTION 1,
+  HQ_REL_REDUCTION 50, HQ_ONSET −100, HQ_OFFSET 20, FILTER_POWERLINE 50,
+  HQ_MIN_POS_LEADS 3). Only `HQ_MAX_QRS` is an argument (default 110).
+- Edan files only (one `AnnotatedECG` XML with `exerciseTime`).
+- The build uses the .NET Framework 4 `csc.exe` (C# 5), so the source avoids newer
+  syntax. `bin\` is ignored by git.
+
+The spec's worked example (Section 16) is this tool's output for
+an Edan SE-1515 stress recording of a 45-year-old man. The recording is patient data
+and is not in the repository.
 
 ## The Rest analyzer
 
