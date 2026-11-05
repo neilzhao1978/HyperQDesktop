@@ -18,6 +18,7 @@ namespace BspUniform1
         private Label imageStatus;
         private Label imageDestination;
         private Button chooseImageButton;
+        private Button editImageButton;
         private Button removeImageButton;
         private Button saveUserButton;
         private Button cancelButton;
@@ -40,8 +41,8 @@ namespace BspUniform1
             this.BackColor = UserManagementStyle.Background;
             this.AutoScaleDimensions = new SizeF(96F, 96F);
             this.AutoScaleMode = AutoScaleMode.Dpi;
-            this.ClientSize = new Size(780, 590);
-            this.MinimumSize = new Size(760, 610);
+            this.ClientSize = new Size(880, 590);
+            this.MinimumSize = new Size(880, 630);
             this.StartPosition = FormStartPosition.CenterParent;
             this.FormBorderStyle = FormBorderStyle.Sizable;
             this.MaximizeBox = false;
@@ -76,8 +77,8 @@ namespace BspUniform1
             {
                 Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(20), Margin = Padding.Empty
             };
-            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 57));
-            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 43));
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 53));
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 47));
 
             var account = new TableLayoutPanel
             {
@@ -176,12 +177,16 @@ namespace BspUniform1
             imageCard.Controls.Add(imageStatus, 0, 3);
             var imageActions = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
             chooseImageButton = new Button { Name = "chooseImageButton", Text = UserManagementResources.Get("ChooseImage"), TabIndex = 0 };
-            removeImageButton = new Button { Name = "removeImageButton", Text = UserManagementResources.Get("RemoveImage"), Enabled = false, TabIndex = 1 };
+            editImageButton = new Button { Name = "editImageButton", Text = UserManagementResources.Get("EditImage"), Enabled = false, TabIndex = 1 };
+            removeImageButton = new Button { Name = "removeImageButton", Text = UserManagementResources.Get("RemoveImage"), Enabled = false, TabIndex = 2 };
             UserManagementStyle.StyleButton(chooseImageButton);
+            UserManagementStyle.StyleButton(editImageButton);
             UserManagementStyle.StyleButton(removeImageButton);
             chooseImageButton.Click += this.chooseImageButton_Click;
+            editImageButton.Click += this.editImageButton_Click;
             removeImageButton.Click += this.removeImageButton_Click;
             imageActions.Controls.Add(chooseImageButton);
+            imageActions.Controls.Add(editImageButton);
             imageActions.Controls.Add(removeImageButton);
             imageCard.Controls.Add(imageActions, 0, 4);
             imageDestination = new Label { Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = UserManagementStyle.Muted };

@@ -19,7 +19,28 @@
   <data name="PasswordHelp" xml:space="preserve"><value>密码最多 8 个字符</value></data>
   <data name="EditPasswordHelp" xml:space="preserve"><value>两项均留空可保留原密码；新密码最多 8 个字符</value></data>
   <data name="UserImage" xml:space="preserve"><value>用户签名图片</value></data>
-  <data name="ImageHelp" xml:space="preserve"><value>可选 · JPEG (.jpg / .jpeg) · 超过 100 KB 时自动压缩</value></data>
+  <data name="ImageHelp" xml:space="preserve"><value>可选 · JPEG 或 PNG · 可裁剪、去除背景 · 超过 100 KB 时自动压缩</value></data>
+  <data name="EditImage" xml:space="preserve"><value>编辑图片…</value></data>
+  <data name="ImageEdited" xml:space="preserve"><value>已编辑 · {0:0.0} KB</value></data>
+  <data name="ImageConverted" xml:space="preserve"><value>{0} · 已转换为 JPEG，{1:0.0} KB</value></data>
+  <data name="SignatureFormatOnly" xml:space="preserve"><value>请选择真实的 JPEG 或 PNG 图片（.jpg、.jpeg 或 .png）。</value></data>
+  <data name="SignatureEditTitle" xml:space="preserve"><value>编辑签名图片</value></data>
+  <data name="SignatureEditSubtitle" xml:space="preserve"><value>裁剪签名、去除背景或擦除多余内容；报告上的签名与此处显示的一致</value></data>
+  <data name="SignatureTools" xml:space="preserve"><value>工具</value></data>
+  <data name="SignatureCrop" xml:space="preserve"><value>裁剪</value></data>
+  <data name="SignatureErase" xml:space="preserve"><value>擦除</value></data>
+  <data name="SignatureApplyCrop" xml:space="preserve"><value>应用裁剪</value></data>
+  <data name="SignatureAutoCrop" xml:space="preserve"><value>自动裁边</value></data>
+  <data name="SignatureBrush" xml:space="preserve"><value>擦除笔刷大小</value></data>
+  <data name="SignatureRemoveBackground" xml:space="preserve"><value>去除背景</value></data>
+  <data name="SignatureStrength" xml:space="preserve"><value>去除强度（笔迹变淡时请调低）</value></data>
+  <data name="SignatureUndo" xml:space="preserve"><value>撤销</value></data>
+  <data name="SignatureReset" xml:space="preserve"><value>还原</value></data>
+  <data name="SignatureUse" xml:space="preserve"><value>使用此图片</value></data>
+  <data name="SignatureSize" xml:space="preserve"><value>当前大小：{0} × {1} 像素</value></data>
+  <data name="SignatureCropHint" xml:space="preserve"><value>在图片上拖动，框选要保留的部分</value></data>
+  <data name="SignatureEraseHint" xml:space="preserve"><value>在图片上拖动，擦除多余的线条或污点</value></data>
+  <data name="SignatureNoMargin" xml:space="preserve"><value>未找到可裁掉的空白边；请先去除背景，或手动框选</value></data>
   <data name="NoImage" xml:space="preserve"><value>未设置图片</value></data>
   <data name="ImageSet" xml:space="preserve"><value>已设置图片</value></data>
   <data name="ImageUnavailable" xml:space="preserve"><value>图片无法读取，请重新选择</value></data>
@@ -28,12 +49,12 @@
   <data name="ImageSelected" xml:space="preserve"><value>{0} · {1:0.0} KB</value></data>
   <data name="ImageShrunk" xml:space="preserve"><value>{0} · 已自动压缩为 {1:0.0} KB（原图 {2:0} KB）</value></data>
   <data name="ImageDestination" xml:space="preserve"><value>默认保存位置：{0}</value></data>
-  <data name="ImageDialogTitle" xml:space="preserve"><value>选择 JPEG 图片</value></data>
-  <data name="ImageFilter" xml:space="preserve"><value>JPEG 图片 (*.jpg;*.jpeg)|*.jpg;*.jpeg</value></data>
+  <data name="ImageDialogTitle" xml:space="preserve"><value>选择签名图片</value></data>
+  <data name="ImageFilter" xml:space="preserve"><value>签名图片 (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png</value></data>
   <data name="JpegOnly" xml:space="preserve"><value>请选择真实的 JPEG 图片（.jpg 或 .jpeg）。</value></data>
   <data name="ImageTooLarge" xml:space="preserve"><value>图片不能为空，且必须小于 100 KB（102,400 字节）。</value></data>
   <data name="SourceTooLarge" xml:space="preserve"><value>图片文件过大（超过 50 MB），请另选一张。</value></data>
-  <data name="InvalidImage" xml:space="preserve"><value>图片已损坏或不是有效的 JPEG 文件。</value></data>
+  <data name="InvalidImage" xml:space="preserve"><value>图片已损坏或不是有效的图片文件。</value></data>
   <data name="ImageReadFailed" xml:space="preserve"><value>无法使用这张图片：{0}</value></data>
   <data name="Add" xml:space="preserve"><value>新增用户</value></data>
   <data name="Edit" xml:space="preserve"><value>修改用户</value></data>

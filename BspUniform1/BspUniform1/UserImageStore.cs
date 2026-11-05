@@ -11,6 +11,7 @@ namespace BspUniform1
         internal const int MaximumImageBytes = 100 * 1024;
         // A larger source is refused before decoding; ReadSignature shrinks anything in between.
         internal const long MaximumSourceBytes = 50L * 1024 * 1024;
+        internal const int EditMaximumSide = 2400;
         private const int ShrinkStartSide = 1600;
         private const int ShrinkMinimumSide = 64;
         private const int ExifOrientationId = 0x0112;
@@ -52,17 +53,60 @@ namespace BspUniform1
             }
         }
 
-        // The user editor's picker: a JPEG under the limit is taken as it is (ReadJpeg); a larger
-        // one is scaled down and re-encoded until it fits, so a photographed signature can be used.
+        // The user editor's picker: an upright JPEG under the limit is taken as it is (ReadJpeg).
+        // Anything else is stored as a JPEG too, because the print plugins place the signature as
+        // one: a larger JPEG or any PNG is scaled down if needed and re-encoded until it fits, so a
+        // photographed signature can be used. A PNG's transparency becomes white, like the report.
         internal static byte[] ReadSignature(string fileName, out long originalBytes)
         {
-            CheckJpegExtension(fileName);
+            bool png = CheckSignatureExtension(fileName);
             originalBytes = new FileInfo(fileName).Length;
-            if (originalBytes < MaximumImageBytes)
+            if (!png && originalBytes < MaximumImageBytes)
             {
-                return ReadJpeg(fileName);
+                byte[] bytes = ReadJpeg(fileName);
+                using (var stream = new MemoryStream(bytes, false))
+                using (var image = Image.FromStream(stream, true, true))
+                {
+                    return ExifOrientation(image) == RotateFlipType.RotateNoneFlipNone ? bytes : ShrinkJpeg(image);
+                }
             }
-            if (originalBytes > MaximumSourceBytes)
+            return WithSourceImage(fileName, png, originalBytes, ShrinkJpeg);
+        }
+
+        // The chosen file as the signature editor works on it.
+        internal static Bitmap LoadEditable(string fileName)
+        {
+            bool png = CheckSignatureExtension(fileName);
+            return WithSourceImage(fileName, png, new FileInfo(fileName).Length, CreateEditable);
+        }
+
+        // Opaque on white and upright. Only a very large photograph is scaled, and well above what
+        // the stored signature keeps, so that cropping a small part of it still leaves enough.
+        internal static Bitmap CreateEditable(Image image)
+        {
+            RotateFlipType orientation = ExifOrientation(image);
+            double scale = Math.Min(1d, (double)EditMaximumSide / Math.Max(image.Width, image.Height));
+            int width = Math.Max(1, (int)Math.Round(image.Width * scale));
+            int height = Math.Max(1, (int)Math.Round(image.Height * scale));
+            var bitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb);
+            using (Graphics graphics = Graphics.FromImage(bitmap))
+            {
+                graphics.Clear(Color.White);
+                graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                graphics.DrawImage(image, 0, 0, width, height);
+            }
+            bitmap.RotateFlip(orientation);
+            return bitmap;
+        }
+
+        private static T WithSourceImage<T>(string fileName, bool png, long length, Func<Image, T> use)
+        {
+            if (length == 0)
+            {
+                throw new InvalidDataException(UserManagementResources.Get("ImageTooLarge"));
+            }
+            if (length > MaximumSourceBytes)
             {
                 throw new InvalidDataException(UserManagementResources.Get("SourceTooLarge"));
             }
@@ -72,11 +116,11 @@ namespace BspUniform1
                 using (var stream = new MemoryStream(File.ReadAllBytes(fileName), false))
                 using (var image = Image.FromStream(stream, true, true))
                 {
-                    if (image.RawFormat.Guid != ImageFormat.Jpeg.Guid)
+                    if (image.RawFormat.Guid != (png ? ImageFormat.Png : ImageFormat.Jpeg).Guid)
                     {
-                        throw new InvalidDataException(UserManagementResources.Get("JpegOnly"));
+                        throw new InvalidDataException(UserManagementResources.Get("SignatureFormatOnly"));
                     }
-                    return ShrinkJpeg(image);
+                    return use(image);
                 }
             }
             catch (ArgumentException ex)
@@ -90,7 +134,7 @@ namespace BspUniform1
         }
 
         // Longest side first capped at ShrinkStartSide, then reduced by a quarter while no quality
-        // step brings the file under the limit.
+        // step brings the file under the limit. A small image gets at least the first attempt.
         internal static byte[] ShrinkJpeg(Image image)
         {
             RotateFlipType orientation = ExifOrientation(image);
@@ -98,7 +142,7 @@ namespace BspUniform1
                 orientation == RotateFlipType.Rotate90FlipX || orientation == RotateFlipType.Rotate270FlipX;
             ImageCodecInfo encoder = Array.Find(ImageCodecInfo.GetImageEncoders(), codec => codec.FormatID == ImageFormat.Jpeg.Guid);
             double side = Math.Min(Math.Max(image.Width, image.Height), ShrinkStartSide);
-            while (side >= ShrinkMinimumSide)
+            do
             {
                 double scale = side / Math.Max(image.Width, image.Height);
                 int width = Math.Max(1, (int)Math.Round(image.Width * scale));
@@ -130,6 +174,7 @@ namespace BspUniform1
                 }
                 side *= 0.75;
             }
+            while (side >= ShrinkMinimumSide);
             throw new InvalidDataException(UserManagementResources.Get("ImageTooLarge"));
         }
 
@@ -151,6 +196,22 @@ namespace BspUniform1
                 case 8: return RotateFlipType.Rotate270FlipNone;
                 default: return RotateFlipType.RotateNoneFlipNone;
             }
+        }
+
+        // True for a PNG, false for a JPEG; any other extension is refused.
+        private static bool CheckSignatureExtension(string fileName)
+        {
+            if (string.Equals(Path.GetExtension(fileName), ".png", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            string extension = Path.GetExtension(fileName);
+            if (!string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException(UserManagementResources.Get("SignatureFormatOnly"));
+            }
+            return false;
         }
 
         private static void CheckJpegExtension(string fileName)

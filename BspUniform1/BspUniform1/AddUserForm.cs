@@ -77,6 +77,7 @@ namespace BspUniform1
                     {
                         UserManagementStyle.SetPreview(imagePreview, imageStore.LoadPreview(path));
                         imageStatus.Text = UserManagementResources.Get("ImageSet");
+                        editImageButton.Enabled = true;
                     }
                     catch (Exception ex) when (IsImageException(ex))
                     {
@@ -149,6 +150,7 @@ namespace BspUniform1
                 dialog.Multiselect = false;
                 dialog.RestoreDirectory = true;
                 byte[] candidateBytes = null;
+                Bitmap editable = null;
                 long originalBytes = 0;
                 // FileOk runs before the dialog accepts a choice; cancellation keeps the picker open.
                 dialog.FileOk += delegate(object dialogSender, CancelEventArgs args)
@@ -157,6 +159,7 @@ namespace BspUniform1
                     {
                         Cursor = Cursors.WaitCursor;
                         candidateBytes = UserImageStore.ReadSignature(dialog.FileName, out originalBytes);
+                        editable = UserImageStore.LoadEditable(dialog.FileName);
                     }
                     catch (Exception ex) when (IsImageException(ex))
                     {
@@ -170,23 +173,104 @@ namespace BspUniform1
                     }
                 };
 
-                if (dialog.ShowDialog(this) == DialogResult.OK && candidateBytes != null)
+                bool chosen = dialog.ShowDialog(this) == DialogResult.OK && candidateBytes != null && editable != null;
+                using (editable)
                 {
-                    Image preview = UserImageStore.CreatePreview(candidateBytes);
-                    selectedImageBytes = candidateBytes;
-                    imageChanged = true;
-                    UserManagementStyle.SetPreview(imagePreview, preview);
-                    bool shrunk = originalBytes != candidateBytes.Length;
-                    imageStatus.Text = string.Format(UserManagementResources.Get(shrunk ? "ImageShrunk" : "ImageSelected"),
-                        Path.GetFileName(dialog.FileName), candidateBytes.Length / 1024d, originalBytes / 1024d);
-                    if (shrunk)
+                    byte[] editedBytes;
+                    if (!chosen || !EditSignature(editable, out editedBytes))
                     {
-                        _log.Info("Signature image " + Path.GetFileName(dialog.FileName) + " shrunk from " +
+                        return;
+                    }
+                    string fileName = Path.GetFileName(dialog.FileName);
+                    if (editedBytes != null)
+                    {
+                        UseEditedImage(editedBytes);
+                        return;
+                    }
+
+                    SetSelectedImage(candidateBytes);
+                    bool converted = originalBytes != candidateBytes.Length;
+                    bool png = string.Equals(Path.GetExtension(fileName), ".png", StringComparison.OrdinalIgnoreCase);
+                    imageStatus.Text = string.Format(UserManagementResources.Get(png ? "ImageConverted" : converted ? "ImageShrunk" : "ImageSelected"),
+                        fileName, candidateBytes.Length / 1024d, originalBytes / 1024d);
+                    if (converted)
+                    {
+                        _log.Info("Signature image " + fileName + " re-encoded from " +
                             originalBytes + " to " + candidateBytes.Length + " bytes");
                     }
-                    removeImageButton.Enabled = true;
                 }
             }
+        }
+
+        private void editImageButton_Click(object sender, EventArgs e)
+        {
+            if (imagePreview.Image == null)
+            {
+                return;
+            }
+            try
+            {
+                byte[] editedBytes;
+                using (Bitmap editable = UserImageStore.CreateEditable(imagePreview.Image))
+                {
+                    if (EditSignature(editable, out editedBytes) && editedBytes != null)
+                    {
+                        UseEditedImage(editedBytes);
+                    }
+                }
+            }
+            catch (Exception ex) when (IsImageException(ex))
+            {
+                MessageBox.Show(this, string.Format(UserManagementResources.Get("ImageReadFailed"), ex.Message),
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        // False when the editor was cancelled. editedBytes stays null when it was closed with
+        // nothing changed, so that the caller keeps the image it has.
+        private bool EditSignature(Bitmap image, out byte[] editedBytes)
+        {
+            editedBytes = null;
+            using (var editor = new SignatureImageForm(image))
+            {
+                if (editor.ShowDialog(this) != DialogResult.OK)
+                {
+                    return false;
+                }
+                if (editor.Edited)
+                {
+                    Cursor = Cursors.WaitCursor;
+                    try
+                    {
+                        using (Bitmap result = editor.CreateResult())
+                        {
+                            editedBytes = UserImageStore.ShrinkJpeg(result);
+                        }
+                    }
+                    finally
+                    {
+                        Cursor = Cursors.Default;
+                    }
+                }
+                return true;
+            }
+        }
+
+        private void UseEditedImage(byte[] bytes)
+        {
+            SetSelectedImage(bytes);
+            imageStatus.Text = string.Format(UserManagementResources.Get("ImageEdited"), bytes.Length / 1024d);
+            _log.Info("Signature image edited, " + bytes.Length + " bytes");
+        }
+
+        private void SetSelectedImage(byte[] bytes)
+        {
+            Image preview = UserImageStore.CreatePreview(bytes);
+            selectedImageBytes = bytes;
+            imageChanged = true;
+            UserManagementStyle.SetPreview(imagePreview, preview);
+            removeImageButton.Enabled = true;
+            editImageButton.Enabled = true;
         }
 
         private void removeImageButton_Click(object sender, EventArgs e)
@@ -196,6 +280,7 @@ namespace BspUniform1
             UserManagementStyle.SetPreview(imagePreview, null);
             imageStatus.Text = UserManagementResources.Get("NoImage");
             removeImageButton.Enabled = false;
+            editImageButton.Enabled = false;
         }
 
         private void saveUserButton_Click(object sender, EventArgs e)
