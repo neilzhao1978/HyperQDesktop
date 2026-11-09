@@ -15,9 +15,10 @@ namespace BspUniform1
     /// elevated or not:
     ///   %ProgramData%\BSP\HyperQ\Login\session.xml
     ///       &lt;LoginSession version="1" user="…" role="…" loginTime="…" machine="…"
-    ///                     processId="…" processStart="…" signature="signature.jpg" /&gt;
-    ///   %ProgramData%\BSP\HyperQ\Login\signature.jpg - a copy of the user's 用户签名图片
+    ///                     processId="…" processStart="…" signature="signature.png" /&gt;
+    ///   %ProgramData%\BSP\HyperQ\Login\signature.png - a copy of the user's 用户签名图片
     ///       (UserImages\, see UserImageStore); signature="" when the user has none.
+    ///       A JPEG saved by an earlier version is published as signature.jpg.
     /// The reader is PrintPlugin's LoginSession (HyperQStress and Rest); it ignores a session
     /// whose launcher process is gone, so a crash leaves nothing that signs reports.
     /// </summary>
@@ -26,7 +27,8 @@ namespace BspUniform1
         private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(LoginSession));
 
         private const string SESSION_FILE = "session.xml";
-        private const string SIGNATURE_FILE = "signature.jpg";
+        private const string SIGNATURE_JPEG = "signature.jpg";
+        private const string SIGNATURE_PNG = "signature.png";
         private const string TIME_FORMAT = "yyyy-MM-dd HH:mm:ss";
 
         internal static string SessionDirectory => Path.Combine(
@@ -126,10 +128,11 @@ namespace BspUniform1
             try
             {
                 Directory.CreateDirectory(directory);
-                string signatureFile = Path.Combine(directory, SIGNATURE_FILE);
                 // Never leave the previous user's signature behind.
-                File.Delete(signatureFile);
-                bool hasSignature = CopySignature(user, signatureFile);
+                File.Delete(Path.Combine(directory, SIGNATURE_JPEG));
+                File.Delete(Path.Combine(directory, SIGNATURE_PNG));
+                string signatureName = CopySignature(user, directory);
+                bool hasSignature = signatureName.Length > 0;
 
                 DateTime processStart;
                 using (Process self = Process.GetCurrentProcess())
@@ -144,7 +147,7 @@ namespace BspUniform1
                     new XAttribute("machine", Environment.MachineName),
                     new XAttribute("processId", Process.GetCurrentProcess().Id),
                     new XAttribute("processStart", processStart.ToString("o", CultureInfo.InvariantCulture)),
-                    new XAttribute("signature", hasSignature ? SIGNATURE_FILE : ""));
+                    new XAttribute("signature", signatureName));
 
                 // Written aside and moved in, so an analyzer never reads half a file.
                 string sessionFile = Path.Combine(directory, SESSION_FILE);
@@ -167,21 +170,22 @@ namespace BspUniform1
         }
 
         // The user's 用户签名图片, checked as the user editor checks it, copied for the
-        // analyzers; false when the user has none or it cannot be read.
-        private static bool CopySignature(User user, string signatureFile)
+        // analyzers; the copy's file name, empty when the user has none or it cannot be read.
+        private static string CopySignature(User user, string directory)
         {
-            if (string.IsNullOrWhiteSpace(user.ImagePath)) return false;
+            if (string.IsNullOrWhiteSpace(user.ImagePath)) return "";
             string source = new UserImageStore(DbConn.DBFile).ResolvePath(user.ImagePath);
             try
             {
-                byte[] jpeg = UserImageStore.ReadJpeg(source);
-                File.WriteAllBytes(signatureFile, jpeg);
-                return true;
+                byte[] image = UserImageStore.ReadStored(source);
+                string name = UserImageStore.IsPng(image) ? SIGNATURE_PNG : SIGNATURE_JPEG;
+                File.WriteAllBytes(Path.Combine(directory, name), image);
+                return name;
             }
             catch (Exception ex)
             {
                 _log.Warn("Signature image " + source + " of '" + user.TelNum + "' cannot be used", ex);
-                return false;
+                return "";
             }
         }
 
@@ -190,7 +194,8 @@ namespace BspUniform1
             try
             {
                 File.Delete(Path.Combine(SessionDirectory, SESSION_FILE));
-                File.Delete(Path.Combine(SessionDirectory, SIGNATURE_FILE));
+                File.Delete(Path.Combine(SessionDirectory, SIGNATURE_JPEG));
+                File.Delete(Path.Combine(SessionDirectory, SIGNATURE_PNG));
                 _log.Info("Login session withdrawn");
             }
             catch (Exception ex)

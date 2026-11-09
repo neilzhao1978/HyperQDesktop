@@ -145,8 +145,8 @@ namespace HyperQAnalysisRestCli
 		}
 
 		// Same pre-window initialization as Program.Main in the GUI exe:
-		// .lang resources, bsp.properties, log4net. The language comes from
-		// -lang, else LANGUAGE in bsp.properties, else this exe's own config, else a sibling GUI exe config, so
+		// .lang resources, bsp.properties, log4net. The language is
+		// -lang, else Chinese, like the GUI, so
 		// localized texts (the HQ result written into the _vis.xml) match what
 		// the GUI would produce next to it.
 		private static void InitEnvironment(string language)
@@ -155,15 +155,7 @@ namespace HyperQAnalysisRestCli
 			string resourcesDir = Path.Combine(runDir, "Resources\\");
 			if (string.IsNullOrEmpty(language))
 			{
-				language = BSPAppSettings.ReadProperty(BSPAppSettings.LANGUAGE_KEY);
-			}
-			if (string.IsNullOrEmpty(language))
-			{
-				language = System.Configuration.ConfigurationManager.AppSettings["language"];
-			}
-			if (string.IsNullOrEmpty(language))
-			{
-				language = ReadGuiExeLanguage(runDir);
+				language = "cn";
 			}
 			if (!string.IsNullOrEmpty(language))
 			{
@@ -227,28 +219,6 @@ namespace HyperQAnalysisRestCli
 			catch
 			{
 			}
-		}
-
-		private static string ReadGuiExeLanguage(string runDir)
-		{
-			try
-			{
-				string configFile = Path.Combine(runDir, "HyperQAnalysisRest.exe.config");
-				if (File.Exists(configFile))
-				{
-					XmlDocument doc = new XmlDocument();
-					doc.Load(configFile);
-					XmlNode node = doc.SelectSingleNode("//appSettings/add[@key='language']");
-					if (node != null && node.Attributes["value"] != null)
-					{
-						return node.Attributes["value"].Value;
-					}
-				}
-			}
-			catch
-			{
-			}
-			return null;
 		}
 
 		// A folder is walked to the bottom: recordings arrive filed one

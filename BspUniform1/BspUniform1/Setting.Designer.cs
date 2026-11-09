@@ -21,6 +21,10 @@ namespace BspUniform1
         private ComboBox comboBoxUiType;
         private ToolTip toolTipPath;
 
+        // Anyone but an administrator gets the 数据管理 lists only: no user management, no other
+        // page, and nothing to save, because those lists are saved as they are edited.
+        private readonly bool listsOnly = !UserRoles.IsAdmin(Program.currentUser?.Role);
+
         // The pages and their navigation buttons, in the same order.
         private readonly List<Control> settingsPages = new List<Control>();
         private readonly List<Button> navigationButtons = new List<Button>();
@@ -141,8 +145,11 @@ namespace BspUniform1
             AddToPage(interfacePage, interfaceCard);
 
             TableLayoutPanel databasePage = CreatePage("databasePage", resources.GetString("NavDatabase"), resources.GetString("NavDatabaseDescription"));
-            AddToPage(databasePage, CreateDatabaseTile("usersTile", resources.GetString("ManageUsers"),
-                resources.GetString("UsersDescription"), this.Edit_Click));
+            if (!this.listsOnly)
+            {
+                AddToPage(databasePage, CreateDatabaseTile("usersTile", resources.GetString("ManageUsers"),
+                    resources.GetString("UsersDescription"), this.Edit_Click));
+            }
             AddToPage(databasePage, CreateDatabaseTile("medicinesTile", resources.GetString("ManageMedicines"),
                 resources.GetString("MedicinesDescription"), this.EditMedicines_Click));
             AddToPage(databasePage, CreateDatabaseTile("suggestionsTile", resources.GetString("ManageSuggestions"),
@@ -157,14 +164,19 @@ namespace BspUniform1
             string[] pageTitles = { resources.GetString("NavPaths"), resources.GetString("NavData"),
                 resources.GetString("NavInterface"), resources.GetString("NavDatabase") };
             Control[] pages = { pathsPage, dataPage, interfacePage, databasePage };
+            int firstPage = this.listsOnly ? Array.IndexOf(pages, databasePage) : 0;
             for (int i = 0; i < pages.Length; i++)
             {
-                pages[i].Visible = i == 0;
+                pages[i].Visible = i == firstPage;
                 pageHost.Controls.Add(pages[i]);
                 this.settingsPages.Add(pages[i]);
                 Button navigationButton = CreateNavigationButton("nav" + pages[i].Name, pageTitles[i], i);
                 this.navigationButtons.Add(navigationButton);
-                navigation.Controls.Add(navigationButton, 0, 2 + i);
+                // SelectPage goes through every button, so a page out of reach keeps one, unshown.
+                if (i >= firstPage)
+                {
+                    navigation.Controls.Add(navigationButton, 0, 2 + i - firstPage);
+                }
             }
             layout.Controls.Add(navigation, 0, 0);
             layout.SetRowSpan(navigation, 2);
@@ -205,13 +217,23 @@ namespace BspUniform1
             footer.Controls.Add(actions, 2, 0);
             footer.Paint += (s, e) => e.Graphics.DrawLine(new Pen(Border), 0, 0, footer.Width, 0);
             layout.Controls.Add(footer, 1, 1);
+            if (this.listsOnly)
+            {
+                restoreDefaults.Visible = false;
+                restartNotice.Visible = false;
+                save.Visible = false;
+                cancel.Text = resources.GetString("Close");
+            }
+            else
+            {
+                this.AcceptButton = save;
+            }
 
-            this.AcceptButton = save;
             this.CancelButton = cancel;
             this.Controls.Add(layout);
             this.Load += this.Setting_Load;
             this.ResumeLayout(false);
-            SelectPage(0);
+            SelectPage(firstPage);
         }
 
         private enum PathKind

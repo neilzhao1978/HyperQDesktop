@@ -30,7 +30,7 @@ namespace HyperQAnalysis
 			}
 		}
 
-		public static bool CanSwitchLanguage => CurrentAppType != ApplicationType.HyperQCQ;
+		public static bool CanSwitchLanguage => false;
 		public static bool DisplayLogoSubtitle => CurrentAppType == ApplicationType.HyperQCQ;
 		public static bool AllowPowerLineSelection => CurrentAppType != ApplicationType.HyperQCQ;
 		public static bool LoginRequired => CurrentAppType == ApplicationType.HyperQCQ;

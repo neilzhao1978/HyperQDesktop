@@ -6,15 +6,25 @@ using System.IO;
 
 namespace BspUniform1
 {
+    /// <summary>
+    /// The users' signature images. Any supported picture can be chosen (LoadEditable); the editor
+    /// turns it into a cut-out, and that is stored as a transparent PNG (EncodePng). JPEG files
+    /// saved by earlier versions stay valid and are read and published as they are.
+    /// </summary>
     internal sealed class UserImageStore
     {
         internal const int MaximumImageBytes = 100 * 1024;
-        // A larger source is refused before decoding; ReadSignature shrinks anything in between.
+        // A larger source is refused before decoding.
         internal const long MaximumSourceBytes = 50L * 1024 * 1024;
         internal const int EditMaximumSide = 2400;
-        private const int ShrinkStartSide = 1600;
+        private const int ShrinkStartSide = 1200;
         private const int ShrinkMinimumSide = 64;
         private const int ExifOrientationId = 0x0112;
+        private static readonly string[] SignatureExtensions =
+        {
+            ".jpg", ".jpeg", ".jfif", ".png", ".bmp", ".dib", ".gif", ".tif", ".tiff"
+        };
+        private static readonly byte[] PngSignature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
         private readonly string databaseDirectory;
 
         internal UserImageStore(string databaseFile)
@@ -24,12 +34,35 @@ namespace BspUniform1
 
         internal string DefaultDirectory => Path.Combine(databaseDirectory, "UserImages");
 
-        internal static byte[] ReadJpeg(string fileName)
+        internal static bool IsPng(byte[] bytes)
         {
-            CheckJpegExtension(fileName);
+            if (bytes == null || bytes.Length < PngSignature.Length)
+            {
+                return false;
+            }
+            for (int i = 0; i < PngSignature.Length; i++)
+            {
+                if (bytes[i] != PngSignature[i])
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
 
-            // Check the size before reading or decoding the image. Keep the validated bytes so
-            // later changes to the source file cannot bypass validation when the user saves.
+        // A stored signature: a JPEG or a PNG under the limit, whose content matches its extension.
+        // Keep the validated bytes so later changes to the file cannot bypass validation.
+        internal static byte[] ReadStored(string fileName)
+        {
+            string extension = Path.GetExtension(fileName);
+            bool png = string.Equals(extension, ".png", StringComparison.OrdinalIgnoreCase);
+            if (!png && !string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException(UserManagementResources.Get("InvalidImage"));
+            }
+
+            // Check the size before reading or decoding the image.
             using (var stream = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 if (stream.Length == 0 || stream.Length >= MaximumImageBytes)
@@ -49,39 +82,65 @@ namespace BspUniform1
                     offset += read;
                 }
                 using (CreatePreview(bytes)) { }
+                if (IsPng(bytes) != png)
+                {
+                    throw new InvalidDataException(UserManagementResources.Get("InvalidImage"));
+                }
                 return bytes;
             }
         }
 
-        // The user editor's picker: an upright JPEG under the limit is taken as it is (ReadJpeg).
-        // Anything else is stored as a JPEG too, because the print plugins place the signature as
-        // one: a larger JPEG or any PNG is scaled down if needed and re-encoded until it fits, so a
-        // photographed signature can be used. A PNG's transparency becomes white, like the report.
-        internal static byte[] ReadSignature(string fileName, out long originalBytes)
-        {
-            bool png = CheckSignatureExtension(fileName);
-            originalBytes = new FileInfo(fileName).Length;
-            if (!png && originalBytes < MaximumImageBytes)
-            {
-                byte[] bytes = ReadJpeg(fileName);
-                using (var stream = new MemoryStream(bytes, false))
-                using (var image = Image.FromStream(stream, true, true))
-                {
-                    return ExifOrientation(image) == RotateFlipType.RotateNoneFlipNone ? bytes : ShrinkJpeg(image);
-                }
-            }
-            return WithSourceImage(fileName, png, originalBytes, ShrinkJpeg);
-        }
-
-        // The chosen file as the signature editor works on it.
+        // The chosen file as the signature editor works on it. The extension must be a supported
+        // one; the content then decides, so a JPEG saved under a .png name is simply a JPEG.
         internal static Bitmap LoadEditable(string fileName)
         {
-            bool png = CheckSignatureExtension(fileName);
-            return WithSourceImage(fileName, png, new FileInfo(fileName).Length, CreateEditable);
+            if (Array.FindIndex(SignatureExtensions, extension =>
+                string.Equals(extension, Path.GetExtension(fileName), StringComparison.OrdinalIgnoreCase)) < 0)
+            {
+                throw new InvalidDataException(UserManagementResources.Get("SignatureFormatOnly"));
+            }
+
+            long length = new FileInfo(fileName).Length;
+            if (length == 0)
+            {
+                throw new InvalidDataException(UserManagementResources.Get("InvalidImage"));
+            }
+            if (length > MaximumSourceBytes)
+            {
+                throw new InvalidDataException(UserManagementResources.Get("SourceTooLarge"));
+            }
+
+            try
+            {
+                using (var stream = new MemoryStream(File.ReadAllBytes(fileName), false))
+                using (var image = Image.FromStream(stream, true, true))
+                {
+                    if (!IsSupported(image.RawFormat))
+                    {
+                        throw new InvalidDataException(UserManagementResources.Get("SignatureFormatOnly"));
+                    }
+                    return CreateEditable(image);
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                throw new InvalidDataException(UserManagementResources.Get("InvalidImage"), ex);
+            }
+            catch (OutOfMemoryException ex)
+            {
+                throw new InvalidDataException(UserManagementResources.Get("InvalidImage"), ex);
+            }
+        }
+
+        private static bool IsSupported(ImageFormat format)
+        {
+            return format.Guid == ImageFormat.Jpeg.Guid || format.Guid == ImageFormat.Png.Guid ||
+                format.Guid == ImageFormat.Bmp.Guid || format.Guid == ImageFormat.Gif.Guid ||
+                format.Guid == ImageFormat.Tiff.Guid;
         }
 
         // Opaque on white and upright. Only a very large photograph is scaled, and well above what
-        // the stored signature keeps, so that cropping a small part of it still leaves enough.
+        // the stored signature keeps, so that framing a small part of it still leaves enough.
         internal static Bitmap CreateEditable(Image image)
         {
             RotateFlipType orientation = ExifOrientation(image);
@@ -100,76 +159,30 @@ namespace BspUniform1
             return bitmap;
         }
 
-        private static T WithSourceImage<T>(string fileName, bool png, long length, Func<Image, T> use)
+        // The cut-out as it is stored: a PNG that keeps its transparency, the longest side first
+        // capped at ShrinkStartSide (far more than the report cell shows), then reduced by a
+        // quarter until the file is under the limit.
+        internal static byte[] EncodePng(Image image)
         {
-            if (length == 0)
-            {
-                throw new InvalidDataException(UserManagementResources.Get("ImageTooLarge"));
-            }
-            if (length > MaximumSourceBytes)
-            {
-                throw new InvalidDataException(UserManagementResources.Get("SourceTooLarge"));
-            }
-
-            try
-            {
-                using (var stream = new MemoryStream(File.ReadAllBytes(fileName), false))
-                using (var image = Image.FromStream(stream, true, true))
-                {
-                    if (image.RawFormat.Guid != (png ? ImageFormat.Png : ImageFormat.Jpeg).Guid)
-                    {
-                        throw new InvalidDataException(UserManagementResources.Get("SignatureFormatOnly"));
-                    }
-                    return use(image);
-                }
-            }
-            catch (ArgumentException ex)
-            {
-                throw new InvalidDataException(UserManagementResources.Get("InvalidImage"), ex);
-            }
-            catch (OutOfMemoryException ex)
-            {
-                throw new InvalidDataException(UserManagementResources.Get("InvalidImage"), ex);
-            }
-        }
-
-        // Longest side first capped at ShrinkStartSide, then reduced by a quarter while no quality
-        // step brings the file under the limit. A small image gets at least the first attempt.
-        internal static byte[] ShrinkJpeg(Image image)
-        {
-            RotateFlipType orientation = ExifOrientation(image);
-            bool swapped = orientation == RotateFlipType.Rotate90FlipNone || orientation == RotateFlipType.Rotate270FlipNone ||
-                orientation == RotateFlipType.Rotate90FlipX || orientation == RotateFlipType.Rotate270FlipX;
-            ImageCodecInfo encoder = Array.Find(ImageCodecInfo.GetImageEncoders(), codec => codec.FormatID == ImageFormat.Jpeg.Guid);
             double side = Math.Min(Math.Max(image.Width, image.Height), ShrinkStartSide);
             do
             {
                 double scale = side / Math.Max(image.Width, image.Height);
                 int width = Math.Max(1, (int)Math.Round(image.Width * scale));
                 int height = Math.Max(1, (int)Math.Round(image.Height * scale));
-                using (var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb))
+                using (var bitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb))
+                using (var output = new MemoryStream())
                 {
                     using (Graphics graphics = Graphics.FromImage(bitmap))
                     {
-                        graphics.Clear(Color.White);
                         graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
                         graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
                         graphics.DrawImage(image, 0, 0, width, height);
                     }
-                    // The bitmap carries no EXIF, so apply a camera's orientation to the pixels.
-                    bitmap.RotateFlip(orientation);
-                    foreach (long quality in new long[] { 90, 80, 70, 60 })
+                    bitmap.Save(output, ImageFormat.Png);
+                    if (output.Length < MaximumImageBytes)
                     {
-                        using (var output = new MemoryStream())
-                        using (var parameters = new EncoderParameters(1))
-                        {
-                            parameters.Param[0] = new EncoderParameter(Encoder.Quality, quality);
-                            bitmap.Save(output, encoder, parameters);
-                            if (output.Length < MaximumImageBytes)
-                            {
-                                return output.ToArray();
-                            }
-                        }
+                        return output.ToArray();
                     }
                 }
                 side *= 0.75;
@@ -198,32 +211,6 @@ namespace BspUniform1
             }
         }
 
-        // True for a PNG, false for a JPEG; any other extension is refused.
-        private static bool CheckSignatureExtension(string fileName)
-        {
-            if (string.Equals(Path.GetExtension(fileName), ".png", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-            string extension = Path.GetExtension(fileName);
-            if (!string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidDataException(UserManagementResources.Get("SignatureFormatOnly"));
-            }
-            return false;
-        }
-
-        private static void CheckJpegExtension(string fileName)
-        {
-            string extension = Path.GetExtension(fileName);
-            if (!string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidDataException(UserManagementResources.Get("JpegOnly"));
-            }
-        }
-
         internal static Image CreatePreview(byte[] bytes)
         {
             if (bytes == null || bytes.Length == 0 || bytes.Length >= MaximumImageBytes)
@@ -236,9 +223,9 @@ namespace BspUniform1
                 using (var stream = new MemoryStream(bytes, false))
                 using (var image = Image.FromStream(stream, true, true))
                 {
-                    if (image.RawFormat.Guid != ImageFormat.Jpeg.Guid)
+                    if (image.RawFormat.Guid != ImageFormat.Jpeg.Guid && image.RawFormat.Guid != ImageFormat.Png.Guid)
                     {
-                        throw new InvalidDataException(UserManagementResources.Get("JpegOnly"));
+                        throw new InvalidDataException(UserManagementResources.Get("InvalidImage"));
                     }
                     // Detach the preview from the stream so neither the source nor saved file is locked.
                     return new Bitmap(image);
@@ -258,7 +245,7 @@ namespace BspUniform1
         {
             using (CreatePreview(bytes)) { }
             Directory.CreateDirectory(DefaultDirectory);
-            string relativePath = Path.Combine("UserImages", Guid.NewGuid().ToString("N") + ".jpg");
+            string relativePath = Path.Combine("UserImages", Guid.NewGuid().ToString("N") + (IsPng(bytes) ? ".png" : ".jpg"));
             string fullPath = ResolvePath(relativePath);
             try
             {
@@ -282,7 +269,7 @@ namespace BspUniform1
 
         internal Image LoadPreview(string storedPath)
         {
-            return CreatePreview(ReadJpeg(ResolvePath(storedPath)));
+            return CreatePreview(ReadStored(ResolvePath(storedPath)));
         }
 
         internal void TryDelete(string storedPath)
@@ -295,10 +282,12 @@ namespace BspUniform1
             try
             {
                 string fullPath = ResolvePath(storedPath);
+                string extension = Path.GetExtension(fullPath);
                 Guid imageId;
                 // Only clean up files created by this store, never an imported source file.
                 if (string.Equals(Path.GetDirectoryName(fullPath), DefaultDirectory, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(Path.GetExtension(fullPath), ".jpg", StringComparison.OrdinalIgnoreCase) &&
+                    (string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(extension, ".png", StringComparison.OrdinalIgnoreCase)) &&
                     Guid.TryParseExact(Path.GetFileNameWithoutExtension(fullPath), "N", out imageId))
                 {
                     File.Delete(fullPath);

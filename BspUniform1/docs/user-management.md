@@ -7,23 +7,36 @@ strings are in `UserManagementResources.resx`.
 
 - The list is read-only. Use Add, Edit, double-click, or Delete; changes save
   immediately after confirmation. Escape closes or cancels a dialog.
-- User images are optional. Choose accepts actual JPEG or PNG content matching a
-  `.jpg`, `.jpeg` or `.png` extension, up to 50 MB. Everything is stored as a JPEG
-  **strictly below 102,400 bytes**, because the print plugins place the signature
-  as one: an upright JPEG under the limit is kept byte for byte; anything else is
-  re-encoded and scaled down if needed, and PNG transparency becomes white.
+- User images are optional. Choose accepts JPEG (`.jpg`, `.jpeg`, `.jfif`), PNG,
+  BMP (`.bmp`, `.dib`), GIF (first frame) and TIFF (`.tif`, `.tiff`; first page),
+  up to 50 MB. The extension must be one of these and the content decides, so a JPEG
+  named `.png` is accepted. WebP and HEIC are not: GDI+ cannot decode them.
   Validation runs in the file picker's `FileOk` event, before it accepts the
   selection. Invalid files leave the picker open and retain the previous image.
-- A chosen file opens in the signature editor (`SignatureImageForm`; the image
-  work is in `SignatureEditSession`), and 编辑图片… reopens the current image: drag
-  to crop, 自动裁边, 去除背景 with a strength slider (paper brightness is estimated
-  per part of the image, so photo shadows go too), erase with a brush, 撤销 (5
-  steps) and 还原. The editor shows the result on white, as it prints. Cancel keeps
-  the previous image; closing it with no edit keeps the chosen file as described
-  above. Images above 2,400 px on the longest side are scaled to that for editing.
-- The selected file is previewed in memory. Saving copies its validated bytes to
-  `UserImages/<generated-id>.jpg` beside the application's `user.db`. The folder
-  is created on the first image save and needs write permission for the app.
+- A chosen file opens in the signature editor 我的签名 (`SignatureImageForm`; the
+  image work is in `SignatureEditSession`), and 编辑图片… reopens the current image.
+  - Top: the photo with a frame, which starts around the detected signature. Drag it
+    to move, drag a corner to resize, or draw a new one outside it.
+  - Below: the cut-out of the framed part on a checkerboard, as it will be stored.
+  - 笔迹浓淡: the cut-out threshold. Paper brightness is estimated per part of the
+    image, so photo shadows go too; left keeps more ink, right removes more.
+  - 替换签名 picks another file, 取消修改 returns to the state on opening, 橡皮擦 with
+    撤销 (5 steps) removes marks. Erasing goes into a mask, not into the source
+    photo, because white marks would raise the estimated paper brightness around them.
+  - 关闭 keeps the previous image. Images above 2,400 px on the longest side are
+    scaled to that for editing.
+- 保存签名 stores the cut-out as a **transparent PNG strictly below 102,400 bytes**
+  (`UserImageStore.EncodePng`: at most 1,200 px, scaled down further if needed). An
+  existing PNG signature saved again with no change is kept as it is. A JPEG signature
+  from an earlier version keeps working as it is, opaque, until it is saved again in
+  the editor. The value only reaches the database when the user form is saved.
+- Saving copies the validated bytes to `UserImages/<generated-id>.png` (`.jpg` for an
+  older JPEG) beside the application's `user.db`. The folder is created on the first
+  image save and needs write permission for the app.
+- `LoginSession` publishes the signature as `signature.png` (or `signature.jpg`) and
+  names it in `session.xml`. The print plugins take the name from there and place the
+  picture by its content (`ReportSignature.Place`), so analyzers and launcher must be
+  updated together: an older plugin would place a PNG as a JPEG.
 - Opening User Management adds `ImagePath TEXT NOT NULL DEFAULT ''` to an older
   SQLite `user` table if needed. Existing account fields are preserved. The
   database stores a relative image path, so deploy/back up `UserImages` together

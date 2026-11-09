@@ -30,9 +30,16 @@ namespace PrintPlugin
     ///           (parameters 9-15, lead header A16, indicators 17-23, conclusions A26 / G26,
     ///           检查时间 J28, 检查医生 N28).
     ///
+    ///   SprintWH (2026-11-08) - Templates\Sprint_WH_template.xlsx, the 武汉 customer's report
+    ///           (format Sprint_WH; from the zhulihua branch): A1 the hospital, A2 the title
+    ///           高频QRS运动负荷检查报告; row 3 姓名/性别/年龄/门诊号/住院号/申请科室, row 4
+    ///           身高/体重/BMI/运动方案, row 5 用药 (no ID, no 病床号); parameters 9-15, lead
+    ///           header A16, indicators 17-23; the conclusions stacked (A26 ECG, A28 高频QRS),
+    ///           3、建议 in A30, and row 31 操作人员 / 报告医师 / 检查时间.
+    ///
     /// Graded and Previous only differ in a handful of addresses; they are told apart by
-    /// the label of the first indicator row. Current is recognised first, by the report
-    /// title in A2 - every older flavour has 姓名： there.
+    /// the label of the first indicator row. Current and SprintWH are recognised first, by
+    /// the report title in A2 - every older flavour has 姓名： there.
     ///
     /// A null cell address means "this flavour has no such field" - the writers skip it.
     /// </summary>
@@ -58,6 +65,8 @@ namespace PrintPlugin
 
         // The current template has the report title on its own row 2 (A1 is the hospital).
         private const string REPORT_TITLE_PREFIX = "高频QRS检查与分析报告";
+        // SprintWH's title in A2.
+        private const string WH_REPORT_TITLE_PREFIX = "高频QRS运动负荷检查报告";
         private const string REPORT_TITLE_ROW2_CELL = "A2";
         private const int LABEL_SCAN_FIRST_ROW = 10;
         private const int LABEL_SCAN_LAST_ROW = 30;
@@ -87,6 +96,7 @@ namespace PrintPlugin
         public string MedicationCell { get; private set; }
         public string ExamTimeCell { get; private set; }
         public string DoctorCell { get; private set; }
+        public string OperatorCell { get; private set; }
 
         // Test parameters
         public string RestingHrCell { get; private set; }
@@ -105,6 +115,7 @@ namespace PrintPlugin
         // Conclusions
         public string StConclusionCell { get; private set; }
         public string FinalConclusionCell { get; private set; }
+        public string RecommendationsCell { get; private set; }
 
         static StressReportTemplate()
         {
@@ -290,14 +301,64 @@ namespace PrintPlugin
             FinalConclusionCell = "G26"  // G26:O26, caption G25 2、高频QRS运动负荷试验：
         };
 
+        public static readonly StressReportTemplate SprintWH = new StressReportTemplate
+        {
+            Name = "SprintWH",
+
+            HospitalCell = "A1",         // A1:O1, the hospital name alone; title fixed in A2
+
+            PatientNameCell = "B3",      // caption 姓名： A3
+            PatientGenderCell = "D3",    // caption 性别： C3
+            PatientAgeCell = "F3",       // caption 年龄： E3
+            OutpatientNoCell = "H3",     // H3:I3, caption 门诊号： G3
+            InpatientNoCell = "K3",      // K3:L3, caption 住院号： J3
+            DepartmentCell = "O3",       // caption 申请科室： M3:N3
+            PatientHeightCell = "E4",    // caption 身高(cm)： C4:D4
+            PatientWeightCell = "H4",    // caption 体重(kg)： F4:G4
+            PatientBmiCell = "K4",       // caption BMI(kg/m2)： I4:J4
+            TestProtocolCell = "N4",     // N4:O4, caption 运动方案： L4:M4
+            MedicationCell = "C5",       // C5:O5, caption 48小时内用药： A5:B5
+            OperatorCell = "F31",        // F31:G31, caption 操作人员： D31:E31
+            DoctorCell = "J31",          // J31:K31, caption 报告医师： H31:I31
+            ExamTimeCell = "N31",        // N31:O31, caption 检查时间： L31:M31
+
+            RestingHrCell = "C9",
+            MaxHrCell = "C11",           // caption 心率（次/分） C10
+            MaxHrRatioCell = "I11",      // caption 最大心率百分比（%） I10
+            ExerciseDurationCell = "C12",
+            HighFreqQrsDurationCell = "C13",
+            InitVoltageCell = "C14",
+            MaxVoltageCell = "C15",
+
+            LeadTableStartRow = 17,      // lead header A16:B16
+            LeadTableCols = new[] { "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N" },
+            IndicatorNames = new[]
+            {
+                POSITIVE_LEAD_NAME,
+                CRITICAL_LEAD_NAME,
+                WAVE_TYPE_NAME,
+                RELATIVE_DECREASE_NAME,
+                ABSOLUTE_DECREASE_NAME,
+                INIT_VOLTAGE_NAME,
+                NOISY_LEAD_NAME
+            },
+
+            StConclusionCell = "A26",    // A26:O26, caption A25 1、ECG运动负荷试验检测结论：
+            FinalConclusionCell = "A28", // A28:O28, caption A27 2、高频QRS运动负荷试验检测结论：
+            RecommendationsCell = "A30"  // A30:O30, caption A29 3、建议：
+        };
+
         /// <summary>
         /// Recognises the flavour of a template - or of a report exported from one, which
         /// keeps the same labels - from its lead-table header and first indicator row.
         /// </summary>
         public static StressReportTemplate Detect(ExcelWorksheet ws)
         {
-            if (GetText(ws, REPORT_TITLE_ROW2_CELL).StartsWith(REPORT_TITLE_PREFIX, StringComparison.Ordinal))
+            string title = GetText(ws, REPORT_TITLE_ROW2_CELL);
+            if (title.StartsWith(REPORT_TITLE_PREFIX, StringComparison.Ordinal))
                 return Current;
+            if (title.StartsWith(WH_REPORT_TITLE_PREFIX, StringComparison.Ordinal))
+                return SprintWH;
 
             for (int row = LABEL_SCAN_FIRST_ROW; row <= LABEL_SCAN_LAST_ROW; row++)
             {

@@ -43,8 +43,11 @@ default AnyCPU build uses a 64-bit process on 64-bit Windows for large recording
   No samples are lost or repeated, including samples at either marker. All of
   exercise is exported, without the old file-size threshold or duration limit.
 - Copies patient information and other metadata unchanged. Recognized recording
-  and series timestamps, absolute sample heads, scalar duration widths, and the
-  root exercise offsets are adjusted for each segment. Derived waveforms,
+  and series timestamps, absolute sample heads and scalar duration widths are
+  adjusted for each segment. Every part is a resting recording, so every
+  exercise range in the file becomes `0 0`, the root's and the copies in the series
+  and derived series alike; the analyzers treat a non-zero onset as a stress test.
+  Derived waveforms,
   annotations, and prior analysis are preserved as metadata, not recalculated.
 - The source is never written. Three temporary outputs are completed before
   committing the result. Failed replacement rolls back earlier replacements;

@@ -28,7 +28,6 @@ namespace BspUniform1
 {
     public partial class MainForm : Form
     {
-        private const string HisConnectorPathKey = "HisConnectorPath";
         private const string HyperQContextMenuKey = "EnableHyperQContextMenu";
 
         public AcdResultForm acdResultForm = null;
@@ -321,14 +320,8 @@ namespace BspUniform1
                 this.startHyperQ.ContextMenuStrip = null;
             }
 
-            if (isAdmin(Program.currentUser))
-            {
-                this.startSetting.Enabled = true;
-            }
-            else
-            {
-                this.startSetting.Enabled = false;
-            }
+            // Every role may open it; Setting limits what anyone but an administrator gets.
+            this.startSetting.Enabled = true;
             if (this.cfg.AppSettings.Settings["FilePath"] == null)
             {
                 setLabelDataPath(@"C:\");
@@ -386,9 +379,11 @@ namespace BspUniform1
             this.labelDataPath.Text = "数据：" + dataPath ;
         }
 
-        private bool isAdmin(User user)
+        // The data folder changed from the file list: this window's own copy of the setting too.
+        public void setDataFolder(string folder)
         {
-            return user.Role.Equals("admin");
+            this.cfg.AppSettings.Settings["FilePath"].Value = folder;
+            setLabelDataPath(folder);
         }
 
         private void help_Click(object sender, EventArgs e)
@@ -409,38 +404,11 @@ namespace BspUniform1
             this.startBoying.Image = Properties.Resources.bt01_xuanfu;
             this.label2.Text = "启动心电工作站,采集心电信号数据。";
         }
-        // 文件列表: the data folder's recordings (数据浏览分析). The HIS connector it used to start
-        // is now the button's right-click item HIS连接工具 (toolStripMenuItem9_Click).
+        // 文件列表: the data folder's recordings (数据浏览分析).
         private void buttonPrint_Click(object sender, EventArgs e)
         {
             ReAnalyzer restReAnalyzer = new ReAnalyzer();
             restReAnalyzer.Show();
-        }
-
-        // An unset or wrong path is reported by Util.StartProcess (设置 → 数据与报告).
-        private bool TryStartHisConnector()
-        {
-            string hisConnectorPath = Util.ResolveAppPath(cfg.AppSettings.Settings[HisConnectorPathKey]?.Value);
-
-            try
-            {
-                Process pro = new Process();
-                pro.StartInfo.UseShellExecute = true;
-                pro.StartInfo.FileName = hisConnectorPath;
-
-                string workPath = Util.WorkingFolderOf(hisConnectorPath);
-                if (!string.IsNullOrWhiteSpace(workPath) && Directory.Exists(workPath))
-                {
-                    pro.StartInfo.WorkingDirectory = workPath;
-                }
-
-                return Util.StartProcess(pro, false);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("HIS连接程序启动失败：" + ex.Message);
-                return false;
-            }
         }
 
         private void startHyperQ_MouseHover(object sender, EventArgs e)
@@ -452,13 +420,13 @@ namespace BspUniform1
         private void buttonPrint_MouseHover(object sender, EventArgs e)
         {
             this.buttonPrint.Image = Properties.Resources.bt05_xuanfu;
-            this.label2.Text = "显示数据文件列表，浏览、分析和打印检测数据。右键可启动HIS连接工具。";
+            this.label2.Text = "显示数据文件列表，浏览、分析和打印检测数据。";
         }
 
         private void startSetting_MouseHover(object sender, EventArgs e)
         {
             this.startSetting.Image = Properties.Resources.bt03_xuanfu;
-            this.label2.Text = "设置相关配置，仅系统管理员可用。";
+            this.label2.Text = "设置相关配置。";
         }
 
         private void help_MouseHover(object sender, EventArgs e)
@@ -750,12 +718,6 @@ namespace BspUniform1
                     this.acdResultForm = null;
                 }
             }
-        }
-
-        // HIS连接工具 (the 文件列表 button's right-click item).
-        private void toolStripMenuItem9_Click(object sender, EventArgs e)
-        {
-            TryStartHisConnector();
         }
 
         private void hyperQ趋势图ToolStripMenuItem_Click(object sender, EventArgs e)

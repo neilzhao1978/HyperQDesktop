@@ -23,8 +23,15 @@ namespace PrintPlugin
     ///           lower than Previous (parameters in row 10, indicators 14-19) and the
     ///           conclusion caption is now 检测结论： (A20) with its text in A21.
     ///
-    /// Current is recognised first, by the report title in A2 (every older flavour has
-    /// 姓名： there); the other two by their conclusion labels.
+    ///   RprintWH (2026-11-09) - Templates\Rprint_WH_template.xlsx, the 武汉 customer's report
+    ///           (format Rprint_WH; from the zhulihua branch): A1 the hospital, A2 the title
+    ///           高频QRS静息检查报告; row 3 姓名/性别/年龄/门诊号/住院号/申请科室, row 4
+    ///           身高/体重/BMI, row 5 用药 (no ID, no 病床号); parameters in row 10, indicators
+    ///           14-19; 检查结论 in A21, 建议 in A23, and row 24 操作人员 F24:G24 / 报告医师
+    ///           J24:K24 / 检查时间 N24.
+    ///
+    /// Current and RprintWH are recognised first, by the report title in A2 (every older
+    /// flavour has 姓名： there); the other two by their conclusion labels.
     ///
     /// A null cell address means "this flavour has no such field" - the writers skip it,
     /// which is how the 常规心电图报告 conclusion is filled on the old template only.
@@ -54,6 +61,8 @@ namespace PrintPlugin
 
         // The current template has the report title on its own row 2 (A1 is the hospital).
         private const string REPORT_TITLE_PREFIX = "高频QRS检查与分析报告";
+        // RprintWH's title in A2.
+        private const string WH_REPORT_TITLE_PREFIX = "高频QRS静息检查报告";
         private const string REPORT_TITLE_ROW2_CELL = "A2";
 
         /// <summary>Layout name, for logging.</summary>
@@ -80,6 +89,7 @@ namespace PrintPlugin
         public string MedicationCell { get; private set; }
         public string ExamTimeCell { get; private set; }
         public string DoctorCell { get; private set; }
+        public string OperatorCell { get; private set; }
 
         // Test parameters (the "结果" row)
         public string RestingHrCell { get; private set; }
@@ -99,6 +109,7 @@ namespace PrintPlugin
         // Conclusions
         public string EcgConclusionCell { get; private set; }
         public string FinalConclusionCell { get; private set; }
+        public string RecommendationsCell { get; private set; }
 
         /// <summary>
         /// true - the sheet has a 1、常规心电图报告 section to fill; false - it only carries
@@ -215,13 +226,53 @@ namespace PrintPlugin
             FinalConclusionCell = "A21"  // A21:O21, caption A20 检测结论：
         };
 
+        public static readonly RestReportTemplate RprintWH = new RestReportTemplate
+        {
+            Name = "RprintWH",
+
+            HospitalCell = "A1",        // A1:O1, the hospital name alone; title fixed in A2
+
+            PatientNameCell = "B3",     // caption 姓名： A3
+            PatientGenderCell = "D3",   // caption 性别： C3
+            PatientAgeCell = "F3",      // caption 年龄： E3
+            OutpatientNoCell = "H3",    // H3:I3, caption 门诊号： G3
+            InpatientNoCell = "K3",     // K3:L3, caption 住院号： J3
+            DepartmentCell = "N3",      // N3:O3, caption 申请科室： M3
+            PatientHeightCell = "B4",   // caption 身高(cm)： A4
+            PatientWeightCell = "D4",   // caption 体重(kg)： C4
+            PatientBmiCell = "G4",      // caption BMI(kg/m2)： E4:F4
+            MedicationCell = "C5",      // C5:O5, caption 48小时内用药： A5:B5
+            OperatorCell = "F24",       // F24:G24, caption 操作人员： D24:E24
+            DoctorCell = "J24",         // J24:K24, caption 报告医师： H24:I24
+            ExamTimeCell = "N24",       // N24:O24, caption 检查时间： L24:M24
+
+            RestingHrCell = "B10",      // the "结果" row; captions in row 9
+            HighFreqQrsDurationCell = "C10",
+            PeakVoltageMaxCell = "E10",
+            PeakVoltageMinCell = "G10",
+            PeakVoltageAvg12Cell = "I10",
+            PeakVoltageAvgLimbCell = "K10",
+            PeakVoltageAvgChestCell = "M10",
+            VoltageRatioCell = "O10",
+
+            LeadTableStartRow = 14,     // lead header row 13
+            LeadTableCols = new[] { "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N" },
+
+            EcgConclusionCell = null,    // no 常规心电图报告 section
+            FinalConclusionCell = "A21", // A21:O21, caption A20 检查结论：
+            RecommendationsCell = "A23"  // A23:O23, caption A22 建议：
+        };
+
         /// <summary>
         /// Recognises the flavour of a template from its conclusion labels.
         /// </summary>
         public static RestReportTemplate Detect(ExcelWorksheet ws)
         {
-            if (GetText(ws, REPORT_TITLE_ROW2_CELL).StartsWith(REPORT_TITLE_PREFIX, StringComparison.Ordinal))
+            string title = GetText(ws, REPORT_TITLE_ROW2_CELL);
+            if (title.StartsWith(REPORT_TITLE_PREFIX, StringComparison.Ordinal))
                 return Current;
+            if (title.StartsWith(WH_REPORT_TITLE_PREFIX, StringComparison.Ordinal))
+                return RprintWH;
 
             for (int row = LABEL_SCAN_FIRST_ROW; row <= LABEL_SCAN_LAST_ROW; row++)
             {

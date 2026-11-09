@@ -146,11 +146,16 @@
       <DependentUpon>MedicalAnalysisForm.cs</DependentUpon>
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="MedicalAnalysisFormWH.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="BspProperties.cs" />
     <Compile Include="ReportPageOrder.cs" />
     <Compile Include="StressReportFactory.cs" />
     <Compile Include="PdfSaveLocation.cs" />
     <Compile Include="LauncherDatabase.cs" />
+    <Compile Include="LauncherUsers.cs" />
+    <Compile Include="OperatorPicker.cs" />
     <Compile Include="LoginSession.cs" />
     <Compile Include="MedicineCatalog.cs" />
     <Compile Include="MedicineSuggest.cs" />
@@ -162,6 +167,7 @@
     <Compile Include="ReportPages.cs" />
     <Compile Include="ReportLogo.cs" />
     <Compile Include="SuggestionCatalog.cs" />
+    <Compile Include="SuggestionPicker.cs" />
     <Compile Include="WaveformCatalog.cs" />
     <Compile Include="WaveformPicker.cs" />
     <Compile Include="PrintPlugin.cs" />

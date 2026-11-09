@@ -168,6 +168,7 @@
   <data name="Browse" xml:space="preserve"><value>浏览…</value></data>
   <data name="RestoreDefaults" xml:space="preserve"><value>恢复默认</value></data>
   <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
   <data name="Save" xml:space="preserve"><value>保存设置</value></data>
   <data name="RestartNotice" xml:space="preserve"><value>修改后请保存设置，并重启程序以应用更改。</value></data>
 </root>

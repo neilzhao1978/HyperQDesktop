@@ -14,8 +14,9 @@ namespace PrintPlugin
     // LoginSession):
     //   %ProgramData%\BSP\HyperQ\Login\session.xml
     //       <LoginSession version="1" user="…" role="…" loginTime="…" machine="…"
-    //                     processId="…" processStart="…" signature="signature.jpg" />
-    //   %ProgramData%\BSP\HyperQ\Login\signature.jpg - a copy of the user's 用户签名图片;
+    //                     processId="…" processStart="…" signature="signature.png" />
+    //   %ProgramData%\BSP\HyperQ\Login\signature.png - a copy of the user's 用户签名图片, with a
+    //       transparent background (a JPEG saved by an earlier version is signature.jpg);
     //       the signature attribute is empty when the user has none.
     // A session whose launcher is no longer running (crashed, killed) is ignored, so a stale
     // file never signs a report. The Stress and Rest plugins carry the same file.
@@ -33,8 +34,8 @@ namespace PrintPlugin
         internal string Role { get; private set; }
         internal DateTime LoginTime { get; private set; }
 
-        /// <summary>The user's signature (JPEG); null when the user has none.</summary>
-        internal byte[] SignatureJpeg { get; private set; }
+        /// <summary>The user's signature (the bytes of a PNG or a JPEG); null when the user has none.</summary>
+        internal byte[] SignatureImage { get; private set; }
 
         /// <summary>
         /// The launcher's current login; null when nobody is logged in, the launcher is not
@@ -78,7 +79,7 @@ namespace PrintPlugin
                     string signatureFile = Path.Combine(SessionDirectory, Path.GetFileName(signature));
                     if (File.Exists(signatureFile))
                     {
-                        session.SignatureJpeg = File.ReadAllBytes(signatureFile);
+                        session.SignatureImage = File.ReadAllBytes(signatureFile);
                     }
                     else
                     {
@@ -86,7 +87,7 @@ namespace PrintPlugin
                     }
                 }
                 _log.Info("Launcher login: user '" + session.UserName + "', role " + session.Role
-                    + (session.SignatureJpeg != null ? ", with signature" : ", no signature"));
+                    + (session.SignatureImage != null ? ", with signature" : ", no signature"));
                 return session;
             }
             catch (Exception ex)
@@ -135,13 +136,13 @@ namespace PrintPlugin
         /// <summary>The signature as an image for the form; null when there is none or it is unreadable.</summary>
         internal Image CreateSignatureImage()
         {
-            if (SignatureJpeg == null) return null;
+            if (SignatureImage == null) return null;
             try
             {
-                using (MemoryStream stream = new MemoryStream(SignatureJpeg, false))
-                using (Image image = Image.FromStream(stream))
+                using (MemoryStream stream = new MemoryStream(SignatureImage, false))
+                using (Image picture = Image.FromStream(stream))
                 {
-                    return new Bitmap(image);
+                    return new Bitmap(picture);
                 }
             }
             catch (Exception ex)
@@ -169,16 +170,16 @@ namespace PrintPlugin
         /// is no cell, no signature, or it could not be placed - the caller then writes the
         /// doctor's name as text.
         /// </summary>
-        internal static bool Place(ExcelWorksheet ws, string cell, byte[] jpeg)
+        internal static bool Place(ExcelWorksheet ws, string cell, byte[] image)
         {
-            if (string.IsNullOrEmpty(cell) || jpeg == null || jpeg.Length == 0) return false;
+            if (string.IsNullOrEmpty(cell) || image == null || image.Length == 0) return false;
             try
             {
                 double aspect;
-                using (MemoryStream stream = new MemoryStream(jpeg, false))
-                using (Image image = Image.FromStream(stream))
+                using (MemoryStream stream = new MemoryStream(image, false))
+                using (Image picture = Image.FromStream(stream))
                 {
-                    aspect = image.Width / (double)image.Height;
+                    aspect = picture.Width / (double)picture.Height;
                 }
 
                 CellRange range = ws.Cells[cell].MergedRange ?? ws.Cells.GetSubrange(cell, cell);
@@ -205,7 +206,8 @@ namespace PrintPlugin
                 }
                 AnchorCell anchor = new AnchorCell(ws.Columns[range.FirstColumnIndex], row,
                     INSET, (rowHeight - height) / 2, LengthUnit.Point);
-                ws.Pictures.Add(new MemoryStream(jpeg, false), ExcelPictureFormat.Jpeg, anchor, width, height, LengthUnit.Point);
+                ExcelPictureFormat format = IsPng(image) ? ExcelPictureFormat.Png : ExcelPictureFormat.Jpeg;
+                ws.Pictures.Add(new MemoryStream(image, false), format, anchor, width, height, LengthUnit.Point);
                 return true;
             }
             catch (Exception ex)
@@ -213,6 +215,11 @@ namespace PrintPlugin
                 _log.Warn("Could not place the signature at " + cell + "; the doctor's name is printed instead", ex);
                 return false;
             }
+        }
+
+        private static bool IsPng(byte[] image)
+        {
+            return image.Length > 4 && image[0] == 0x89 && image[1] == 0x50 && image[2] == 0x4E && image[3] == 0x47;
         }
     }
 }

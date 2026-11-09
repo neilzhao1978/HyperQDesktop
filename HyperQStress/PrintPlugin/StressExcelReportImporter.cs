@@ -65,6 +65,7 @@ namespace PrintPlugin
 
                 STAnalysisResult = GetCellString(ws, layout.StConclusionCell),
                 FinalAnalysisConclusion = GetCellString(ws, layout.FinalConclusionCell),
+                Recommendations = GetCellString(ws, layout.RecommendationsCell),
 
                 // Not exported; leave defaults
                 TargetHeartRate = 0,

@@ -27,6 +27,13 @@ namespace HyperQAnalysisRest
 		// two interleaved would lose one's changes.
 		private static readonly object _fileLock = new object();
 
+		// A process's own temp file: the launcher runs this code in-process too, and two processes
+		// sharing one name could overwrite each other's half-written file.
+		private static string TempFileFor(string bspFile)
+		{
+			return bspFile + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
+		}
+
 		public static bool Save(AnalysisTestInfo testInfo, PatientInfo patientInfo, RestHQData restHQData, LongAveECGData longAveECGData, string patientMetaFile, List<RestTestHistory> restTestHistorys, List<LeadResult> leadResults, out string bspFile)
 		{
 			lock (_fileLock)
@@ -134,7 +141,7 @@ namespace HyperQAnalysisRest
 		{
 			lock (_fileLock)
 			{
-				string tempFile = bspFile + ".tmp";
+				string tempFile = TempFileFor(bspFile);
 				try
 				{
 					XmlDocument xmlDocument = new XmlDocument();
@@ -191,7 +198,7 @@ namespace HyperQAnalysisRest
 		{
 			lock (_fileLock)
 			{
-				string tempFile = bspFile + ".tmp";
+				string tempFile = TempFileFor(bspFile);
 				try
 				{
 					XmlDocument xmlDocument = new XmlDocument();

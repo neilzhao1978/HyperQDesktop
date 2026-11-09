@@ -4,6 +4,7 @@ using Persistence.DataObj;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -35,6 +36,10 @@ namespace PrintPlugin
         private LoginSession _loginSession;
         private PictureBox picSignature;
         private Label lblSignedBy;
+        private Button btnConfirmSignature;
+        // The report is signed only after 确认签名, for this form only. AutoPrint and ExportReport
+        // have nobody to confirm, so what they print is unsigned.
+        private bool _signatureConfirmed;
 
         private Task<ReportFormatState> _reportFormatTask;
         private bool _reportReady;
@@ -54,10 +59,10 @@ namespace PrintPlugin
         }
 
         // Runs on the worker thread. No controls or live patient data are accessed here.
-        private static ReportFormatState LoadReportFormat()
+        private static ReportFormatState LoadReportFormat(IRestReportFactory reportFactory)
         {
             SpreadsheetInfo.SetLicense("FREE-LIMITED-KEY");
-            IRestReportFactory factory = RestReportFactories.FromSettings();
+            IRestReportFactory factory = reportFactory ?? RestReportFactories.FromSettings();
             RestReportTemplate template = factory.CreateLayout();
             return new ReportFormatState
             {
@@ -110,7 +115,10 @@ namespace PrintPlugin
         // at the top of the right column; the ENS status under the fields.
         private void BuildExamInfoPanel()
         {
-            TableLayoutPanel fields = PrintFormStyle.CreateFieldGrid("examInfoFields", _examInfoFields.Count, 100);
+            // Every field gets its box; a format's form may show some of them elsewhere
+            // (ShowOnExamInfoCard, OnExamInfoBoxesCreated).
+            List<ReportField> onCard = _examInfoFields.Where(f => ShowOnExamInfoCard(f.Key)).ToList();
+            TableLayoutPanel fields = PrintFormStyle.CreateFieldGrid("examInfoFields", onCard.Count, 100);
             int row = 0;
             foreach (ReportField field in _examInfoFields)
             {
@@ -120,7 +128,10 @@ namespace PrintPlugin
                 };
                 box.TextChanged += ExamInfoBox_TextChanged;
                 _examInfoBoxes[field.Key] = box;
-                PrintFormStyle.AddField(fields, 0, row++, field.Caption + ":", box);
+                if (onCard.Contains(field))
+                {
+                    PrintFormStyle.AddField(fields, 0, row++, field.Caption + ":", box);
+                }
             }
             lblEnsStatus = new Label
             {
@@ -134,24 +145,78 @@ namespace PrintPlugin
             btnSaveExamInfo.Anchor = AnchorStyles.Right | AnchorStyles.Top;
             btnSaveExamInfo.Margin = new Padding(0, 6, 0, 0);
             btnSaveExamInfo.Click += BtnSaveExamInfo_Click;
-            // Fields, 保存, the status line, then the signature at the bottom of the card.
+            // Fields, 保存, the status line, then the signature right under them, so that it shows
+            // without scrolling, and what the format adds (CreateExamInfoExtras); the room left
+            // over (the last row) stays empty.
             var content = new TableLayoutPanel
             {
-                Name = "examInfo", ColumnCount = 1, RowCount = 5, Margin = Padding.Empty
+                Name = "examInfo", ColumnCount = 1, RowCount = 6, Margin = Padding.Empty
             };
             content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             content.Controls.Add(fields, 0, 0);
             content.Controls.Add(btnSaveExamInfo, 0, 1);
             content.Controls.Add(lblEnsStatus, 0, 2);
-            content.Controls.Add(BuildSignaturePanel(), 0, 4);
+            Control signature = BuildSignaturePanel();
+            Control extras = CreateExamInfoExtras();
+            if (extras != null && ExtrasAboveSignature)
+            {
+                content.Controls.Add(extras, 0, 3);
+                signature.Margin = new Padding(0, 12, 0, 0);
+                content.Controls.Add(signature, 0, 4);
+            }
+            else
+            {
+                content.Controls.Add(signature, 0, 3);
+                if (extras != null)
+                {
+                    content.Controls.Add(extras, 0, 4);
+                }
+            }
             grpExamInfo = PrintFormStyle.CreateCard(this.Font, "grpExamInfo", "检查信息", content, true);
             grpExamInfo.Margin = Padding.Empty;
             examInfoColumn.Controls.Add(grpExamInfo, 0, 0);
+            OnExamInfoBoxesCreated();
+        }
+
+        /// <summary>The caption of the logged-in user's signature in the 检查信息 card.</summary>
+        protected virtual string SignatureCaption => "签名";
+
+        /// <summary>Whether a field's box sits in the 检查信息 card; one that does not is still filled and printed.</summary>
+        protected virtual bool ShowOnExamInfoCard(ExamInfoField key)
+        {
+            return true;
+        }
+
+        /// <summary>What a format's form adds to the 检查信息 card next to the signature; null for nothing.</summary>
+        protected virtual Control CreateExamInfoExtras()
+        {
+            return null;
+        }
+
+        /// <summary>The extras (CreateExamInfoExtras) above the signature rather than under it.</summary>
+        protected virtual bool ExtrasAboveSignature => false;
+
+        /// <summary>After the 检查信息 card and its boxes were built: a format's form places the boxes it keeps elsewhere.</summary>
+        protected virtual void OnExamInfoBoxesCreated()
+        {
+        }
+
+        /// <summary>The box of a field of this format, or null when the format has no such field.</summary>
+        protected TextBox ExamInfoBox(ExamInfoField key)
+        {
+            return _examInfoBoxes.TryGetValue(key, out TextBox box) ? box : null;
+        }
+
+        /// <summary>The caption the format gives a field, or null when it has no such field.</summary>
+        protected string ExamInfoCaption(ExamInfoField key)
+        {
+            return _examInfoFields.FirstOrDefault(f => f.Key == key)?.Caption;
         }
 
         // 签名 under the exam fields: the logged-in user's signature as the report prints it,
@@ -177,33 +242,44 @@ namespace PrintPlugin
             var signature = new TableLayoutPanel
             {
                 Name = "signature", Dock = DockStyle.Fill, AutoSize = true,
-                ColumnCount = 2, RowCount = 2, Margin = new Padding(0, 4, 0, 0)
+                ColumnCount = 2, RowCount = 3, Margin = new Padding(0, 4, 0, 0)
             };
             signature.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             signature.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             signature.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             signature.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            Label caption = PrintFormStyle.CreateCaption("签名:");
+            signature.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            btnConfirmSignature = new Button { Name = "btnConfirmSignature", Text = "确认签名", Enabled = false };
+            PrintFormStyle.StyleButton(btnConfirmSignature);
+            btnConfirmSignature.Anchor = AnchorStyles.Right | AnchorStyles.Top;
+            btnConfirmSignature.Margin = new Padding(0, 6, 0, 0);
+            btnConfirmSignature.Click += BtnConfirmSignature_Click;
+            Label caption = PrintFormStyle.CreateCaption(SignatureCaption + ":");
             caption.Dock = DockStyle.None;
             caption.Anchor = AnchorStyles.Left | AnchorStyles.Top;
             caption.Margin = new Padding(0, 6, 6, 0);
             signature.Controls.Add(caption, 0, 0);
             signature.Controls.Add(picSignature, 1, 0);
-            signature.Controls.Add(lblSignedBy, 1, 1);
+            signature.Controls.Add(btnConfirmSignature, 1, 1);
+            signature.Controls.Add(lblSignedBy, 1, 2);
             this.FormClosed += (s, e) => picSignature.Image?.Dispose();
             return signature;
         }
 
-        // The logged-in user's signature into _data (the report prints it) and onto the form.
+        // The logged-in user's signature onto the form, and once confirmed into _data (the report
+        // prints it).
         private void ApplyLoginSession()
         {
             _data.SignedBy = _loginSession?.UserName;
-            _data.SignatureJpeg = _loginSession?.SignatureJpeg;
+            _data.SignatureImage = _signatureConfirmed ? _loginSession?.SignatureImage : null;
             if (picSignature == null) return;
 
             Image previous = picSignature.Image;
             picSignature.Image = _loginSession?.CreateSignatureImage();
             previous?.Dispose();
+            btnConfirmSignature.Enabled = picSignature.Image != null;
+            btnConfirmSignature.Text = _signatureConfirmed ? "取消签名" : "确认签名";
+            lblSignedBy.ForeColor = PrintFormStyle.Muted;
             if (_loginSession == null)
             {
                 lblSignedBy.Text = "未从启动程序登录，报告不带签名";
@@ -212,10 +288,48 @@ namespace PrintPlugin
             {
                 lblSignedBy.Text = "当前用户：" + _loginSession.UserName + "（未设置签名图片）";
             }
+            else if (_signatureConfirmed)
+            {
+                lblSignedBy.Text = "当前用户：" + _loginSession.UserName + "，已确认，签名印在" + (ExamInfoCaption(ExamInfoField.Doctor) ?? "检查医生") + "处";
+            }
             else
             {
-                lblSignedBy.Text = "当前用户：" + _loginSession.UserName + "，签名印在检查医生处";
+                lblSignedBy.Text = "当前用户：" + _loginSession.UserName + "，尚未确认，报告不带签名";
+                lblSignedBy.ForeColor = PrintFormStyle.Required;
             }
+        }
+
+        private void BtnConfirmSignature_Click(object sender, EventArgs e)
+        {
+            _signatureConfirmed = !_signatureConfirmed;
+            _log.Info("Report signature " + (_signatureConfirmed ? "confirmed" : "withdrawn") + " by '" + _loginSession?.UserName + "'");
+            ApplyLoginSession();
+        }
+
+        // Before 打印 / 保存PDF: false when the user has a signature, has not confirmed it, and
+        // wants to go back and do so. The signature is then brought into view.
+        private bool ConfirmUnsignedReport()
+        {
+            if (_signatureConfirmed || btnConfirmSignature == null || !btnConfirmSignature.Enabled)
+            {
+                return true;
+            }
+            DialogResult answer = MessageBox.Show(this, "尚未确认签名，报告将不带签名。\n\n是否继续？", Text,
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+            if (answer == DialogResult.Yes)
+            {
+                return true;
+            }
+            for (Control parent = btnConfirmSignature.Parent; parent != null; parent = parent.Parent)
+            {
+                if (parent is ScrollableControl scroll && scroll.AutoScroll)
+                {
+                    scroll.ScrollControlIntoView(btnConfirmSignature);
+                    break;
+                }
+            }
+            btnConfirmSignature.Focus();
+            return false;
         }
 
         private void ExamInfoBox_TextChanged(object sender, EventArgs e)

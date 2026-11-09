@@ -91,16 +91,20 @@ namespace PrintPlugin
 
         // Layout (InitializeComponent), in the style of the launcher's settings dialog
         // (PrintFormStyle): the title band; cards on the left - 患者信息, 检测指标, the lead
-        // table, 心电图结论, 高频 QRS 分析结论 - and the 检查信息 card on the right
+        // table, 心电图结论, 心肌缺血程度 - and the 检查信息 card on the right
         // (ExamInfo.cs); the button bar along the bottom. The cards scroll when the screen is
         // too small for them. The same layout as the Stress form's.
-        private const string RISK_LEVEL_TITLE = "高频QRS分析结论";       // the risk sentence's prefix, as printed
-        private const string RISK_CARD_TITLE = "高频 QRS 分析结论";      // the card around it
+        private const string RISK_LEVEL_TITLE = "心肌缺血程度";           // the risk sentence's prefix, as printed
+        private const string RISK_CARD_TITLE = "心肌缺血程度";            // the card around it
+        // Shown while the mouse is over the options, and for good once one has been clicked.
+        private const string RISK_LEAD_NOTE = "注：2条二级关注导联折算为1条一级关注导联，取大优先（如1-2条二级关注都折算为1条一级关注）";
         private const string ECG_CARD_TITLE = "心电图结论";
         private const int EXAM_INFO_COLUMN_WIDTH = 300;
         private const int LEAD_COLUMN_WIDTH = 40;
         private TableLayoutPanel examInfoColumn;    // right column: 检查信息
-        private FlowLayoutPanel riskLevelOptions;   // the risk radio group
+        private TableLayoutPanel riskLevelOptions;  // the risk radio group, with the lead count under each
+        private Label lblRiskNote;
+        private bool riskNotePinned;
 
         // state
         private bool _suspendEvents = false;
@@ -125,14 +129,20 @@ namespace PrintPlugin
         }
 
         public RestMedicalAnalysisForm(HyperQAnalysisRest.Printouts.PrintForm hostPrintForm)
+            : this(hostPrintForm, RestReportFactories.FromSettings())
         {
+        }
 
-
+        // The report format's factory makes the form (IRestReportFactory.CreateForm) and hands
+        // itself over: template, layout, fields and writer all come from it. A format with its
+        // own form derives from this one (RestMedicalAnalysisFormWH).
+        public RestMedicalAnalysisForm(HyperQAnalysisRest.Printouts.PrintForm hostPrintForm, IRestReportFactory reportFactory)
+        {
             InitializeComponent();
             InitReportShell();
             // Held while the window handles are created, until OnLoad (see PrintFormStyle).
             PrintFormStyle.SuspendLayoutTree(this);
-            _reportFormatTask = Task.Run(() => LoadReportFormat());
+            _reportFormatTask = Task.Run(() => LoadReportFormat(reportFactory));
             this.Move += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
             this.Resize += (s, e) => { if (adviceForm?.Visible == true) PositionAdviceFormToRight(); };
             this.Shown += RestMedicalAnalysisForm_Shown;
@@ -140,6 +150,32 @@ namespace PrintPlugin
             _hostPrintForm = hostPrintForm;
             UpdatePrintButtonState();
         }
+
+        // ---- What a report format's own form (RestMedicalAnalysisFormWH) changes ----
+
+        /// <summary>
+        /// The cards under the lead table. Called from InitializeComponent, before the derived
+        /// form's constructor body has run: an override builds its controls here. The standard
+        /// 心电图结论 and 心肌缺血程度 cards exist either way (the form's logic uses them); an
+        /// override that leaves them out may take the conclusion box (<see cref="FinalConclusionBox"/>)
+        /// into its own cards.
+        /// </summary>
+        protected virtual Control[] CreateConclusionCards()
+        {
+            return new Control[] { grpSTAnalysis, grpRiskLevel };
+        }
+
+        /// <summary>The 心肌缺血程度 choice and its line in the conclusion.</summary>
+        protected virtual bool HasRiskLevel => true;
+
+        /// <summary>The conclusion (高频QRS / 检查结论), bound to RestPatientData.FinalAnalysisConclusion.</summary>
+        protected TextBox FinalConclusionBox => finalAnalysisConclusion;
+
+        /// <summary>The values the report prints.</summary>
+        protected RestPatientData ReportData => _data;
+
+        /// <summary>True while the form sets a box itself (SetTextSilently): not an edit.</summary>
+        protected bool EventsSuspended => _suspendEvents;
 
         // Creating the window handles changes sizes all through the tree; the layout the
         // constructor held back runs once here, at the real sizes.
@@ -306,13 +342,15 @@ namespace PrintPlugin
             txtSTAnalysisRemark.Margin = Padding.Empty;
             grpSTAnalysis = PrintFormStyle.CreateCard(this.Font, "grpSTAnalysis", ECG_CARD_TITLE, txtSTAnalysisRemark);
 
-            // ---- 高频 QRS 分析结论 (risk level) ----
-            rbLowRisk = new RadioButton { Text = "低风险" };
-            rbRiskExists = new RadioButton { Text = "存在风险" };
-            rbMediumRisk = new RadioButton { Text = "中风险" };
-            rbHighRisk = new RadioButton { Text = "高风险" };
-            rbExtremelyHighRisk = new RadioButton { Text = "极高风险" };
-            riskLevelOptions = PrintFormStyle.CreateOptions("riskLevelOptions", rbLowRisk, rbRiskExists, rbMediumRisk, rbHighRisk, rbExtremelyHighRisk);
+            // ---- 心肌缺血程度 (risk level) ----
+            rbLowRisk = new RadioButton { Text = "阴性" };
+            rbRiskExists = new RadioButton { Text = "疑似存在心肌缺血" };
+            rbMediumRisk = new RadioButton { Text = "心肌缺血" };
+            rbHighRisk = new RadioButton { Text = "较严重心肌缺血" };
+            rbExtremelyHighRisk = new RadioButton { Text = "严重心肌缺血" };
+            riskLevelOptions = CreateRiskOptions(
+                new[] { rbLowRisk, rbRiskExists, rbMediumRisk, rbHighRisk, rbExtremelyHighRisk },
+                new[] { "（0条）", "（1-2条）", "（3-4条）", "（5-6条）", "（≥7条）" });
 
             btnShowAdvice = new Button
             {
@@ -339,12 +377,28 @@ namespace PrintPlugin
             finalAnalysisConclusion = new TextBox();
             finalAnalysisConclusion.Multiline = true;
             finalAnalysisConclusion.ScrollBars = ScrollBars.Vertical;
-            finalAnalysisConclusion.Height = 84;
+            // About three lines: with the lead counts and the note row above it, a taller box made
+            // the whole form scroll on a 1080p screen. The box has its own scroll bar for more.
+            finalAnalysisConclusion.Height = 52;
             Wire(finalAnalysisConclusion, "FinalAnalysisConclusion");
             PrintFormStyle.StyleTextBox(finalAnalysisConclusion);
 
+            // The note's row keeps its height while the note is hidden, so nothing moves when it shows.
+            lblRiskNote = PrintFormStyle.CreateRequiredHint("lblRiskNote");
+            lblRiskNote.Text = RISK_LEAD_NOTE;
+            lblRiskNote.AutoSize = false;
+            lblRiskNote.Dock = DockStyle.Fill;
+            lblRiskNote.Margin = Padding.Empty;
+            lblRiskNote.TextAlign = ContentAlignment.MiddleLeft;
+            var riskNoteRow = new Panel
+            {
+                Name = "riskNoteRow", Height = this.Font.Height + 4, Margin = Padding.Empty,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top
+            };
+            riskNoteRow.Controls.Add(lblRiskNote);
+
             grpRiskLevel = PrintFormStyle.CreateCard(this.Font, "grpRiskLevel", RISK_CARD_TITLE,
-                PrintFormStyle.CreateStack("riskLevel", riskLevelRow, finalAnalysisConclusion));
+                PrintFormStyle.CreateStack("riskLevel", riskLevelRow, riskNoteRow, finalAnalysisConclusion));
             grpRiskLevel.Margin = Padding.Empty;
 
             rbLowRisk.CheckedChanged += Radio_CheckedChanged;
@@ -354,8 +408,9 @@ namespace PrintPlugin
             rbExtremelyHighRisk.CheckedChanged += Radio_CheckedChanged;
 
             // ---- The two columns of cards, scrolling between the title band and the button bar ----
+            // The conclusion cards are the format's (CreateConclusionCards): 心电图结论 + 心肌缺血程度 here.
             TableLayoutPanel leftColumn = PrintFormStyle.CreateStack("leftColumn",
-                grpPatientInfo, grpMeasurements, grpIndicators, grpSTAnalysis, grpRiskLevel);
+                new Control[] { grpPatientInfo, grpMeasurements, grpIndicators }.Concat(CreateConclusionCards()).ToArray());
             leftColumn.Margin = new Padding(0, 0, PrintFormStyle.CardGap, 0);
 
             // The loading card is replaced when the report template is ready.
@@ -657,7 +712,7 @@ namespace PrintPlugin
             var excelPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Templates", "Rdiagnosis.xlsx");
             if (!File.Exists(excelPath))
             {
-                MessageBox.Show("未找到文件：Templates/Rdiagnosis.xlsx");
+                MessageBox.Show("未找到建议列表，请在启动程序的“设置 → 数据管理 → 建议管理”中维护。");
                 return;
             }
 
@@ -1235,7 +1290,7 @@ namespace PrintPlugin
             }
         }
 
-        private void SetTextSilently(TextBox box, string value)
+        protected void SetTextSilently(TextBox box, string value)
         {
             _suspendEvents = true;
             box.Text = value;
@@ -1246,6 +1301,9 @@ namespace PrintPlugin
         {
             RadioButton rb = sender as RadioButton;
             if (rb == null || !rb.Checked) return;
+            // A format without the 心肌缺血程度 choice keeps its radios unseen; checking one must not
+            // write its line into the conclusion.
+            if (rb.Parent == riskLevelOptions && !HasRiskLevel) return;
 
             // ST-analysis group
             if (rb == rbPositive)
@@ -1284,11 +1342,84 @@ namespace PrintPlugin
             }
         }
 
-        // A whole risk sentence: the current prefix (高频QRS分析结论, also written with spaces) or
+        // A whole risk sentence: the current prefix (心肌缺血程度), 高频QRS分析结论 (also with spaces) or
         // the one used before 2026-10-29 (高频QRS静息检测报告), a full-width or ASCII colon, and
-        // one of the five levels - e.g. "高频QRS静息检测报告：中风险".
+        // one of the five levels, in today's words or those used before 2026-11-05 - e.g.
+        // "高频QRS静息检测报告：中风险". 心肌缺血 comes after the longer levels that end in it.
         private static readonly Regex RiskLinePattern = new Regex(
-            @"(?:高频QRS静息检测报告|高频\s*QRS\s*分析结论)\s*[：:]\s*(?:低风险|存在风险|中风险|高风险|极高风险)");
+            @"(?:心肌缺血程度|高频QRS静息检测报告|高频\s*QRS\s*分析结论)\s*[：:]\s*" +
+            "(?:阴性|疑似存在心肌缺血|较严重心肌缺血|严重心肌缺血|心肌缺血|低风险|存在风险|中风险|高风险|极高风险)");
+
+        // All five radios and their counts in one panel: radios exclude each other only within
+        // one parent. A click on a count picks its radio.
+        private TableLayoutPanel CreateRiskOptions(RadioButton[] radios, string[] leadCounts)
+        {
+            var panel = new TableLayoutPanel
+            {
+                Name = "riskLevelOptions", AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = radios.Length, RowCount = 2, Margin = Padding.Empty, Anchor = AnchorStyles.Left
+            };
+            panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            panel.SuspendLayout();
+            for (int i = 0; i < radios.Length; i++)
+            {
+                RadioButton radio = radios[i];
+                panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+                radio.AutoSize = true;
+                radio.Margin = new Padding(0, 6, 20, 0);
+                radio.Cursor = Cursors.Hand;
+                radio.Click += (s, e) => PinRiskNote();
+                var count = new Label
+                {
+                    Text = leadCounts[i], AutoSize = true, Anchor = AnchorStyles.None, Cursor = Cursors.Hand,
+                    ForeColor = PrintFormStyle.Muted, Margin = new Padding(0, 0, 20, 4)
+                };
+                count.Click += (s, e) =>
+                {
+                    radio.Checked = true;
+                    PinRiskNote();
+                };
+                foreach (Control control in new Control[] { radio, count })
+                {
+                    control.MouseEnter += (s, e) => lblRiskNote.Visible = true;
+                    control.MouseLeave += (s, e) => lblRiskNote.Visible = riskNotePinned;
+                }
+                panel.Controls.Add(radio, i, 0);
+                panel.Controls.Add(count, i, 1);
+            }
+            panel.ResumeLayout(true);
+            return panel;
+        }
+
+        // Selects the level the lead table comes to, as RISK_LEAD_NOTE says: each 一级关注 lead counts
+        // as one and every two 二级关注 leads as one, rounded up. The operator can still choose
+        // another. Nothing is selected without lead results, or when noise may hide the leads
+        // that would count (no concerns found, but noisy leads): that is not a finding of 阴性.
+        private void CheckRiskLevelFromLeads()
+        {
+            if (!HasRiskLevel || string.IsNullOrEmpty(LeadConcerns.Summary()))
+            {
+                return;
+            }
+            int count = LeadConcerns.PrimaryLeads().Count + (LeadConcerns.SecondaryLeads().Count + 1) / 2;
+            if (count == 0 && LeadConcerns.NoisyLeads().Count > 0)
+            {
+                return;
+            }
+            RadioButton level = count == 0 ? rbLowRisk
+                : count <= 2 ? rbRiskExists
+                : count <= 4 ? rbMediumRisk
+                : count <= 6 ? rbHighRisk
+                : rbExtremelyHighRisk;
+            level.Checked = true;
+        }
+
+        private void PinRiskNote()
+        {
+            riskNotePinned = true;
+            lblRiskNote.Visible = true;
+        }
 
         // The conclusion with its risk sentence set to riskLine. Every whole risk sentence found
         // is replaced in place and everything else is kept; without one, the sentence goes on top.
@@ -1602,6 +1733,7 @@ namespace PrintPlugin
             RefreshVoltageAvgLimb();
             RefreshVoltageAvgChest();
             RefreshVoltageRatioLimbChest();
+            CheckRiskLevelFromLeads();
             FillExamInfoFromTest();
         }
 
@@ -1745,6 +1877,10 @@ namespace PrintPlugin
         }
         private async Task BtnPrint_ClickAsync(object sender, EventArgs e)
         {
+            if (!ConfirmUnsignedReport())
+            {
+                return;
+            }
             await RunReportAsync(sender as Button, null);
         }
 
@@ -1752,6 +1888,10 @@ namespace PrintPlugin
         // Windows' "Microsoft Print to PDF" driver into a file chosen by the user.
         private async Task BtnSavePdf_ClickAsync(object sender, EventArgs e)
         {
+            if (!ConfirmUnsignedReport())
+            {
+                return;
+            }
             string pdfPath;
             using (SaveFileDialog dialog = new SaveFileDialog())
             {
@@ -2193,7 +2333,12 @@ namespace PrintPlugin
         // The launcher's logged-in user (LoginSession) and that user's signature (JPEG), printed
         // in place of the 检查医生 name; null when nobody is logged in or the user has none.
         public string SignedBy { get; set; }
-        public byte[] SignatureJpeg { get; set; }
+        public byte[] SignatureImage { get; set; }
+
+        // Rprint_WH: 建议, and the signature of the user picked as 操作人员 (PNG or JPEG from the
+        // launcher's user list), printed in place of that name; null when there is none.
+        public string Recommendations { get; set; }
+        public byte[] OperatorSignatureImage { get; set; }
 
         // New voltage summary fields: store as string for flexible formatting
         public string PeakVoltageMax { get; set; }

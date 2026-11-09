@@ -5,24 +5,30 @@ namespace PrintPlugin
 {
     public static class Plugin
     {
-        // Called by the host program to show the form
+        // Called by the host program to show the form. The form is the report format's own
+        // (REPORT_FORMAT in bsp.properties: Sprint, Sprint_WH, ...; see StressReportFactories).
         public static void Show(PrintForm hostPrintForm)
         {
-            using (var f = new MedicalAnalysisForm(hostPrintForm))
+            using (var f = CreateForm(hostPrintForm))
                 f.ShowDialog();
         }
 
         public static void AutoPrint(PrintForm hostPrintForm)
         {
-            using (var f = new MedicalAnalysisForm(hostPrintForm))
+            using (var f = CreateForm(hostPrintForm))
                 f.AutoPrint();
         }
 
         // Headless 保存PDF (HyperQReportCli): Excel report + PDF to the given paths, no window.
         public static bool ExportReport(PrintForm hostPrintForm, string excelOutputPath, string pdfOutputPath)
         {
-            using (var f = new MedicalAnalysisForm(hostPrintForm))
+            using (var f = CreateForm(hostPrintForm))
                 return f.ExportReport(excelOutputPath, pdfOutputPath);
+        }
+
+        private static MedicalAnalysisForm CreateForm(PrintForm hostPrintForm)
+        {
+            return StressReportFactories.FromSettings().CreateForm(hostPrintForm);
         }
 
         public static void ShowRest(HyperQAnalysisRest.Printouts.PrintForm hostPrintForm) {

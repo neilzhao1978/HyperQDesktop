@@ -21,7 +21,9 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		Password,        // masked text
 		ReadOnly,        // shown, not edited here (FILES_DIRECTORY: the launcher sets it)
 		Folder,          // a folder path, typed or picked with 浏览…; relative to the exe folder
-		EnsConnection    // ENS_CONNECTION_STRING, edited as server / port / database / user / password
+		EnsConnection,   // ENS_CONNECTION_STRING, edited as server / port / database / user / password
+		Bound            // shown read-only, follows another key (BoundTo / BoundValue) and is written
+		                 // with it: REPORT_TEMPLATE, the template of REPORT_FORMAT
 	}
 
 	// One bsp.properties key on a page of the settings dialog.
@@ -52,6 +54,10 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		// False for a key the template leaves commented out: while missing it shows its
 		// default, and is added to the file only when it is changed.
 		public bool AddWhenMissing = true;
+		// Bound: the key this one follows, and its value for a value of that key (null when that
+		// value is unknown: the file's own value is kept).
+		public string BoundTo;
+		public Func<string, string> BoundValue;
 
 		internal Control Editor;
 		internal TextBox[] Parts;
@@ -160,6 +166,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			{
 				CreateEditor(field);
 			}
+			BindFields();
 			TabControl tabs = new TabControl { Name = "settingsTabs", Margin = new Padding(0, 0, 0, 4) };
 			Size largest = Size.Empty;
 			foreach (string page in _pages)
@@ -174,6 +181,50 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			// The tab strip and the page padding around the largest page.
 			tabs.Size = new Size(Math.Max(largest.Width + 40, 480), largest.Height + 60);
 			return tabs;
+		}
+
+		// A Bound field shows what its key's value gives, and changes with it.
+		private void BindFields()
+		{
+			foreach (PropertyField field in _fields.Where(f => f.Kind == PropertyKind.Bound))
+			{
+				PropertyField source = Source(field);
+				Control editor = source?.Editor;
+				if (editor is ComboBox combo)
+				{
+					combo.SelectedIndexChanged += (s, e) => ShowBound(field);
+				}
+				else if (editor != null)
+				{
+					editor.TextChanged += (s, e) => ShowBound(field);
+				}
+			}
+		}
+
+		private PropertyField Source(PropertyField bound)
+		{
+			return _fields.FirstOrDefault(f => f != bound && f.Key.Equals(bound.BoundTo, StringComparison.OrdinalIgnoreCase));
+		}
+
+		// The value of a Bound field for its key's current value; the file's value (or the default)
+		// when that value gives none.
+		private string BoundText(PropertyField field)
+		{
+			PropertyField source = Source(field);
+			string value = (source != null && field.BoundValue != null) ? field.BoundValue(Current(source)) : null;
+			if (value != null)
+			{
+				return value;
+			}
+			return (field.Loaded ?? string.Empty).Length > 0 ? field.Loaded : field.Default;
+		}
+
+		private void ShowBound(PropertyField field)
+		{
+			if (field.Editor != null)
+			{
+				field.Editor.Text = BoundText(field);
+			}
 		}
 
 		private List<Control[]> Rows(string page)
@@ -223,11 +274,11 @@ namespace HyperQAnalysisRest.UI.Dialogs
 				}
 			default:
 				{
-					bool wide = field.Kind == PropertyKind.Text || field.Kind == PropertyKind.ReadOnly || field.Kind == PropertyKind.Folder;
+					bool wide = field.Kind == PropertyKind.Text || field.Kind == PropertyKind.ReadOnly || field.Kind == PropertyKind.Folder || field.Kind == PropertyKind.Bound;
 					TextBox box = new TextBox
 					{
 						Width = wide ? WideEditorWidth : 100,
-						ReadOnly = field.Kind == PropertyKind.ReadOnly,
+						ReadOnly = field.Kind == PropertyKind.ReadOnly || field.Kind == PropertyKind.Bound,
 						UseSystemPasswordChar = field.Kind == PropertyKind.Password
 					};
 					field.Editor = box;
@@ -383,6 +434,13 @@ namespace HyperQAnalysisRest.UI.Dialogs
 				// so a reordered connection string is not rewritten.
 				field.Shown = Current(field);
 			}
+			// A Bound field shows what its key gives, which can differ from the file (an older
+			// file, a hand edit); measured against the file's value, 确定 then puts it right.
+			foreach (PropertyField field in _fields.Where(f => f.Kind == PropertyKind.Bound))
+			{
+				ShowBound(field);
+				field.Shown = field.Missing ? string.Empty : field.Loaded;
+			}
 		}
 
 		/// <summary>The described keys the file lacks although they have a value to write.</summary>
@@ -412,6 +470,9 @@ namespace HyperQAnalysisRest.UI.Dialogs
 					combo.SelectedIndex = index;
 					break;
 				}
+			case PropertyKind.Bound:
+				ShowBound(field);
+				break;
 			case PropertyKind.EnsConnection:
 				{
 					Dictionary<string, string> parts = ParseConnection(value);
@@ -498,7 +559,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 						return false;
 					}
 				}
-				else if (!field.Optional && field.Kind != PropertyKind.ReadOnly && field.Kind != PropertyKind.Switch && value.Length == 0)
+				else if (!field.Optional && field.Kind != PropertyKind.ReadOnly && field.Kind != PropertyKind.Bound && field.Kind != PropertyKind.Switch && value.Length == 0)
 				{
 					message = caption + "不能为空";
 					return false;

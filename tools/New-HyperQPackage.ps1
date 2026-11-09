@@ -162,7 +162,38 @@ if ($ExtrasFrom) {
     Copy-Tree $ExtrasFrom $system -ExcludeDirs ($logDirs + 'License', '.git', 'Reports', 'back') -OnlyNew
 }
 
+# Files a released product has no use for, left in the exe folders by NuGet packages and the
+# runtime templates. The repo keeps them for development; only the package goes without.
+#  - arm64\ x64\: native DLLs for other processes; every exe that loads them is x86.
+#  - *.dylib: macOS libraries.
+#  - <name>.xml beside <name>.dll: API documentation of a library.
+#  - Templates: replaced report layouts, and the Excel suggestion lists. The launcher's user.db
+#    holds the suggestions and fills them from its own list when there is no file to import.
+$unusedTemplates = '*_prev.xlsx', '*_old.xlsx', '*_back.xlsx', 'Sdiagnosis.xlsx', 'Rdiagnosis.xlsx'
+foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'System\stresslib', 'System\restlib') {
+    $folder = Join-Path $suite $exeDir
+    foreach ($native in 'arm64', 'x64') {
+        $path = Join-Path $folder $native
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+    }
+    Get-ChildItem -LiteralPath $folder -File -Filter '*.dylib' | Remove-Item -Force
+    Get-ChildItem -LiteralPath $folder -File -Filter '*.xml' |
+        Where-Object { Test-Path -LiteralPath (Join-Path $folder ($_.BaseName + '.dll')) } | Remove-Item -Force
+    $templates = Join-Path $folder 'Templates'
+    if (Test-Path -LiteralPath $templates) {
+        foreach ($pattern in $unusedTemplates) {
+            Get-ChildItem -LiteralPath $templates -File -Filter $pattern | Remove-Item -Force
+        }
+    }
+}
+
 $required = @(
+    'Analyzer Stress\bin\Templates\Sprint_template.xlsx', 'Analyzer Stress\bin\Templates\report_logo.png',
+    'Analyzer Rest\bin\Templates\Rprint_template.xlsx', 'Analyzer Rest\bin\Templates\report_logo.png',
+    'System\stresslib\Templates\Sprint_template.xlsx', 'System\restlib\Templates\Rprint_template.xlsx',
+    'Analyzer Stress\bin\Templates\Sprint_WH_template.xlsx', 'System\stresslib\Templates\Sprint_WH_template.xlsx',
+    'Analyzer Rest\bin\Templates\Rprint_WH_template.xlsx', 'System\restlib\Templates\Rprint_WH_template.xlsx',
+    'System\x86\SQLite.Interop.dll', 'Analyzer Stress\bin\x86\libSkiaSharp.dll', 'Analyzer Rest\bin\x86\libSkiaSharp.dll',
     'Analyzer Stress\bin\HyperQAnalysis.exe', 'Analyzer Stress\bin\HyperQAnalysisCli.exe',
     'Analyzer Stress\bin\BSP_Engine_Algorithm.dll', 'Analyzer Stress\bin\hasp_windows_84934.dll',
     'Analyzer Stress\bin\Resources\Resources.cn.lang', 'Analyzer Stress\Config\bsp.properties',

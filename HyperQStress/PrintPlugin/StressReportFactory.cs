@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Windows.Forms;
+using HyperQAnalysis.Printouts;
 using HyperQAnalysis.Settings;
 
 namespace PrintPlugin
@@ -22,7 +23,8 @@ namespace PrintPlugin
         Protocol,       // 运动方案
         Bmi,            // BMI, calculated from height and weight
         ExamTime,       // 检查时间
-        Doctor          // 检查医生
+        Doctor,         // 检查医生 (Sprint_WH: 报告医师); the signature goes in its cell
+        Operator        // 操作人员 (Sprint_WH only)
     }
 
     /// <summary>One exam-information field of a report format: its caption on the form and its cell in the sheet.</summary>
@@ -64,14 +66,15 @@ namespace PrintPlugin
     }
 
     /// <summary>
-    /// Abstract factory for one Stress report format: the Excel template it fills, the cell
-    /// layout of that template, the exam-information fields the print form shows for it, and
-    /// the writer and reader that go with them. The products of one factory always belong
-    /// together - a writer never gets a field list meant for another sheet.
+    /// Abstract factory for one Stress report format: the print form, the Excel template it
+    /// fills, the cell layout of that template, the exam-information fields the print form
+    /// shows for it, and the writer and reader that go with them. The products of one factory
+    /// always belong together - a writer never gets a field list meant for another sheet, and
+    /// a customer's form never prints on another customer's template.
     ///
     /// The format in use is chosen in Config\bsp.properties (<see cref="StressReportFactories"/>).
-    /// A new report format is a new implementation registered there; the form and the print
-    /// flow only ever talk to this interface.
+    /// A new report format is a new implementation registered there; the plugin entry points
+    /// and the print flow only ever talk to this interface.
     /// </summary>
     public interface IStressReportFactory
     {
@@ -80,6 +83,9 @@ namespace PrintPlugin
 
         /// <summary>Full path of the Excel template.</summary>
         string TemplatePath { get; }
+
+        /// <summary>The print form (报告打印) of this format, for the analyzer's print window.</summary>
+        MedicalAnalysisForm CreateForm(PrintForm hostPrintForm);
 
         /// <summary>The template's cell layout.</summary>
         StressReportTemplate CreateLayout();
@@ -93,24 +99,26 @@ namespace PrintPlugin
     }
 
     /// <summary>
-    /// The "Sprint" format: Templates\Sprint_template.xlsx (高频QRS检查与分析报告（Stress）) in
-    /// any of its revisions. Which revision is installed is recognised from the sheet itself
-    /// (<see cref="StressReportTemplate.Detect"/>), so a site with an older template keeps
-    /// working; the exam-information fields follow whatever that revision has cells for.
+    /// What the Sprint formats share: one template, recognised from the sheet itself
+    /// (<see cref="StressReportTemplate.Detect"/>), the Excel writer and reader, and exam-information
+    /// fields that follow whatever cells the recognised layout has. A format adds its form and
+    /// may rename the fields.
     /// </summary>
-    public sealed class SprintReportFactory : IStressReportFactory
+    public abstract class SprintReportFactoryBase : IStressReportFactory
     {
-        public const string FORMAT = "Sprint";
-        public const string DEFAULT_TEMPLATE = "Sprint_template.xlsx";
-
-        public SprintReportFactory(string templatePath)
+        protected SprintReportFactoryBase(string templatePath)
         {
             TemplatePath = templatePath;
         }
 
-        public string Format => FORMAT;
+        public abstract string Format { get; }
 
         public string TemplatePath { get; private set; }
+
+        public abstract MedicalAnalysisForm CreateForm(PrintForm hostPrintForm);
+
+        /// <summary>The caption of <see cref="ExamInfoField.Doctor"/> on the form.</summary>
+        protected virtual string DoctorCaption => "检查医生";
 
         public StressReportTemplate CreateLayout()
         {
@@ -130,7 +138,8 @@ namespace PrintPlugin
             Add(fields, ExamInfoField.Protocol, "运动方案", layout.TestProtocolCell);
             Add(fields, ExamInfoField.Bmi, "BMI(kg/m2)", layout.PatientBmiCell, calculated: true);
             Add(fields, ExamInfoField.ExamTime, "检查时间", layout.ExamTimeCell);
-            Add(fields, ExamInfoField.Doctor, "检查医生", layout.DoctorCell);
+            Add(fields, ExamInfoField.Operator, "操作人员", layout.OperatorCell);
+            Add(fields, ExamInfoField.Doctor, DoctorCaption, layout.DoctorCell);
             return fields;
         }
 
@@ -154,14 +163,67 @@ namespace PrintPlugin
     }
 
     /// <summary>
+    /// The "Sprint" format, the standard one: Templates\Sprint_template.xlsx (高频QRS检查与分析报告
+    /// （Stress）) in any of its revisions, and the standard print form. A site with an older
+    /// revision of the template keeps working; the fields follow what that revision has.
+    /// </summary>
+    public sealed class SprintReportFactory : SprintReportFactoryBase
+    {
+        public const string FORMAT = "Sprint";
+        public const string DEFAULT_TEMPLATE = "Sprint_template.xlsx";
+
+        public SprintReportFactory(string templatePath) : base(templatePath)
+        {
+        }
+
+        public override string Format => FORMAT;
+
+        public override MedicalAnalysisForm CreateForm(PrintForm hostPrintForm)
+        {
+            return new MedicalAnalysisForm(hostPrintForm, this);
+        }
+    }
+
+    /// <summary>
+    /// The "Sprint_WH" format, a customer's own (武汉; it began on the zhulihua branch):
+    /// Templates\Sprint_WH_template.xlsx (高频QRS运动负荷检查报告, layout
+    /// <see cref="StressReportTemplate.SprintWH"/>) and its own print form,
+    /// <see cref="MedicalAnalysisFormWH"/>. The sheet calls the doctor 报告医师 and has a
+    /// 操作人员 beside it.
+    /// </summary>
+    public sealed class SprintWHReportFactory : SprintReportFactoryBase
+    {
+        public const string FORMAT = "Sprint_WH";
+        public const string DEFAULT_TEMPLATE = "Sprint_WH_template.xlsx";
+
+        public SprintWHReportFactory(string templatePath) : base(templatePath)
+        {
+        }
+
+        public override string Format => FORMAT;
+
+        protected override string DoctorCaption => "报告医师";
+
+        public override MedicalAnalysisForm CreateForm(PrintForm hostPrintForm)
+        {
+            return new MedicalAnalysisFormWH(hostPrintForm, this);
+        }
+    }
+
+    /// <summary>
     /// Picks the report format from Config\bsp.properties:
     ///
-    ///   REPORT_FORMAT Sprint                  the format (default Sprint, the only one so far)
-    ///   REPORT_TEMPLATE Sprint_template.xlsx  its template: a file name under Templates\ next to
-    ///                                         the exe, or a full path (default per format)
+    ///   REPORT_FORMAT Sprint | Sprint_WH   the format (default Sprint)
     ///
-    /// Both keys are optional; an unknown format falls back to the default with a warning, and
-    /// a missing template file is reported when the report is written.
+    /// Each format has its own template under Templates\ next to the exe (Sprint_template.xlsx,
+    /// Sprint_WH_template.xlsx): the template belongs to the format, because the format's form
+    /// and writer are made for that sheet. REPORT_TEMPLATE in the file only mirrors it (设置 shows
+    /// it read-only and writes the format's template); a different value there is ignored with a
+    /// warning. An unknown format falls back to Sprint with a warning, and a missing template
+    /// file is reported when the report is written.
+    ///
+    /// The analyzer's 设置 dialog lists the same formats and templates (SettingsWin.ReportFormats);
+    /// a new format is added in both places.
     /// </summary>
     public static class StressReportFactories
     {
@@ -170,13 +232,17 @@ namespace PrintPlugin
         public const string FORMAT_KEY = "REPORT_FORMAT";
         public const string TEMPLATE_KEY = "REPORT_TEMPLATE";
 
-        // Format name -> (default template file, factory for a template path).
+        // Format name -> (its template file, factory for that template's path).
         private static readonly Dictionary<string, KeyValuePair<string, Func<string, IStressReportFactory>>> _formats =
             new Dictionary<string, KeyValuePair<string, Func<string, IStressReportFactory>>>(StringComparer.OrdinalIgnoreCase)
             {
                 {
                     SprintReportFactory.FORMAT,
                     new KeyValuePair<string, Func<string, IStressReportFactory>>(SprintReportFactory.DEFAULT_TEMPLATE, path => new SprintReportFactory(path))
+                },
+                {
+                    SprintWHReportFactory.FORMAT,
+                    new KeyValuePair<string, Func<string, IStressReportFactory>>(SprintWHReportFactory.DEFAULT_TEMPLATE, path => new SprintWHReportFactory(path))
                 }
             };
 
@@ -186,14 +252,18 @@ namespace PrintPlugin
             string format = BspProperties.Read(propFile, FORMAT_KEY) ?? SprintReportFactory.FORMAT;
             if (!_formats.TryGetValue(format, out var entry))
             {
-                _log.Warn("Unknown " + FORMAT_KEY + " '" + format + "' in " + propFile + "; using " + SprintReportFactory.FORMAT);
+                _log.Warn("Unknown " + FORMAT_KEY + " '" + format + "' in " + propFile + " (known: "
+                    + string.Join(", ", _formats.Keys) + "); using " + SprintReportFactory.FORMAT);
                 format = SprintReportFactory.FORMAT;
                 entry = _formats[format];
             }
-            string template = BspProperties.Read(propFile, TEMPLATE_KEY) ?? entry.Key;
-            string templatePath = Path.IsPathRooted(template)
-                ? template
-                : Path.Combine(Application.StartupPath, "Templates", template);
+            string configured = BspProperties.Read(propFile, TEMPLATE_KEY);
+            if (!string.IsNullOrWhiteSpace(configured) && !configured.Trim().Equals(entry.Key, StringComparison.OrdinalIgnoreCase))
+            {
+                _log.Warn(TEMPLATE_KEY + " '" + configured + "' in " + propFile + " is ignored: report format "
+                    + format + " uses its own template " + entry.Key);
+            }
+            string templatePath = Path.Combine(Application.StartupPath, "Templates", entry.Key);
             IStressReportFactory factory = entry.Value(templatePath);
             _log.Info("Report format " + factory.Format + ", template " + templatePath);
             return factory;

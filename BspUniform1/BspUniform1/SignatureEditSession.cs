@@ -8,90 +8,96 @@ using System.Runtime.InteropServices;
 namespace BspUniform1
 {
     /// <summary>
-    /// The pictures behind the signature editor (SignatureImageForm), without any UI. Everything
-    /// is opaque on white, because the signature is stored as a JPEG (see UserImageStore) and
-    /// prints on a white report: what Display shows is what is saved.
-    /// Source holds the crops and erasures; Display is Source with the background removal applied.
+    /// The pictures behind the signature editor (SignatureImageForm), without any UI.
+    /// Photo is the chosen picture with the erased parts white; Cutout is the same size with the
+    /// paper transparent and the ink kept; Frame is the part that becomes the signature.
+    /// The source is never painted on: erasing goes into a separate mask, because white marks
+    /// in the source would raise the paper brightness estimated around them.
     /// </summary>
     internal sealed class SignatureEditSession : IDisposable
     {
+        internal const int DefaultStrength = 25;
+        internal const int MinimumFrameSide = 8;
         // A full-size copy per step; the launcher is a 32-bit process.
         private const int MaximumUndoSteps = 5;
-        // Rows and columns with fewer dark pixels than this are specks, not signature.
+        // Rows and columns with fewer ink pixels than this are specks, not signature.
         private const int MinimumInkPixels = 2;
-        private const int InkLuminance = 235;
+        private const int MinimumInkAlpha = 128;
         private const int MinimumInkMargin = 4;
+        // White, so that scaling the PNG leaves no dark fringe around the strokes.
+        private const int TransparentPixel = 0x00FFFFFF;
 
-        private readonly Bitmap original;
+        private readonly Bitmap source;
         private readonly List<Bitmap> undoSteps = new List<Bitmap>();
-        private Bitmap source;
-        private int strength;
+        private readonly Rectangle initialFrame;
+        // White where erased, transparent elsewhere.
+        private Bitmap erased;
+        private bool undoStepsDropped;
 
         internal SignatureEditSession(Bitmap image)
         {
-            original = ToArgb(image);
             source = ToArgb(image);
-            Display = ToArgb(image);
+            erased = new Bitmap(source.Width, source.Height, PixelFormat.Format32bppArgb);
+            Photo = ToArgb(source);
+            Cutout = new Bitmap(source.Width, source.Height, PixelFormat.Format32bppArgb);
+            Strength = DefaultStrength;
+            Refresh();
+            initialFrame = FindFrame();
+            Frame = initialFrame;
         }
 
-        internal Bitmap Display { get; private set; }
+        // Both stay the same objects for the whole session, so a PictureBox can keep showing them.
+        internal Bitmap Photo { get; }
+
+        internal Bitmap Cutout { get; }
+
+        internal Rectangle Frame { get; private set; }
+
+        internal int Strength { get; private set; }
 
         internal bool CanUndo => undoSteps.Count > 0;
 
-        internal bool Edited => undoSteps.Count > 0 || strength > 0;
+        internal bool Edited => undoSteps.Count > 0 || undoStepsDropped || Strength != DefaultStrength || Frame != initialFrame;
 
-        /// <summary>0 turns the removal off; 1 to 100 removes more the higher it is.</summary>
-        internal void SetBackgroundRemoval(int value)
+        /// <summary>1 keeps the most ink, 100 removes the most background.</summary>
+        internal void SetStrength(int value)
         {
-            strength = Math.Max(0, Math.Min(100, value));
-            Refresh();
+            value = Math.Max(1, Math.Min(100, value));
+            if (value != Strength)
+            {
+                Strength = value;
+                Refresh();
+            }
         }
 
-        internal void Crop(Rectangle area)
+        /// <summary>A frame smaller than MinimumFrameSide is ignored: it is a slip of the mouse.</summary>
+        internal void SetFrame(Rectangle area)
         {
             area.Intersect(new Rectangle(0, 0, source.Width, source.Height));
-            if (area.Width < 1 || area.Height < 1)
+            if (area.Width >= Math.Min(MinimumFrameSide, source.Width) && area.Height >= Math.Min(MinimumFrameSide, source.Height))
             {
-                return;
+                Frame = area;
             }
-            PushUndo();
-            Bitmap cropped = source.Clone(area, PixelFormat.Format32bppArgb);
-            source.Dispose();
-            source = cropped;
-            Refresh();
-        }
-
-        /// <summary>Cuts the blank margins around the signature; false when there are none to cut.</summary>
-        internal bool AutoCrop()
-        {
-            Rectangle ink;
-            if (!FindInk(ReadPixels(Display), Display.Width, Display.Height, out ink))
-            {
-                return false;
-            }
-            int margin = Math.Max(MinimumInkMargin, ink.Height / 10);
-            ink.Inflate(margin, margin);
-            ink.Intersect(new Rectangle(0, 0, Display.Width, Display.Height));
-            if (ink.Width >= Display.Width && ink.Height >= Display.Height)
-            {
-                return false;
-            }
-            Crop(ink);
-            return true;
         }
 
         /// <summary>Call once per stroke, before its first EraseLine: one stroke is one undo step.</summary>
         internal void BeginErase()
         {
-            PushUndo();
+            undoSteps.Add(new Bitmap(erased));
+            if (undoSteps.Count > MaximumUndoSteps)
+            {
+                undoSteps[0].Dispose();
+                undoSteps.RemoveAt(0);
+                undoStepsDropped = true;
+            }
         }
 
-        // Painted on both pictures: a stroke must not redo the background removal at every
-        // mouse move, and white stays white through it.
+        // Painted on all three pictures: a stroke must not redo the cut-out at every mouse move.
         internal void EraseLine(Point from, Point to, int diameter)
         {
-            EraseLine(source, from, to, diameter);
-            EraseLine(Display, from, to, diameter);
+            PaintStroke(erased, Color.White, from, to, diameter);
+            PaintStroke(Photo, Color.White, from, to, diameter);
+            PaintStroke(Cutout, Color.FromArgb(0, 255, 255, 255), from, to, diameter);
         }
 
         internal void Undo()
@@ -101,8 +107,8 @@ namespace BspUniform1
                 return;
             }
             int last = undoSteps.Count - 1;
-            source.Dispose();
-            source = undoSteps[last];
+            erased.Dispose();
+            erased = undoSteps[last];
             undoSteps.RemoveAt(last);
             Refresh();
         }
@@ -110,23 +116,29 @@ namespace BspUniform1
         internal void Reset()
         {
             ClearUndo();
-            strength = 0;
-            source.Dispose();
-            source = ToArgb(original);
+            undoStepsDropped = false;
+            Strength = DefaultStrength;
+            Frame = initialFrame;
+            using (Graphics graphics = Graphics.FromImage(erased))
+            {
+                graphics.Clear(Color.Transparent);
+            }
             Refresh();
         }
 
+        /// <summary>The framed part of the cut-out.</summary>
         internal Bitmap CreateResult()
         {
-            return ToArgb(Display);
+            return Cutout.Clone(Frame, PixelFormat.Format32bppArgb);
         }
 
         public void Dispose()
         {
             ClearUndo();
-            original.Dispose();
             source.Dispose();
-            Display.Dispose();
+            erased.Dispose();
+            Photo.Dispose();
+            Cutout.Dispose();
         }
 
         /// <summary>Where a PictureBox in Zoom mode draws an image of this size.</summary>
@@ -139,11 +151,12 @@ namespace BspUniform1
         }
 
         /// <summary>
-        /// Turns the paper white and keeps the ink. The paper's brightness is estimated per part of
-        /// the image, so the shadows and uneven light of a photographed signature go too. A pixel
-        /// counts as ink by how much darker it is than the paper around it; ink keeps its colour.
+        /// Makes the paper transparent and keeps the ink. The paper's brightness is estimated per
+        /// part of the image, so the shadows and uneven light of a photographed signature go too.
+        /// A pixel counts as ink by how much darker it is than the paper around it; that is its
+        /// opacity, and its colour is what is left after taking the paper out.
         /// </summary>
-        internal static int[] RemoveBackground(int[] pixels, int width, int height, int value)
+        internal static int[] CutOut(int[] pixels, int width, int height, int value)
         {
             float[] paper = EstimatePaper(pixels, width, height, out int columns, out int rows, out int cell);
             float low = 0.02f + value * 0.006f;
@@ -168,17 +181,23 @@ namespace BspUniform1
                     int pixel = pixels[y * width + x];
                     float darkness = 1 - Luminance(pixel) / background;
                     float ink = (darkness - low) / (high - low);
-                    ink = ink <= 0 ? 0 : ink >= 1 ? 1 : ink * ink * (3 - 2 * ink);
+                    if (ink <= 0)
+                    {
+                        result[y * width + x] = TransparentPixel;
+                        continue;
+                    }
+                    ink = ink >= 1 ? 1 : ink * ink * (3 - 2 * ink);
                     float gain = 255f / background;
-                    result[y * width + x] = unchecked((int)0xFF000000)
-                        | (Blend((pixel >> 16) & 0xFF, gain, ink) << 16)
-                        | (Blend((pixel >> 8) & 0xFF, gain, ink) << 8)
-                        | Blend(pixel & 0xFF, gain, ink);
+                    result[y * width + x] = ((int)(ink * 255 + 0.5f) << 24)
+                        | (InkChannel((pixel >> 16) & 0xFF, gain, ink) << 16)
+                        | (InkChannel((pixel >> 8) & 0xFF, gain, ink) << 8)
+                        | InkChannel(pixel & 0xFF, gain, ink);
                 }
             }
             return result;
         }
 
+        /// <summary>The bounds of the opaque part of a cut-out.</summary>
         internal static bool FindInk(int[] pixels, int width, int height, out Rectangle ink)
         {
             var columnCounts = new int[width];
@@ -187,7 +206,7 @@ namespace BspUniform1
             {
                 for (int x = 0; x < width; x++)
                 {
-                    if (Luminance(pixels[y * width + x]) < InkLuminance)
+                    if (((pixels[y * width + x] >> 24) & 0xFF) >= MinimumInkAlpha)
                     {
                         columnCounts[x]++;
                         rowCounts[y]++;
@@ -205,6 +224,21 @@ namespace BspUniform1
             }
             ink = Rectangle.FromLTRB(left, top, right + 1, bottom + 1);
             return true;
+        }
+
+        // The first frame: around the signature with a small margin, else the whole picture.
+        private Rectangle FindFrame()
+        {
+            var whole = new Rectangle(0, 0, source.Width, source.Height);
+            Rectangle ink;
+            if (!FindInk(ReadPixels(Cutout), source.Width, source.Height, out ink))
+            {
+                return whole;
+            }
+            int margin = Math.Max(MinimumInkMargin, ink.Height / 10);
+            ink.Inflate(margin, margin);
+            ink.Intersect(whole);
+            return ink;
         }
 
         // A bright percentile per cell, so that sparse ink does not count; each cell then takes its
@@ -265,10 +299,12 @@ namespace BspUniform1
             return paper;
         }
 
-        private static int Blend(int channel, float gain, float ink)
+        // The pixel is ink over white paper, by the share ink, once the paper is brought to white;
+        // this solves that for the ink's own colour.
+        private static int InkChannel(int channel, float gain, float ink)
         {
-            float value = 255 * (1 - ink) + Math.Min(255, channel * gain) * ink;
-            return (int)(value + 0.5f);
+            float value = (Math.Min(255, channel * gain) - 255 * (1 - ink)) / ink;
+            return value <= 0 ? 0 : value >= 255 ? 255 : (int)(value + 0.5f);
         }
 
         private static int Luminance(int pixel)
@@ -278,27 +314,25 @@ namespace BspUniform1
 
         private void Refresh()
         {
-            Bitmap previous = Display;
-            if (strength > 0)
+            var area = new Rectangle(0, 0, source.Width, source.Height);
+            using (Graphics graphics = Graphics.FromImage(Photo))
             {
-                int[] pixels = RemoveBackground(ReadPixels(source), source.Width, source.Height, strength);
-                Display = FromPixels(pixels, source.Width, source.Height);
+                graphics.CompositingMode = CompositingMode.SourceCopy;
+                graphics.DrawImage(source, area);
+                graphics.CompositingMode = CompositingMode.SourceOver;
+                graphics.DrawImage(erased, area);
             }
-            else
-            {
-                Display = ToArgb(source);
-            }
-            previous.Dispose();
-        }
 
-        private void PushUndo()
-        {
-            undoSteps.Add(ToArgb(source));
-            if (undoSteps.Count > MaximumUndoSteps)
+            int[] pixels = CutOut(ReadPixels(source), source.Width, source.Height, Strength);
+            int[] mask = ReadPixels(erased);
+            for (int i = 0; i < pixels.Length; i++)
             {
-                undoSteps[0].Dispose();
-                undoSteps.RemoveAt(0);
+                if (((mask[i] >> 24) & 0xFF) != 0)
+                {
+                    pixels[i] = TransparentPixel;
+                }
             }
+            WritePixels(Cutout, pixels);
         }
 
         private void ClearUndo()
@@ -310,13 +344,16 @@ namespace BspUniform1
             undoSteps.Clear();
         }
 
-        private static void EraseLine(Bitmap bitmap, Point from, Point to, int diameter)
+        // No smoothing and replacing what is there: the mask stays all or nothing, and a
+        // transparent colour really clears the cut-out.
+        private static void PaintStroke(Bitmap bitmap, Color color, Point from, Point to, int diameter)
         {
             using (Graphics graphics = Graphics.FromImage(bitmap))
-            using (var pen = new Pen(Color.White, diameter) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            using (var brush = new SolidBrush(Color.White))
+            using (var pen = new Pen(color, diameter) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (var brush = new SolidBrush(color))
             {
-                graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                graphics.CompositingMode = CompositingMode.SourceCopy;
+                graphics.SmoothingMode = SmoothingMode.None;
                 // A line of no length draws nothing, and a single click must still erase.
                 graphics.FillEllipse(brush, from.X - diameter / 2f, from.Y - diameter / 2f, diameter, diameter);
                 if (from != to)
@@ -353,10 +390,10 @@ namespace BspUniform1
             }
         }
 
-        private static Bitmap FromPixels(int[] pixels, int width, int height)
+        private static void WritePixels(Bitmap bitmap, int[] pixels)
         {
-            var bitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb);
-            BitmapData data = bitmap.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+            var area = new Rectangle(0, 0, bitmap.Width, bitmap.Height);
+            BitmapData data = bitmap.LockBits(area, ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
             try
             {
                 Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
@@ -365,7 +402,6 @@ namespace BspUniform1
             {
                 bitmap.UnlockBits(data);
             }
-            return bitmap;
         }
     }
 }

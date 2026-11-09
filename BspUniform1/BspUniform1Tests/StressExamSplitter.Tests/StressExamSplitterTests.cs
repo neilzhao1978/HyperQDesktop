@@ -86,10 +86,30 @@ namespace StressExamSplitter.Tests
             var recovery = XDocument.Load(paths[2]);
             Assert.AreEqual("20261028120001.5+0800", (string)exercise.Root.Element(Ns + "effectiveTime").Element(Ns + "low").Attribute("value"));
             Assert.AreEqual("20261028120004+0800", (string)exercise.Root.Element(Ns + "effectiveTime").Element(Ns + "high").Attribute("value"));
-            Assert.AreEqual("0 2.5", (string)exercise.Root.Element(Ns + "effectiveTime").Element(Ns + "width").Attribute("value"));
+            Assert.AreEqual("0 0", (string)exercise.Root.Element(Ns + "effectiveTime").Element(Ns + "width").Attribute("value"));
             Assert.AreEqual("0 0", (string)recovery.Root.Element(Ns + "effectiveTime").Element(Ns + "width").Attribute("value"));
             Assert.AreEqual("synthetic-metadata", (string)exercise.Root.Element(Ns + "id").Attribute("extension"));
             Assert.AreEqual(2.5m, StressExam.Load(paths[1]).DurationSeconds);
+        }
+
+        [TestMethod]
+        public void Split_MarksEveryPartAsRestWhereverTheRangeIsRepeated()
+        {
+            var xml = XDocument.Load(input);
+            xml.Root.Element(Ns + "effectiveTime").Add(new XElement("exerciseTime", new XAttribute("value", "1 4")));
+            xml.Root.Add(new XElement(Ns + "effectiveTime", new XElement("exerciseTime", new XAttribute("value", "1 4"))));
+            xml.Save(input);
+
+            foreach (string path in StressExam.Load(input).Split(3, 8))
+            {
+                var part = XDocument.Load(path);
+                var ranges = part.Descendants().Where(element => element.Name.LocalName == "exerciseTime").ToList();
+                Assert.AreEqual(2, ranges.Count);
+                foreach (XElement range in ranges)
+                {
+                    Assert.AreEqual("0 0", (string)range.Attribute("value"));
+                }
+            }
         }
 
         [TestMethod]

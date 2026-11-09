@@ -26,26 +26,37 @@ namespace BspUniform1Tests
         }
 
         [TestMethod]
-        public void ReadSignature_ConvertsTransparentPngToJpegOnWhite()
+        public void LoadEditable_ReadsEverySupportedFormatOnWhite()
         {
-            string path = Path.Combine(directory, "signature.PNG");
+            var formats = new[]
+            {
+                Tuple.Create("signature.PNG", ImageFormat.Png), Tuple.Create("signature.jpg", ImageFormat.Jpeg),
+                Tuple.Create("signature.bmp", ImageFormat.Bmp), Tuple.Create("signature.gif", ImageFormat.Gif),
+                Tuple.Create("signature.tif", ImageFormat.Tiff), Tuple.Create("signature.tiff", ImageFormat.Tiff)
+            };
+            foreach (Tuple<string, ImageFormat> format in formats)
+            {
+                string path = Path.Combine(directory, format.Item1);
+                using (Bitmap bitmap = CreateSignature(200, 100))
+                {
+                    bitmap.Save(path, format.Item2);
+                }
+                using (Bitmap editable = UserImageStore.LoadEditable(path))
+                {
+                    Assert.AreEqual(200, editable.Width, format.Item1);
+                    Assert.AreEqual(255, editable.GetPixel(5, 5).A, format.Item1);
+                    Assert.IsTrue(editable.GetPixel(100, 50).GetBrightness() < 0.2f, format.Item1);
+                }
+            }
+        }
+
+        [TestMethod]
+        public void LoadEditable_TurnsTransparencyWhite()
+        {
+            string path = Path.Combine(directory, "transparent.png");
             using (var bitmap = new Bitmap(200, 100, PixelFormat.Format32bppArgb))
             {
-                using (Graphics graphics = Graphics.FromImage(bitmap))
-                {
-                    graphics.FillRectangle(Brushes.Black, 80, 40, 40, 20);
-                }
                 bitmap.Save(path, ImageFormat.Png);
-            }
-
-            long original;
-            byte[] bytes = UserImageStore.ReadSignature(path, out original);
-
-            using (var preview = (Bitmap)UserImageStore.CreatePreview(bytes))
-            {
-                Assert.AreEqual(200, preview.Width);
-                Assert.IsTrue(preview.GetPixel(5, 5).GetBrightness() > 0.95f, "transparency becomes white");
-                Assert.IsTrue(preview.GetPixel(100, 50).GetBrightness() < 0.1f, "ink stays");
             }
             using (Bitmap editable = UserImageStore.LoadEditable(path))
             {
@@ -55,32 +66,37 @@ namespace BspUniform1Tests
         }
 
         [TestMethod]
-        public void ReadSignature_RefusesOtherContentAndExtensions()
+        public void LoadEditable_GoesByContentButRefusesOtherFiles()
         {
             string renamed = Path.Combine(directory, "renamed.png");
             using (var bitmap = new Bitmap(20, 20))
             {
                 bitmap.Save(renamed, ImageFormat.Jpeg);
             }
+            using (Bitmap editable = UserImageStore.LoadEditable(renamed))
+            {
+                Assert.AreEqual(20, editable.Width);
+            }
+
             string corrupt = Path.Combine(directory, "corrupt.png");
             File.WriteAllBytes(corrupt, new byte[] { 1, 2, 3 });
-            string other = Path.Combine(directory, "other.bmp");
+            string other = Path.Combine(directory, "other.txt");
             File.WriteAllBytes(other, new byte[] { 1, 2, 3 });
-
-            long original;
-            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadSignature(renamed, out original));
-            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadSignature(corrupt, out original));
-            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadSignature(other, out original));
+            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.LoadEditable(corrupt));
+            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.LoadEditable(other));
         }
 
         [TestMethod]
-        public void ShrinkJpeg_AcceptsATinyCrop()
+        public void EncodePng_KeepsTransparencyOfATinyCut()
         {
-            using (var bitmap = new Bitmap(20, 10))
+            using (var bitmap = new Bitmap(20, 10, PixelFormat.Format32bppArgb))
             {
-                using (Image preview = UserImageStore.CreatePreview(UserImageStore.ShrinkJpeg(bitmap)))
+                byte[] bytes = UserImageStore.EncodePng(bitmap);
+                Assert.IsTrue(UserImageStore.IsPng(bytes));
+                using (var preview = (Bitmap)UserImageStore.CreatePreview(bytes))
                 {
                     Assert.AreEqual(20, preview.Width);
+                    Assert.AreEqual(0, preview.GetPixel(10, 5).A);
                 }
             }
         }
@@ -97,7 +113,7 @@ namespace BspUniform1Tests
         }
 
         [TestMethod]
-        public void BackgroundRemoval_WhitensShadowedPaperAndKeepsInk()
+        public void Cutout_ClearsShadowedPaperAndKeepsInk()
         {
             // Paper from bright on the left to a heavy shadow on the right, with a blue stroke:
             // no single brightness threshold separates these.
@@ -116,26 +132,26 @@ namespace BspUniform1Tests
                 using (var session = new SignatureEditSession(bitmap))
                 {
                     Assert.IsFalse(session.Edited);
-                    session.SetBackgroundRemoval(25);
-                    Assert.IsTrue(session.Edited);
                     foreach (int x in new[] { 10, 300, 590 })
                     {
-                        Assert.AreEqual(255, session.Display.GetPixel(x, 20).R, "paper at x=" + x);
+                        Assert.AreEqual(0, session.Cutout.GetPixel(x, 20).A, "paper at x=" + x);
                     }
                     foreach (int x in new[] { 100, 300, 500 })
                     {
-                        Color ink = session.Display.GetPixel(x, 100);
+                        Color ink = session.Cutout.GetPixel(x, 100);
+                        Assert.AreEqual(255, ink.A, "ink at x=" + x);
                         Assert.IsTrue(ink.R < 80 && ink.B > ink.R, "ink at x=" + x + ": " + ink);
                     }
-                    session.SetBackgroundRemoval(0);
+                    session.SetStrength(60);
+                    Assert.IsTrue(session.Edited);
+                    session.SetStrength(SignatureEditSession.DefaultStrength);
                     Assert.IsFalse(session.Edited);
-                    Assert.AreEqual(bitmap.GetPixel(590, 20).ToArgb(), session.Display.GetPixel(590, 20).ToArgb());
                 }
             }
         }
 
         [TestMethod]
-        public void BackgroundRemoval_KeepsAThickStroke()
+        public void Cutout_KeepsAThickStroke()
         {
             using (var bitmap = new Bitmap(400, 400, PixelFormat.Format32bppArgb))
             {
@@ -146,54 +162,71 @@ namespace BspUniform1Tests
                 }
                 using (var session = new SignatureEditSession(bitmap))
                 {
-                    session.SetBackgroundRemoval(25);
-                    Assert.IsTrue(session.Display.GetPixel(200, 200).R < 40);
-                    Assert.AreEqual(255, session.Display.GetPixel(20, 20).R);
+                    Assert.AreEqual(255, session.Cutout.GetPixel(200, 200).A);
+                    Assert.IsTrue(session.Cutout.GetPixel(200, 200).R < 40);
+                    Assert.AreEqual(0, session.Cutout.GetPixel(20, 20).A);
                 }
             }
         }
 
         [TestMethod]
-        public void CropAndAutoCrop_ChangeTheSizeAndCanBeUndone()
+        public void Frame_StartsAroundTheSignatureAndCanBeReset()
         {
             using (Bitmap bitmap = CreateSignature(300, 200))
             using (var session = new SignatureEditSession(bitmap))
             {
-                Assert.IsFalse(session.CanUndo);
-                session.Crop(new Rectangle(50, 40, 200, 120));
-                Assert.AreEqual(new Size(200, 120), session.Display.Size);
-                Assert.IsTrue(session.Edited);
-
-                session.Undo();
-                Assert.AreEqual(new Size(300, 200), session.Display.Size);
+                // The stroke is 100 x 20 at (100, 90); the margin is at least 4 pixels.
+                Assert.AreEqual(new Rectangle(96, 86, 108, 28), session.Frame);
                 Assert.IsFalse(session.Edited);
 
-                Assert.IsTrue(session.AutoCrop());
-                // The stroke is 100 x 20 at (100, 90); the margin is at least 4 pixels.
-                Assert.AreEqual(new Size(108, 28), session.Display.Size);
-                Assert.IsFalse(session.AutoCrop(), "nothing left to cut");
+                session.SetFrame(new Rectangle(50, 40, 200, 120));
+                Assert.IsTrue(session.Edited);
+                using (Bitmap result = session.CreateResult())
+                {
+                    Assert.AreEqual(new Size(200, 120), result.Size);
+                    Assert.AreEqual(0, result.GetPixel(2, 2).A);
+                    Assert.AreEqual(255, result.GetPixel(100, 60).A);
+                }
 
                 session.Reset();
-                Assert.AreEqual(new Size(300, 200), session.Display.Size);
-                Assert.IsFalse(session.CanUndo);
+                Assert.AreEqual(new Rectangle(96, 86, 108, 28), session.Frame);
+                Assert.IsFalse(session.Edited);
             }
         }
 
         [TestMethod]
-        public void Crop_IsClampedToTheImage()
+        public void Frame_IsClampedAndIgnoresASlip()
         {
             using (Bitmap bitmap = CreateSignature(100, 100))
             using (var session = new SignatureEditSession(bitmap))
             {
-                session.Crop(new Rectangle(60, 60, 500, 500));
-                Assert.AreEqual(new Size(40, 40), session.Display.Size);
-                session.Crop(new Rectangle(500, 500, 10, 10));
-                Assert.AreEqual(new Size(40, 40), session.Display.Size);
+                session.SetFrame(new Rectangle(60, 60, 500, 500));
+                Assert.AreEqual(new Rectangle(60, 60, 40, 40), session.Frame);
+                session.SetFrame(new Rectangle(10, 10, 3, 3));
+                Assert.AreEqual(new Rectangle(60, 60, 40, 40), session.Frame);
+                session.SetFrame(new Rectangle(500, 500, 10, 10));
+                Assert.AreEqual(new Rectangle(60, 60, 40, 40), session.Frame);
             }
         }
 
         [TestMethod]
-        public void Erase_WhitensTheStrokeAndIsOneUndoStep()
+        public void Frame_OfABlankPictureIsTheWholePicture()
+        {
+            using (var bitmap = new Bitmap(50, 40, PixelFormat.Format32bppArgb))
+            {
+                using (Graphics graphics = Graphics.FromImage(bitmap))
+                {
+                    graphics.Clear(Color.White);
+                }
+                using (var session = new SignatureEditSession(bitmap))
+                {
+                    Assert.AreEqual(new Rectangle(0, 0, 50, 40), session.Frame);
+                }
+            }
+        }
+
+        [TestMethod]
+        public void Erase_ClearsTheStrokeAndIsOneUndoStep()
         {
             using (Bitmap bitmap = CreateSignature(300, 200))
             using (var session = new SignatureEditSession(bitmap))
@@ -201,16 +234,39 @@ namespace BspUniform1Tests
                 session.BeginErase();
                 session.EraseLine(new Point(110, 100), new Point(130, 100), 30);
                 session.EraseLine(new Point(130, 100), new Point(130, 100), 30);
-                Assert.AreEqual(255, session.Display.GetPixel(120, 100).R);
-                Assert.AreEqual(0, session.Display.GetPixel(180, 100).R);
-                using (Bitmap result = session.CreateResult())
-                {
-                    Assert.AreEqual(255, result.GetPixel(120, 100).R);
-                }
+                Assert.AreEqual(0, session.Cutout.GetPixel(120, 100).A);
+                Assert.AreEqual(255, session.Photo.GetPixel(120, 100).R);
+                Assert.AreEqual(255, session.Cutout.GetPixel(180, 100).A);
+
+                // It survives a new cut-out, and the erased part does not count as paper.
+                session.SetStrength(30);
+                Assert.AreEqual(0, session.Cutout.GetPixel(120, 100).A);
+                session.SetStrength(SignatureEditSession.DefaultStrength);
 
                 session.Undo();
-                Assert.AreEqual(0, session.Display.GetPixel(120, 100).R);
+                Assert.AreEqual(255, session.Cutout.GetPixel(120, 100).A);
+                Assert.AreEqual(0, session.Photo.GetPixel(120, 100).R);
                 Assert.IsFalse(session.CanUndo);
+            }
+        }
+
+        [TestMethod]
+        public void Erase_OnGreyPaperDoesNotTurnThePaperIntoInk()
+        {
+            using (var bitmap = new Bitmap(300, 200, PixelFormat.Format32bppArgb))
+            {
+                using (Graphics graphics = Graphics.FromImage(bitmap))
+                {
+                    graphics.Clear(Color.FromArgb(180, 180, 180));
+                    graphics.FillRectangle(Brushes.Black, 100, 90, 100, 20);
+                }
+                using (var session = new SignatureEditSession(bitmap))
+                {
+                    session.BeginErase();
+                    session.EraseLine(new Point(50, 50), new Point(50, 50), 60);
+                    session.SetStrength(30);
+                    Assert.AreEqual(0, session.Cutout.GetPixel(90, 50).A);
+                }
             }
         }
 
@@ -231,6 +287,7 @@ namespace BspUniform1Tests
                     steps++;
                 }
                 Assert.AreEqual(5, steps);
+                Assert.IsTrue(session.Edited, "the oldest strokes can no longer be undone");
             }
         }
 

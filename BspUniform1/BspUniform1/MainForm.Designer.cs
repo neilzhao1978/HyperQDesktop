@@ -45,7 +45,6 @@ namespace BspUniform1
             this.panel1 = new System.Windows.Forms.Panel();
             this.buttonPrint = new System.Windows.Forms.Button();
             this.contextMenuStrip2 = new System.Windows.Forms.ContextMenuStrip(this.components);
-            this.toolStripMenuItem9 = new System.Windows.Forms.ToolStripMenuItem();
             this.冠脉狭窄诊断ToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.label1 = new System.Windows.Forms.Label();
             this.labelDataPath = new System.Windows.Forms.Label();
@@ -194,7 +193,6 @@ namespace BspUniform1
             // 
             // buttonPrint
             // 
-            this.buttonPrint.ContextMenuStrip = this.contextMenuStrip2;
             this.buttonPrint.FlatAppearance.BorderSize = 0;
             this.buttonPrint.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.buttonPrint.Font = new System.Drawing.Font("Microsoft YaHei UI", 15.75F);
@@ -212,17 +210,9 @@ namespace BspUniform1
             // contextMenuStrip2
             // 
             this.contextMenuStrip2.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.toolStripMenuItem9,
             this.冠脉狭窄诊断ToolStripMenuItem});
             this.contextMenuStrip2.Name = "contextMenuStrip1";
             this.contextMenuStrip2.Size = new System.Drawing.Size(153, 48);
-            // 
-            // toolStripMenuItem9
-            // 
-            this.toolStripMenuItem9.Name = "toolStripMenuItem9";
-            this.toolStripMenuItem9.Size = new System.Drawing.Size(152, 22);
-            this.toolStripMenuItem9.Text = "HIS连接工具";
-            this.toolStripMenuItem9.Click += new System.EventHandler(this.toolStripMenuItem9_Click);
             // 
             // 冠脉狭窄诊断ToolStripMenuItem
             // 
@@ -316,7 +306,6 @@ namespace BspUniform1
         private System.Windows.Forms.ToolStripMenuItem 数据批量分析ToolStripMenuItem;
         private System.Windows.Forms.Button buttonPrint;
         private System.Windows.Forms.ContextMenuStrip contextMenuStrip2;
-        private System.Windows.Forms.ToolStripMenuItem toolStripMenuItem9;
         private System.Windows.Forms.ToolStripMenuItem hyperQ趋势图ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 批量分析静息期高频ToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem 冠脉狭窄诊断ToolStripMenuItem;

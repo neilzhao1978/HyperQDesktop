@@ -52,6 +52,7 @@ namespace BspUniform1
             this.checkBoxRest = new System.Windows.Forms.CheckBox();
             this.labelFileCount = new System.Windows.Forms.Label();
             this.labelDataFolder = new System.Windows.Forms.Label();
+            this.buttonChangeFolder = new System.Windows.Forms.Button();
             this.buttonOpen = new System.Windows.Forms.Button();
             this.buttonClose = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridView1)).BeginInit();
@@ -162,6 +163,10 @@ namespace BspUniform1
             this.dataGridView1.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
             this.dataGridView1.DefaultCellStyle.SelectionBackColor = SystemColors.Highlight;
             this.dataGridView1.DefaultCellStyle.SelectionForeColor = SystemColors.HighlightText;
+            this.dataGridView1.Columns.Add(new DataGridViewButtonColumn
+            {
+                Name = REANALYZE_COLUMN, Text = REANALYZE_COLUMN, UseColumnTextForButtonValue = true
+            });
             this.dataGridView1.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dataGridView1_CellContentClick_1);
             this.dataGridView1.CellMouseDoubleClick += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.dataGridView1_CellMouseDoubleClick);
             this.dataGridView1.DataBindingComplete += new System.Windows.Forms.DataGridViewBindingCompleteEventHandler(this.dataGridView1_DataBindingComplete);
@@ -173,13 +178,17 @@ namespace BspUniform1
             // ---- button bar: data folder on the left, 打开 / 关闭 on the right ----
             var bar = new TableLayoutPanel
             {
-                Name = "buttonBar", Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 4, RowCount = 1,
+                Name = "buttonBar", Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 6, RowCount = 1,
                 BackColor = BarBack, Padding = new Padding(20, 12, 20, 12), Margin = Padding.Empty
             };
+            // Caption, folder (as wide as its text, FitDataFolderLabel), 变更, free room, 打开, 关闭.
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
             bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            bar.Resize += (s, e) => FitDataFolderLabel();
             bar.Paint += (s, e) =>
             {
                 using (var pen = new Pen(BarLine))
@@ -192,8 +201,12 @@ namespace BspUniform1
             this.labelDataFolder.AutoEllipsis = true;
             this.labelDataFolder.Dock = DockStyle.Fill;
             this.labelDataFolder.TextAlign = ContentAlignment.MiddleLeft;
-            this.labelDataFolder.Margin = new Padding(0, 0, 12, 0);
+            this.labelDataFolder.Margin = new Padding(0, 0, 8, 0);
             bar.Controls.Add(this.labelDataFolder, 1, 0);
+            ConfigureBarButton(this.buttonChangeFolder, "buttonChangeFolder", "变更", 8);
+            this.buttonChangeFolder.Margin = new Padding(0, 0, 12, 0);
+            this.buttonChangeFolder.Click += new System.EventHandler(this.buttonChangeFolder_Click);
+            bar.Controls.Add(this.buttonChangeFolder, 2, 0);
             ConfigureBarButton(this.buttonOpen, "buttonOpen", "打开", 9);
             this.buttonOpen.Enabled = false;
             this.buttonOpen.Click += new System.EventHandler(this.buttonOpen_Click);
@@ -201,8 +214,8 @@ namespace BspUniform1
             this.buttonClose.Margin = new Padding(8, 0, 0, 0);
             this.buttonClose.DialogResult = DialogResult.Cancel;
             this.buttonClose.Click += new System.EventHandler(this.button1_Click);
-            bar.Controls.Add(this.buttonOpen, 2, 0);
-            bar.Controls.Add(this.buttonClose, 3, 0);
+            bar.Controls.Add(this.buttonOpen, 4, 0);
+            bar.Controls.Add(this.buttonClose, 5, 0);
             layout.Controls.Add(bar, 0, 3);
 
             this.Controls.Add(layout);
@@ -268,6 +281,7 @@ namespace BspUniform1
         private System.Windows.Forms.Button buttonRefresh;
         private System.Windows.Forms.Label labelFileCount;
         private System.Windows.Forms.Label labelDataFolder;
+        private System.Windows.Forms.Button buttonChangeFolder;
         private System.Windows.Forms.Button buttonOpen;
         private System.Windows.Forms.Button buttonClose;
     }

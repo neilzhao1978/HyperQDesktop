@@ -52,6 +52,7 @@ namespace BspUniform1
                     cmd.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'suggestion'";
                     if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
                     {
+                        UpdateUneditedRestList(connection, cmd);
                         return;
                     }
                     List<Suggestion> stress = Import(STRESS, "HyperQPath", Util.StressCalcEngine, "Sdiagnosis.xlsx", DefaultStress);
@@ -76,6 +77,45 @@ namespace BspUniform1
             {
                 _log.Error("Could not prepare the suggestion table in " + databaseFile, ex);
             }
+        }
+
+        // Replaces the Rest rows only when they are exactly the former shipped list, in its order.
+        // Anything a site has changed is its own list and stays.
+        private static void UpdateUneditedRestList(SQLiteConnection connection, SQLiteCommand cmd)
+        {
+            var rows = new List<string[]>();
+            cmd.CommandText = "SELECT TYPE, DESCRIPTION FROM suggestion WHERE TEST_TYPE = 'REST' ORDER BY SORT_ORDER, ID";
+            using (SQLiteDataReader reader = cmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    rows.Add(new[] { reader.GetString(0), reader.GetString(1) });
+                }
+            }
+            if (rows.Count != FormerDefaultRest.GetLength(0))
+            {
+                return;
+            }
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (rows[i][0] != FormerDefaultRest[i, 0] || rows[i][1] != FormerDefaultRest[i, 1])
+                {
+                    return;
+                }
+            }
+
+            using (SQLiteTransaction transaction = connection.BeginTransaction())
+            {
+                cmd.Transaction = transaction;
+                cmd.CommandText = "DELETE FROM suggestion WHERE TEST_TYPE = 'REST'";
+                cmd.ExecuteNonQuery();
+                for (int i = 0; i < DefaultRest.GetLength(0); i++)
+                {
+                    Insert(cmd, new Suggestion { Type = DefaultRest[i, 0], Description = DefaultRest[i, 1], TestType = REST, SortOrder = i + 1 });
+                }
+                transaction.Commit();
+            }
+            _log.Info("Suggestion table: the unedited former Rest list was replaced by the current " + DefaultRest.GetLength(0) + " suggestions");
         }
 
         public static List<Suggestion> Load(string databaseFile)
@@ -302,7 +342,28 @@ namespace BspUniform1
             { "注意事项", "【备注：本次检测结论仅供临床参考。】" }
         };
 
+        // The Rest list since 2026-11-06, as agreed in a site's user.db.
         private static readonly string[,] DefaultRest =
+        {
+            { "心肌损伤", "静息状态下，存在轻度心肌损伤（心肌细胞活力状态）风险，不排除新冠后遗症、慢性心肌缺血、近期过度疲劳或长期精神/心理压力诱发心肌损伤风险。" },
+            { "心肌损伤", "静息状态下，存在中度心肌损伤（心肌细胞活力状态）风险，不排除新冠后遗症、慢性心肌缺血、近期过度疲劳或长期精神/心理压力诱发心肌损伤风险。" },
+            { "心肌损伤", "静息状态下，存在中高度心肌损伤（心肌细胞活力状态）风险，不排除新冠后遗症、慢性心肌缺血、近期过度疲劳或长期精神/心理压力诱发心肌损伤风险。" },
+            { "心肌损伤", "静息状态下，存在严重心肌损伤（心肌细胞活力状态）风险，不排除新冠后遗症、慢性心肌缺血、近期过度疲劳或长期精神/心理压力诱发心肌损伤风险。" },
+            { "检查建议", "不排除长期慢性缺血诱发潜在心衰及心律失常风险。" },
+            { "检查建议", "存在诱发潜在心衰的发展趋势。" },
+            { "检查建议", "建议进行24小时动态心电图，了解心脏搏动数量及频率等指标。" },
+            { "检查建议", "建议定期复查心脏彩超。" },
+            { "检查建议", "长期服药，定期复查肝肾功能、同型半胱氨酸、电解质等，以评估靶器官损伤。" },
+            { "检查建议", "建议定期（3-6个月）复查HyperQ高频QRS检查，观察心肌缺血改善情况。" },
+            { "注意事项", "【备注：服用降血压、降血脂、降血糖、控制心率、扩张血管等药物，检测结果可能受到药物影响。】" },
+            { "注意事项", "【备注：存在噪声导联，检测结果可能会加重。】" },
+            { "注意事项", "【备注：心肌供血指标，与血糖、血压、心率等相似，一天内不同时间或不同状态下，存在较大的生理性变化。本分析报告，仅针对检测时间及状态下对应的指标评估。】" },
+            { "注意事项", "【备注：心血管疾病突发事件，多数都是在相应心血管指标处于异常或者极值状态下发生。因此，提前发现极值状态下的心血管异常指标，可预防心血管恶性事件的突发。】" }
+        };
+
+        // The Rest list before that: a table still holding exactly this was never edited, so it is
+        // brought up to date (UpdateUneditedRestList).
+        private static readonly string[,] FormerDefaultRest =
         {
             { "冠脉狭窄", "存在轻度（<50%）冠脉狭窄可能。" },
             { "冠脉狭窄", "存在中度（50-70%）冠脉狭窄可能。" },

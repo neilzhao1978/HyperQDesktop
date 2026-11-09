@@ -19,6 +19,7 @@ namespace StressExamSplitter
             internal string Samples;
         }
 
+        private const string NoExerciseRange = "0 0";
         private readonly XmlDocument document;
         private readonly List<Channel> channels = new List<Channel>();
         private readonly List<XmlElement> effectiveTimes = new List<XmlElement>();
@@ -249,13 +250,13 @@ namespace StressExamSplitter
                         throw new InvalidDataException(UiText.Get("DifferentTiming"));
                     change(head.Attributes["value"], shifted);
                 }
-                if (exerciseRangeAttribute != null)
+                // Every part is a resting recording: "0 0" is how Edan marks one, and an exercise onset
+                // above 0 anywhere would make the analyzers treat the file as a stress test. The
+                // series and derived series carry their own copies of the root's range.
+                if (exerciseRangeAttribute != null) change(exerciseRangeAttribute, NoExerciseRange);
+                foreach (XmlElement exerciseTime in document.SelectNodes("//*[local-name()='exerciseTime'][@value]"))
                 {
-                    decimal length = end - start;
-                    decimal first = Math.Max(0, Math.Min(length, boundaries[1] * SampleIntervalSeconds - start));
-                    decimal second = Math.Max(0, Math.Min(length, boundaries[2] * SampleIntervalSeconds - start));
-                    change(exerciseRangeAttribute, (first / exerciseRangeUnit).ToString(CultureInfo.InvariantCulture) + " " +
-                        (second / exerciseRangeUnit).ToString(CultureInfo.InvariantCulture));
+                    change(exerciseTime.Attributes["value"], NoExerciseRange);
                 }
                 using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var writer = XmlWriter.Create(stream, new XmlWriterSettings

@@ -222,11 +222,11 @@ namespace HyperQAnalysisRest.Settings
 
 		public const string LANGUAGE_KEY = "LANGUAGE";
 
-		// The interface language (cn / en): LANGUAGE in bsp.properties, else the "language" app
-		// setting the exe config held before it moved here (2026-10-31), else Chinese.
+		// The interface language: always Chinese (2026-11-05). A LANGUAGE line in bsp.properties or a
+		// "language" app setting from an older version is ignored; the en / cn start argument still works.
 		public static string GetLanguage()
 		{
-			return ReadProperty(LANGUAGE_KEY) ?? System.Configuration.ConfigurationManager.AppSettings["language"] ?? "cn";
+			return "cn";
 		}
 
 		// A key's value straight from bsp.properties, without InitSettings (the language is

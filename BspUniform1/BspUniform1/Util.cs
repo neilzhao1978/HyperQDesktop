@@ -104,6 +104,101 @@ namespace BspUniform1
             return defaultFolder;
         }
 
+        /// <summary>
+        /// Saves another data folder as the FilePath setting (the file list's 变更) and passes it
+        /// on to the analyzers; returns the analyzer files that could not be written. Written
+        /// through a fresh copy of the config, because Save refuses a copy older than the file.
+        /// The copies this process keeps open get the value too, so it applies without a restart.
+        /// </summary>
+        internal List<string> SaveDataFolder(string folder)
+        {
+            Configuration fresh = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
+            SetFilePath(fresh, folder);
+            fresh.Save();
+            ConfigurationManager.RefreshSection("appSettings");
+            SetFilePath(this.cfg, folder);
+            Program.mainForm?.setDataFolder(folder);
+            _log.Info("Data folder changed to " + folder + " from the file list by '" + Program.currentUser?.TelNum + "'");
+            return AnalyzerDataFolders.Sync(fresh);
+        }
+
+        /// <summary>
+        /// Deletes what an analysis generated beside this recording (the file list's 重分析): the
+        /// _bsp, the _vis.xml, the placeholder .json and the side tools' wave and AI .json. Exact
+        /// names only; the recording, its .ful and printed reports stay. hadWave / hadMi: whether
+        /// the side tools' files were there. A file that cannot be deleted throws, the _bsp first,
+        /// so that a test still open elsewhere leaves everything as it was.
+        /// </summary>
+        internal void DeleteAnalysisResults(string xmlFile, out bool hadWave, out bool hadMi)
+        {
+            string bspFile = getRestBspFileName(xmlFile);
+            string baseName = Path.Combine(Path.GetDirectoryName(xmlFile), Path.GetFileNameWithoutExtension(xmlFile));
+            hadWave = File.Exists(bspFile + ".json");
+            hadMi = File.Exists(bspFile + "_mi.json");
+            foreach (string file in Directory.GetFiles(Path.GetDirectoryName(xmlFile), Path.GetFileName(bspFile) + "*.tmp"))
+            {
+                File.Delete(file);
+                _log.Info("Deleted " + file);
+            }
+            foreach (string file in new[] { bspFile, baseName + "_vis.xml", baseName + ".json", baseName + "_mi.json", bspFile + ".json", bspFile + "_mi.json" })
+            {
+                if (File.Exists(file))
+                {
+                    File.Delete(file);
+                    _log.Info("Deleted " + file);
+                }
+            }
+        }
+
+        /// <summary>
+        /// After a re-analysis, runs the side tools again for the files DeleteAnalysisResults
+        /// removed, in the background as they can take a while. Names as in the batch analysis.
+        /// </summary>
+        internal void RegenerateSideResults(string xmlFile, bool wave, bool mi)
+        {
+            string bspFile = getRestBspFileName(xmlFile);
+            string waveTool = StressWaveExeFile;
+            string miTool = MiAnnExeFile;
+            wave = wave && File.Exists(waveTool);
+            mi = mi && File.Exists(miTool);
+            if (!File.Exists(bspFile) || (!wave && !mi))
+            {
+                return;
+            }
+            Thread thread = new Thread(() =>
+            {
+                try
+                {
+                    if (wave)
+                    {
+                        startAcdAnalysis(waveTool, bspFile, bspFile + ".json");
+                    }
+                    if (mi)
+                    {
+                        startAcdAnalysis(miTool, bspFile, bspFile + "_mi.json");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _log.Error("Side tools for " + bspFile + " failed", ex);
+                }
+            });
+            thread.IsBackground = true;
+            thread.Start();
+        }
+
+        private static void SetFilePath(Configuration configuration, string folder)
+        {
+            if (configuration.AppSettings.Settings["FilePath"] == null)
+            {
+                configuration.AppSettings.Settings.Add("FilePath", folder);
+            }
+            else
+            {
+                configuration.AppSettings.Settings["FilePath"].Value = folder;
+            }
+        }
+
         private static void RemindDataFolder(string configured, string message)
         {
             lock (_dataFolderReminded)
@@ -267,6 +362,27 @@ namespace BspUniform1
             }
         }
 
+        // True for an Edan header with <exerciseTime value="0 ...">. It sits at the top of the file.
+        private static bool HasNoExercisePhase(string file)
+        {
+            try
+            {
+                var buffer = new byte[16 * 1024];
+                int read;
+                using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    read = stream.Read(buffer, 0, buffer.Length);
+                }
+                var match = System.Text.RegularExpressions.Regex.Match(Encoding.UTF8.GetString(buffer, 0, read),
+                    @"<exerciseTime\s+value=""\s*(\d+(?:\.\d+)?)\s");
+                return match.Success && decimal.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) == 0;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
         public ECG_TYPE GetFileType(string latestFile)
         {
             FileInfo fileInfo = new FileInfo(latestFile);
@@ -288,6 +404,13 @@ namespace BspUniform1
                 {
                     return ECG_TYPE.REST;
                 }
+            }
+
+            // A recording that says it has no exercise phase is a rest recording at any size, such
+            // as a long exercise part cut out by StressExamSplitter.
+            if (HasNoExercisePhase(latestFile))
+            {
+                return ECG_TYPE.REST;
             }
 
             if (fileInfo.Length > THRESHOLD_OF_EXE_ECG_FILE_SIZE)
@@ -985,10 +1108,36 @@ namespace BspUniform1
             return string.Format(" -i \"{0}\" -o \"{1}\"", input, output);
         }
 
+        // The analyzer writes a _bsp more than once after it first appears, swapping in a new file
+        // each time, and during a swap Windows refuses to open it. So: FileShare.Delete, which leaves
+        // the swap free to go ahead, and a few tries. Not FileShare.Write: Rest writes its _bsp in
+        // place, and that would read half a file instead of waiting for it.
+        private const int BspReadAttempts = 40;
+        private const int BspReadRetryMilliseconds = 250;
+
+        private static string ReadBspText(string fileName)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    using (var stream = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                    using (var reader = new StreamReader(stream))
+                    {
+                        return reader.ReadToEnd();
+                    }
+                }
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < BspReadAttempts)
+                {
+                    Thread.Sleep(BspReadRetryMilliseconds);
+                }
+            }
+        }
+
         public ExportExcelItemRest parseRestBspfile(string fullName, out BspUniform1.bspFileFormat.HyperQTest hyperQRestTest)
         {
             ExportExcelItemRest exportExcelItemRest = new ExportExcelItemRest();
-            string contents = File.ReadAllText(fullName);
+            string contents = ReadBspText(fullName);
             contents = contents.Replace("NaN", "0");
             hyperQRestTest = DeSerializer<BspUniform1.bspFileFormat.HyperQTest>(contents);
             exportExcelItemRest.Name = hyperQRestTest.PatientInfos.PatientInfo.FirstName.val;
@@ -1269,7 +1418,9 @@ namespace BspUniform1
             public HyperQAnalysisDllReader(string fileName)
             {
                 this._fileName = fileName;
-                TestManager.GetInstance().Load(fileName,false);
+                // Read-only (isHistory): saving a history entry here rewrote the _bsp while the
+                // analyzer that was just started could be rewriting it too.
+                TestManager.GetInstance().Load(fileName, true);
                 this.hqHandler = DataManager.GetInstance().HQHandler;
             }
             
@@ -1306,7 +1457,7 @@ namespace BspUniform1
             HyperQAnalysisDllReader hyperQAnalysisDllReader = new HyperQAnalysisDllReader(fullName);
 
             ExportExcelItem exportExcelItem = new ExportExcelItem();
-            string contents = File.ReadAllText(fullName);
+            string contents = ReadBspText(fullName);
             contents = contents.Replace("NaN", "0");
             hyperQTest = DeSerializer<HyperQTest>(contents);
             // TODO test if the hyperQTest has the lead result node. If not, create and populate it.

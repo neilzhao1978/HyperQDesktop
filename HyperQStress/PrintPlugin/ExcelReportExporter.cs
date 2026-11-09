@@ -71,8 +71,10 @@ namespace PrintPlugin
             {
                 WritePatientInfo(ws, layout);
                 // The logged-in user's signature takes the place of the 检查医生 name.
-                bool signed = ReportSignature.Place(ws, layout.DoctorCell, _patientData.SignatureJpeg);
-                WriteExamInfo(ws, layout, signed);
+                bool signed = ReportSignature.Place(ws, layout.DoctorCell, _patientData.SignatureImage);
+                // Sprint_WH: the picked 操作人员's signature in place of that name.
+                bool operatorSigned = ReportSignature.Place(ws, layout.OperatorCell, _patientData.OperatorSignatureImage);
+                WriteExamInfo(ws, layout, signed, operatorSigned);
                 ReportLogo.Place(ws, _templatePath);
                 WriteTestParameters(ws, layout);
                 WriteLeadData(ws, layout);
@@ -175,7 +177,7 @@ namespace PrintPlugin
         // values the form's 检查信息 panel holds (filled from ENS and the test, then editable),
         // written to the cells the report format names for this layout. A field the layout
         // has no cell for is not in the list; an empty value leaves its cell blank.
-        private void WriteExamInfo(ExcelWorksheet ws, StressReportTemplate layout, bool signed)
+        private void WriteExamInfo(ExcelWorksheet ws, StressReportTemplate layout, bool signed, bool operatorSigned)
         {
             IReadOnlyList<ReportField> fields = _examInfoFields != null
                 ? _examInfoFields(layout)
@@ -186,6 +188,7 @@ namespace PrintPlugin
                 if (field.IsCalculated) continue;
                 // A signed report shows the signature there, not the name.
                 if (signed && field.Key == ExamInfoField.Doctor) continue;
+                if (operatorSigned && field.Key == ExamInfoField.Operator) continue;
 
                 string value = _patientData.GetExamInfo(field.Key);
                 if (field.Key == ExamInfoField.HospitalName)
@@ -256,6 +259,7 @@ namespace PrintPlugin
         {
             Set(ws, layout.StConclusionCell, _patientData.STAnalysisResult);            // 1、ECG运动负荷试验检测结论
             Set(ws, layout.FinalConclusionCell, _patientData.FinalAnalysisConclusion);  // 2、高频QRS运动负荷试验检测结论
+            Set(ws, layout.RecommendationsCell, _patientData.Recommendations);          // 3、建议 (Sprint_WH)
         }
 
         private static void Set(ExcelWorksheet ws, string cell, object value)

@@ -31,6 +31,21 @@ namespace GUIUtils
 		private int _hoverPos = -1;
 		private int _dataCount;
 
+		// Left-button drag over the trend: the selected time range, in pixels, and the slope
+		// readout computed from it. Slope = (max HF-QRS - min HF-QRS) / (time of max - time of min).
+		private const int MIN_DRAG_PIXELS = 3;
+		private static readonly Color SLOPE_MAX_COLOR = Color.Firebrick;
+		private static readonly Color SLOPE_MAX_TIME_COLOR = Color.DarkOrange;
+		private static readonly Color SLOPE_MIN_COLOR = Color.RoyalBlue;
+		private static readonly Color SLOPE_MIN_TIME_COLOR = Color.Teal;
+		private static readonly Color SLOPE_VALUE_COLOR = Color.DarkMagenta;
+		private bool _dragging;
+		private bool _hasSelection;
+		private int _dragStartX;
+		private int _dragEndX;
+		private int _selMaxPos = -1;
+		private int _selMinPos = -1;
+
 		private SeriesAttributes MinMaxSeries => new SeriesAttributes
 		{
 			Color = Color.Black,
@@ -70,6 +85,8 @@ namespace GUIUtils
 		{
 			base.MouseLeave += RMSGraph_MouseLeave;
 			base.PostPaint += RMSGraph_PostPaint;
+			base.MouseDown += RMSGraph_MouseDown;
+			base.MouseUp += RMSGraph_MouseUp;
 		}
 
 		public override void InitChart()
@@ -159,6 +176,7 @@ namespace GUIUtils
 				return;
 			}
 			SetHoverPos(-1);
+			ClearSelection();
 			base.Series[0].Visible = false;
 			base.Series[1].Visible = false;
 			base.Series[2].Visible = false;
@@ -319,6 +337,10 @@ namespace GUIUtils
 			_annotsLabel = null;
 			_hoverPos = -1;
 			_dataCount = 0;
+			_dragging = false;
+			_hasSelection = false;
+			_selMaxPos = -1;
+			_selMinPos = -1;
 			base.ClearChart();
 		}
 
@@ -449,6 +471,10 @@ namespace GUIUtils
 		{
 			int hoverPos = _hoverPos;
 			_hoverPos = -1;
+			bool hasSelection = _hasSelection;
+			bool dragging = _dragging;
+			_hasSelection = false;
+			_dragging = false;
 			AnnotationText annotationText = (AnnotationText)_annotsLabel.List[0];
 			Font font = annotationText.Font;
 			annotationText.Font = new Font(font.Name, 8.25f, FontStyle.Regular);
@@ -481,12 +507,165 @@ namespace GUIUtils
 			annotationText.Left -= 25;
 			annotationText.Top -= 5;
 			_hoverPos = hoverPos;
+			_hasSelection = hasSelection;
+			_dragging = dragging;
 		}
 
 		protected override void BSPGraph_MouseMove(object sender, HitTestEventArgs e)
 		{
 			base.BSPGraph_MouseMove(sender, e);
-			SetHoverPos(FindHoverPos(e.X, e.Y));
+			if (_dragging)
+			{
+				_dragEndX = ClampToPlotX(e.X);
+				UpdateSelection();
+				Refresh();
+				return;
+			}
+			// While a slope readout is shown the hover readout stays off, so the two boxes
+			// never overlap. A plain click clears the selection.
+			SetHoverPos(_hasSelection ? (-1) : FindHoverPos(e.X, e.Y));
+		}
+
+		private void RMSGraph_MouseDown(object sender, HitTestEventArgs e)
+		{
+			if (e.Button != System.Windows.Forms.MouseButtons.Left)
+			{
+				return;
+			}
+			if (!IsInPlotArea(e.X, e.Y))
+			{
+				ClearSelection();
+				return;
+			}
+			_dragging = true;
+			_hasSelection = false;
+			_dragStartX = ClampToPlotX(e.X);
+			_dragEndX = _dragStartX;
+			_selMaxPos = -1;
+			_selMinPos = -1;
+			_hoverPos = -1;
+			Refresh();
+		}
+
+		private void RMSGraph_MouseUp(object sender, HitTestEventArgs e)
+		{
+			if (!_dragging || e.Button != System.Windows.Forms.MouseButtons.Left)
+			{
+				return;
+			}
+			_dragging = false;
+			_dragEndX = ClampToPlotX(e.X);
+			if (Math.Abs(_dragEndX - _dragStartX) < MIN_DRAG_PIXELS)
+			{
+				ClearSelection();
+				SetHoverPos(FindHoverPos(e.X, e.Y));
+				return;
+			}
+			UpdateSelection();
+			Refresh();
+		}
+
+		private void ClearSelection()
+		{
+			if (_dragging || _hasSelection)
+			{
+				_dragging = false;
+				_hasSelection = false;
+				_selMaxPos = -1;
+				_selMinPos = -1;
+				Refresh();
+			}
+		}
+
+		private bool GetPlotBounds(out int left, out int right, out int top, out int bottom)
+		{
+			left = (right = (top = (bottom = 0)));
+			if (_rmsData == null || !_rmsData.Visible || _dataCount <= 0)
+			{
+				return false;
+			}
+			try
+			{
+				int x1 = base.AxisX.ValueToPixel(base.AxisX.Min);
+				int x2 = base.AxisX.ValueToPixel(base.AxisX.Max);
+				int y1 = base.AxisY.ValueToPixel(base.AxisY.Max);
+				int y2 = base.AxisY.ValueToPixel(base.AxisY.Min);
+				left = Math.Min(x1, x2);
+				right = Math.Max(x1, x2);
+				top = Math.Min(y1, y2);
+				bottom = Math.Max(y1, y2);
+				return right > left && bottom > top;
+			}
+			catch (Exception)
+			{
+				return false;
+			}
+		}
+
+		private bool IsInPlotArea(int x, int y)
+		{
+			int left;
+			int right;
+			int top;
+			int bottom;
+			return GetPlotBounds(out left, out right, out top, out bottom) && x >= left && x <= right && y >= top && y <= bottom;
+		}
+
+		private int ClampToPlotX(int x)
+		{
+			int left;
+			int right;
+			int top;
+			int bottom;
+			if (!GetPlotBounds(out left, out right, out top, out bottom))
+			{
+				return x;
+			}
+			return Math.Max(left, Math.Min(right, x));
+		}
+
+		// Finds the highest and the lowest valid HF-QRS value between the two drag positions
+		// (first occurrence of each). _hasSelection is true once the range holds a value.
+		private void UpdateSelection()
+		{
+			_selMaxPos = -1;
+			_selMinPos = -1;
+			_hasSelection = false;
+			try
+			{
+				double v1 = base.AxisX.PixelToValue(Math.Min(_dragStartX, _dragEndX));
+				double v2 = base.AxisX.PixelToValue(Math.Max(_dragStartX, _dragEndX));
+				int first = Math.Max(0, (int)Math.Ceiling(Math.Min(v1, v2) / (double)RMS_DATA_STEP));
+				int last = Math.Min(_dataCount - 1, (int)Math.Floor(Math.Max(v1, v2) / (double)RMS_DATA_STEP));
+				double maxVal = double.MinValue;
+				double minVal = double.MaxValue;
+				for (int pos = first; pos <= last; pos++)
+				{
+					double val = GetRmsValue(pos);
+					if (!IsValidRmsValue(val))
+					{
+						continue;
+					}
+					if (val > maxVal)
+					{
+						maxVal = val;
+						_selMaxPos = pos;
+					}
+					if (val < minVal)
+					{
+						minVal = val;
+						_selMinPos = pos;
+					}
+				}
+				if (!_dragging)
+				{
+					_hasSelection = _selMaxPos >= 0;
+				}
+			}
+			catch (Exception ex)
+			{
+				_log.Error("Slope selection failed", ex);
+			}
 		}
 
 		private void RMSGraph_MouseLeave(object sender, EventArgs e)
@@ -496,6 +675,18 @@ namespace GUIUtils
 
 		private void RMSGraph_PostPaint(object sender, CustomPaintEventArgs e)
 		{
+			if ((_dragging || _hasSelection) && _rmsData != null && _rmsData.Visible)
+			{
+				try
+				{
+					DrawSlopeSelection(e.Graphics);
+				}
+				catch (Exception ex)
+				{
+					_log.Error("Slope readout paint failed", ex);
+				}
+				return;
+			}
 			if (_hoverPos < 0 || _rmsData == null || !_rmsData.Visible)
 			{
 				return;
@@ -632,6 +823,120 @@ namespace GUIUtils
 			}
 			g.DrawString(timeText, HOVER_FONT, Brushes.Black, boxLeft + 4, boxTop + 3);
 			g.DrawString(valueText, HOVER_FONT, Brushes.Black, boxLeft + 4, boxTop + 3 + timeSize.Height);
+			g.SmoothingMode = smoothingMode;
+		}
+
+		// Slope readout of a left-button drag: the selected band, the highest (red) and lowest
+		// (blue) point with a line between them, and a box with five values, each in its colour:
+		// max voltage, its time, min voltage, its time, and
+		// slope = (max - min) / (time of max - time of min), in μV/min
+		// (negative when the maximum comes before the minimum, i.e. the HF-QRS falls).
+		private void DrawSlopeSelection(Graphics g)
+		{
+			if (!GetPlotBounds(out var plotLeft, out var plotRight, out var plotTop, out var plotBottom))
+			{
+				return;
+			}
+			int x1 = Math.Min(_dragStartX, _dragEndX);
+			int x2 = Math.Max(_dragStartX, _dragEndX);
+			SmoothingMode smoothingMode = g.SmoothingMode;
+			g.SmoothingMode = SmoothingMode.AntiAlias;
+			Rectangle band = new Rectangle(x1, plotTop, Math.Max(1, x2 - x1), plotBottom - plotTop);
+			using (SolidBrush bandBrush = new SolidBrush(Color.FromArgb(45, 30, 144, 255)))
+			{
+				g.FillRectangle(bandBrush, band);
+			}
+			using (Pen bandPen = new Pen(Color.FromArgb(160, 30, 144, 255)))
+			{
+				g.DrawLine(bandPen, x1, plotTop, x1, plotBottom);
+				g.DrawLine(bandPen, x2, plotTop, x2, plotBottom);
+			}
+			if (_selMaxPos < 0 || _selMinPos < 0)
+			{
+				g.SmoothingMode = smoothingMode;
+				return;
+			}
+			double maxVal = GetRmsValue(_selMaxPos);
+			double minVal = GetRmsValue(_selMinPos);
+			int maxTime = _selMaxPos * RMS_DATA_STEP;
+			int minTime = _selMinPos * RMS_DATA_STEP;
+			Point maxPt = new Point(base.AxisX.ValueToPixel(maxTime), Math.Max(plotTop, Math.Min(plotBottom, base.AxisY.ValueToPixel(maxVal))));
+			Point minPt = new Point(base.AxisX.ValueToPixel(minTime), Math.Max(plotTop, Math.Min(plotBottom, base.AxisY.ValueToPixel(minVal))));
+			using (Pen slopePen = new Pen(SLOPE_VALUE_COLOR, 1.5f))
+			{
+				slopePen.DashStyle = DashStyle.Dash;
+				g.DrawLine(slopePen, maxPt, minPt);
+			}
+			using (SolidBrush maxBrush = new SolidBrush(SLOPE_MAX_COLOR))
+			{
+				g.FillEllipse(maxBrush, maxPt.X - 3, maxPt.Y - 3, 7, 7);
+			}
+			using (SolidBrush minBrush = new SolidBrush(SLOPE_MIN_COLOR))
+			{
+				g.FillEllipse(minBrush, minPt.X - 3, minPt.Y - 3, 7, 7);
+			}
+			g.DrawEllipse(Pens.White, maxPt.X - 3, maxPt.Y - 3, 7, 7);
+			g.DrawEllipse(Pens.White, minPt.X - 3, minPt.Y - 3, 7, 7);
+			string slopeText;
+			if (maxTime == minTime)
+			{
+				slopeText = "--";
+			}
+			else
+			{
+				double slope = (maxVal - minVal) / ((double)(maxTime - minTime) / 60.0);
+				slopeText = slope.ToString("0.00", CultureInfo.InvariantCulture) + " " + SZ_MicroVolt + "/min";
+			}
+			string[] lines = new string[5]
+			{
+				"最大电压: " + maxVal.ToString("0.00", CultureInfo.InvariantCulture) + " " + SZ_MicroVolt,
+				"最大电压时间: " + FormatHoverTime(maxTime),
+				"最小电压: " + minVal.ToString("0.00", CultureInfo.InvariantCulture) + " " + SZ_MicroVolt,
+				"最小电压时间: " + FormatHoverTime(minTime),
+				"斜率: " + slopeText
+			};
+			Color[] colors = new Color[5] { SLOPE_MAX_COLOR, SLOPE_MAX_TIME_COLOR, SLOPE_MIN_COLOR, SLOPE_MIN_TIME_COLOR, SLOPE_VALUE_COLOR };
+			float lineHeight = 0f;
+			float textWidth = 0f;
+			for (int i = 0; i < lines.Length; i++)
+			{
+				SizeF size = g.MeasureString(lines[i], HOVER_FONT);
+				textWidth = Math.Max(textWidth, size.Width);
+				lineHeight = Math.Max(lineHeight, size.Height);
+			}
+			int boxWidth = (int)Math.Ceiling(textWidth) + 8;
+			int boxHeight = (int)Math.Ceiling(lineHeight * (float)lines.Length) + 6;
+			// Beside the band, on whichever side has room; inside the chart in any case.
+			int boxLeft = x2 + 6;
+			if (boxLeft + boxWidth > base.Width - 2)
+			{
+				boxLeft = x1 - 6 - boxWidth;
+			}
+			if (boxLeft < 2)
+			{
+				boxLeft = Math.Max(2, Math.Min(base.Width - 2 - boxWidth, x1 + 4));
+			}
+			int boxTop = plotTop + 2;
+			if (boxTop + boxHeight > base.Height - 2)
+			{
+				boxTop = Math.Max(2, base.Height - 2 - boxHeight);
+			}
+			Rectangle box = new Rectangle(boxLeft, boxTop, boxWidth, boxHeight);
+			using (SolidBrush backBrush = new SolidBrush(Color.FromArgb(235, 255, 255, 255)))
+			{
+				g.FillRectangle(backBrush, box);
+			}
+			using (Pen borderPen = new Pen(SLOPE_VALUE_COLOR))
+			{
+				g.DrawRectangle(borderPen, box);
+			}
+			for (int j = 0; j < lines.Length; j++)
+			{
+				using (SolidBrush textBrush = new SolidBrush(colors[j]))
+				{
+					g.DrawString(lines[j], HOVER_FONT, textBrush, boxLeft + 4, (float)(boxTop + 3) + lineHeight * (float)j);
+				}
+			}
 			g.SmoothingMode = smoothingMode;
 		}
 

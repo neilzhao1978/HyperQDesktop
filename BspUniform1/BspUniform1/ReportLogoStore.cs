@@ -12,7 +12,7 @@ namespace BspUniform1
     /// the single row of table report_logo(ID, SHOW_LOGO, IMAGE, UPDATED_AT):
     ///   SHOW_LOGO 0      the reports print no logo;
     ///   SHOW_LOGO 1      IMAGE (PNG) when set, else the analyzers' own Templates\report_logo.png.
-    /// No table or no row means the analyzers' own logo, as before. The print plugins read the
+    /// No table or no row means no logo: a site turns it on here. The print plugins read the
     /// row read-only (PrintPlugin\ReportLogo.cs), so keep the table name and columns stable.
     /// 设置 → 数据管理 → 报告 LOGO (ReportLogoEditor) edits it.
     /// </summary>
@@ -26,7 +26,7 @@ namespace BspUniform1
 
         internal sealed class LogoSetting
         {
-            internal bool Show = true;
+            internal bool Show;
             // PNG bytes of the site's own logo, or null for the analyzers' logo.
             internal byte[] Image;
         }
@@ -47,7 +47,7 @@ namespace BspUniform1
                     {
                         if (reader.Read())
                         {
-                            setting.Show = reader.IsDBNull(0) || Convert.ToInt32(reader.GetValue(0)) != 0;
+                            setting.Show = !reader.IsDBNull(0) && Convert.ToInt32(reader.GetValue(0)) != 0;
                             setting.Image = reader.IsDBNull(1) ? null : (byte[])reader.GetValue(1);
                         }
                     }
@@ -63,7 +63,7 @@ namespace BspUniform1
                 using (SQLiteCommand cmd = connection.CreateCommand())
                 {
                     cmd.CommandText = "CREATE TABLE IF NOT EXISTS " + Table +
-                        " (ID INTEGER PRIMARY KEY, SHOW_LOGO INTEGER NOT NULL DEFAULT 1, IMAGE BLOB, UPDATED_AT TEXT)";
+                        " (ID INTEGER PRIMARY KEY, SHOW_LOGO INTEGER NOT NULL DEFAULT 0, IMAGE BLOB, UPDATED_AT TEXT)";
                     cmd.ExecuteNonQuery();
                 }
                 using (SQLiteCommand cmd = connection.CreateCommand())

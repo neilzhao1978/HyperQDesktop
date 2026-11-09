@@ -93,8 +93,10 @@ public class RestExcelReportExporter : IRestReportWriter
 
         WritePatientInfo(ws, layout);
         // The logged-in user's signature takes the place of the 检查医生 name.
-        bool signed = ReportSignature.Place(ws, layout.DoctorCell, patientData.SignatureJpeg);
-        WriteExamInfo(ws, layout, signed);
+        bool signed = ReportSignature.Place(ws, layout.DoctorCell, patientData.SignatureImage);
+        // Rprint_WH: the picked 操作人员's signature in place of that name.
+        bool operatorSigned = ReportSignature.Place(ws, layout.OperatorCell, patientData.OperatorSignatureImage);
+        WriteExamInfo(ws, layout, signed, operatorSigned);
         ReportLogo.Place(ws, templatePath);
         WriteTestParameters(ws, layout);
         WriteLeadData(ws, layout);
@@ -119,7 +121,7 @@ public class RestExcelReportExporter : IRestReportWriter
     // form's 检查信息 panel holds (filled from ENS and the test, then editable), written to
     // the cells the report format names for this layout. A field the layout has no cell for
     // is not in the list; an empty value leaves its cell blank.
-    private void WriteExamInfo(ExcelWorksheet ws, RestReportTemplate layout, bool signed)
+    private void WriteExamInfo(ExcelWorksheet ws, RestReportTemplate layout, bool signed, bool operatorSigned)
     {
         IReadOnlyList<ReportField> fields = examInfoFields != null
             ? examInfoFields(layout)
@@ -128,6 +130,7 @@ public class RestExcelReportExporter : IRestReportWriter
         {
             // A signed report shows the signature there, not the name.
             if (signed && field.Key == ExamInfoField.Doctor) continue;
+            if (operatorSigned && field.Key == ExamInfoField.Operator) continue;
 
             string value = patientData.GetExamInfo(field.Key);
             if (field.Key == ExamInfoField.HospitalName)
@@ -205,6 +208,7 @@ public class RestExcelReportExporter : IRestReportWriter
         // EcgConclusionCell is null and the ECG result is left out of the report.
         Set(ws, layout.EcgConclusionCell, patientData.ECGAnalysisResult);
         Set(ws, layout.FinalConclusionCell, patientData.FinalAnalysisConclusion);
+        Set(ws, layout.RecommendationsCell, patientData.Recommendations);   // 建议 (Rprint_WH)
     }
 
     private static void Set(ExcelWorksheet ws, string cell, object value)

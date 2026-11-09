@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -6,20 +7,25 @@ using System.Windows.Forms;
 namespace BspUniform1
 {
     /// <summary>
-    /// 编辑签名图片: crops a signature, removes its background and erases marks. Opened by the
-    /// user form after a file is chosen and by its 编辑图片… button; the pictures and the image
-    /// work are in SignatureEditSession.
+    /// 我的签名: the chosen picture with a frame around the signature, and under it the cut-out on
+    /// a checkerboard, as it will be stored. Opened by the user form after a file is chosen and by
+    /// its 编辑图片… button; the pictures and the image work are in SignatureEditSession.
     /// </summary>
     internal partial class SignatureImageForm : Form
     {
-        // A smaller selection is taken for a slip of the mouse.
-        private const int MinimumSelectionSide = 8;
+        private enum DragKind { None, MoveFrame, SizeFrame, Erase }
 
-        private readonly SignatureEditSession session;
-        private Rectangle selection = Rectangle.Empty;
+        // How close to a corner of the frame counts as taking that corner, on the screen.
+        private const int CornerReach = 9;
+        private const int CornerSize = 8;
+        private const int PreviewMargin = 12;
+
+        private SignatureEditSession session;
+        private bool replaced;
+        private DragKind drag = DragKind.None;
         private Point dragStart;
-        private bool selecting;
-        private bool erasing;
+        private Rectangle frameAtStart;
+        private Point anchor;
         private Point lastErase;
         private Point? hover;
 
@@ -27,72 +33,136 @@ namespace BspUniform1
         {
             session = new SignatureEditSession(image);
             InitializeComponent();
-            imageBox.Image = session.Display;
+            imageBox.Image = session.Photo;
             UpdateTools();
         }
 
-        internal bool Edited => session.Edited;
+        internal bool Edited => replaced || session.Edited;
 
         internal Bitmap CreateResult()
         {
             return session.CreateResult();
         }
 
-        // The session replaces Display, disposing the old one, so the box lets go of it first.
-        private void Change(Action action)
+        /// <summary>
+        /// Asks for a picture; null when cancelled. An unusable file gets a message and leaves the
+        /// file dialog open, because FileOk runs before the dialog accepts a choice.
+        /// </summary>
+        internal static Bitmap ChooseFile(IWin32Window owner)
         {
-            imageBox.Image = null;
-            try
+            using (var dialog = new OpenFileDialog())
             {
-                action();
-            }
-            finally
-            {
-                imageBox.Image = session.Display;
-                UpdateTools();
+                dialog.Title = UserManagementResources.Get("ImageDialogTitle");
+                dialog.Filter = UserManagementResources.Get("ImageFilter");
+                dialog.CheckFileExists = true;
+                dialog.Multiselect = false;
+                dialog.RestoreDirectory = true;
+                Bitmap image = null;
+                dialog.FileOk += delegate(object sender, CancelEventArgs args)
+                {
+                    try
+                    {
+                        Cursor.Current = Cursors.WaitCursor;
+                        image?.Dispose();
+                        image = UserImageStore.LoadEditable(dialog.FileName);
+                    }
+                    catch (Exception ex) when (AddUpdateUserForm.IsImageException(ex))
+                    {
+                        image = null;
+                        args.Cancel = true;
+                        MessageBox.Show(owner, string.Format(UserManagementResources.Get("ImageReadFailed"), ex.Message),
+                            dialog.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                    finally
+                    {
+                        Cursor.Current = Cursors.Default;
+                    }
+                };
+                if (dialog.ShowDialog(owner) == DialogResult.OK)
+                {
+                    return image;
+                }
+                image?.Dispose();
+                return null;
             }
         }
 
-        private void UpdateTools(string message = null)
+        private void UpdateTools()
         {
             bool erase = eraseTool.Checked;
             brushCaption.Enabled = erase;
             brushSize.Enabled = erase;
-            applyCropButton.Enabled = !selection.IsEmpty;
-            strengthCaption.Enabled = removeBackground.Checked;
-            strength.Enabled = removeBackground.Checked;
             undoButton.Enabled = session.CanUndo;
             resetButton.Enabled = session.Edited;
-            imageBox.Cursor = erase ? Cursors.Default : Cursors.Cross;
-            hintLabel.Text = message ?? UserManagementResources.Get(erase ? "SignatureEraseHint" : "SignatureCropHint");
-            sizeLabel.Text = string.Format(UserManagementResources.Get("SignatureSize"), session.Display.Width, session.Display.Height);
+            hintLabel.Text = UserManagementResources.Get(erase ? "SignatureEraseHint" : "SignatureFrameHint");
+        }
+
+        private void RedrawPictures()
+        {
+            imageBox.Invalidate();
+            previewBox.Invalidate();
         }
 
         private Rectangle ImageArea()
         {
-            return SignatureEditSession.ZoomRectangle(session.Display.Size, imageBox.ClientSize);
+            return SignatureEditSession.ZoomRectangle(session.Photo.Size, imageBox.ClientSize);
         }
 
         private Point ToImage(Point point)
         {
             Rectangle area = ImageArea();
-            int x = (int)((point.X - area.X) * (long)session.Display.Width / Math.Max(1, area.Width));
-            int y = (int)((point.Y - area.Y) * (long)session.Display.Height / Math.Max(1, area.Height));
-            return new Point(Math.Max(0, Math.Min(session.Display.Width, x)), Math.Max(0, Math.Min(session.Display.Height, y)));
+            int x = (int)((point.X - area.X) * (long)session.Photo.Width / Math.Max(1, area.Width));
+            int y = (int)((point.Y - area.Y) * (long)session.Photo.Height / Math.Max(1, area.Height));
+            return new Point(Math.Max(0, Math.Min(session.Photo.Width, x)), Math.Max(0, Math.Min(session.Photo.Height, y)));
         }
 
         private Rectangle ToScreen(Rectangle rectangle)
         {
             Rectangle area = ImageArea();
-            float scale = area.Width / (float)session.Display.Width;
+            float scale = area.Width / (float)session.Photo.Width;
             return Rectangle.Round(new RectangleF(area.X + rectangle.X * scale, area.Y + rectangle.Y * scale,
                 rectangle.Width * scale, rectangle.Height * scale));
         }
 
         private int BrushDiameter()
         {
-            float scale = ImageArea().Width / (float)session.Display.Width;
+            float scale = ImageArea().Width / (float)session.Photo.Width;
             return Math.Max(1, (int)Math.Round(brushSize.Value / Math.Max(0.001f, scale)));
+        }
+
+        // Top left, top right, bottom right, bottom left: the opposite of corner i is (i + 2) % 4.
+        private static Point[] Corners(Rectangle rectangle)
+        {
+            return new[]
+            {
+                new Point(rectangle.Left, rectangle.Top), new Point(rectangle.Right, rectangle.Top),
+                new Point(rectangle.Right, rectangle.Bottom), new Point(rectangle.Left, rectangle.Bottom)
+            };
+        }
+
+        private int CornerAt(Point mouse)
+        {
+            Point[] corners = Corners(ToScreen(session.Frame));
+            for (int i = 0; i < corners.Length; i++)
+            {
+                if (Math.Abs(mouse.X - corners[i].X) <= CornerReach && Math.Abs(mouse.Y - corners[i].Y) <= CornerReach)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        private void UpdateCursor(Point mouse)
+        {
+            if (eraseTool.Checked)
+            {
+                imageBox.Cursor = Cursors.Default;
+                return;
+            }
+            int corner = CornerAt(mouse);
+            imageBox.Cursor = corner >= 0 ? (corner % 2 == 0 ? Cursors.SizeNWSE : Cursors.SizeNESW)
+                : ToScreen(session.Frame).Contains(mouse) ? Cursors.SizeAll : Cursors.Cross;
         }
 
         private void imageBox_MouseDown(object sender, MouseEventArgs e)
@@ -102,36 +172,60 @@ namespace BspUniform1
                 return;
             }
             Point point = ToImage(e.Location);
+            int corner = CornerAt(e.Location);
             if (eraseTool.Checked)
             {
-                erasing = true;
+                drag = DragKind.Erase;
                 lastErase = point;
                 session.BeginErase();
                 session.EraseLine(point, point, BrushDiameter());
                 UpdateTools();
             }
+            else if (corner >= 0)
+            {
+                drag = DragKind.SizeFrame;
+                anchor = Corners(session.Frame)[(corner + 2) % 4];
+            }
+            else if (ToScreen(session.Frame).Contains(e.Location))
+            {
+                drag = DragKind.MoveFrame;
+                dragStart = point;
+                frameAtStart = session.Frame;
+            }
             else
             {
-                selecting = true;
-                dragStart = point;
-                selection = Rectangle.Empty;
+                // A new frame, from here. The old one stays until the new one has some size.
+                drag = DragKind.SizeFrame;
+                anchor = point;
             }
-            imageBox.Invalidate();
+            RedrawPictures();
         }
 
         private void imageBox_MouseMove(object sender, MouseEventArgs e)
         {
             hover = e.Location;
             Point point = ToImage(e.Location);
-            if (erasing)
+            switch (drag)
             {
-                session.EraseLine(lastErase, point, BrushDiameter());
-                lastErase = point;
-            }
-            else if (selecting)
-            {
-                selection = Rectangle.FromLTRB(Math.Min(dragStart.X, point.X), Math.Min(dragStart.Y, point.Y),
-                    Math.Max(dragStart.X, point.X), Math.Max(dragStart.Y, point.Y));
+                case DragKind.Erase:
+                    session.EraseLine(lastErase, point, BrushDiameter());
+                    lastErase = point;
+                    previewBox.Invalidate();
+                    break;
+                case DragKind.MoveFrame:
+                    int x = Math.Max(0, Math.Min(session.Photo.Width - frameAtStart.Width, frameAtStart.X + point.X - dragStart.X));
+                    int y = Math.Max(0, Math.Min(session.Photo.Height - frameAtStart.Height, frameAtStart.Y + point.Y - dragStart.Y));
+                    session.SetFrame(new Rectangle(x, y, frameAtStart.Width, frameAtStart.Height));
+                    previewBox.Invalidate();
+                    break;
+                case DragKind.SizeFrame:
+                    session.SetFrame(Rectangle.FromLTRB(Math.Min(anchor.X, point.X), Math.Min(anchor.Y, point.Y),
+                        Math.Max(anchor.X, point.X), Math.Max(anchor.Y, point.Y)));
+                    previewBox.Invalidate();
+                    break;
+                default:
+                    UpdateCursor(e.Location);
+                    break;
             }
             imageBox.Invalidate();
         }
@@ -142,14 +236,10 @@ namespace BspUniform1
             {
                 return;
             }
-            if (selecting && (selection.Width < MinimumSelectionSide || selection.Height < MinimumSelectionSide))
-            {
-                selection = Rectangle.Empty;
-            }
-            selecting = false;
-            erasing = false;
+            drag = DragKind.None;
             UpdateTools();
-            imageBox.Invalidate();
+            UpdateCursor(e.Location);
+            RedrawPictures();
         }
 
         private void imageBox_MouseLeave(object sender, EventArgs e)
@@ -160,17 +250,22 @@ namespace BspUniform1
 
         private void imageBox_Paint(object sender, PaintEventArgs e)
         {
-            if (!selection.IsEmpty)
+            Rectangle area = ImageArea();
+            Rectangle frame = ToScreen(session.Frame);
+            using (var outside = new Region(area))
+            using (var shade = new SolidBrush(Color.FromArgb(90, 35, 49, 66)))
+            using (var pen = new Pen(UserManagementStyle.Accent, 2))
+            using (var fill = new SolidBrush(UserManagementStyle.Accent))
             {
-                Rectangle area = ImageArea();
-                Rectangle kept = ToScreen(selection);
-                using (var outside = new Region(area))
-                using (var shade = new SolidBrush(Color.FromArgb(120, 35, 49, 66)))
-                using (var pen = new Pen(UserManagementStyle.Accent) { DashStyle = DashStyle.Dash })
+                outside.Exclude(frame);
+                e.Graphics.FillRegion(shade, outside);
+                e.Graphics.DrawRectangle(pen, frame);
+                if (!eraseTool.Checked)
                 {
-                    outside.Exclude(kept);
-                    e.Graphics.FillRegion(shade, outside);
-                    e.Graphics.DrawRectangle(pen, kept);
+                    foreach (Point corner in Corners(frame))
+                    {
+                        e.Graphics.FillRectangle(fill, corner.X - CornerSize / 2, corner.Y - CornerSize / 2, CornerSize, CornerSize);
+                    }
                 }
             }
             if (eraseTool.Checked && hover.HasValue)
@@ -183,46 +278,33 @@ namespace BspUniform1
             }
         }
 
-        private void tool_CheckedChanged(object sender, EventArgs e)
+        private void previewBox_Paint(object sender, PaintEventArgs e)
         {
-            selection = Rectangle.Empty;
-            UpdateTools();
-            imageBox.Invalidate();
-        }
-
-        private void applyCropButton_Click(object sender, EventArgs e)
-        {
-            ApplySelection();
-        }
-
-        private void ApplySelection()
-        {
-            if (selection.IsEmpty)
+            using (var checker = new HatchBrush(HatchStyle.LargeCheckerBoard, Color.FromArgb(232, 238, 245), Color.White))
+            {
+                e.Graphics.FillRectangle(checker, previewBox.ClientRectangle);
+            }
+            Rectangle inner = Rectangle.Inflate(previewBox.ClientRectangle, -PreviewMargin, -PreviewMargin);
+            if (inner.Width <= 0 || inner.Height <= 0)
             {
                 return;
             }
-            Rectangle area = selection;
-            selection = Rectangle.Empty;
-            Change(() => session.Crop(area));
+            Rectangle frame = session.Frame;
+            Rectangle target = SignatureEditSession.ZoomRectangle(frame.Size, inner.Size);
+            target.Offset(inner.Location);
+            e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            e.Graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            e.Graphics.DrawImage(session.Cutout, target, frame, GraphicsUnit.Pixel);
         }
 
-        private void autoCropButton_Click(object sender, EventArgs e)
+        private void eraseTool_CheckedChanged(object sender, EventArgs e)
         {
-            selection = Rectangle.Empty;
-            bool cropped = false;
-            Change(() => cropped = session.AutoCrop());
-            if (!cropped)
-            {
-                UpdateTools(UserManagementResources.Get("SignatureNoMargin"));
-            }
+            UpdateTools();
+            imageBox.Cursor = eraseTool.Checked ? Cursors.Default : Cursors.Cross;
+            imageBox.Invalidate();
         }
 
-        private void removeBackground_CheckedChanged(object sender, EventArgs e)
-        {
-            ApplyBackgroundRemoval();
-        }
-
-        // The slider waits for a pause: removal takes a moment on a large photograph.
+        // The slider waits for a pause: the cut-out takes a moment on a large photograph.
         private void strength_ValueChanged(object sender, EventArgs e)
         {
             strengthTimer.Stop();
@@ -231,39 +313,61 @@ namespace BspUniform1
 
         private void strengthTimer_Tick(object sender, EventArgs e)
         {
-            strengthTimer.Stop();
-            ApplyBackgroundRemoval();
+            ApplyStrength();
         }
 
-        private void ApplyBackgroundRemoval()
+        private void ApplyStrength()
         {
-            Change(() => session.SetBackgroundRemoval(removeBackground.Checked ? strength.Value : 0));
+            strengthTimer.Stop();
+            session.SetStrength(strength.Value);
+            UpdateTools();
+            RedrawPictures();
+        }
+
+        private void ShowSessionState()
+        {
+            strength.Value = session.Strength;
+            strengthTimer.Stop();
+            UpdateTools();
+            RedrawPictures();
+        }
+
+        private void replaceButton_Click(object sender, EventArgs e)
+        {
+            using (Bitmap image = ChooseFile(this))
+            {
+                if (image == null)
+                {
+                    return;
+                }
+                SignatureEditSession previous = session;
+                session = new SignatureEditSession(image);
+                imageBox.Image = session.Photo;
+                previous.Dispose();
+            }
+            replaced = true;
+            eraseTool.Checked = false;
+            ShowSessionState();
         }
 
         private void undoButton_Click(object sender, EventArgs e)
         {
-            selection = Rectangle.Empty;
-            Change(session.Undo);
+            session.Undo();
+            ShowSessionState();
         }
 
         private void resetButton_Click(object sender, EventArgs e)
         {
-            selection = Rectangle.Empty;
-            strengthTimer.Stop();
-            Change(session.Reset);
-            // Unticking applies "off" to a session that is already off.
-            removeBackground.Checked = false;
+            session.Reset();
+            ShowSessionState();
         }
 
-        // A selection still on the picture is what the user meant to keep.
         private void okButton_Click(object sender, EventArgs e)
         {
             if (strengthTimer.Enabled)
             {
-                strengthTimer.Stop();
-                ApplyBackgroundRemoval();
+                ApplyStrength();
             }
-            ApplySelection();
             DialogResult = DialogResult.OK;
             Close();
         }

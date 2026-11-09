@@ -28,6 +28,31 @@ namespace HyperQAnalysis
 		// and two of them interleaved would lose one's changes.
 		private static readonly object _fileLock = new object();
 
+		// A process's own temp file: the launcher runs this code in-process too, and two processes
+		// sharing one name could overwrite each other's half-written file.
+		private static string TempFileFor(string bspFile)
+		{
+			return bspFile + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
+		}
+
+		// Opens a _bsp without getting in the way of a writer's File.Replace. Another process may be
+		// swapping the file at this moment, when Windows refuses it or reports it missing, so a
+		// few tries.
+		private static FileStream OpenForReading(string filename)
+		{
+			for (int attempt = 1; ; attempt++)
+			{
+				try
+				{
+					return new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+				}
+				catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < 20)
+				{
+					Thread.Sleep(250);
+				}
+			}
+		}
+
 		public static bool Save(ref AnalysisTestInfo testInfo, ref PatientInfo patientInfo, ref ClinicInfo clinicInfo, ref HQTrend hqTrend, ref HRTrend hrTrend, string patientMetaFile, List<StressTestHistory> stressTestHistorys, LongAveECGData longAveECGData, ExerciseEcg exerciseECG, List<LeadResult> leadResults, out string bspFile)
 		{
 			lock (_fileLock)
@@ -58,7 +83,7 @@ namespace HyperQAnalysis
 					// the whole multi-second export, and anything keying on the
 					// file's existence (CalcAnalysisWork's cache check, external
 					// watchers) could pick up an incomplete file.
-					tempFile = bspFile + ".tmp";
+					tempFile = TempFileFor(bspFile);
 					// The ENS exam cached in the record being replaced (re-analysis, a history
 					// entry appended) is not part of the analysis data; it is carried over.
 					EnsExamRecord cachedExam = EnsExamCache.Read(bspFile);
@@ -189,7 +214,7 @@ namespace HyperQAnalysis
 		{
 			lock (_fileLock)
 			{
-				string tempFile = bspFile + ".tmp";
+				string tempFile = TempFileFor(bspFile);
 				try
 				{
 					XmlDocument xmlDocument = new XmlDocument();
@@ -236,7 +261,7 @@ namespace HyperQAnalysis
 		{
 			lock (_fileLock)
 			{
-				string tempFile = bspFile + ".tmp";
+				string tempFile = TempFileFor(bspFile);
 				try
 				{
 					XmlDocument xmlDocument = new XmlDocument();
@@ -294,7 +319,7 @@ namespace HyperQAnalysis
 					xmlNodeList[xmlNodeList.Count - 1].AppendChild(xmlDocument.ImportNode(XmlHelper.GetElement(xmlData), deep: true));
 					// Same temp-then-swap as Save: an in-place rewrite would leave
 					// the _bsp truncated/partial while XmlDocument streams it out.
-					string tempFile = filename + ".tmp";
+					string tempFile = TempFileFor(filename);
 					try
 					{
 						xmlDocument.Save(tempFile);
@@ -330,7 +355,8 @@ namespace HyperQAnalysis
 			leadResults = new List<LeadResult>();
 			try
 			{
-				using (XmlReader xmlReader = XmlReader.Create(filename, xmlReaderSettings))
+				using (FileStream bspStream = OpenForReading(filename))
+				using (XmlReader xmlReader = XmlReader.Create(bspStream, xmlReaderSettings))
 				{
 					while (xmlReader.Read())
 					{
@@ -414,7 +440,8 @@ namespace HyperQAnalysis
 			XmlLayer instance = XmlLayer.GetInstance();
 			try
 			{
-				using (XmlReader xmlReader = XmlReader.Create(filename, xmlReaderSettings))
+				using (FileStream bspStream = OpenForReading(filename))
+				using (XmlReader xmlReader = XmlReader.Create(bspStream, xmlReaderSettings))
 				{
 					while (xmlReader.Read())
 					{

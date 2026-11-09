@@ -7,20 +7,16 @@ namespace BspUniform1
     {
         private System.ComponentModel.IContainer components = null;
         private PictureBox imageBox;
-        private RadioButton cropTool;
-        private RadioButton eraseTool;
-        private Label brushCaption;
-        private TrackBar brushSize;
-        private Button applyCropButton;
-        private Button autoCropButton;
-        private CheckBox removeBackground;
-        private Label strengthCaption;
+        private PictureBox previewBox;
+        private Label hintLabel;
         private TrackBar strength;
         private Timer strengthTimer;
-        private Button undoButton;
+        private Button replaceButton;
         private Button resetButton;
-        private Label hintLabel;
-        private Label sizeLabel;
+        private CheckBox eraseTool;
+        private Button undoButton;
+        private Label brushCaption;
+        private TrackBar brushSize;
         private Button okButton;
         private Button cancelButton;
 
@@ -41,11 +37,11 @@ namespace BspUniform1
             this.SuspendLayout();
             this.Font = new Font("Microsoft YaHei UI", 9F);
             this.ForeColor = UserManagementStyle.Text;
-            this.BackColor = UserManagementStyle.Background;
+            this.BackColor = Color.White;
             this.AutoScaleDimensions = new SizeF(96F, 96F);
             this.AutoScaleMode = AutoScaleMode.Dpi;
-            this.ClientSize = new Size(900, 620);
-            this.MinimumSize = new Size(760, 600);
+            this.ClientSize = new Size(720, 680);
+            this.MinimumSize = new Size(700, 600);
             this.StartPosition = FormStartPosition.CenterParent;
             this.FormBorderStyle = FormBorderStyle.Sizable;
             this.MaximizeBox = true;
@@ -54,42 +50,30 @@ namespace BspUniform1
             this.Name = "SignatureImageForm";
             this.Text = UserManagementResources.Get("SignatureEditTitle");
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
-
-            var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = Padding.Empty };
-            header.Controls.Add(new Label
+            var layout = new TableLayoutPanel
             {
-                Text = this.Text, Font = new Font(Font.FontFamily, 19F, FontStyle.Bold),
-                ForeColor = UserManagementStyle.Accent, AutoSize = true, Location = new Point(24, 12)
-            });
-            header.Controls.Add(new Label
-            {
-                Text = UserManagementResources.Get("SignatureEditSubtitle"), AutoSize = true,
-                ForeColor = UserManagementStyle.Muted, Location = new Point(26, 53)
-            });
-            layout.Controls.Add(header, 0, 0);
-
-            var body = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(20), Margin = Padding.Empty
+                Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7, Padding = new Padding(16, 12, 16, 12), Margin = Padding.Empty
             };
-            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 270));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            var pictureCard = new TableLayoutPanel
+            hintLabel = new Label
             {
-                Dock = DockStyle.Fill, BackColor = Color.White, ColumnCount = 1, RowCount = 2,
-                Padding = new Padding(14), Margin = new Padding(0, 0, 12, 0)
+                Name = "hintLabel", AutoSize = true, ForeColor = UserManagementStyle.Muted, Margin = new Padding(0, 0, 0, 8)
             };
-            pictureCard.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            pictureCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            layout.Controls.Add(hintLabel, 0, 0);
+
             imageBox = new PictureBox
             {
                 Name = "imageBox", Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom,
                 BackColor = UserManagementStyle.Background, BorderStyle = BorderStyle.FixedSingle, TabStop = false,
+                Margin = new Padding(0, 0, 0, 8), Cursor = Cursors.Cross,
                 AccessibleName = UserManagementResources.Get("UserImage")
             };
             imageBox.MouseDown += this.imageBox_MouseDown;
@@ -97,125 +81,108 @@ namespace BspUniform1
             imageBox.MouseUp += this.imageBox_MouseUp;
             imageBox.MouseLeave += this.imageBox_MouseLeave;
             imageBox.Paint += this.imageBox_Paint;
-            pictureCard.Controls.Add(imageBox, 0, 0);
-            hintLabel = new Label
-            {
-                Name = "hintLabel", Dock = DockStyle.Fill, ForeColor = UserManagementStyle.Muted,
-                TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true
-            };
-            pictureCard.Controls.Add(hintLabel, 0, 1);
-            body.Controls.Add(pictureCard, 0, 0);
+            layout.Controls.Add(imageBox, 0, 1);
 
-            var tools = new TableLayoutPanel
+            // Zoom mode has no image to zoom here; it makes the box redraw when it is resized.
+            previewBox = new PictureBox
             {
-                Dock = DockStyle.Fill, BackColor = Color.White, ColumnCount = 2, RowCount = 12,
-                Padding = new Padding(16), Margin = Padding.Empty
+                Name = "previewBox", Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom,
+                BorderStyle = BorderStyle.FixedSingle, TabStop = false, Margin = new Padding(0, 0, 0, 8)
             };
-            tools.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            tools.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            for (int row = 0; row < 11; row++)
-            {
-                tools.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            }
-            tools.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            previewBox.Paint += this.previewBox_Paint;
+            layout.Controls.Add(previewBox, 0, 2);
 
-            cropTool = new RadioButton
+            var strengthRow = new TableLayoutPanel
             {
-                Name = "cropTool", Text = UserManagementResources.Get("SignatureCrop"), AutoSize = true, Checked = true, TabIndex = 0
+                Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty
             };
-            eraseTool = new RadioButton
+            strengthRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            strengthRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            strengthRow.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            strengthRow.Controls.Add(new Label
             {
-                Name = "eraseTool", Text = UserManagementResources.Get("SignatureErase"), AutoSize = true, TabIndex = 1
-            };
-            cropTool.CheckedChanged += this.tool_CheckedChanged;
-
-            applyCropButton = new Button { Name = "applyCropButton", Text = UserManagementResources.Get("SignatureApplyCrop"), TabIndex = 2 };
-            autoCropButton = new Button { Name = "autoCropButton", Text = UserManagementResources.Get("SignatureAutoCrop"), TabIndex = 3 };
-            applyCropButton.Click += this.applyCropButton_Click;
-            autoCropButton.Click += this.autoCropButton_Click;
-
-            brushCaption = new Label { Text = UserManagementResources.Get("SignatureBrush"), AutoSize = true, Margin = new Padding(3, 10, 3, 0) };
-            brushSize = new TrackBar
-            {
-                Name = "brushSize", Minimum = 4, Maximum = 60, Value = 20, TickStyle = TickStyle.None,
-                Dock = DockStyle.Fill, BackColor = Color.White, TabIndex = 4
-            };
-
-            removeBackground = new CheckBox
-            {
-                Name = "removeBackground", Text = UserManagementResources.Get("SignatureRemoveBackground"), AutoSize = true,
-                Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 12, 3, 3), TabIndex = 5
-            };
-            removeBackground.CheckedChanged += this.removeBackground_CheckedChanged;
-            strengthCaption = new Label { Text = UserManagementResources.Get("SignatureStrength"), AutoSize = true };
+                Text = UserManagementResources.Get("SignatureStrength"), AutoSize = true, Anchor = AnchorStyles.Left
+            }, 0, 0);
             strength = new TrackBar
             {
-                Name = "strength", Minimum = 1, Maximum = 100, Value = 25, TickStyle = TickStyle.None,
-                Dock = DockStyle.Fill, BackColor = Color.White, TabIndex = 6
+                Name = "strength", Minimum = 1, Maximum = 100, Value = SignatureEditSession.DefaultStrength,
+                TickStyle = TickStyle.None, Dock = DockStyle.Fill, BackColor = Color.White, TabIndex = 0
             };
             strength.ValueChanged += this.strength_ValueChanged;
+            strengthRow.Controls.Add(strength, 1, 0);
+            layout.Controls.Add(strengthRow, 0, 3);
             strengthTimer = new Timer(this.components) { Interval = 150 };
             strengthTimer.Tick += this.strengthTimer_Tick;
 
-            undoButton = new Button { Name = "undoButton", Text = UserManagementResources.Get("SignatureUndo"), TabIndex = 7 };
-            resetButton = new Button { Name = "resetButton", Text = UserManagementResources.Get("SignatureReset"), TabIndex = 8 };
-            undoButton.Click += this.undoButton_Click;
-            resetButton.Click += this.resetButton_Click;
+            layout.Controls.Add(new Label
+            {
+                Text = UserManagementResources.Get("SignatureStrengthHint"), AutoSize = true,
+                ForeColor = UserManagementStyle.Muted, Margin = new Padding(0, 0, 0, 8)
+            }, 0, 4);
 
-            foreach (Button button in new[] { applyCropButton, autoCropButton, undoButton, resetButton })
+            var tools = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.LeftToRight, Margin = Padding.Empty
+            };
+            replaceButton = new Button { Name = "replaceButton", Text = UserManagementResources.Get("SignatureReplace"), TabIndex = 1 };
+            resetButton = new Button { Name = "resetButton", Text = UserManagementResources.Get("SignatureReset"), TabIndex = 2 };
+            undoButton = new Button { Name = "undoButton", Text = UserManagementResources.Get("SignatureUndo"), TabIndex = 4 };
+            replaceButton.Click += this.replaceButton_Click;
+            resetButton.Click += this.resetButton_Click;
+            undoButton.Click += this.undoButton_Click;
+            foreach (Button button in new[] { replaceButton, resetButton })
             {
                 UserManagementStyle.StyleButton(button);
-                button.MinimumSize = new Size(100, 36);
-                button.Dock = DockStyle.Fill;
-                button.Margin = new Padding(0, 3, 4, 3);
+                button.Margin = new Padding(0, 0, 8, 4);
             }
-
-            int line = 0;
-            AddWhole(tools, new Label
+            UserManagementStyle.StyleButton(undoButton);
+            undoButton.Margin = new Padding(0, 0, 8, 4);
+            eraseTool = new CheckBox
             {
-                Text = UserManagementResources.Get("SignatureTools"), AutoSize = true, Font = new Font(Font, FontStyle.Bold),
-                Margin = new Padding(3, 0, 3, 6)
-            }, line++);
-            tools.Controls.Add(cropTool, 0, line);
-            tools.Controls.Add(eraseTool, 1, line++);
-            tools.Controls.Add(applyCropButton, 0, line);
-            tools.Controls.Add(autoCropButton, 1, line++);
-            AddWhole(tools, brushCaption, line++);
-            AddWhole(tools, brushSize, line++);
-            AddWhole(tools, removeBackground, line++);
-            AddWhole(tools, strengthCaption, line++);
-            AddWhole(tools, strength, line++);
-            tools.Controls.Add(undoButton, 0, line);
-            tools.Controls.Add(resetButton, 1, line++);
-            sizeLabel = new Label { Name = "sizeLabel", AutoSize = true, ForeColor = UserManagementStyle.Muted, Margin = new Padding(3, 10, 3, 0) };
-            AddWhole(tools, sizeLabel, line++);
-            body.Controls.Add(tools, 1, 0);
-            layout.Controls.Add(body, 0, 1);
+                Name = "eraseTool", Text = UserManagementResources.Get("SignatureErase"), Appearance = Appearance.Button,
+                FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleCenter, Size = new Size(104, 36),
+                Margin = new Padding(0, 0, 8, 4), TabIndex = 3
+            };
+            eraseTool.FlatAppearance.BorderColor = Color.FromArgb(210, 220, 231);
+            eraseTool.FlatAppearance.CheckedBackColor = Color.FromArgb(214, 228, 243);
+            eraseTool.CheckedChanged += this.eraseTool_CheckedChanged;
+            brushCaption = new Label
+            {
+                Text = UserManagementResources.Get("SignatureBrush"), AutoSize = true, Margin = new Padding(0, 9, 2, 0)
+            };
+            brushSize = new TrackBar
+            {
+                Name = "brushSize", Minimum = 4, Maximum = 60, Value = 20, TickStyle = TickStyle.None,
+                Width = 110, BackColor = Color.White, Margin = new Padding(0, 4, 0, 0), TabIndex = 5
+            };
+            tools.Controls.Add(replaceButton);
+            tools.Controls.Add(resetButton);
+            tools.Controls.Add(eraseTool);
+            tools.Controls.Add(undoButton);
+            tools.Controls.Add(brushCaption);
+            tools.Controls.Add(brushSize);
+            layout.Controls.Add(tools, 0, 5);
 
             var footer = new FlowLayoutPanel
             {
-                Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White,
-                Padding = new Padding(20, 12, 20, 10), Margin = Padding.Empty, WrapContents = false
+                Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft,
+                Margin = new Padding(0, 6, 0, 0), WrapContents = false
             };
-            cancelButton = new Button { Text = UserManagementResources.Get("Cancel"), DialogResult = DialogResult.Cancel, TabIndex = 10 };
-            okButton = new Button { Name = "okButton", Text = UserManagementResources.Get("SignatureUse"), TabIndex = 9 };
-            UserManagementStyle.StyleButton(cancelButton);
+            okButton = new Button { Name = "okButton", Text = UserManagementResources.Get("SignatureUse"), TabIndex = 6 };
+            cancelButton = new Button { Text = UserManagementResources.Get("SignatureClose"), DialogResult = DialogResult.Cancel, TabIndex = 7 };
             UserManagementStyle.StyleButton(okButton, true);
+            UserManagementStyle.StyleButton(cancelButton);
+            okButton.Margin = new Padding(8, 0, 0, 0);
+            cancelButton.Margin = new Padding(8, 0, 0, 0);
             okButton.Click += this.okButton_Click;
-            footer.Controls.Add(cancelButton);
             footer.Controls.Add(okButton);
-            layout.Controls.Add(footer, 0, 2);
+            footer.Controls.Add(cancelButton);
+            layout.Controls.Add(footer, 0, 6);
 
             this.AcceptButton = okButton;
             this.CancelButton = cancelButton;
             this.Controls.Add(layout);
             this.ResumeLayout(false);
-        }
-
-        private static void AddWhole(TableLayoutPanel panel, Control control, int row)
-        {
-            panel.Controls.Add(control, 0, row);
-            panel.SetColumnSpan(control, 2);
         }
     }
 }

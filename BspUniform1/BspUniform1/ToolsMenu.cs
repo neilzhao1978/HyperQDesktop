@@ -22,8 +22,8 @@ namespace BspUniform1
         private const int WM_RBUTTONDOWN = 0x0204;
         private const int WM_RBUTTONUP = 0x0205;
 
-        // Caption and path, relative to the launcher's folder; null makes a separator. The HIS
-        // connector of the 文件列表 button takes its path from the HisConnectorPath setting.
+        // Caption and path, relative to the launcher's folder; null makes a separator. The Dongsheng
+        // HIS connector takes its path from the HisConnectorPath setting.
         private static readonly string[][] Tools =
         {
             new[] { "HyperQ 批量分析", "HyperQBatch.exe" },

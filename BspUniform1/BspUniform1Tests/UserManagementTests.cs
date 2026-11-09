@@ -55,78 +55,66 @@ namespace BspUniform1Tests
         }
 
         [TestMethod]
-        public void ReadJpeg_AcceptsJpegAndReleasesSourceFile()
+        public void ReadStored_AcceptsJpegAndReleasesSourceFile()
         {
             byte[] expected = CreateJpeg();
             string path = Path.Combine(directory, "source.JPEG");
             File.WriteAllBytes(path, expected);
-            byte[] actual = UserImageStore.ReadJpeg(path);
+            byte[] actual = UserImageStore.ReadStored(path);
             File.Delete(path);
             CollectionAssert.AreEqual(expected, actual);
         }
 
         [TestMethod]
-        public void ReadJpeg_RejectsAtOrAbove100Kilobytes()
+        public void ReadStored_RejectsAtOrAbove100Kilobytes()
         {
             string path = Path.Combine(directory, "large.jpg");
             foreach (int length in new[] { 100 * 1024, 100 * 1024 + 1 })
             {
                 File.WriteAllBytes(path, new byte[length]);
-                Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadJpeg(path));
+                Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadStored(path));
             }
         }
 
         [TestMethod]
-        public void ReadJpeg_AcceptsValidJpegOneByteBelowLimit()
+        public void ReadStored_AcceptsValidJpegOneByteBelowLimit()
         {
             byte[] bytes = CreateJpeg();
             Array.Resize(ref bytes, 100 * 1024 - 1);
             string path = Path.Combine(directory, "boundary.jpg");
             File.WriteAllBytes(path, bytes);
-            Assert.AreEqual(100 * 1024 - 1, UserImageStore.ReadJpeg(path).Length);
+            Assert.AreEqual(100 * 1024 - 1, UserImageStore.ReadStored(path).Length);
         }
 
         [TestMethod]
-        public void ReadJpeg_RejectsEmptyCorruptAndRenamedPngFiles()
+        public void ReadStored_RejectsEmptyCorruptAndRenamedPngFiles()
         {
             string path = Path.Combine(directory, "invalid.jpg");
             File.WriteAllBytes(path, new byte[0]);
-            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadJpeg(path));
+            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadStored(path));
             File.WriteAllText(path, "not an image");
-            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadJpeg(path));
+            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadStored(path));
             using (var image = new Bitmap(12, 12))
             {
                 image.Save(path, ImageFormat.Png);
             }
-            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadJpeg(path));
+            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadStored(path));
         }
 
         [TestMethod]
-        public void ReadJpeg_RejectsOtherExtensionsEvenWithJpegContent()
+        public void ReadStored_RejectsOtherExtensionsEvenWithJpegContent()
         {
             string path = Path.Combine(directory, "image.png");
             File.WriteAllBytes(path, CreateJpeg());
-            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadJpeg(path));
+            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadStored(path));
         }
 
         [TestMethod]
-        public void ReadSignature_KeepsSmallJpegUnchanged()
+        public void EncodePng_ShrinksLargeImageBelowLimit()
         {
-            byte[] expected = CreateJpeg();
-            string path = Path.Combine(directory, "small.jpg");
-            File.WriteAllBytes(path, expected);
-            long original;
-            CollectionAssert.AreEqual(expected, UserImageStore.ReadSignature(path, out original));
-            Assert.AreEqual(expected.Length, original);
-        }
-
-        [TestMethod]
-        public void ReadSignature_ShrinksLargeJpegBelowLimit()
-        {
-            string path = Path.Combine(directory, "large.jpg");
             using (var bitmap = new Bitmap(3000, 2000))
             {
-                // Noise does not compress, so the source is far above 100 KB.
+                // Noise does not compress, so the first attempts are far above 100 KB.
                 var random = new Random(1);
                 for (int y = 0; y < bitmap.Height; y += 4)
                 {
@@ -135,26 +123,41 @@ namespace BspUniform1Tests
                         bitmap.SetPixel(x, y, Color.FromArgb(random.Next(256), random.Next(256), random.Next(256)));
                     }
                 }
-                bitmap.Save(path, ImageFormat.Jpeg);
+                byte[] bytes = UserImageStore.EncodePng(bitmap);
+                Assert.IsTrue(UserImageStore.IsPng(bytes));
+                Assert.IsTrue(bytes.Length < UserImageStore.MaximumImageBytes);
+                using (Image preview = UserImageStore.CreatePreview(bytes))
+                {
+                    Assert.AreEqual(3, Math.Round(preview.Width * 2.0 / preview.Height));
+                }
             }
-            long original;
-            byte[] bytes = UserImageStore.ReadSignature(path, out original);
-            Assert.IsTrue(original >= UserImageStore.MaximumImageBytes);
-            Assert.IsTrue(bytes.Length < UserImageStore.MaximumImageBytes);
-            using (Image preview = UserImageStore.CreatePreview(bytes))
-            {
-                Assert.AreEqual(3, Math.Round(preview.Width * 2.0 / preview.Height));
-            }
-            File.Delete(path);
         }
 
         [TestMethod]
-        public void ReadSignature_RejectsLargeNonJpegContent()
+        public void LoadEditable_RejectsContentThatIsNoImage()
         {
             string path = Path.Combine(directory, "large.jpg");
             File.WriteAllBytes(path, new byte[100 * 1024]);
-            long original;
-            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.ReadSignature(path, out original));
+            Assert.ThrowsException<InvalidDataException>(() => UserImageStore.LoadEditable(path));
+        }
+
+        [TestMethod]
+        public void Save_KeepsAPngAsAPng()
+        {
+            byte[] bytes;
+            using (var bitmap = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            {
+                bytes = UserImageStore.EncodePng(bitmap);
+            }
+            string saved = store.Save(bytes);
+            Assert.AreEqual(".png", Path.GetExtension(saved));
+            CollectionAssert.AreEqual(bytes, UserImageStore.ReadStored(store.ResolvePath(saved)));
+            using (var preview = (Bitmap)store.LoadPreview(saved))
+            {
+                Assert.AreEqual(0, preview.GetPixel(5, 5).A);
+            }
+            store.TryDelete(saved);
+            Assert.IsFalse(File.Exists(store.ResolvePath(saved)));
         }
 
         [TestMethod]

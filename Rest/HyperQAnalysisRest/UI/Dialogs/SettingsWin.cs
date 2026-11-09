@@ -167,7 +167,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		// never show; every other key of bsp.properties is on a page (PropertySettings).
 		private static readonly string[] FormKeys = new string[5] { "HQ_RAZ_THRESHOLD", "HQ_MIN_POS_LEADS", "DATE_FORMAT", "FILTER_POWERLINE", "HQ_MAX_QRS" };
 
-		private static readonly string[] HiddenKeys = new string[5] { "LICENSE", "PASSWORD", "USERNAME", "LONG_DATE_FORMAT", "PDF_DIRECTORY" };
+		private static readonly string[] HiddenKeys = new string[6] { "LANGUAGE", "LICENSE", "PASSWORD", "USERNAME", "LONG_DATE_FORMAT", "PDF_DIRECTORY" };
 
 		private const string PageAnalysis = "分析参数";
 		private const string PageDisplay = "显示与打印";
@@ -186,7 +186,6 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			{ "PRINT_PAGE_ORDER", "WAVEFORM_FIRST" },
 			{ "REPORT_FORMAT", "Rprint" },
 			{ "REPORT_TEMPLATE", "Rprint_template.xlsx" },
-			{ "LANGUAGE", "cn" },
 			{ "MIN_DISK_SPACE_MB", "200" },
 			{ "MIN_RAM_SPACE_MB", "20" }
 		};
@@ -198,6 +197,21 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		// The keys of bsp.properties besides the dialog's own fields, page by page. Default: what
 		// the program uses while the key is missing; Comment: the runtime template's
 		// explanation, written above the key when the dialog adds it to the file.
+		// The print plugin's report formats and the template each one prints on (REPORT_FORMAT →
+		// REPORT_TEMPLATE; PrintPlugin\RestReportFactory.cs, RestReportFactories). The template
+		// belongs to the format, so 报告模板 only shows it. A new format is added in both places.
+		private static readonly string[][] ReportFormats = new string[2][]
+		{
+			new string[2] { "Rprint", "Rprint_template.xlsx" },
+			new string[2] { "Rprint_WH", "Rprint_WH_template.xlsx" }
+		};
+
+		private static string ReportTemplateOf(string format)
+		{
+			string[] entry = Array.Find(ReportFormats, f => f[0].Equals(format, StringComparison.OrdinalIgnoreCase));
+			return entry?[1];
+		}
+
 		private static IEnumerable<PropertyField> DescribedFields()
 		{
 			yield return new PropertyField { Key = "HQ_BORDERLINE", Caption = "二级关注下限", Page = PageAnalysis, Kind = PropertyKind.Decimal, Min = 0, Max = 100, Default = "5", AddWhenMissing = false, Hint = "HFMI 在此值和一级关注阈值之间为二级关注。", Comment = "二级关注下限：HFMI 在此值和一级关注阈值之间为二级关注。默认 5。" };
@@ -206,14 +220,13 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			yield return new PropertyField { Key = "HQ_COLOR_CURVES", Caption = "阳性导联曲线着色", Page = PageDisplay, Kind = PropertyKind.Switch, Default = "1", Comment = "导联曲线着色：1 = 阳性导联的曲线用颜色标出，0 = 不着色。" };
 			yield return new PropertyField { Key = "PRINT_PAGES", Caption = "打印内容", Page = PageDisplay, Kind = PropertyKind.Choice, Default = "2", Choices = new string[2][] { new string[2] { "1", "只打印波形页" }, new string[2] { "2", "波形页加报告表格页" } }, Comment = "打印内容：1 = 只打印波形页，2 = 波形页加报告表格页。" };
 			yield return new PropertyField { Key = "PRINT_PAGE_ORDER", Caption = "打印页顺序", Page = PageDisplay, Kind = PropertyKind.Choice, Default = "WAVEFORM_FIRST", Choices = new string[2][] { new string[2] { "WAVEFORM_FIRST", "波形页在前" }, new string[2] { "TABLE_FIRST", "报告表格页在前" } }, Comment = "打印页顺序：WAVEFORM_FIRST = 波形页在前（默认），TABLE_FIRST = 报告表格页在前。" };
-			yield return new PropertyField { Key = "REPORT_FORMAT", Caption = "报告格式", Page = PageDisplay, Kind = PropertyKind.Choice, Default = "Rprint", Choices = new string[1][] { new string[2] { "Rprint", "Rprint" } }, Comment = "报告格式（目前只有一种：Rprint）。" };
-			yield return new PropertyField { Key = "REPORT_TEMPLATE", Caption = "报告模板", Page = PageDisplay, Kind = PropertyKind.Text, Default = "Rprint_template.xlsx", Hint = "Templates 文件夹中的文件名，或完整路径。", Comment = "报告模板：程序目录下 Templates\\ 中的文件名，或完整路径。" };
+			yield return new PropertyField { Key = "REPORT_FORMAT", Caption = "报告格式", Page = PageDisplay, Kind = PropertyKind.Choice, Default = "Rprint", Choices = Array.ConvertAll(ReportFormats, f => new string[2] { f[0], f[0] }), Comment = "报告格式：Rprint = 标准报告，Rprint_WH = 定制报告（各有自己的打印界面和报告模板）。" };
+			yield return new PropertyField { Key = "REPORT_TEMPLATE", Caption = "报告模板", Page = PageDisplay, Kind = PropertyKind.Bound, BoundTo = "REPORT_FORMAT", BoundValue = ReportTemplateOf, Default = "Rprint_template.xlsx", Hint = "由报告格式决定，程序目录下 Templates 文件夹中的文件。", Comment = "报告模板：由报告格式决定，程序目录下 Templates\\ 中的文件（Rprint → Rprint_template.xlsx，Rprint_WH → Rprint_WH_template.xlsx）。此项只作记录，改动无效。" };
 			yield return new PropertyField { Key = "REPORT_DIRECTORY", Caption = "报告保存位置", Page = PageDisplay, Kind = PropertyKind.Folder, Optional = true, AddWhenMissing = false, Hint = "Excel 报告的保存文件夹，可点“浏览…”选择，也可留空：保存在程序目录旁的 reports 文件夹。", Comment = "Excel 报告（打印、保存PDF 时生成的 .xlsx）的保存文件夹：完整路径，或以本程序 exe 所在文件夹为起点的相对路径。不设置时保存在 ..\\reports。" };
 			yield return new PropertyField { Key = "FILES_DIRECTORY", Caption = "数据文件夹", Page = PageData, Kind = PropertyKind.ReadOnly, Hint = "由主程序统一设置（主程序：设置 → 数据与报告 → 静息数据路径）。" };
 			yield return new PropertyField { Key = "HOSPITAL_NAME", Caption = "医院名称（备用）", Page = PageData, Kind = PropertyKind.Text, Optional = true, NeedsRestart = true, Hint = "仅在心电记录和检查数据库都没有医院名称时使用，可留空。", Comment = "医院名称（备用）。医院名称依次取自：心电记录（XML）中的医院名称，ENS 数据库（自定义1），最后才用此项。留空则不使用。" };
 			yield return new PropertyField { Key = "ENS_CONNECTION_STRING", Caption = "检查数据库服务器", Page = PageData, Kind = PropertyKind.EnsConnection, Optional = true, NeedsRestart = true, Hint = "Edan 心电工作站的数据库，用于读取科室、门诊号、住院号、病床号等。服务器地址留空则不读取。", Comment = "ENS 数据库（Edan 心电工作站）连接，用于读取检查信息（医院、科室、门诊号、住院号、病床号等）。Host 为数据库服务器地址。删除此行则不读取 ENS。" };
 			yield return new PropertyField { Key = "USER_DB_PATH", Caption = "用户数据库", Page = PageData, Kind = PropertyKind.Text, Optional = true, NeedsRestart = true, AddWhenMissing = false, Hint = "user.db 的位置（药品和建议列表），可留空：自动查找主程序的 System\\user.db。", Comment = "用户数据库 user.db 的位置（药品列表、建议列表），相对路径以本程序 exe 所在文件夹为起点。不设置时按安装目录结构自动查找 System\\user.db。" };
-			yield return new PropertyField { Key = "LANGUAGE", Caption = "界面语言", Page = PageSystem, Kind = PropertyKind.Choice, NeedsRestart = true, Default = BSPAppSettings.GetLanguage(), Choices = new string[2][] { new string[2] { "cn", "中文" }, new string[2] { "en", "English" } }, Comment = "界面语言：cn = 中文，en = 英文。\"帮助\"中的切换语言按钮会修改此项，重新启动程序后生效。" };
 			yield return new PropertyField { Key = "SETTING_PASSWORD", Caption = "设置密码", Page = PageSystem, Kind = PropertyKind.Password, Default = BSPAppSettings.GetPwd() ?? string.Empty, Hint = "进入“设置”时需要输入的密码。", Comment = "进入\"设置\"时需要输入的密码。" };
 			yield return new PropertyField { Key = "MIN_DISK_SPACE_MB", Caption = "最少可用磁盘空间", Page = PageSystem, Kind = PropertyKind.Integer, Unit = "MB", Min = 0, Max = 1000000, Default = "200", AddWhenMissing = false, NeedsRestart = true, Comment = "启动时要求的最少可用磁盘空间（MB），不足时提示并退出。默认 200。" };
 			yield return new PropertyField { Key = "MIN_RAM_SPACE_MB", Caption = "最少可用内存", Page = PageSystem, Kind = PropertyKind.Integer, Unit = "MB", Min = 0, Max = 1000000, Default = "20", AddWhenMissing = false, NeedsRestart = true, Hint = "启动时可用磁盘空间或内存少于此值则提示并退出。", Comment = "启动时要求的最少可用内存（MB），不足时提示并退出。默认 20。" };

@@ -212,8 +212,13 @@
     <Compile Include="RestMedicalAnalysisForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="RestMedicalAnalysisFormWH.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="PdfSaveLocation.cs" />
     <Compile Include="LauncherDatabase.cs" />
+    <Compile Include="LauncherUsers.cs" />
+    <Compile Include="OperatorPicker.cs" />
     <Compile Include="LoginSession.cs" />
     <Compile Include="MedicineCatalog.cs" />
     <Compile Include="MedicineSuggest.cs" />
@@ -225,6 +230,7 @@
     <Compile Include="ReportPages.cs" />
     <Compile Include="ReportLogo.cs" />
     <Compile Include="SuggestionCatalog.cs" />
+    <Compile Include="SuggestionPicker.cs" />
     <Compile Include="WaveformCatalog.cs" />
     <Compile Include="WaveformPicker.cs" />
     <Compile Include="PrintPlugin.cs" />

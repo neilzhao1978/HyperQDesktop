@@ -334,8 +334,8 @@ namespace HyperQReportCli
 		}
 
 		// Same pre-window initialization as Program.Main in the GUI exe: .lang resources,
-		// visual styles, bsp.properties, log4net. The language comes from -lang, else this
-		// exe's own config, else the sibling GUI exe config, so the report texts match what
+		// visual styles, bsp.properties, log4net. The language is -lang, else Chinese,
+		// like the GUI, so the report texts match what
 		// the GUI next to it prints.
 		private static void InitEnvironment(string language)
 		{
@@ -343,15 +343,7 @@ namespace HyperQReportCli
 			string resourcesDir = Path.Combine(runDir, "Resources\\");
 			if (string.IsNullOrEmpty(language))
 			{
-				language = BSPAppSettings.ReadProperty(BSPAppSettings.LANGUAGE_KEY);
-			}
-			if (string.IsNullOrEmpty(language))
-			{
-				language = System.Configuration.ConfigurationManager.AppSettings["language"];
-			}
-			if (string.IsNullOrEmpty(language))
-			{
-				language = ReadGuiExeLanguage(runDir);
+				language = "cn";
 			}
 			if (!string.IsNullOrEmpty(language))
 			{
@@ -378,28 +370,6 @@ namespace HyperQReportCli
 				}
 			}
 			_log = LogManager.GetLogger(typeof(Program));
-		}
-
-		private static string ReadGuiExeLanguage(string runDir)
-		{
-			try
-			{
-				string configFile = Path.Combine(runDir, "HyperQAnalysis.exe.config");
-				if (File.Exists(configFile))
-				{
-					XmlDocument doc = new XmlDocument();
-					doc.Load(configFile);
-					XmlNode node = doc.SelectSingleNode("//appSettings/add[@key='language']");
-					if (node != null && node.Attributes["value"] != null)
-					{
-						return node.Attributes["value"].Value;
-					}
-				}
-			}
-			catch
-			{
-			}
-			return null;
 		}
 
 		private static List<string> ExpandInputs(List<string> inputs)

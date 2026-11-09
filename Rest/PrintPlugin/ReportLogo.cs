@@ -9,9 +9,10 @@ namespace PrintPlugin
     // The logo in the top-left corner of the printed report, over the first two rows - the
     // hospital name and the report title, both centred across the whole sheet, so the corner
     // is free. Which logo: the launcher's 设置 → 数据管理 → 报告 LOGO, kept in its user.db as
-    // the row of table report_logo (SHOW_LOGO 0 = none; IMAGE = the site's own PNG). Without
-    // that row, or with no picture in it, it is Templates\report_logo.png next to the report
-    // template (the 毕胜普 HyperQ logo); without that file the report has no logo.
+    // the row of table report_logo (SHOW_LOGO 1 = print it; IMAGE = the site's own PNG).
+    // Without that row, or if it cannot be read, the report has no logo. With no picture in
+    // the row it is Templates\report_logo.png next to the report template (the 毕胜普 HyperQ
+    // logo), and without that file the report has no logo either.
     // The Stress and Rest plugins carry the same file.
     internal static class ReportLogo
     {
@@ -34,7 +35,7 @@ namespace PrintPlugin
             ReadLauncherSetting(out show, out custom);
             if (!show)
             {
-                _log.Info("Report logo switched off in the launcher's settings");
+                _log.Info("No report logo: it is off in the launcher's settings, or not set");
                 return false;
             }
             string file = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(templatePath)) ?? string.Empty, FILE_NAME);
@@ -78,11 +79,11 @@ namespace PrintPlugin
             }
         }
 
-        // The launcher's choice (read-only): show stays true and custom null - the template's
-        // logo - when there is no user.db, no report_logo row, or it cannot be read.
+        // The launcher's choice (read-only): show stays false, so no logo, when there is no user.db,
+        // no report_logo row, or it cannot be read.
         private static void ReadLauncherSetting(out bool show, out byte[] custom)
         {
-            show = true;
+            show = false;
             custom = null;
             string databaseFile = LauncherDatabase.Find();
             if (databaseFile == null)
@@ -104,7 +105,7 @@ namespace PrintPlugin
                         {
                             if (reader.Read())
                             {
-                                show = reader.IsDBNull(0) || Convert.ToInt32(reader.GetValue(0)) != 0;
+                                show = !reader.IsDBNull(0) && Convert.ToInt32(reader.GetValue(0)) != 0;
                                 custom = reader.IsDBNull(1) ? null : (byte[])reader.GetValue(1);
                                 if (custom != null && custom.Length == 0)
                                 {
@@ -117,8 +118,8 @@ namespace PrintPlugin
             }
             catch (Exception ex)
             {
-                _log.Warn("Could not read the report logo setting from " + databaseFile + "; using the template's logo", ex);
-                show = true;
+                _log.Warn("Could not read the report logo setting from " + databaseFile + "; the report has no logo", ex);
+                show = false;
                 custom = null;
             }
         }

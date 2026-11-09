@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel;
 using System.Data;
 using System.Data.SQLite;
 using System.Drawing;
@@ -19,6 +18,7 @@ namespace BspUniform1
         private readonly UserImageStore imageStore;
         private byte[] selectedImageBytes;
         private bool imageChanged;
+        private bool imageIsCutout;
 
         public AddUpdateUserForm() : this(new UserImageStore(DbConn.DBFile))
         {
@@ -78,6 +78,7 @@ namespace BspUniform1
                         UserManagementStyle.SetPreview(imagePreview, imageStore.LoadPreview(path));
                         imageStatus.Text = UserManagementResources.Get("ImageSet");
                         editImageButton.Enabled = true;
+                        imageIsCutout = string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase);
                     }
                     catch (Exception ex) when (IsImageException(ex))
                     {
@@ -142,62 +143,11 @@ namespace BspUniform1
 
         private void chooseImageButton_Click(object sender, EventArgs e)
         {
-            using (var dialog = new OpenFileDialog())
+            using (Bitmap editable = SignatureImageForm.ChooseFile(this))
             {
-                dialog.Title = UserManagementResources.Get("ImageDialogTitle");
-                dialog.Filter = UserManagementResources.Get("ImageFilter");
-                dialog.CheckFileExists = true;
-                dialog.Multiselect = false;
-                dialog.RestoreDirectory = true;
-                byte[] candidateBytes = null;
-                Bitmap editable = null;
-                long originalBytes = 0;
-                // FileOk runs before the dialog accepts a choice; cancellation keeps the picker open.
-                dialog.FileOk += delegate(object dialogSender, CancelEventArgs args)
+                if (editable != null)
                 {
-                    try
-                    {
-                        Cursor = Cursors.WaitCursor;
-                        candidateBytes = UserImageStore.ReadSignature(dialog.FileName, out originalBytes);
-                        editable = UserImageStore.LoadEditable(dialog.FileName);
-                    }
-                    catch (Exception ex) when (IsImageException(ex))
-                    {
-                        args.Cancel = true;
-                        MessageBox.Show(this, string.Format(UserManagementResources.Get("ImageReadFailed"), ex.Message),
-                            Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    }
-                    finally
-                    {
-                        Cursor = Cursors.Default;
-                    }
-                };
-
-                bool chosen = dialog.ShowDialog(this) == DialogResult.OK && candidateBytes != null && editable != null;
-                using (editable)
-                {
-                    byte[] editedBytes;
-                    if (!chosen || !EditSignature(editable, out editedBytes))
-                    {
-                        return;
-                    }
-                    string fileName = Path.GetFileName(dialog.FileName);
-                    if (editedBytes != null)
-                    {
-                        UseEditedImage(editedBytes);
-                        return;
-                    }
-
-                    SetSelectedImage(candidateBytes);
-                    bool converted = originalBytes != candidateBytes.Length;
-                    bool png = string.Equals(Path.GetExtension(fileName), ".png", StringComparison.OrdinalIgnoreCase);
-                    imageStatus.Text = string.Format(UserManagementResources.Get(png ? "ImageConverted" : converted ? "ImageShrunk" : "ImageSelected"),
-                        fileName, candidateBytes.Length / 1024d, originalBytes / 1024d);
-                    if (converted)
-                    {
-                        _log.Info("Signature image " + fileName + " re-encoded from " +
-                            originalBytes + " to " + candidateBytes.Length + " bytes");
-                    }
+                    EditSignature(editable, false);
                 }
             }
         }
@@ -210,13 +160,9 @@ namespace BspUniform1
             }
             try
             {
-                byte[] editedBytes;
                 using (Bitmap editable = UserImageStore.CreateEditable(imagePreview.Image))
                 {
-                    if (EditSignature(editable, out editedBytes) && editedBytes != null)
-                    {
-                        UseEditedImage(editedBytes);
-                    }
+                    EditSignature(editable, imageIsCutout);
                 }
             }
             catch (Exception ex) when (IsImageException(ex))
@@ -226,41 +172,39 @@ namespace BspUniform1
             }
         }
 
-        // False when the editor was cancelled. editedBytes stays null when it was closed with
-        // nothing changed, so that the caller keeps the image it has.
-        private bool EditSignature(Bitmap image, out byte[] editedBytes)
+        // Takes the editor's cut-out, unless it was closed without saving. keepIfUnchanged: an
+        // existing cut-out saved again with no change stays as it is, because cutting out a
+        // cut-out thins its edges. An older JPEG signature does become a cut-out this way.
+        private void EditSignature(Bitmap image, bool keepIfUnchanged)
         {
-            editedBytes = null;
             using (var editor = new SignatureImageForm(image))
             {
-                if (editor.ShowDialog(this) != DialogResult.OK)
+                if (editor.ShowDialog(this) != DialogResult.OK || (keepIfUnchanged && !editor.Edited))
                 {
-                    return false;
+                    return;
                 }
-                if (editor.Edited)
+                Cursor = Cursors.WaitCursor;
+                try
                 {
-                    Cursor = Cursors.WaitCursor;
-                    try
+                    byte[] bytes;
+                    using (Bitmap result = editor.CreateResult())
                     {
-                        using (Bitmap result = editor.CreateResult())
-                        {
-                            editedBytes = UserImageStore.ShrinkJpeg(result);
-                        }
+                        bytes = UserImageStore.EncodePng(result);
                     }
-                    finally
-                    {
-                        Cursor = Cursors.Default;
-                    }
+                    SetSelectedImage(bytes);
+                    imageStatus.Text = string.Format(UserManagementResources.Get("ImageEdited"), bytes.Length / 1024d);
+                    _log.Info("Signature image cut out, " + bytes.Length + " bytes");
                 }
-                return true;
+                catch (Exception ex) when (IsImageException(ex))
+                {
+                    MessageBox.Show(this, string.Format(UserManagementResources.Get("ImageReadFailed"), ex.Message),
+                        Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                finally
+                {
+                    Cursor = Cursors.Default;
+                }
             }
-        }
-
-        private void UseEditedImage(byte[] bytes)
-        {
-            SetSelectedImage(bytes);
-            imageStatus.Text = string.Format(UserManagementResources.Get("ImageEdited"), bytes.Length / 1024d);
-            _log.Info("Signature image edited, " + bytes.Length + " bytes");
         }
 
         private void SetSelectedImage(byte[] bytes)
@@ -268,6 +212,7 @@ namespace BspUniform1
             Image preview = UserImageStore.CreatePreview(bytes);
             selectedImageBytes = bytes;
             imageChanged = true;
+            imageIsCutout = true;
             UserManagementStyle.SetPreview(imagePreview, preview);
             removeImageButton.Enabled = true;
             editImageButton.Enabled = true;
@@ -316,7 +261,7 @@ namespace BspUniform1
             }
         }
 
-        private static bool IsImageException(Exception ex)
+        internal static bool IsImageException(Exception ex)
         {
             // InvalidDataException (UserImageStore's size/format rejection) is not an IOException.
             return ex is InvalidDataException || ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException ||

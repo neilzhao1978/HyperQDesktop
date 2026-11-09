@@ -3,7 +3,7 @@ using System;
 namespace BspUniform1
 {
     // The user roles. user.db stores the code (admin / doctor / nurse / other), which the
-    // launcher checks (MainForm: "admin") and publishes in the login session; the user
+    // launcher checks (Setting: IsAdmin) and publishes in the login session; the user
     // editor shows the Chinese name.
     internal sealed class UserRole
     {
@@ -46,6 +46,11 @@ namespace BspUniform1
                 }
             }
             return new UserRole(trimmed, trimmed);
+        }
+
+        internal static bool IsAdmin(string code)
+        {
+            return string.Equals((code ?? "").Trim(), "admin", StringComparison.OrdinalIgnoreCase);
         }
 
         internal static string DisplayName(string code)
