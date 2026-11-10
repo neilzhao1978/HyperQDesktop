@@ -55,6 +55,62 @@ namespace BspUniform1Tests
         }
 
         [TestMethod]
+        public void EnsureLoginNameColumn_GivesExistingUsersTheirNameAndCanRunTwice()
+        {
+            Execute("INSERT INTO [user] VALUES (' Bob ', 'pw', 'nurse')");
+            Assert.AreEqual(2, UserManagementData.EnsureLoginNameColumn(connection));
+            Assert.AreEqual(0, UserManagementData.EnsureLoginNameColumn(connection));
+            Assert.AreEqual("alice", Scalar("SELECT 登录名 FROM [user] WHERE 用户名 = 'alice'"));
+            Assert.AreEqual("Bob", Scalar("SELECT 登录名 FROM [user] WHERE 用户名 = ' Bob '"));
+            Assert.AreEqual("secret", Scalar("SELECT 密码 FROM [user] WHERE 用户名 = 'alice'"));
+        }
+
+        [TestMethod]
+        public void EnsureLoginNameColumn_MakesLoginNamesUniqueIgnoringCase()
+        {
+            UserManagementData.EnsureLoginNameColumn(connection);
+            Assert.ThrowsException<SQLiteException>(() =>
+                Execute("INSERT INTO [user] (用户名, 密码, 角色, 登录名) VALUES ('Alice Two', 'pw', 'nurse', 'ALICE')"));
+        }
+
+        [TestMethod]
+        public void EnsureLoginNameColumn_LeavesDuplicateNamesLoggable()
+        {
+            // Two older user names that differ only in case: both get a login name, no index.
+            Execute("INSERT INTO [user] VALUES ('ALICE', 'pw', 'nurse')");
+            Assert.AreEqual(2, UserManagementData.EnsureLoginNameColumn(connection));
+            Assert.AreEqual("ALICE", Scalar("SELECT 登录名 FROM [user] WHERE 用户名 = 'ALICE'"));
+        }
+
+        [TestMethod]
+        public void SaveUser_StoresLoginNameSeparatelyFromUserName()
+        {
+            WithUsers((table, adapter) =>
+            {
+                UserManagementData.SaveUser(table, adapter, null, "张医生", " zhang ", "pass", "doctor", false, null, store);
+                Assert.AreEqual("zhang", Scalar("SELECT 登录名 FROM [user] WHERE 用户名 = '张医生'"));
+
+                // Renaming keeps the login name; a login name given replaces it.
+                DataRow row = table.Select("用户名 = '张医生'")[0];
+                UserManagementData.SaveUser(table, adapter, row, "张主任", "", "doctor", false, null, store);
+                Assert.AreEqual("zhang", Scalar("SELECT 登录名 FROM [user] WHERE 用户名 = '张主任'"));
+                UserManagementData.SaveUser(table, adapter, row, "张主任", "zhangzr", "", "doctor", false, null, store);
+                Assert.AreEqual("zhangzr", Scalar("SELECT 登录名 FROM [user] WHERE 用户名 = '张主任'"));
+                Assert.AreEqual("pass", Scalar("SELECT 密码 FROM [user] WHERE 用户名 = '张主任'"));
+            });
+        }
+
+        [TestMethod]
+        public void SaveUser_WithoutLoginNameUsesTheUserNameForNewUsers()
+        {
+            WithUsers((table, adapter) =>
+            {
+                UserManagementData.SaveUser(table, adapter, null, "bob", "pass", "nurse", false, null, store);
+                Assert.AreEqual("bob", Scalar("SELECT 登录名 FROM [user] WHERE 用户名 = 'bob'"));
+            });
+        }
+
+        [TestMethod]
         public void ReadStored_AcceptsJpegAndReleasesSourceFile()
         {
             byte[] expected = CreateJpeg();
@@ -394,6 +450,7 @@ namespace BspUniform1Tests
         private void WithUsers(Action<DataTable, SQLiteDataAdapter> action)
         {
             UserManagementData.EnsureImagePathColumn(connection);
+            UserManagementData.EnsureLoginNameColumn(connection);
             using (SQLiteDataAdapter adapter = UserManagementData.CreateAdapter(connection))
             using (var table = new DataTable())
             {

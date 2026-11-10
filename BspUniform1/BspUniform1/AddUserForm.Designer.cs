@@ -8,6 +8,7 @@ namespace BspUniform1
         private System.ComponentModel.IContainer components = null;
         private Label titleLabel;
         private Label subtitleLabel;
+        private TextBox loginName;
         private TextBox userName;
         private TextBox password;
         private TextBox passwordConfirm;
@@ -41,8 +42,8 @@ namespace BspUniform1
             this.BackColor = UserManagementStyle.Background;
             this.AutoScaleDimensions = new SizeF(96F, 96F);
             this.AutoScaleMode = AutoScaleMode.Dpi;
-            this.ClientSize = new Size(880, 590);
-            this.MinimumSize = new Size(880, 630);
+            this.ClientSize = new Size(880, 664);
+            this.MinimumSize = new Size(880, 704);
             this.StartPosition = FormStartPosition.CenterParent;
             this.FormBorderStyle = FormBorderStyle.Sizable;
             this.MaximizeBox = false;
@@ -82,11 +83,13 @@ namespace BspUniform1
 
             var account = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill, BackColor = Color.White, ColumnCount = 2, RowCount = 8,
+                Dock = DockStyle.Fill, BackColor = Color.White, ColumnCount = 2, RowCount = 10,
                 Padding = new Padding(18), Margin = new Padding(0, 0, 12, 0)
             };
             account.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 88));
             account.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            account.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+            account.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
             account.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
             account.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
             account.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
@@ -102,39 +105,50 @@ namespace BspUniform1
             };
             account.Controls.Add(accountTitle, 0, 0);
             account.SetColumnSpan(accountTitle, 2);
-            userName = new TextBox { Name = "userName", Dock = DockStyle.Fill, TabIndex = 0 };
-            password = new TextBox { Name = "password", Dock = DockStyle.Fill, UseSystemPasswordChar = true, TabIndex = 1 };
-            passwordConfirm = new TextBox { Name = "passwordConfirm", Dock = DockStyle.Fill, UseSystemPasswordChar = true, TabIndex = 2 };
+            loginName = new TextBox { Name = "loginName", Dock = DockStyle.Fill, TabIndex = 0 };
+            userName = new TextBox { Name = "userName", Dock = DockStyle.Fill, TabIndex = 1 };
+            password = new TextBox { Name = "password", Dock = DockStyle.Fill, UseSystemPasswordChar = true, TabIndex = 2 };
+            passwordConfirm = new TextBox { Name = "passwordConfirm", Dock = DockStyle.Fill, UseSystemPasswordChar = true, TabIndex = 3 };
             role = new ComboBox
             {
-                Name = "role", Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, TabIndex = 3
+                Name = "role", Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, TabIndex = 4
             };
             role.Items.AddRange(UserRoles.Standard);
             role.SelectedIndex = 0;
-            account.Controls.Add(CreateFieldLabel("UserName"), 0, 1);
-            account.Controls.Add(userName, 1, 1);
+            // 登录名 (typed at login) first, then 用户名 (the name shown and printed).
+            account.Controls.Add(CreateFieldLabel("LoginName"), 0, 1);
+            account.Controls.Add(loginName, 1, 1);
+            var loginNameHelp = new Label
+            {
+                Text = UserManagementResources.Get("LoginNameHelp"), ForeColor = UserManagementStyle.Muted,
+                Dock = DockStyle.Fill, AutoSize = true
+            };
+            account.Controls.Add(loginNameHelp, 1, 2);
+            account.Controls.Add(CreateFieldLabel("UserName"), 0, 3);
+            account.Controls.Add(userName, 1, 3);
             var nameHelp = new Label
             {
                 Text = UserManagementResources.Get("NameHelp"), ForeColor = UserManagementStyle.Muted,
                 Dock = DockStyle.Fill, AutoSize = true
             };
-            account.Controls.Add(nameHelp, 1, 2);
-            account.Controls.Add(CreateFieldLabel("Password"), 0, 3);
-            account.Controls.Add(password, 1, 3);
-            account.Controls.Add(CreateFieldLabel("PasswordConfirm"), 0, 4);
-            account.Controls.Add(passwordConfirm, 1, 4);
+            account.Controls.Add(nameHelp, 1, 4);
+            account.Controls.Add(CreateFieldLabel("Password"), 0, 5);
+            account.Controls.Add(password, 1, 5);
+            account.Controls.Add(CreateFieldLabel("PasswordConfirm"), 0, 6);
+            account.Controls.Add(passwordConfirm, 1, 6);
             passwordHelp = new Label
             {
                 Text = UserManagementResources.Get("PasswordHelp"), ForeColor = UserManagementStyle.Muted,
                 Dock = DockStyle.Fill, AutoSize = true
             };
-            account.Controls.Add(passwordHelp, 0, 5);
+            account.Controls.Add(passwordHelp, 0, 7);
             account.SetColumnSpan(passwordHelp, 2);
-            account.Controls.Add(CreateFieldLabel("Role"), 0, 6);
-            account.Controls.Add(role, 1, 6);
+            account.Controls.Add(CreateFieldLabel("Role"), 0, 8);
+            account.Controls.Add(role, 1, 8);
             hint = new Label { Name = "hint", Dock = DockStyle.Fill, ForeColor = Color.Firebrick, AutoSize = true };
-            account.Controls.Add(hint, 0, 7);
+            account.Controls.Add(hint, 0, 9);
             account.SetColumnSpan(hint, 2);
+            loginName.TextChanged += this.text_TextChanged;
             userName.TextChanged += this.text_TextChanged;
             password.TextChanged += this.text_TextChanged;
             passwordConfirm.TextChanged += this.text_TextChanged;

@@ -97,16 +97,21 @@ namespace BspUniform1
             dataGridView1.RowTemplate.Height = 38;
             dataGridView1.Columns.Add(new DataGridViewTextBoxColumn
             {
-                Name = "userNameColumn", DataPropertyName = "用户名", HeaderText = UserManagementResources.Get("UserName"), FillWeight = 40
+                Name = "userNameColumn", DataPropertyName = "用户名", HeaderText = UserManagementResources.Get("UserName"), FillWeight = 30
             });
             dataGridView1.Columns.Add(new DataGridViewTextBoxColumn
             {
-                Name = "roleColumn", DataPropertyName = "角色", HeaderText = UserManagementResources.Get("Role"), FillWeight = 27
+                Name = "loginNameColumn", DataPropertyName = UserManagementData.LoginNameColumn,
+                HeaderText = UserManagementResources.Get("LoginName"), FillWeight = 26
+            });
+            dataGridView1.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "roleColumn", DataPropertyName = "角色", HeaderText = UserManagementResources.Get("Role"), FillWeight = 20
             });
             dataGridView1.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "imageColumn", DataPropertyName = UserManagementData.ImagePathColumn,
-                HeaderText = UserManagementResources.Get("UserImage"), FillWeight = 33
+                HeaderText = UserManagementResources.Get("UserImage"), FillWeight = 24
             });
             dataGridView1.SelectionChanged += this.dataGridView1_SelectionChanged;
             dataGridView1.CellFormatting += this.dataGridView1_CellFormatting;

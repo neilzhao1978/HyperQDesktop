@@ -77,16 +77,21 @@ namespace BspUniform1
                         cmd.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'user'";
                         if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
                         {
+                            // An older table: users log in with 登录名 now, which starts as their 用户名.
+                            UserManagementData.EnsureImagePathColumn(connection);
+                            UserManagementData.EnsureLoginNameColumn(connection);
                             return true;
                         }
-                        cmd.CommandText = "CREATE TABLE user(用户名 varchar(64) primary key,密码 varchar(16), 角色 varchar(16) )";
+                        cmd.CommandText = "CREATE TABLE user(用户名 varchar(64) primary key,密码 varchar(16), 角色 varchar(16), "
+                            + "ImagePath TEXT NOT NULL DEFAULT '', 登录名 TEXT NOT NULL DEFAULT '' )";
                         cmd.ExecuteNonQuery();
-                        cmd.CommandText = "INSERT INTO user(用户名, 密码, 角色) VALUES (@name, @password, @role)";
+                        cmd.CommandText = "INSERT INTO user(用户名, 登录名, 密码, 角色) VALUES (@name, @name, @password, @role)";
                         cmd.Parameters.AddWithValue("@name", DEFAULT_ADMIN_NAME);
                         cmd.Parameters.AddWithValue("@password", DEFAULT_ADMIN_PASSWORD);
                         cmd.Parameters.AddWithValue("@role", DEFAULT_ADMIN_ROLE);
                         cmd.ExecuteNonQuery();
                     }
+                    UserManagementData.EnsureLoginNameColumn(connection);   // the unique index
                 }
                 _log.Warn("Created the user database " + file + " with the default account '" + DEFAULT_ADMIN_NAME + "'");
                 return true;

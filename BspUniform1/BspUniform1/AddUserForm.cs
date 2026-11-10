@@ -62,6 +62,7 @@ namespace BspUniform1
 
             if (isEdit)
             {
+                loginName.Text = Convert.ToString(editedRow[UserManagementData.LoginNameColumn]).Trim();
                 userName.Text = editedRow["用户名"].ToString().Trim();
                 UserRole existingRole = UserRoles.Find(editedRow["角色"].ToString());
                 if (!role.Items.Contains(existingRole))
@@ -102,16 +103,38 @@ namespace BspUniform1
             }
 
             string name = userName.Text.Trim();
+            string login = loginName.Text.Trim();
             string error = "";
-            if (name.Length == 0)
+            if (login.Length == 0)
+            {
+                error = UserManagementResources.Get("EnterLoginName");
+            }
+            else if (login.Length > UserManagementData.MaxLoginNameLength)
+            {
+                error = UserManagementResources.Get("LoginNameTooLong");
+            }
+            else
+            {
+                foreach (DataRow row in m_dataTable.Rows)
+                {
+                    if (row != editedRow && row.RowState != DataRowState.Deleted &&
+                        string.Equals(Convert.ToString(row[UserManagementData.LoginNameColumn]).Trim(), login, StringComparison.OrdinalIgnoreCase))
+                    {
+                        error = UserManagementResources.Get("DuplicateLoginName");
+                        break;
+                    }
+                }
+            }
+
+            if (error.Length == 0 && name.Length == 0)
             {
                 error = UserManagementResources.Get("EnterName");
             }
-            else if (name.Length > 64)
+            else if (error.Length == 0 && name.Length > 64)
             {
                 error = UserManagementResources.Get("NameTooLong");
             }
-            else
+            else if (error.Length == 0)
             {
                 foreach (DataRow row in m_dataTable.Rows)
                 {
@@ -236,16 +259,26 @@ namespace BspUniform1
             }
 
             string action = editedRow == null ? "added" : "updated";
+            // Is this the logged-in user's own account? Known by the login name it had.
+            bool self = editedRow != null && string.Equals(Convert.ToString(editedRow[UserManagementData.LoginNameColumn]).Trim(),
+                Program.currentUser.LoginName ?? "", StringComparison.OrdinalIgnoreCase);
+            string oldName = editedRow == null ? "" : editedRow["用户名"].ToString().Trim();
             try
             {
                 // The database keeps the role code; the box shows its Chinese name.
                 string roleCode = ((UserRole)role.SelectedItem).Code;
                 UserManagementData.SaveUser(m_dataTable, m_dataAdapter, editedRow,
-                    userName.Text, password.Text, roleCode, imageChanged, selectedImageBytes, imageStore);
-                _log.Info("User '" + userName.Text.Trim() + "' " + action + " (role " + roleCode + ") by '" + Program.currentUser.TelNum + "'");
-                // A new signature of the logged-in user signs the reports from now on.
-                if (imageChanged && editedRow != null &&
-                    string.Equals(userName.Text.Trim(), Program.currentUser.TelNum, StringComparison.OrdinalIgnoreCase))
+                    userName.Text, loginName.Text, password.Text, roleCode, imageChanged, selectedImageBytes, imageStore);
+                _log.Info("User '" + userName.Text.Trim() + "' (login name '" + loginName.Text.Trim() + "') " + action
+                    + " (role " + roleCode + ") by '" + Program.currentUser.TelNum + "'");
+                // The logged-in user's own new name or signature shows and signs from now on.
+                bool renamed = self && !string.Equals(oldName, userName.Text.Trim(), StringComparison.Ordinal);
+                if (self)
+                {
+                    Program.currentUser.TelNum = userName.Text.Trim();
+                    Program.currentUser.LoginName = loginName.Text.Trim();
+                }
+                if (self && (imageChanged || renamed))
                 {
                     Program.currentUser.ImagePath = editedRow[UserManagementData.ImagePathColumn].ToString();
                     LoginSession.Refresh(Program.currentUser);

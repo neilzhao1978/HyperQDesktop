@@ -40,6 +40,7 @@ namespace BspUniform1
                 }.ToString());
                 connection.Open();
                 UserManagementData.EnsureImagePathColumn(connection);
+                UserManagementData.EnsureLoginNameColumn(connection);
                 dataAdapter = UserManagementData.CreateAdapter(connection);
                 mTable = new DataTable();
                 dataAdapter.Fill(mTable);

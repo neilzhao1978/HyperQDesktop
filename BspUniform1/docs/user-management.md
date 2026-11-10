@@ -7,6 +7,19 @@ strings are in `UserManagementResources.resx`.
 
 - The list is read-only. Use Add, Edit, double-click, or Delete; changes save
   immediately after confirmation. Escape closes or cancels a dialog.
+- **登录名 and 用户名 (2026-11-09):** every user has a 登录名 (column `登录名`), which
+  is what the login form checks, case-insensitively, with the password. The 用户名
+  (still the table's key) is the name shown: in the launcher, on signatures and in
+  `session.xml`, in `login_log`, and in the analyzers' 操作人员 list. The form asks for
+  both: the login name is required, at most 32 characters and unique ignoring case
+  (also a unique `COLLATE NOCASE` index, `user_login_name`); the user name stays at
+  most 64 characters and unique. `UserManagementData.EnsureLoginNameColumn` adds the
+  column to an older table and gives every user without a login name their user name,
+  so existing accounts log in as before; it runs at startup (`DbConn.EnsureUserTable`)
+  and when the user editor opens. If two older user names differ only in case, both
+  get their login name but the index is not created (a warning is logged) until one
+  is changed. Editing your own account updates the logged-in name, and republishes
+  the session when the user name or the signature changed.
 - User images are optional. Choose accepts JPEG (`.jpg`, `.jpeg`, `.jfif`), PNG,
   BMP (`.bmp`, `.dib`), GIF (first frame) and TIFF (`.tif`, `.tiff`; first page),
   up to 50 MB. The extension must be one of these and the content decides, so a JPEG

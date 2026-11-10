@@ -35,6 +35,9 @@ namespace BspUniform1
         // UserImageStore); empty when the user has none.
         public string ImagePath { get; set; } = "";
 
+        // What the user typed to log in (登录名). TelNum holds the 用户名, the name shown.
+        public string LoginName { get; set; } = "";
+
         public User(string telNum, string role)
         {
             this.telNum = telNum;

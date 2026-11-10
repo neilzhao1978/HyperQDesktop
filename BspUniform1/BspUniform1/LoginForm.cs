@@ -266,26 +266,29 @@ namespace BspUniform1
                 // Parameters, not string.Format: the typed text is never part of the SQL, so
                 // input such as ' or '1'='1 cannot change the query. Exact comparison instead
                 // of LIKE, where % or _ in the password would have matched any password; the
-                // user name stays case-insensitive as LIKE made it.
-                cmd.CommandText = @"SELECT * FROM user WHERE 用户名 = @userName COLLATE NOCASE AND 密码 = @password";
-                cmd.Parameters.AddWithValue("@userName", this.textBoxTelNum.Text.Trim());
+                // login name stays case-insensitive as LIKE made it. Users log in with their 登录名
+                // (2026-11-09; it starts as their 用户名, see UserManagementData.EnsureLoginNameColumn);
+                // the 用户名 is the name the program shows and prints.
+                cmd.CommandText = @"SELECT * FROM user WHERE " + UserManagementData.LoginNameColumn + " = @loginName COLLATE NOCASE AND 密码 = @password";
+                cmd.Parameters.AddWithValue("@loginName", this.textBoxTelNum.Text.Trim());
                 cmd.Parameters.AddWithValue("@password", this.textBoxVerifyCode.Text.Trim());
                 sr = cmd.ExecuteReader();
                 if (sr.HasRows)
                 {
                     while (sr.Read())
                     {
-                        Program.currentUser.TelNum = sr.GetString(0);
-                        Program.currentUser.Role = sr.GetString(2);
+                        Program.currentUser.TelNum = Convert.ToString(sr["用户名"]);
+                        Program.currentUser.LoginName = Convert.ToString(sr[UserManagementData.LoginNameColumn]);
+                        Program.currentUser.Role = Convert.ToString(sr["角色"]);
                         Program.currentUser.ImagePath = ReadImagePath(sr);
-                        _log.Info("Login succeeded for user '" + Program.currentUser.TelNum + "', role " + Program.currentUser.Role);
+                        _log.Info("Login succeeded for '" + Program.currentUser.LoginName + "' (user '" + Program.currentUser.TelNum + "'), role " + Program.currentUser.Role);
                         this.DialogResult = DialogResult.OK;
                         return;
                     }
                 }
                 else
                 {
-                    _log.Warn("Login FAILED for user '" + this.textBoxTelNum.Text.Trim() + "'");
+                    _log.Warn("Login FAILED for login name '" + this.textBoxTelNum.Text.Trim() + "'");
                     MessageBox.Show("验证错误！");
                 }
             }

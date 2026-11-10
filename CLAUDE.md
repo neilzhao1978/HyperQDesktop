@@ -90,6 +90,7 @@ The top-level `BspUniform1\*.cs` and `BspUniform1\BspUniform1.csproj` (FreeSql/D
 - **Tools menu (2026-11-01):** Shift + right-click anywhere in the launcher's main window opens a menu that starts the helper programs (批量分析, XML 分段, PDF 合并, 数据脱敏, 心电图查看器, the HIS connectors) or opens the program folder. `ToolsMenu.cs`; details in `BspUniform1\CLAUDE.md`.
 - `ReAnalyzer`, `Setting`, `UserEditor`/`AddUserForm`/`LoginForm` (users in SQLite `user.db`, `DbConn.DBFile`), and `About`.
 - **`user.db`:** the login and user editor open it **without a key** and expect a table `user(用户名, 密码, 角色)`; passwords are compared exactly, including case.
+  - **Login name (2026-11-09):** the table also has `登录名` (and `ImagePath`). The login form matches `登录名` (case-insensitive, unique) and the password; `用户名` is the display name used everywhere else. An older table gets the column at startup, filled with each user's `用户名`, so existing accounts keep logging in. Details in `BspUniform1\docs\user-management.md`.
   - Since 2026-10-26, `DbConn.EnsureUserTable()` runs at startup. If the file is missing or empty (the package ships none), it creates the table with the default account `admin` / `admin` role; the default password is in the code.
   - A file that is not plain SQLite gets an error message and is left untouched.
   - The `user.db` committed at the repo root is a different, older database: SQLCipher 3 encrypted with the key in `DbConn`, holding `UserInfo` / `LicenseInfo` tables from the old `Entities` project. The current launcher cannot use it.

@@ -8,14 +8,16 @@
   <data name="ManageSubtitle" xml:space="preserve"><value>管理用户账号、角色及用户签名图片</value></data>
   <data name="AddTitle" xml:space="preserve"><value>新增用户</value></data>
   <data name="EditTitle" xml:space="preserve"><value>修改用户</value></data>
-  <data name="AddSubtitle" xml:space="preserve"><value>填写账号信息，可选择一张用户签名图片</value></data>
+  <data name="AddSubtitle" xml:space="preserve"><value>填写登录名、用户名和密码，可选择一张用户签名图片</value></data>
   <data name="EditSubtitle" xml:space="preserve"><value>更新账号信息、角色或用户签名图片</value></data>
   <data name="AccountDetails" xml:space="preserve"><value>账号信息</value></data>
   <data name="UserName" xml:space="preserve"><value>用户名</value></data>
+  <data name="LoginName" xml:space="preserve"><value>登录名</value></data>
+  <data name="LoginNameHelp" xml:space="preserve"><value>登录时输入，最多 32 个字符，不区分大小写，不可重复</value></data>
   <data name="Password" xml:space="preserve"><value>密码</value></data>
   <data name="PasswordConfirm" xml:space="preserve"><value>确认密码</value></data>
   <data name="Role" xml:space="preserve"><value>角色</value></data>
-  <data name="NameHelp" xml:space="preserve"><value>最多 64 个字符，用户名不可重复</value></data>
+  <data name="NameHelp" xml:space="preserve"><value>程序和报告中显示的姓名，最多 64 个字符，不可重复</value></data>
   <data name="PasswordHelp" xml:space="preserve"><value>密码最多 8 个字符</value></data>
   <data name="EditPasswordHelp" xml:space="preserve"><value>两项均留空可保留原密码；新密码最多 8 个字符</value></data>
   <data name="UserImage" xml:space="preserve"><value>用户签名图片</value></data>
@@ -57,6 +59,9 @@
   <data name="SelectionHelp" xml:space="preserve"><value>选择用户查看图片，双击用户进行修改</value></data>
   <data name="NoSelection" xml:space="preserve"><value>请选择一位用户</value></data>
   <data name="EnterName" xml:space="preserve"><value>请输入用户名。</value></data>
+  <data name="EnterLoginName" xml:space="preserve"><value>请输入登录名。</value></data>
+  <data name="DuplicateLoginName" xml:space="preserve"><value>登录名已存在。</value></data>
+  <data name="LoginNameTooLong" xml:space="preserve"><value>登录名不能超过 32 个字符。</value></data>
   <data name="DuplicateName" xml:space="preserve"><value>用户名已存在。</value></data>
   <data name="NameTooLong" xml:space="preserve"><value>用户名不能超过 64 个字符。</value></data>
   <data name="PasswordMismatch" xml:space="preserve"><value>两次输入的密码不一致。</value></data>
