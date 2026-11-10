@@ -18,6 +18,7 @@ namespace HyperQBatch.Export
         public string DataFolder = "";
         public bool IncludeSubfolders = true;
         public string NamePattern = "";
+        public bool KeepFormat;          // 保持模板格式: every column, in the template's layout, as text
         public string OutputStress = "";
         public string OutputRest = "";
         public HashSet<string> OffStress = new HashSet<string>();
@@ -43,6 +44,7 @@ namespace HyperQBatch.Export
                     s.DataFolder = (string)root.Element("DataFolder") ?? "";
                     s.IncludeSubfolders = (bool?)root.Element("IncludeSubfolders") ?? true;
                     s.NamePattern = (string)root.Element("NamePattern") ?? "";
+                    s.KeepFormat = (bool?)root.Element("KeepFormat") ?? false;
                     s.OutputStress = (string)root.Element("OutputStress") ?? "";
                     s.OutputRest = (string)root.Element("OutputRest") ?? "";
                     s.OffStress = new HashSet<string>(root.Elements("OffStress").Select(e => (string)e));
@@ -66,6 +68,7 @@ namespace HyperQBatch.Export
                     new XElement("DataFolder", DataFolder),
                     new XElement("IncludeSubfolders", IncludeSubfolders),
                     new XElement("NamePattern", NamePattern),
+                    new XElement("KeepFormat", KeepFormat),
                     new XElement("OutputStress", OutputStress),
                     new XElement("OutputRest", OutputRest),
                     OffStress.Select(h => new XElement("OffStress", h)),

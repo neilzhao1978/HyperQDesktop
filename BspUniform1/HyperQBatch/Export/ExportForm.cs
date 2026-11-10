@@ -39,6 +39,9 @@ namespace HyperQBatch.Export
 
         private RadioButton _stress;
         private RadioButton _rest;
+        private RadioButton _bySelection;
+        private RadioButton _keepFormat;
+        private FlowLayoutPanel _columnButtons;
         private TextBox _folder;
         private CheckBox _subfolders;
         private DateTimePicker _from;
@@ -68,6 +71,8 @@ namespace HyperQBatch.Export
             _folder.Text = _settings.DataFolder.Length > 0 && Directory.Exists(_settings.DataFolder) ? _settings.DataFolder : dataFolder ?? "";
             _subfolders.Checked = _settings.IncludeSubfolders;
             _pattern.Text = _settings.NamePattern;
+            _keepFormat.Checked = _settings.KeepFormat;
+            _bySelection.Checked = !_settings.KeepFormat;
             _stress.Checked = _settings.Kind == TestKind.Stress;
             _rest.Checked = _settings.Kind == TestKind.Rest;
             _output.Text = OutputFor(Kind);
@@ -369,7 +374,7 @@ namespace HyperQBatch.Export
         {
             int total = ColumnNodes.Count();
             int on = ColumnNodes.Count(n => n.Checked);
-            _columnSummary.Text = "已选 " + on + " / " + total + " 列";
+            _columnSummary.Text = _keepFormat.Checked ? "保持模板格式：导出全部 " + total + " 列" : "已选 " + on + " / " + total + " 列";
             UpdateButtons();
         }
 
@@ -469,7 +474,9 @@ namespace HyperQBatch.Export
                 return;
             }
             ExportLayout layout = LayoutOf(Kind);
-            List<ExportColumn> columns = ChosenColumns();
+            bool keepFormat = _keepFormat.Checked;
+            // 保持模板格式 writes every column of the template.
+            List<ExportColumn> columns = keepFormat && layout != null ? layout.Columns.ToList() : ChosenColumns();
             string output = _output.Text.Trim();
             string problem = CheckBeforeExport(layout, columns, ref output);
             if (problem != null)
@@ -490,14 +497,15 @@ namespace HyperQBatch.Export
             _progress.Value = 0;
             _progressText.Text = "正在导出…";
             string kindName = Kind == TestKind.Stress ? "Stress" : "Rest";
-            BatchLog.Info("Export (" + kindName + ") of " + files.Count + " file(s), " + columns.Count + " column(s), to " + output);
+            BatchLog.Info("Export (" + kindName + ") of " + files.Count + " file(s), "
+                + (keepFormat ? "template format" : columns.Count + " column(s)") + ", to " + output);
             _worker = new Thread(() =>
             {
                 ExportResult result = null;
                 Exception failure = null;
                 try
                 {
-                    result = BspExporter.Run(layout, columns, files, output,
+                    result = BspExporter.Run(layout, columns, keepFormat, files, output,
                         (done, name) => BeginInvokeSafe(() => ShowProgress(done, files.Count, name)),
                         () => _stop);
                 }
@@ -557,7 +565,7 @@ namespace HyperQBatch.Export
             if (columns.Any(c => c.Group.NeedsEngine) && !StressEngineValues.IsAvailable)
             {
                 if (MessageBox.Show(this,
-                        "所选的列中有“绝对下降值高点/低点”等需要运动分析引擎计算的列，但本程序旁没有运动分析程序 HyperQAnalysis.exe（请从启动器所在文件夹运行本程序）。\n\n这些列将为空。仍然导出吗？",
+                        "要导出的列中有“" + columns.First(c => c.Group.NeedsEngine).Group.Name + "”等需要运动分析引擎计算的列，但本程序旁没有运动分析程序 HyperQAnalysis.exe（请从启动器所在文件夹运行本程序）。\n\n这些列将为空。仍然导出吗？",
                         Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK)
                 {
                     output = null;
@@ -658,8 +666,15 @@ namespace HyperQBatch.Export
             bool running = Running;
             _top.Enabled = !running;
             _columnsPanel.Enabled = !running;
+            // 保持模板格式 exports every column: the choice of columns does not apply.
+            _tree.Enabled = !_keepFormat.Checked;
+            _leadRow.Visible = !_keepFormat.Checked;
+            foreach (Button button in _columnButtons.Controls.OfType<Button>())
+            {
+                button.Enabled = !_keepFormat.Checked;
+            }
             _find.Enabled = !running;
-            _export.Enabled = !running && _matches.Count > 0 && ColumnNodes.Any(n => n.Checked);
+            _export.Enabled = !running && _matches.Count > 0 && (_keepFormat.Checked ? ColumnNodes.Any() : ColumnNodes.Any(n => n.Checked));
             _stopButton.Enabled = running && !_stop;
             _openFile.Enabled = !running && File.Exists(_output.Text.Trim());
         }
@@ -685,6 +700,7 @@ namespace HyperQBatch.Export
             _settings.DataFolder = _folder.Text.Trim();
             _settings.IncludeSubfolders = _subfolders.Checked;
             _settings.NamePattern = _pattern.Text.Trim();
+            _settings.KeepFormat = _keepFormat.Checked;
             SetOutput(Kind, _output.Text.Trim());
             RememberColumns();
             _settings.Save();
@@ -805,6 +821,19 @@ namespace HyperQBatch.Export
             var browseOutput = SmallButton("另存为…");
             browseOutput.Click += (s, e) => BrowseOutput();
             AddRow("导出到：", _output, browseOutput);
+
+            _bySelection = new RadioButton { Text = "按所选列", AutoSize = true, Margin = new Padding(0, 3, 24, 3), Checked = true };
+            _keepFormat = new RadioButton { Text = "保持模板格式", AutoSize = true, Margin = new Padding(0, 3, 12, 3) };
+            _keepFormat.CheckedChanged += (s, e) => UpdateColumnSummary();
+            var modes = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+            modes.Controls.Add(_bySelection);
+            modes.Controls.Add(_keepFormat);
+            modes.Controls.Add(new Label
+            {
+                Text = "（保持模板格式：导出模板的全部列，表头、合并单元格和批注与模板相同，数值按中文格式写为文本，如 7分36秒、90.00%、290s）",
+                AutoSize = true, ForeColor = HintText, MaximumSize = new Size(640, 0), Margin = new Padding(0, 6, 0, 0)
+            });
+            AddRow("导出方式：", modes, null);
             layout.Controls.Add(_top, 0, 0);
 
             // ---- find line ----
@@ -857,8 +886,8 @@ namespace HyperQBatch.Export
             columns.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             columns.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            var columnButtons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 4) };
-            columnButtons.Controls.Add(new Label { Text = "导出的列：", AutoSize = true, Margin = new Padding(0, 6, 8, 0) });
+            _columnButtons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 4) };
+            _columnButtons.Controls.Add(new Label { Text = "导出的列：", AutoSize = true, Margin = new Padding(0, 6, 8, 0) });
             var all = SmallButton("全选");
             all.Click += (s, e) => SetAll(c => true);
             var none = SmallButton("全不选");
@@ -870,11 +899,11 @@ namespace HyperQBatch.Export
             foreach (Button b in new[] { all, none, expand, collapse })
             {
                 b.Margin = new Padding(0, 0, 6, 0);
-                columnButtons.Controls.Add(b);
+                _columnButtons.Controls.Add(b);
             }
             _columnSummary = new Label { AutoSize = true, Margin = new Padding(6, 6, 0, 0), ForeColor = HintText };
-            columnButtons.Controls.Add(_columnSummary);
-            columns.Controls.Add(columnButtons, 0, 0);
+            _columnButtons.Controls.Add(_columnSummary);
+            columns.Controls.Add(_columnButtons, 0, 0);
 
             _leadRow = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, Margin = new Padding(0, 0, 0, 4) };
             _leadRow.Controls.Add(new Label { Text = "按导联：", AutoSize = true, Margin = new Padding(0, 4, 4, 0) });

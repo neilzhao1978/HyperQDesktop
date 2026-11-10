@@ -61,6 +61,16 @@ namespace HyperQBatch.Export
 
         private static readonly Dictionary<string, Func<BspSource, LeadName, object>> StressLeads = new Dictionary<string, Func<BspSource, LeadName, object>>
         {
+            // The 2026-11-09 template (export_stress.xlsx).
+            { "相对下降值", SL((s, l) => s.Test.getRelativeDeclineValue(l)) },
+            { "绝对下降值", SL((s, l) => s.Test.getAbsoluteDeclineValue(l)) },
+            { "绝对下降值最高点电压", SL((s, l) => s.Engine.PeakVoltage[(int)l]) },
+            { "绝对下降值最高点后最低点电压", SL((s, l) => s.Engine.AfterPeakLow[(int)l]) },
+            { "绝对下降值最高较最低点差值", SL((s, l) => s.Engine.PeakDrop[(int)l]) },
+            { "绝对下降值最低点电压", SL((s, l) => s.Engine.LowVoltage[(int)l]) },
+            { "绝对下降值最低点前最高点电压", SL((s, l) => s.Engine.BeforeLowPeak[(int)l]) },
+            { "绝对下降值最低较最高点差值", SL((s, l) => s.Engine.LowDrop[(int)l]) },
+            // The launcher's former template (template.xlsx); still read from Templates\ if put there.
             { "相对下降", SL((s, l) => s.Test.getRelativeDeclineValue(l)) },
             { "绝对下降", SL((s, l) => s.Test.getAbsoluteDeclineValue(l)) },
             { "绝对下降值高点", SL((s, l) => s.Engine.MaxVoltage[(int)l]) },
@@ -97,6 +107,8 @@ namespace HyperQBatch.Export
 
         private static readonly HashSet<string> StressEngineMeasures = new HashSet<string>
         {
+            "绝对下降值最高点电压", "绝对下降值最高点后最低点电压", "绝对下降值最高较最低点差值",
+            "绝对下降值最低点电压", "绝对下降值最低点前最高点电压", "绝对下降值最低较最高点差值",
             "绝对下降值高点", "绝对下降高点时间", "绝对下降值低点", "绝对下降低点时间"
         };
 
@@ -173,6 +185,48 @@ namespace HyperQBatch.Export
         public static bool NeedsEngine(TestKind kind, string measure)
         {
             return kind == TestKind.Stress && StressEngineMeasures.Contains(measure);
+        }
+
+        /// <summary>
+        /// 保持模板格式: a value as the template's sample rows show it. Every value is text, as the
+        /// model gives it (7分36秒, 90.00%, nan, …); a stress time in seconds gets its unit (290s).
+        /// </summary>
+        public static string KeepFormatText(TestKind kind, ExportColumn column, object value)
+        {
+            string text = value == null ? "" : Convert.ToString(value, System.Globalization.CultureInfo.CurrentCulture);
+            int seconds;
+            if (kind == TestKind.Stress && column.HasLead && column.Measure.EndsWith("时间")
+                && int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out seconds))
+            {
+                return seconds + "s";
+            }
+            if (kind == TestKind.Rest && column.Measure == "波形")
+            {
+                return WaveformName(text);
+            }
+            return text;
+        }
+
+        /// <summary>
+        /// The rest 波形 in words: HyperQTestRest.getWaveform gives the number of peaks (or
+        /// "Unknown"); named as the product's waveform list (WaveformCatalog.DefaultRest) and
+        /// the Rest print form name them: 1 单峰, 2 双峰, 3 三峰, more 多峰, none 未知.
+        /// </summary>
+        private static string WaveformName(string peaks)
+        {
+            int count;
+            if (!int.TryParse(peaks, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out count))
+            {
+                return string.IsNullOrEmpty(peaks) ? "" : "未知";
+            }
+            switch (count)
+            {
+                case 0: return "未知";
+                case 1: return "单峰";
+                case 2: return "双峰";
+                case 3: return "三峰";
+                default: return "多峰";
+            }
         }
 
         private static string Fixed2(float value)

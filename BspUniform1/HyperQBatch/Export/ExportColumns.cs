@@ -5,11 +5,12 @@ using System.Linq;
 using System.Reflection;
 using BspUniform1.bspFileFormat;
 using NPOI.SS.UserModel;
+using NPOI.SS.Util;
 using NPOI.XSSF.UserModel;
 
 namespace HyperQBatch.Export
 {
-    /// <summary>The twelve leads as the templates name them: 相对下降Ⅰ导联 … 相对下降V6导联.</summary>
+    /// <summary>The twelve leads as the templates name them: Ⅰ导联 … V6导联.</summary>
     internal static class ExportLeads
     {
         public static readonly LeadName[] All =
@@ -28,6 +29,12 @@ namespace HyperQBatch.Export
                 case LeadName.III: return "Ⅲ";
                 default: return lead.ToString();
             }
+        }
+
+        /// <summary>"Ⅰ导联" (the lead row of a two-row header).</summary>
+        public static string Label(LeadName lead)
+        {
+            return Caption(lead) + "导联";
         }
 
         // Longest first, so that "III导联" is not read as "I导联"; the ASCII spellings are accepted too.
@@ -57,13 +64,31 @@ namespace HyperQBatch.Export
             lead = LeadName.I;
             return false;
         }
+
+        /// <summary>Reads a lead label on its own: "Ⅰ导联", "aVR导联", "V6" ….</summary>
+        public static bool TryParseLabel(string text, out LeadName lead)
+        {
+            text = (text ?? "").Trim();
+            foreach (KeyValuePair<string, LeadName> suffix in Suffixes)
+            {
+                string bare = suffix.Key.Substring(0, suffix.Key.Length - 2);
+                if (string.Equals(text, suffix.Key, StringComparison.OrdinalIgnoreCase) || string.Equals(text, bare, StringComparison.OrdinalIgnoreCase))
+                {
+                    lead = suffix.Value;
+                    return true;
+                }
+            }
+            lead = LeadName.I;
+            return false;
+        }
     }
 
     /// <summary>One column of a template: its header and where its value comes from.</summary>
     internal sealed class ExportColumn
     {
-        public int TemplateIndex;          // column in the template's header row
-        public string Header;
+        public int TemplateIndex;          // column in the template
+        public string Header;              // the whole name, "相对下降值Ⅰ导联" or "姓名"; the key for the settings
+        public string Measure;             // the group row's text of a lead column, else the header
         public ExportGroup Group;
         public bool HasLead;
         public LeadName Lead;
@@ -76,7 +101,7 @@ namespace HyperQBatch.Export
     }
 
     /// <summary>
-    /// A set of columns chosen together: a measure over the twelve leads (相对下降, 平均电压, …),
+    /// A set of columns chosen together: a measure over the twelve leads (相对下降值, 平均电压, …),
     /// or a run of the template's single columns (基本信息, …).
     /// </summary>
     internal sealed class ExportGroup
@@ -88,18 +113,24 @@ namespace HyperQBatch.Export
     }
 
     /// <summary>
-    /// The columns of the export, read from the header row of the launcher's template
-    /// (template.xlsx for stress, template_rest.xlsx for rest): the template decides which
-    /// columns there are, their order and their header text; ExportCatalog only supplies each
-    /// header's value. Templates\&lt;name&gt;.xlsx beside the exe overrides the embedded copy, as in
-    /// the launcher. A header the catalog does not know is not offered (logged, and listed by
-    /// the export window).
+    /// The columns of the export, read from the header of HyperQBatch's own templates
+    /// (Export\Templates\export_stress.xlsx / export_rest.xlsx, embedded; the 南华大学附属二医院
+    /// layout of 2026-11-09). The template decides which columns there are, their order and
+    /// their header text; ExportCatalog only supplies each header's value.
+    /// Two header layouts are read:
+    /// - two rows: row 1 holds a single column's name, or a group's name merged over its
+    ///   columns, and row 2 the lead of each group column (Ⅰ导联 … V6导联); data from row 3;
+    /// - one row: "相对下降Ⅰ导联" style headers (the launcher's old templates); data from row 2.
+    /// Templates\export_stress.xlsx / export_rest.xlsx beside the exe override the embedded
+    /// copies. A header the catalog does not know is not offered (logged, and listed by the
+    /// export window).
     /// </summary>
     internal sealed class ExportLayout
     {
         public TestKind Kind;
         public string TemplateSource;
         public byte[] TemplateBytes;
+        public int HeaderRows = 1;         // rows above the data
         public readonly List<ExportGroup> Groups = new List<ExportGroup>();
         public readonly List<string> UnknownHeaders = new List<string>();
 
@@ -107,7 +138,7 @@ namespace HyperQBatch.Export
 
         public static string TemplateName(TestKind kind)
         {
-            return kind == TestKind.Stress ? "template.xlsx" : "template_rest.xlsx";
+            return kind == TestKind.Stress ? "export_stress.xlsx" : "export_rest.xlsx";
         }
 
         public static ExportLayout Load(TestKind kind)
@@ -135,21 +166,33 @@ namespace HyperQBatch.Export
                 }
             }
 
-            List<string> headers = ReadHeaders(layout.TemplateBytes);
             Dictionary<string, ExportGroup> leadGroups = new Dictionary<string, ExportGroup>();
             ExportGroup singles = null;
             int singleRuns = 0;
-            for (int i = 0; i < headers.Count; i++)
+            foreach (HeaderCell cell in ReadHeader(layout))
             {
-                string header = headers[i];
-                if (header.Length == 0)
+                string measure = cell.Top;
+                LeadName lead = LeadName.I;
+                bool hasLead;
+                if (layout.HeaderRows == 2)
+                {
+                    hasLead = cell.Bottom.Length > 0 && ExportLeads.TryParseLabel(cell.Bottom, out lead);
+                }
+                else
+                {
+                    string split;
+                    hasLead = ExportLeads.TrySplit(cell.Top, out split, out lead);
+                    if (hasLead)
+                    {
+                        measure = split;
+                    }
+                }
+                if (measure.Length == 0)
                 {
                     continue;
                 }
-                string measure;
-                LeadName lead;
                 Func<BspSource, LeadName, object> leadValue;
-                if (ExportLeads.TrySplit(header, out measure, out lead) && ExportCatalog.TryGetLeadValue(kind, measure, out leadValue))
+                if (hasLead && ExportCatalog.TryGetLeadValue(kind, measure, out leadValue))
                 {
                     singles = null;
                     ExportGroup group;
@@ -165,13 +208,15 @@ namespace HyperQBatch.Export
                     LeadName captured = lead;
                     group.Columns.Add(new ExportColumn
                     {
-                        TemplateIndex = i, Header = header, Group = group, HasLead = true, Lead = lead,
+                        TemplateIndex = cell.Column, Header = measure + ExportLeads.Label(lead), Measure = measure,
+                        Group = group, HasLead = true, Lead = lead,
                         Value = s => leadValue(s, captured)
                     });
                     continue;
                 }
+                string header = hasLead ? measure + ExportLeads.Label(lead) : measure;
                 Func<BspSource, object> value;
-                if (ExportCatalog.TryGetValue(kind, header, out value))
+                if (!hasLead && ExportCatalog.TryGetValue(kind, header, out value))
                 {
                     if (singles == null)
                     {
@@ -179,7 +224,10 @@ namespace HyperQBatch.Export
                         singles = new ExportGroup { Name = singleRuns == 1 ? "基本信息" : "综合指标" + (singleRuns > 2 ? (singleRuns - 1).ToString() : "") };
                         layout.Groups.Add(singles);
                     }
-                    singles.Columns.Add(new ExportColumn { TemplateIndex = i, Header = header, Group = singles, Value = value });
+                    singles.Columns.Add(new ExportColumn
+                    {
+                        TemplateIndex = cell.Column, Header = header, Measure = header, Group = singles, Value = value
+                    });
                     continue;
                 }
                 layout.UnknownHeaders.Add(header);
@@ -192,24 +240,66 @@ namespace HyperQBatch.Export
             return layout;
         }
 
-        private static List<string> ReadHeaders(byte[] template)
+        private struct HeaderCell
         {
-            List<string> headers = new List<string>();
-            using (MemoryStream stream = new MemoryStream(template))
+            public int Column;
+            public string Top;             // row 1, or the text of the merged range over it
+            public string Bottom;          // row 2 of a two-row header
+        }
+
+        private static List<HeaderCell> ReadHeader(ExportLayout layout)
+        {
+            List<HeaderCell> cells = new List<HeaderCell>();
+            using (MemoryStream stream = new MemoryStream(layout.TemplateBytes))
             {
                 IWorkbook workbook = new XSSFWorkbook(stream);
-                IRow row = workbook.GetSheetAt(0).GetRow(0);
-                if (row == null)
+                ISheet sheet = workbook.GetSheetAt(0);
+                IRow top = sheet.GetRow(0);
+                IRow bottom = sheet.GetRow(1);
+                if (top == null)
                 {
-                    return headers;
+                    return cells;
                 }
-                for (int i = 0; i < row.LastCellNum; i++)
+                int count = Math.Max(top.LastCellNum, bottom?.LastCellNum ?? 0);
+                // A second row that names leads makes a two-row header.
+                layout.HeaderRows = bottom != null && Enumerable.Range(0, count).Any(i =>
                 {
-                    ICell cell = row.GetCell(i);
-                    headers.Add(cell == null ? "" : cell.ToString().Trim());
+                    LeadName lead;
+                    return ExportLeads.TryParseLabel(Text(bottom.GetCell(i)), out lead);
+                }) ? 2 : 1;
+                string[] topTexts = new string[count];
+                for (int i = 0; i < count; i++)
+                {
+                    topTexts[i] = Text(top.GetCell(i));
+                }
+                for (int r = 0; r < sheet.NumMergedRegions; r++)
+                {
+                    CellRangeAddress range = sheet.GetMergedRegion(r);
+                    if (range.FirstRow == 0)
+                    {
+                        string text = topTexts.Length > range.FirstColumn ? topTexts[range.FirstColumn] : "";
+                        for (int c = range.FirstColumn; c <= range.LastColumn && c < count; c++)
+                        {
+                            topTexts[c] = text;
+                        }
+                    }
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    cells.Add(new HeaderCell
+                    {
+                        Column = i,
+                        Top = topTexts[i],
+                        Bottom = layout.HeaderRows == 2 ? Text(bottom.GetCell(i)) : ""
+                    });
                 }
             }
-            return headers;
+            return cells;
+        }
+
+        private static string Text(ICell cell)
+        {
+            return cell == null ? "" : cell.ToString().Trim();
         }
     }
 }

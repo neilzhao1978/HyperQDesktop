@@ -7,10 +7,11 @@
 
     导出Excel (2026-11-09, moved here from the launcher's BatchAnalyzer) reads the _bsp files
     itself, with the launcher's own _bsp models (bspFileFormat, linked below, not copied), and
-    writes the columns of the launcher's templates (Resources\template.xlsx / template_rest.xlsx,
-    embedded below). Four stress column groups (绝对下降值高点/低点 and their times) come from the
-    Stress analyzer's engine, loaded in-process from HyperQAnalysis.exe beside this exe (the
-    launcher folder), so the tool is x86 and references that project without copying it.
+    writes the columns of its own templates (Export\Templates\export_stress.xlsx /
+    export_rest.xlsx, embedded below; header rows only). Six stress column groups
+    (绝对下降值最高点电压 … 最低较最高点差值) need the Stress analyzer's engine data, loaded
+    in-process from HyperQAnalysis.exe beside this exe (the launcher folder), so the tool is x86
+    and references that project without copying it.
   -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -41,6 +42,15 @@
     <PackageReference Include="Enums.NET" Version="4.0.1" />
     <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
     <PackageReference Include="NPOI" Version="2.6.2" />
+    <!-- Not used by this code: loading a stress test in-process constructs the Stress code's
+         ENS reader (DAQInterface EnsDbReader), built against Npgsql 3.2.7. The launcher folder
+         holds the launcher's Npgsql 6.0.10, so this exe needs the launcher's redirect (App.config)
+         and the same dependency versions, which this reference brings into its binding redirects. -->
+    <PackageReference Include="Npgsql" Version="6.0.10" />
+    <!-- Pinned to the launcher's resolved versions, so that the generated binding redirects
+         name the very files in the launcher folder (a redirect to another version fails there). -->
+    <PackageReference Include="System.Buffers" Version="4.6.0" />
+    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -61,10 +71,10 @@
     <Compile Include="..\BspUniform1\WaveTools\DentAreaCalculator.cs" Link="BspModel\DentAreaCalculator.cs" />
   </ItemGroup>
 
-  <!-- The column layout of the export: the launcher's two templates. -->
+  <!-- The column layout of the export (the 南华大学附属二医院 templates of 2026-11-09, header rows only). -->
   <ItemGroup>
-    <EmbeddedResource Include="..\BspUniform1\Resources\template.xlsx" Link="Export\template.xlsx" LogicalName="HyperQBatch.Export.template.xlsx" />
-    <EmbeddedResource Include="..\BspUniform1\Resources\template_rest.xlsx" Link="Export\template_rest.xlsx" LogicalName="HyperQBatch.Export.template_rest.xlsx" />
+    <EmbeddedResource Include="Export\Templates\export_stress.xlsx" LogicalName="HyperQBatch.Export.export_stress.xlsx" />
+    <EmbeddedResource Include="Export\Templates\export_rest.xlsx" LogicalName="HyperQBatch.Export.export_rest.xlsx" />
   </ItemGroup>
 
   <Import Project="..\CopyToLauncher.targets" />

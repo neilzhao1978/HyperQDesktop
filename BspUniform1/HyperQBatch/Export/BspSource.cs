@@ -252,19 +252,34 @@ namespace HyperQBatch.Export
     }
 
     /// <summary>
-    /// 绝对下降值高点 / 低点 and their times: the decline segment the Stress analyzer's engine
-    /// finds (HQHandler.GetRCQMaxInd / GetRCQMinInd), which the _bsp does not store. The
-    /// analyzer (HyperQAnalysis.exe and its engine) is loaded in-process from beside this exe, as
-    /// the launcher does; it is one instance, so files are read one at a time. Kept apart, and
-    /// not inlined, so that an export without these columns never loads the analyzer.
+    /// The stress values that need the analyzer's own data, which the _bsp does not store. The
+    /// analyzer (HyperQAnalysis.exe and its engine) is loaded in-process from beside this exe,
+    /// as the launcher does; it is one instance, so files are read one at a time. Kept apart,
+    /// and not inlined, so that an export without these columns never loads the analyzer.
+    /// - 绝对下降高点 / 低点 and their times (the launcher's old template): the decline the engine
+    ///   found (HQHandler.GetRCQMaxInd / GetRCQMinInd).
+    /// - 绝对下降值最高点电压 … 最低较最高点差值 (the 2026-11-09 template): in the engine's
+    ///   analysis window (RCQ.GetTimeFrame: from 100 s before exercise to 20 s after the heart
+    ///   rate reaches rest + 0.8 × (220 − age − rest), at most 20 s after recovery starts), on the
+    ///   trend the engine used (segments with noise RMS over 1.5 µV left out): the highest point
+    ///   and the lowest point after it, and the lowest point and the highest point before it.
+    ///   The engine's own 绝对下降值 is the largest such drop over every starting point.
     /// </summary>
     internal sealed class StressEngineValues
     {
+        private const float MaxNoise = 1.5f;     // engine config 69: a noisier segment is NaN
+        private const float NearZero = 0.001f;   // as HyperQTest: no data
         private static readonly object Lock = new object();
         public readonly string[] MaxVoltage = new string[12];
         public readonly string[] MaxTime = new string[12];
         public readonly string[] MinVoltage = new string[12];
         public readonly string[] MinTime = new string[12];
+        public readonly string[] PeakVoltage = new string[12];      // 绝对下降值最高点电压
+        public readonly string[] AfterPeakLow = new string[12];     // 绝对下降值最高点后最低点电压
+        public readonly string[] PeakDrop = new string[12];         // 绝对下降值最高较最低点差值
+        public readonly string[] LowVoltage = new string[12];       // 绝对下降值最低点电压
+        public readonly string[] BeforeLowPeak = new string[12];    // 绝对下降值最低点前最高点电压
+        public readonly string[] LowDrop = new string[12];          // 绝对下降值最低较最高点差值
 
         public static bool IsAvailable => File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "HyperQAnalysis.exe"));
 
@@ -284,8 +299,10 @@ namespace HyperQBatch.Export
         private static StressEngineValues ReadLocked(string bspPath)
         {
             // Read-only (isHistory = true): never writes the _bsp.
-            HyperQAnalysis.TestManager.GetInstance().Load(bspPath, true);
-            HyperQAnalysis.HQHandler handler = HyperQAnalysis.DataManager.GetInstance().HQHandler;
+            HyperQAnalysis.TestManager test = HyperQAnalysis.TestManager.GetInstance();
+            test.Load(bspPath, true);
+            HyperQAnalysis.DataManager data = HyperQAnalysis.DataManager.GetInstance();
+            HyperQAnalysis.HQHandler handler = data.HQHandler;
             StressEngineValues values = new StressEngineValues();
             for (int lead = 0; lead < 12; lead++)
             {
@@ -296,7 +313,168 @@ namespace HyperQBatch.Export
                 values.MinVoltage[lead] = min < 0 ? "0" : handler.GetRMSData(lead, min).ToString();
                 values.MinTime[lead] = (min * 10).ToString();
             }
+
+            int segments = handler.GetNumSegments();
+            Window window = Window.Of(data.HRHandler.GetNoisyHRData(), test.StartStress, test.StartRecovery,
+                data.HRHandler.GetAlgTargetHR(), segments);
+            for (int lead = 0; lead < 12; lead++)
+            {
+                float[] trend = Valid(handler.GetRMSData(lead), SafeNoise(handler, lead), segments);
+                values.FillWindowValues(lead, trend, window);
+            }
             return values;
+        }
+
+        private static float[] SafeNoise(HyperQAnalysis.HQHandler handler, int lead)
+        {
+            try
+            {
+                return handler.GetRMSNoiseData(lead);
+            }
+            catch (NullReferenceException)
+            {
+                return null;   // a test without noise data
+            }
+        }
+
+        // The trend as the engine sees it: NaN where there is no data or the noise is too high.
+        private static float[] Valid(float[] rms, float[] noise, int segments)
+        {
+            int n = Math.Min(segments, rms?.Length ?? 0);
+            float[] trend = new float[Math.Max(0, n)];
+            for (int i = 0; i < trend.Length; i++)
+            {
+                float v = rms[i];
+                bool noisy = noise != null && i < noise.Length && noise[i] > MaxNoise;
+                trend[i] = float.IsNaN(v) || v < NearZero || noisy ? float.NaN : v;
+            }
+            return trend;
+        }
+
+        private void FillWindowValues(int lead, float[] trend, Window w)
+        {
+            int last = Math.Min(w.EndSeg, trend.Length - 1);   // the engine's nadir range ends at endSeg, inclusive
+            if (!w.IsValid || trend.Length == 0)
+            {
+                return;
+            }
+            // The highest point (baselines are [startSeg, endSeg)) and the lowest point after it
+            // (nadirs are in exercise, [onsetSeg, endSeg]).
+            int peak = Extreme(trend, w.StartSeg, Math.Min(w.EndSeg - 1, trend.Length - 1), highest: true);
+            if (peak >= 0)
+            {
+                int low = Extreme(trend, Math.Max(peak, w.OnsetSeg), last, highest: false);
+                PeakVoltage[lead] = Fixed2(trend[peak]);
+                if (low >= 0)
+                {
+                    AfterPeakLow[lead] = Fixed2(trend[low]);
+                    PeakDrop[lead] = Fixed2(trend[peak] - trend[low]);
+                }
+            }
+            // The lowest point in exercise and the highest point before it.
+            int trough = Extreme(trend, w.OnsetSeg, last, highest: false);
+            if (trough >= 0)
+            {
+                int high = Extreme(trend, w.StartSeg, Math.Min(trough, w.EndSeg - 1), highest: true);
+                LowVoltage[lead] = Fixed2(trend[trough]);
+                if (high >= 0)
+                {
+                    BeforeLowPeak[lead] = Fixed2(trend[high]);
+                    LowDrop[lead] = Fixed2(trend[high] - trend[trough]);
+                }
+            }
+        }
+
+        /// <summary>The first highest (or lowest) valid point in [from, to], or -1.</summary>
+        private static int Extreme(float[] trend, int from, int to, bool highest)
+        {
+            int best = -1;
+            for (int i = Math.Max(0, from); i <= to && i < trend.Length; i++)
+            {
+                if (float.IsNaN(trend[i]))
+                {
+                    continue;
+                }
+                if (best < 0 || (highest ? trend[i] > trend[best] : trend[i] < trend[best]))
+                {
+                    best = i;
+                }
+            }
+            return best;
+        }
+
+        private static string Fixed2(float value)
+        {
+            return string.Format("{0:f2}", value);
+        }
+
+        /// <summary>
+        /// RCQ.GetTimeFrame of the Stress engine (AppType 101), as tools\StressTrace re-implements
+        /// it and checks against the engine: segments of 10 s.
+        /// </summary>
+        private struct Window
+        {
+            public int OnsetSeg, StartSeg, EndSeg;
+            public bool IsValid => EndSeg - StartSeg >= 2;
+
+            public static Window Of(float[] hr, int onset, int recovery, int mphr, int n)
+            {
+                Window w = new Window
+                {
+                    OnsetSeg = (int)Math.Floor(onset / 10.0 + 0.5),
+                    StartSeg = Math.Max(0, (int)Math.Floor((onset - 100) / 10.0 + 0.5))
+                };
+                if (recovery < onset)
+                {
+                    w.EndSeg = n;
+                    return w;
+                }
+                w.EndSeg = Math.Min(n, (int)Math.Floor((recovery + 20) / 10.0 + 0.5));
+                if (hr == null || mphr <= 0)
+                {
+                    return w;
+                }
+                // The window closes 20 s after the heart rate first reaches the target.
+                int last = Math.Min(n, (int)Math.Floor(recovery / 10.0 + 0.5));
+                double sum = 0;
+                int count = 0;
+                for (int i = 0; i < (int)Math.Floor(onset / 10.0) && i < hr.Length; i++)
+                {
+                    if (!float.IsNaN(hr[i]) && hr[i] > 0)
+                    {
+                        sum += hr[i];
+                        count++;
+                    }
+                }
+                if (count == 0)
+                {
+                    return w;
+                }
+                double restHr = sum / count;
+                double targetHr = restHr + 0.8 * (mphr - restHr);
+                int below = Math.Max(w.StartSeg, w.OnsetSeg);
+                for (int i = Math.Max(2, below); i < Math.Min(last, n - 2) && i + 2 < hr.Length; i++)
+                {
+                    float[] around = { hr[i - 2], hr[i - 1], hr[i], hr[i + 1], hr[i + 2] };
+                    Array.Sort(around);
+                    float median = around[2];
+                    float v = Math.Abs(hr[i] - median) > 5 ? median : hr[i];
+                    if (v < targetHr || float.IsNaN(v))
+                    {
+                        below = i;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+                if (below == last - 1)
+                {
+                    below++;
+                }
+                w.EndSeg = Math.Min(w.EndSeg, below + 2);
+                return w;
+            }
         }
     }
 
