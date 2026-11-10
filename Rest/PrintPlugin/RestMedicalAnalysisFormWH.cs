@@ -31,7 +31,6 @@ namespace PrintPlugin
     {
         private const string CONCLUSION_TITLE = "检查结论";
         private const string ADVICE_TITLE = "建议";
-        private const string SIGNERS_TITLE = "操作人员与报告医师";
         // The suggestion type that goes into 建议; every other type is a conclusion.
         private const string RECOMMENDATION_TYPE = "检查建议";
 
@@ -40,7 +39,6 @@ namespace PrintPlugin
         private TextBox txtRecommendations;
         private Button btnShowConclusions;
         private Button btnShowRecommendations;
-        private TableLayoutPanel signerFields;
         private SuggestionPicker _conclusionPicker;
         private SuggestionPicker _recommendationPicker;
         // Built with the 检查信息 card, once the report format is loaded.
@@ -90,12 +88,9 @@ namespace PrintPlugin
             TableLayoutPanel adviceCard = PrintFormStyle.CreateCard(this.Font, "grpRecommendations", ADVICE_TITLE,
                 BoxWithButton("recommendations", txtRecommendations, btnShowRecommendations));
 
-            // 操作人员 | 报告医师; the boxes go in once the 检查信息 fields exist (OnExamInfoBoxesCreated).
-            signerFields = PrintFormStyle.CreateFieldGrid("signerFields", 1, 50, 50);
-            TableLayoutPanel signerCard = PrintFormStyle.CreateCard(this.Font, "grpSigners", SIGNERS_TITLE, signerFields);
-            signerCard.Margin = Padding.Empty;
+            adviceCard.Margin = Padding.Empty;
 
-            return new Control[] { conclusionCard, adviceCard, signerCard };
+            return new Control[] { conclusionCard, adviceCard };
         }
 
         private static Button CreateSideButton(string name, string text)
@@ -125,10 +120,10 @@ namespace PrintPlugin
 
         // ---- 操作人员 and 报告医师 ----
 
-        // Shown under 建议 instead of in the 检查信息 card.
+        // 操作人员 is chosen with 选择操作人员 in its signature box, not typed in the 检查信息 card.
         protected override bool ShowOnExamInfoCard(ExamInfoField key)
         {
-            return key != ExamInfoField.Operator && key != ExamInfoField.Doctor;
+            return key != ExamInfoField.Operator;
         }
 
         // 操作人员签名 goes above the logged-in user's 报告医师签名.
@@ -166,21 +161,8 @@ namespace PrintPlugin
 
         protected override void OnExamInfoBoxesCreated()
         {
-            // 操作人员 under 建议 shows the name; it is chosen with 选择操作人员 in the 检查信息
-            // card, so the box is read-only. 报告医师 beside it is typed or filled from ENS.
-            signerFields.SuspendLayout();
-            TextBox operatorBox = ExamInfoBox(ExamInfoField.Operator);
-            if (operatorBox != null)
-            {
-                operatorBox.ReadOnly = true;
-                PrintFormStyle.AddField(signerFields, 0, 0, (ExamInfoCaption(ExamInfoField.Operator) ?? "操作人员") + ":", operatorBox);
-            }
-            TextBox doctorBox = ExamInfoBox(ExamInfoField.Doctor);
-            if (doctorBox != null)
-            {
-                PrintFormStyle.AddField(signerFields, 1, 0, (ExamInfoCaption(ExamInfoField.Doctor) ?? "报告医师") + ":", doctorBox);
-            }
-            signerFields.ResumeLayout(true);
+            // 操作人员's box stays off the form and holds the name chosen with 选择操作人员;
+            // 报告医师 is in the 检查信息 card.
             _operatorPicker?.Sync();
         }
     }
