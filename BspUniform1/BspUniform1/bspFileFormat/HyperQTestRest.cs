@@ -3,7 +3,7 @@ using EnumsNET;
 using MathNet.Numerics.Interpolation;
 using MathNet.Numerics.LinearAlgebra.Double;
 using RamerDouglasPeuckerNetV2;
-using RBush;
+// (RBush was imported here but never used.)
 using System;
 using System.Collections.Generic;
 using System.Linq;

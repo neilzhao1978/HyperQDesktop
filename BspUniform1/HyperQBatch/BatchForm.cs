@@ -42,6 +42,7 @@ namespace HyperQBatch
         private Label _stressHint;
         private Label _restHint;
         private Button _scan;
+        private Button _exportExcel;
         private Label _summary;
         private DataGridView _grid;
         private ProgressBar _progress;
@@ -114,6 +115,17 @@ namespace HyperQBatch
             _progress.Value = 0;
             _progressText.Text = "";
             UpdateButtons();
+        }
+
+        // ---------------------------------------------------------------- 导出Excel
+
+        /// <summary>The analysis results of the data folder into one xlsx (Export\ExportForm).</summary>
+        private void ShowExport()
+        {
+            using (Export.ExportForm form = new Export.ExportForm(_dataFolder.Text.Trim()))
+            {
+                form.ShowDialog(this);
+            }
         }
 
         // ---------------------------------------------------------------- running
@@ -282,6 +294,7 @@ namespace HyperQBatch
             bool running = _runner != null && _runner.IsRunning;
             _settingsPanel.Enabled = !running;
             _scan.Enabled = !running;
+            _exportExcel.Enabled = !running;
             _start.Enabled = !running && _jobs.Count > 0;
             _stop.Enabled = running;
             _openOutput.Enabled = Directory.Exists(_outputFolder.Text.Trim());
@@ -442,10 +455,13 @@ namespace HyperQBatch
             {
                 Dock = DockStyle.Fill, AutoSize = true, WrapContents = false, Padding = new Padding(20, 10, 20, 8), Margin = Padding.Empty
             };
-            _scan = new Button { Text = "重新扫描", AutoSize = true, MinimumSize = new Size(88, 28), Margin = new Padding(0, 0, 12, 0) };
+            _scan = new Button { Text = "重新扫描", AutoSize = true, MinimumSize = new Size(88, 28), Margin = new Padding(0, 0, 8, 0) };
             _scan.Click += (s, e) => Scan();
+            _exportExcel = new Button { Text = "导出Excel", AutoSize = true, MinimumSize = new Size(88, 28), Margin = new Padding(0, 0, 12, 0) };
+            _exportExcel.Click += (s, e) => ShowExport();
             _summary = new Label { AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
             scanLine.Controls.Add(_scan);
+            scanLine.Controls.Add(_exportExcel);
             scanLine.Controls.Add(_summary);
             layout.Controls.Add(scanLine, 0, 1);
 

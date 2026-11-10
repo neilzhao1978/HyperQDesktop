@@ -2,9 +2,15 @@
   <!--
     HyperQBatch: batch analysis and reports for a folder of recordings, a GUI over the
     analyzers' command-line tools (HyperQAnalysisCli / HyperQAnalysisRestCli and
-    HyperQReportCli / HyperQReportRestCli). It starts those as child processes and loads
-    none of their assemblies, so it needs no reference to the analyzers. Packaged as
-    System\ next to the launcher (CopyToLauncher.targets).
+    HyperQReportCli / HyperQReportRestCli). It starts those as child processes for the
+    analysis and the reports. Packaged as System\ next to the launcher (CopyToLauncher.targets).
+
+    导出Excel (2026-11-09, moved here from the launcher's BatchAnalyzer) reads the _bsp files
+    itself, with the launcher's own _bsp models (bspFileFormat, linked below, not copied), and
+    writes the columns of the launcher's templates (Resources\template.xlsx / template_rest.xlsx,
+    embedded below). Four stress column groups (绝对下降值高点/低点 and their times) come from the
+    Stress analyzer's engine, loaded in-process from HyperQAnalysis.exe beside this exe (the
+    launcher folder), so the tool is x86 and references that project without copying it.
   -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -18,10 +24,47 @@
     <Company>B.S.P.</Company>
     <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
     <ApplicationIcon>HyperQBatch.ico</ApplicationIcon>
+    <PlatformTarget>x86</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <!-- CS0436: PublicClass.CalculationDate is linked here and also in HyperQAnalysis; ours is used. -->
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <Reference Include="System.Configuration" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+
+  <!-- The same versions as the launcher: at run time this exe uses the launcher folder's DLLs. -->
+  <ItemGroup>
+    <PackageReference Include="alglib.net" Version="3.19.0" />
+    <PackageReference Include="Enums.NET" Version="4.0.1" />
+    <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
+    <PackageReference Include="NPOI" Version="2.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RamerDouglasPeuckerNetV2\RamerDouglasPeuckerNetV2.csproj" />
+    <!-- Engine columns only; loaded from the launcher folder, never copied here. -->
+    <ProjectReference Include="..\..\HyperQStress\HyperQAnalysis\HyperQAnalysis.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <!-- The launcher's _bsp models, shared as source. -->
+  <ItemGroup>
+    <Compile Include="..\BspUniform1\bspFileFormat\HyperQTest.cs" Link="BspModel\HyperQTest.cs" />
+    <Compile Include="..\BspUniform1\bspFileFormat\HyperQTestRest.cs" Link="BspModel\HyperQTestRest.cs" />
+    <Compile Include="..\BspUniform1\bspFileFormat\LeadName.cs" Link="BspModel\LeadName.cs" />
+    <Compile Include="..\BspUniform1\bspFileFormat\CalculationDate.cs" Link="BspModel\CalculationDate.cs" />
+    <Compile Include="..\BspUniform1\bspFileFormat\Conclution.cs" Link="BspModel\Conclution.cs" />
+    <Compile Include="..\BspUniform1\WaveTools\DentAreaCalculator.cs" Link="BspModel\DentAreaCalculator.cs" />
+  </ItemGroup>
+
+  <!-- The column layout of the export: the launcher's two templates. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\BspUniform1\Resources\template.xlsx" Link="Export\template.xlsx" LogicalName="HyperQBatch.Export.template.xlsx" />
+    <EmbeddedResource Include="..\BspUniform1\Resources\template_rest.xlsx" Link="Export\template_rest.xlsx" LogicalName="HyperQBatch.Export.template_rest.xlsx" />
   </ItemGroup>
 
   <Import Project="..\CopyToLauncher.targets" />
