@@ -5,3 +5,8 @@
 /*.png
 # StressTrace build output (engine DLLs copied by Build-StressTrace.ps1)
 /HyperQStress/tools/StressTrace/bin/
+# Python (HyperqEngine)
+__pycache__/
+*.pyc
+.venv/
+venv/
