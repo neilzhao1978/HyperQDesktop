@@ -415,6 +415,7 @@ namespace HyperQAnalysis
 		public void UpdateHQSummary()
 		{
 			_handlerGUIHQ.UpdateHQSummary(out var hqResult, out var positiveLeads, out var description, out var resultLabelColor);
+			string leadFindings = _handlerGUIHQ.GetLeadFindingsText();
 			if (base.InvokeRequired)
 			{
 				Invoke((Action)delegate
@@ -423,6 +424,7 @@ namespace HyperQAnalysis
 					patientTestInfoControl.Result.HQResult = hqResult;
 					patientTestInfoControl.Result.HQDescription = description;
 					patientTestInfoControl.Result.HQPositiveLeads = positiveLeads;
+					patientTestInfoControl.LeadFindings = leadFindings;
 				});
 			}
 			else
@@ -431,6 +433,7 @@ namespace HyperQAnalysis
 				patientTestInfoControl.Result.HQResult = hqResult;
 				patientTestInfoControl.Result.HQDescription = description;
 				patientTestInfoControl.Result.HQPositiveLeads = positiveLeads;
+				patientTestInfoControl.LeadFindings = leadFindings;
 			}
 		}
 

@@ -80,6 +80,45 @@ namespace HyperQAnalysis.UI
 			return true;
 		}
 
+		// The main window's 检查结果 line (2026-11-15): only the leads, no HyperQ conclusion
+		// ("HyperQ重大变化" and the like):
+		//   阳性导联：I, III, aVL (3)    临界导联：V5 (1)
+		// or 无阳性或临界导联. 阳性 is the lead status (red); 临界 the graphs' orange rule
+		// (RMSGraph.IsSignificantReduction on a lead that is not Positive), computed here so the
+		// line does not depend on the graphs having been drawn first.
+		public string GetLeadFindingsText()
+		{
+			List<string> positive = new List<string>();
+			List<string> borderline = new List<string>();
+			for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
+			{
+				string leadName = BSPAppSettings.LEAD_NAMES[i];
+				if (_hqHandler.GetRMSStatus(i) == BaseDataHandler.LEAD_STATUS.Positive)
+				{
+					positive.Add(leadName);
+				}
+				else if (_hqHandler.GetRMSData(i) != null
+					&& RMSGraph.IsSignificantReduction(_hqHandler.GetRCQDiff(i), _hqHandler.GetRCQRel(i), _hqHandler.GetMinRelReduction, _hqHandler.GetMinAbsReduction))
+				{
+					borderline.Add(leadName);
+				}
+			}
+			if (positive.Count == 0 && borderline.Count == 0)
+			{
+				return "无阳性或临界导联";
+			}
+			List<string> parts = new List<string>();
+			if (positive.Count > 0)
+			{
+				parts.Add("阳性导联：" + string.Join(", ", positive) + " (" + positive.Count + ")");
+			}
+			if (borderline.Count > 0)
+			{
+				parts.Add("临界导联：" + string.Join(", ", borderline) + " (" + borderline.Count + ")");
+			}
+			return string.Join("    ", parts);
+		}
+
 		public void UpdateHQSummary(out string hqResult, out string positiveLeadsText, out string hqDescription, out Color hqResultLabelColor)
 		{
 			hqResultLabelColor = SystemColors.ControlText;

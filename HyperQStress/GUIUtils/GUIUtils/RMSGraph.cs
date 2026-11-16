@@ -39,6 +39,8 @@ namespace GUIUtils
 		private static readonly Color SLOPE_MIN_COLOR = Color.RoyalBlue;
 		private static readonly Color SLOPE_MIN_TIME_COLOR = Color.Teal;
 		private static readonly Color SLOPE_VALUE_COLOR = Color.DarkMagenta;
+		private static readonly Color SLOPE_ABS_DROP_COLOR = Color.SaddleBrown;
+		private static readonly Color SLOPE_REL_DROP_COLOR = Color.DarkGreen;
 		private bool _dragging;
 		private bool _hasSelection;
 		private int _dragStartX;
@@ -208,6 +210,16 @@ namespace GUIUtils
 			base.PlotAreaBackground = null;
 		}
 
+		// The 临界 (orange) rule: the drop, rounded to 0.1 µV, and the relative drop both reach
+		// HQ_SIGNIFICANT_REDUCTION times the positive thresholds. A lead counts as 临界 when this
+		// holds and it is not Positive (BSPGraph.GetColor). Shared with the main window's 检查结果
+		// line (HQGUIHandler.GetLeadFindingsText), which must not depend on the graphs being drawn.
+		public static bool IsSignificantReduction(float diff, float rel, float minRelReduction, float minAbsReduction)
+		{
+			string diffText = NumberConverter.Display(Math.Abs(diff), 1, round: true);
+			return decimal.TryParse(diffText, out var parsedDiff) && (float)parsedDiff >= BSPConfig.SignificantReductionThr * minAbsReduction && rel >= BSPConfig.SignificantReductionThr * minRelReduction;
+		}
+
 		public void UpdateDiffRelLabel(float diff, float rel, float minRelReduction, float minAbsReduction)
 		{
 			if (float.IsNaN(diff) && float.IsNaN(rel))
@@ -216,7 +228,7 @@ namespace GUIUtils
 			}
 			StringBuilder labelBuilder = new StringBuilder();
 			string diffText = NumberConverter.Display(Math.Abs(diff), 1, round: true);
-			isSignificantReduction = decimal.TryParse(diffText, out var parsedDiff) && (float)parsedDiff >= BSPConfig.SignificantReductionThr * minAbsReduction && rel >= BSPConfig.SignificantReductionThr * minRelReduction;
+			isSignificantReduction = IsSignificantReduction(diff, rel, minRelReduction, minAbsReduction);
 			if (float.IsNaN(diff))
 			{
 				labelBuilder.Append(Resource.NoReduction);
@@ -827,10 +839,12 @@ namespace GUIUtils
 		}
 
 		// Slope readout of a left-button drag: the selected band, the highest (red) and lowest
-		// (blue) point with a line between them, and a box with five values, each in its colour:
-		// max voltage, its time, min voltage, its time, and
+		// (blue) point with a line between them, and a box with seven values, each in its colour:
+		// max voltage, its time, min voltage, its time,
 		// slope = (max - min) / (time of max - time of min), in μV/min
-		// (negative when the maximum comes before the minimum, i.e. the HF-QRS falls).
+		// (negative when the maximum comes before the minimum, i.e. the HF-QRS falls), and
+		// 绝对下降 = earlier point - later point (μV), 相对下降 = that / earlier point (%),
+		// positive for a fall, negative for a rise.
 		private void DrawSlopeSelection(Graphics g)
 		{
 			if (!GetPlotBounds(out var plotLeft, out var plotRight, out var plotTop, out var plotBottom))
@@ -878,24 +892,36 @@ namespace GUIUtils
 			g.DrawEllipse(Pens.White, maxPt.X - 3, maxPt.Y - 3, 7, 7);
 			g.DrawEllipse(Pens.White, minPt.X - 3, minPt.Y - 3, 7, 7);
 			string slopeText;
+			string absDropText;
+			string relDropText;
 			if (maxTime == minTime)
 			{
-				slopeText = "--";
+				slopeText = absDropText = relDropText = "--";
 			}
 			else
 			{
 				double slope = (maxVal - minVal) / ((double)(maxTime - minTime) / 60.0);
 				slopeText = slope.ToString("0.00", CultureInfo.InvariantCulture) + " " + SZ_MicroVolt + "/min";
+				// 绝对下降 / 相对下降 (2026-11-15): the fall from the earlier of the two points to the
+				// later one, and that fall as a share of the earlier value. A falling trend
+				// (negative slope) gives positive values, a rising one negative.
+				double earlier = (maxTime < minTime) ? maxVal : minVal;
+				double later = (maxTime < minTime) ? minVal : maxVal;
+				double drop = earlier - later;
+				absDropText = drop.ToString("0.00", CultureInfo.InvariantCulture) + " " + SZ_MicroVolt;
+				relDropText = (earlier > 0.0) ? ((drop / earlier * 100.0).ToString("0.0", CultureInfo.InvariantCulture) + " %") : "--";
 			}
-			string[] lines = new string[5]
+			string[] lines = new string[7]
 			{
 				"最大电压: " + maxVal.ToString("0.00", CultureInfo.InvariantCulture) + " " + SZ_MicroVolt,
 				"最大电压时间: " + FormatHoverTime(maxTime),
 				"最小电压: " + minVal.ToString("0.00", CultureInfo.InvariantCulture) + " " + SZ_MicroVolt,
 				"最小电压时间: " + FormatHoverTime(minTime),
-				"斜率: " + slopeText
+				"斜率: " + slopeText,
+				"绝对下降: " + absDropText,
+				"相对下降: " + relDropText
 			};
-			Color[] colors = new Color[5] { SLOPE_MAX_COLOR, SLOPE_MAX_TIME_COLOR, SLOPE_MIN_COLOR, SLOPE_MIN_TIME_COLOR, SLOPE_VALUE_COLOR };
+			Color[] colors = new Color[7] { SLOPE_MAX_COLOR, SLOPE_MAX_TIME_COLOR, SLOPE_MIN_COLOR, SLOPE_MIN_TIME_COLOR, SLOPE_VALUE_COLOR, SLOPE_ABS_DROP_COLOR, SLOPE_REL_DROP_COLOR };
 			float lineHeight = 0f;
 			float textWidth = 0f;
 			for (int i = 0; i < lines.Length; i++)

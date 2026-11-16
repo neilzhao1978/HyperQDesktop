@@ -10,7 +10,7 @@ namespace HyperQAnalysis.UI.Controls
 	//   row 0  ID, 姓名, 年龄, 性别, 检查时间, 当前用户 (the launcher login, 2026-11-15)
 	//   row 1  医院名称, 申请科室, 门诊号, 住院号, 病床号
 	//   row 2  身高, 体重, 运动方案, 运动持续时间, 最大心率, 高频QRS时限
-	//   row 3  检查结果 (HyperQ result, description and positive leads on one line)
+	//   row 3  检查结果 (the positive and 临界 leads only, since 2026-11-15)
 	// TestPatientInfoControl and HQResultControl stay hidden: they keep their properties for
 	// HyperQWin and their named labels for the print summary, which copies text by name.
 	public class InfoControl : UserControl
@@ -122,12 +122,28 @@ namespace HyperQAnalysis.UI.Controls
 			label.UseMnemonic = false;
 		}
 
+		// 检查结果 shows only the positive and 临界 leads (2026-11-15), no HyperQ conclusion such
+		// as HyperQ重大变化 (HQGUIHandler.GetLeadFindingsText). The hidden HQResultControl still
+		// holds the conclusion for the code that reads it. The printed summary page and the
+		// report CLI copy this label by name.
+		private string leadFindings = string.Empty;
+
+		public string LeadFindings
+		{
+			get => leadFindings;
+			set
+			{
+				leadFindings = value ?? string.Empty;
+				UpdateResultSummary();
+			}
+		}
+
 		private void UpdateResultSummary()
 		{
-			string text = string.Join("   ", new[] { Result.HQResult.Trim(), Result.HQDescription.Trim(), Result.HQPositiveLeads.Trim() });
-			resultSummary.Text = text.Replace("\r", " ").Replace("\n", " ").Trim();
+			string text = leadFindings.Replace("\r", " ").Replace("\n", " ").Trim();
+			resultSummary.Text = text;
 			resultSummary.ForeColor = Result.ResultColor;
-			valueToolTip.SetToolTip(resultSummary, text.Trim());
+			valueToolTip.SetToolTip(resultSummary, text);
 		}
 
 		private void PaintRowSeparator(object sender, TableLayoutCellPaintEventArgs e)
@@ -145,6 +161,7 @@ namespace HyperQAnalysis.UI.Controls
 		public void InitLabels()
 		{
 			PatientName = PatientId = DisplayName = ExaminationTime = string.Empty;
+			leadFindings = string.Empty;
 			Info.InitLabels();
 			Result.InitLabels();
 			UpdateResultSummary();

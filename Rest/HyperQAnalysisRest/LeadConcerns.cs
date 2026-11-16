@@ -76,6 +76,34 @@ namespace HyperQAnalysisRest
 			});
 		}
 
+		// The main window's 检查结果 line (2026-11-15): only the leads, no HyperQ conclusion and no
+		// 噪声导联: "一级关注：V2, V3 (2)    二级关注：aVR (1)" (a part only when it has leads), or
+		// 无阳性或临界导联; empty without lead results. 一级关注 / 二级关注 are Rest's 阳性 / 临界 (the
+		// print form's 心肌缺血程度 counts them so). Stress's line is the same with its own leads.
+		public static string Findings()
+		{
+			if (LeadResults().Count == 0)
+			{
+				return string.Empty;
+			}
+			List<string> primary = PrimaryLeads();
+			List<string> secondary = SecondaryLeads();
+			if (primary.Count == 0 && secondary.Count == 0)
+			{
+				return "无阳性或临界导联";
+			}
+			List<string> parts = new List<string>();
+			if (primary.Count > 0)
+			{
+				parts.Add(PrimaryCaption + "：" + string.Join(", ", primary) + " (" + primary.Count + ")");
+			}
+			if (secondary.Count > 0)
+			{
+				parts.Add(SecondaryCaption + "：" + string.Join(", ", secondary) + " (" + secondary.Count + ")");
+			}
+			return string.Join("    ", parts);
+		}
+
 		private static string Part(string caption, List<string> leads)
 		{
 			return caption + "：" + ((leads.Count == 0) ? None : string.Join(", ", leads));
