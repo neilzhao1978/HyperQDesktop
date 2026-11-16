@@ -133,17 +133,27 @@ namespace HyperqEngine
             int blockLength = preprocess.BlockLength;
             int history = preprocess.History;
             int blockIndex = 0;
-            foreach (Preprocess.Block block in preprocess.Run(data))
+            IEnumerator<Preprocess.Block> blocks = preprocess.Run(data).GetEnumerator();
+            while (true)
             {
+                bool more;
+                using (Profile.Stage("preprocess")) more = blocks.MoveNext();
+                if (!more) break;
+                Preprocess.Block block = blocks.Current;
                 double[][] detect = block.Det;
                 byte[][] sat = block.Sat;
                 // 1. R waves: detect per lead, then merge the leads.
                 var allPeaks = new List<int>();
                 var candidates = new int[Leads.Count];
-                for (int lead = 0; lead < Leads.Count; lead++)
+                using (Profile.Stage("peak detection"))
                 {
-                    allPeaks.AddRange(PeakDetection.Detect(detect[lead], sat[lead], peakParams, thresholds[lead], emgNum, emgDen));
-                    candidates[lead] = thresholds[lead].Candidates;
+                    var leadPeaks = new List<int>[Leads.Count];
+                    Workers.ForEach(Leads.Count, lead =>
+                    {
+                        leadPeaks[lead] = PeakDetection.Detect(detect[lead], sat[lead], peakParams, thresholds[lead], emgNum, emgDen);
+                        candidates[lead] = thresholds[lead].Candidates;
+                    });
+                    for (int lead = 0; lead < Leads.Count; lead++) allPeaks.AddRange(leadPeaks[lead]);
                 }
                 allPeaks.Sort();
                 List<int> merged = allPeaks;
@@ -163,21 +173,24 @@ namespace HyperqEngine
                     continue;
                 }
                 // 2. Align, 3. classify, 4. average.
-                int[] aligned = align.AlignComplexes(detect, sat, rWaves);
+                int[] aligned;
+                using (Profile.Stage("align")) aligned = align.AlignComplexes(detect, sat, rWaves);
                 int[] correlatedLeads, beatClass;
-                double[][] corr = classify.Build(detect, sat, rWaves, aligned, blockIndex, blockLength, align.First, Roi0, Roi1, candidates,
+                double[][] corr;
+                using (Profile.Stage("classify")) corr = classify.Build(detect, sat, rWaves, aligned, blockIndex, blockLength, align.First, Roi0, Roi1, candidates,
                                                  out correlatedLeads, out beatClass);
                 var segs = new SegOut[Leads.Count];
                 var correction = new double[rWaves.Length];
                 for (int j = 0; j < rWaves.Length; j++) correction[j] = align.CorrRing[(align.Head + j) % AlignState.CorrRingSize];
-                for (int lead = 0; lead < Leads.Count; lead++)
-                {
-                    int beats = leadAverages[lead].Build(block.Avg[lead], sat[lead], rWaves, correlatedLeads, corr[lead], correction, blockIndex);
-                    classify.SegCount[lead] = beats;
-                    segs[lead] = leadAverages[lead].Segment(blockIndex);
-                }
+                using (Profile.Stage("average"))
+                    Workers.ForEach(Leads.Count, lead =>
+                    {
+                        int beats = leadAverages[lead].Build(block.Avg[lead], sat[lead], rWaves, correlatedLeads, corr[lead], correction, blockIndex);
+                        classify.SegCount[lead] = beats;
+                        segs[lead] = leadAverages[lead].Segment(blockIndex);
+                    });
                 // 5. QRS window, 6. heart rate, 7. stress HQ envelope.
-                DetectMarkers(segs, blockIndex);
+                using (Profile.Stage("QRS window")) DetectMarkers(segs, blockIndex);
                 if (!align.First) for (int j = 0; j < beatClass.Length; j++) beatClass[j] = BeatClass.Normal;
                 double hr, noisyHr;
                 heartRate.Calc(rWaves, beatClass, out hr, out noisyHr);
@@ -186,6 +199,7 @@ namespace HyperqEngine
                 result.HasHq = true;
                 result.Hq = new double[Leads.Count][];
                 if (computeHq)
+                    using (Profile.Stage("HQ envelope"))
                     for (int lead = 0; lead < Leads.Count; lead++)
                         if (RoiOk && segs[lead].OkB) result.Hq[lead] = IcmiStress.HqEnvelope(segs[lead].AvgB, Roi0, Roi1, K);
                 align.Head = (align.Head + rWaves.Length) % AlignState.CorrRingSize;

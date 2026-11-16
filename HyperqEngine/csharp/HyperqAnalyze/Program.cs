@@ -23,7 +23,11 @@ namespace HyperqEngine
   or a Schiller rest recording (metadata .xml with the same-name .ful beside it).
   Default settings are those of analyze/config.py in the Python tool.
 
-Options (for validation against _bsp files written with other site settings):
+Options:
+  --threads N          CPU threads for the per-lead work (default: all logical processors; 1 = one thread).
+                       The output is the same for every N.
+
+Options for validation against _bsp files written with other site settings:
   --set Name=Value     override a RestTestHistory / StressTestHistory value, e.g. --set MaxQRS=110
   --protocol Text      Stress AnalysisTestInfo.Protocol (default empty)
   --selfcheck          compare the computed Hilbert low-pass with the dumped runtime coefficients and exit";
@@ -44,6 +48,13 @@ Options (for validation against _bsp files written with other site settings):
                     cfg.Set(kv[0], N.ParseDouble(kv[1]));
                 }
                 else if (a == "--protocol" && i + 1 < args.Length) cfg.StressProtocol = args[++i];
+                else if (a == "--threads" && i + 1 < args.Length)
+                {
+                    int threads;
+                    if (!int.TryParse(args[++i], NumberStyles.None, CultureInfo.InvariantCulture, out threads) || threads < 1)
+                    { Console.Error.WriteLine(Usage); return 2; }
+                    Workers.Threads = threads;
+                }
                 else if (a.StartsWith("--", StringComparison.Ordinal)) { Console.Error.WriteLine(Usage); return 2; }
                 else if (src == null) src = a;
                 else if (outp == null) outp = a;
@@ -58,7 +69,8 @@ Options (for validation against _bsp files written with other site settings):
             try
             {
                 BspDocument doc = Analyzer.Analyze(src, cfg);
-                doc.Write(outp);
+                using (Profile.Stage("write _bsp")) doc.Write(outp);
+                Profile.Report();
                 Console.WriteLine("{0} → {1}（{2}，{3} 秒）", src, outp, doc.TestType,
                     (sw.Elapsed.TotalSeconds).ToString("0.0", CultureInfo.InvariantCulture));
                 return 0;

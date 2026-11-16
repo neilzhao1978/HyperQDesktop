@@ -131,22 +131,27 @@ namespace HyperqEngine
         }
 
         /// <summary>Which original analyzer reads the file: Edan by exerciseTime (first number &gt; 0 = Stress); Schiller is Rest only.</summary>
-        public static string DetectApp(string path)
+        /// <param name="header">The Edan header, read once here and used again by LoadInput; null for a Schiller file.</param>
+        public static string DetectApp(string path, out EdanInput.Header header)
         {
+            header = null;
             if (EdanInput.IsEdanFile(path))
             {
-                EdanInput.Header h = EdanInput.ReadHeader(path);
-                return h.Exercise != null && h.Exercise[0] > 0 ? "Stress" : "Rest";
+                using (Profile.Stage("input: header")) header = EdanInput.ReadHeader(path);
+                return header.Exercise != null && header.Exercise[0] > 0 ? "Stress" : "Rest";
             }
             return "Rest";
         }
 
-        public static Input LoadInput(string path, string app)
+        /// <param name="header">From DetectApp: the Edan header (the file is not read a second time), or null for Schiller.</param>
+        public static Input LoadInput(string path, string app, EdanInput.Header header)
         {
-            if (EdanInput.IsEdanFile(path))
+            if (header != null)
             {
-                TestMeta meta = EdanInput.Parse(path, app);
-                float[][] data = EdanInput.Transform(EdanInput.ReadXml(path), app == "Stress");
+                TestMeta meta = EdanInput.Parse(path, app, header);
+                float[][] measured = EdanInput.ReadXml(path);
+                float[][] data;
+                using (Profile.Stage("input: 8 -> 12 leads")) data = EdanInput.Transform(measured, app == "Stress");
                 return new Input { Device = "Edan", Data = data, EnergyFactor = EdanInput.EnergyFactor, Meta = meta };
             }
             if (app != "Rest") throw new NotSupportedException("Schiller stress recordings are not supported");
@@ -233,8 +238,10 @@ namespace HyperqEngine
         {
             DateTime clock = nowIn ?? DateTime.Now;
             DateTime now = new DateTime(clock.Year, clock.Month, clock.Day, clock.Hour, clock.Minute, clock.Second);
-            string app = DetectApp(path);
-            Input src = LoadInput(path, app);
+            EdanInput.Header header;
+            string app = DetectApp(path, out header);
+            Input src;
+            using (Profile.Stage("read input")) src = LoadInput(path, app, header);
             TestMeta meta = src.Meta;
             if (meta.Age == null) throw new InvalidOperationException("The file header has no age or birth date");
             return app == "Rest" ? Rest(src, meta, now, cfg) : Stress(src, meta, now, cfg);

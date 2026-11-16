@@ -239,9 +239,9 @@ namespace HyperqEngine
         }
 
         /// <summary>app: the original analyzer that reads the file, "Rest" or "Stress".</summary>
-        public static TestMeta Parse(string path, string app)
+        /// <param name="header">ReadHeader(path), read once by Analyzer.DetectApp.</param>
+        public static TestMeta Parse(string path, string app, Header header)
         {
-            Header header = ReadHeader(path);
             DateTime start = header.StartTime ?? TrimMs(File.GetCreationTime(path));
             DateTime? birth = (header.HasAge && header.Age > 0) ? AddYears(start, -header.Age) : header.BirthDate;
             var meta = new TestMeta
@@ -290,10 +290,13 @@ namespace HyperqEngine
         /// <summary><c>XmlFile.ReadFile</c>: (8, n) raw digit values (I, II, V1–V6); stops at the first <c>derivation</c>.</summary>
         public static float[][] ReadXml(string path)
         {
-            string text = File.ReadAllText(path, new UTF8Encoding(false, false));
+            string text;
+            using (Profile.Stage("input: read text")) text = File.ReadAllText(path, new UTF8Encoding(false, false));
+            IDisposable scan = Profile.Stage("input: find sequences");
             int stop = text.IndexOf("<derivation", StringComparison.Ordinal);
             if (stop >= 0) text = text.Substring(0, stop);
             var leads = new float[MeasuredLeads][];
+            var found = new List<Tuple<int, int, int>>();       // (lead, digits start, digits end) in file order
             int pos = 0;
             while (true)
             {
@@ -312,11 +315,17 @@ namespace HyperqEngine
                     {
                         int digitsTagEnd = text.IndexOf('>', digitsStart);
                         int digitsEnd = text.IndexOf("</digits>", digitsTagEnd + 1, StringComparison.Ordinal);
-                        if (digitsTagEnd >= 0 && digitsEnd >= 0 && digitsEnd <= seqEnd) leads[leadIndex] = ParseDigits(text, digitsTagEnd + 1, digitsEnd);
+                        if (digitsTagEnd >= 0 && digitsEnd >= 0 && digitsEnd <= seqEnd) found.Add(Tuple.Create(leadIndex, digitsTagEnd + 1, digitsEnd));
                     }
                 }
                 pos = seqEnd + "</sequence>".Length;
             }
+            if (scan != null) scan.Dispose();
+            // Parse the digit lists in parallel; in file order a later sequence of the same lead replaces an earlier one.
+            var parsed = new float[found.Count][];
+            using (Profile.Stage("input: parse digits"))
+                Workers.ForEach(found.Count, i => parsed[i] = ParseDigits(text, found[i].Item2, found[i].Item3));
+            for (int i = 0; i < found.Count; i++) leads[found[i].Item1] = parsed[i];
             var missing = new List<string>();
             for (int i = 0; i < MeasuredLeads; i++) if (leads[i] == null) missing.Add(Codes[i]);
             if (missing.Count > 0) throw new InvalidDataException("XML is missing leads: " + string.Join(", ", missing));

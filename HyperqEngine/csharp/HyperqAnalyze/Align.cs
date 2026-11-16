@@ -319,7 +319,7 @@ namespace HyperqEngine
         public int[] AlignComplexes(double[][] bufs, byte[][] sats, int[] rWaves)
         {
             AlignParams p = Aligners[0].P;
-            for (int i = 0; i < Aligners.Length; i++) Aligners[i].SetData(bufs[p.Leads[i]]);
+            Workers.ForEach(Aligners.Length, i => Aligners[i].SetData(bufs[p.Leads[i]]));
             var aligned = new int[rWaves.Length];
             for (int j = 0; j < rWaves.Length; j++)
             {
@@ -344,15 +344,17 @@ namespace HyperqEngine
                 var positions = new int[Aligners.Length];
                 var corrections = new double[Aligners.Length];
                 var values = new double[Aligners.Length];
-                for (int i = 0; i < Aligners.Length; i++)
+                // The beats go in order (each one updates the templates), but the alignment leads of one beat are independent.
+                int beat = j;
+                Workers.ForEach(Aligners.Length, i =>
                 {
-                    int rWave = rWaves[j];
+                    int rWave = rWaves[beat];
                     double correction, value;
                     Aligners[i].Align(sats[p.Leads[i]], ref rWave, out correction, out value);
                     positions[i] = rWave;
                     corrections[i] = correction;
                     values[i] = value;
-                }
+                });
                 // The lead with the best match decides the beat's position.
                 double bestValue;
                 int bestLead;
@@ -362,7 +364,9 @@ namespace HyperqEngine
                 if (bestValue > p.AlignedThr)
                 {
                     aligned[j] = 1;
-                    for (int i = 0; i < Aligners.Length; i++) Aligners[i].UpdateTemplate(sats[p.Leads[i]], rWaves[j], corrections[bestLead]);
+                    int beatPos = rWaves[j];
+                    double bestCorrection = corrections[bestLead];
+                    Workers.ForEach(Aligners.Length, i => Aligners[i].UpdateTemplate(sats[p.Leads[i]], beatPos, bestCorrection));
                     CorrRing[slot] = corrections[bestLead];
                 }
                 else

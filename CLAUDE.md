@@ -111,12 +111,23 @@ The top-level `BspUniform1\*.cs` and `BspUniform1\BspUniform1.csproj` (FreeSql/D
 ## HyperqEngine C# port (2026-11-15)
 
 `HyperqEngine\csharp\HyperqEngine.sln` ports the Python tool in `HyperqEngine\analyze\` to C#: .NET Framework 4.8,
-x86, C# 7.3, no NuGet packages. Details are in `HyperqEngine\csharp\README.md`.
+**x64** (the only x64 solution in the suite, since 2026-11-16; build with `-p:Platform=x64`, output
+`bin\x64\Release\net48`; it needs 64-bit Windows), C# 7.3, no NuGet packages. Details are in `HyperqEngine\csharp\README.md`.
 - **`HyperqAnalyze.exe <input.xml> <out_bsp>`**: the Python tool's command line and defaults (`analyze\config.py`).
   Edan rest/stress is told apart by `exerciseTime`; a Schiller rest recording needs its `.ful` beside the XML.
   Rest `_bsp`: UTF-8 with BOM, one attribute per line; Stress: one line per element, no BOM. A single file: the
-  engine parameter snapshots in `HyperqEngine\fixtures\` are embedded. About 2.5 s per rest and 7 s per stress
-  recording.
+  engine parameter snapshots in `HyperqEngine\fixtures\` are embedded.
+  - **Threads (2026-11-16):** the per-lead work (preprocessing, peak detection, classification, averaging, the
+    alignment leads, XML digit parsing) runs on all cores (`Workers.ForEach`); `--threads N` limits it, `1` = one
+    thread. Output and error messages are byte-identical for every N (checked at 1, 4 and 16 on the 38 test XMLs).
+    i9-14900KF, x64: a rest recording 0.54 s (1.73 s single-threaded), a 44 MB stress recording 1.98 s (9.84 s).
+  - **x64 (2026-11-16):** 26-29 % faster than the former x86 build (x87 vs SSE2 for the float32 rounding points) and
+    byte-identical on all test files. A measured Go port of the hottest kernel was no faster than C# x64; see the
+    README's x64 section.
+    `HQ_PROFILE=1` prints the time per stage. The Edan header is read once (`DetectApp` passes it to `LoadInput`);
+    the rest of reading the XML is sequential by nature.
+  - **Names (2026-11-16):** no bare numbers: engine parameters are `F[Param.Name]` (`EngineParams.cs`), codes are
+    in `ResultCodes.cs`, fixed thresholds are named `const`s.
   - `--set Name=Value` overrides a `RestTestHistory` / `StressTestHistory` value and the engine parameter it feeds
     (as `BSPAppSettings.SetPropertyToEngine`), `--protocol` sets the Stress protocol; both only to reproduce `_bsp`
     files written under other site settings.

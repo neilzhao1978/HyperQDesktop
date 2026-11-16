@@ -403,8 +403,11 @@ namespace HyperqEngine
         private static double[][] _interp;
 
         /// <summary>64 phases × 8 taps of a 512-tap low-pass, each phase normalised: fractional-delay interpolators.</summary>
+        private static readonly object InterpLock = new object();
+
         private static double[][] InterpMatrix()
         {
+            lock (InterpLock)
             if (_interp == null)
             {
                 double[] prototype = BuildFir(InterpTaps, 0.0, InterpCutoff);

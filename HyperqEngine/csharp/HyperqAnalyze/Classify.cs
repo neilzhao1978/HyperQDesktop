@@ -479,7 +479,8 @@ namespace HyperqEngine
             int offset = first ? block * blockLen : -1;
             var corr = new double[Leads.Count][];
             var validLead = new bool[Leads.Count];
-            for (int lead = 0; lead < Leads.Count; lead++)
+            // Each lead's examiner has its own state; ValidLead reads the counts of the previous block only.
+            Workers.ForEach(Leads.Count, lead =>
             {
                 ExamineComplexes examiner = Examiners[lead];
                 examiner.Roi0 = roi0;
@@ -488,7 +489,7 @@ namespace HyperqEngine
                 corr[lead] = (double[])leadCorr.Clone();
                 validLead[lead] = ValidLead(lead, leadCorr, beatCount, candidates[lead]);
                 ArrCount[lead] = 0;
-            }
+            });
             int validLeads = 0;
             foreach (bool v in validLead) if (v) validLeads++;
             int alignedSum = 0;

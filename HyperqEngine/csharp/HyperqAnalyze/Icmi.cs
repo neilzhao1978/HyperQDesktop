@@ -92,7 +92,7 @@ namespace HyperqEngine
 
         public Fft Fft512
         {
-            get { return _fft ?? (_fft = new Fft(HqWeight.Length, FftCos, FftSin)); }
+            get { lock (this) return _fft ?? (_fft = new Fft(HqWeight.Length, FftCos, FftSin)); }
         }
     }
 

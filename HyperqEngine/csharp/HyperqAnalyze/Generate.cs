@@ -99,6 +99,7 @@ namespace HyperqEngine
             if (engine.Roi0 != 0 || engine.Roi1 != 0) { qrsPos1 = engine.Roi0 - preR; qrsPos2 = engine.Roi1 - preR; }
             var leadResults = new List<RestLeadResult>();
             if (blockCount > 0)
+                using (Profile.Stage("rest ICMI per lead"))
                 for (int lead = 0; lead < Leads.Count; lead++)
                 {
                     double[] avgBeat = Icmi.BuildAvgSignal(blockAvgs[lead], beatCounts[lead], beatLength, Math.Min((int)F[Param.AverageBBlocks], BuildLeadData.MaxWindowBlocks));
@@ -271,6 +272,7 @@ namespace HyperqEngine
             int roiEnd = qrs[0] < 0 ? qrs[1] + preR : qrs[1];
             var rms = new double[Leads.Count][];
             var noise = new double[Leads.Count][];
+            using (Profile.Stage("stress HQ trend per lead"))
             for (int lead = 0; lead < Leads.Count; lead++)
             {
                 var leadAvgs = new List<double[]>(blockAvgs[lead]);
@@ -288,7 +290,7 @@ namespace HyperqEngine
             int ageUsed = Math.Max(0, age);
             if (ageUsed > MaxPlausibleAge) ageUsed = 0;
             var rcq = new Rcq(F);
-            rcq.Recalc(rms, noise, hrIn, qrs, startStress, startRecovery, Units.MphrBase - ageUsed);
+            using (Profile.Stage("RCQ")) rcq.Recalc(rms, noise, hrIn, qrs, startStress, startRecovery, Units.MphrBase - ageUsed);
             code = rcq.Code;
             status = (int[])rcq.Status.Clone();
             var signalQuality = new double[Leads.Count];

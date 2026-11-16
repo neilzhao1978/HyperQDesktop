@@ -96,23 +96,20 @@ namespace HyperqEngine
             int sampleCount = data[0].Length;
             double gain = N.F(_gain);
             var raw = new float[leadCount][];
-            for (int l = 0; l < leadCount; l++)
-            {
-                raw[l] = new float[sampleCount];
-                for (int t = 0; t < sampleCount; t++) raw[l][t] = (float)((double)data[l][t] * gain);
-            }
             // Streaming median baseline, shifted back by half its length so it is centred.
             int medianDelay = (_baselineLen - 1) / 2;
             var baseline = new float[leadCount][];
-            for (int l = 0; l < leadCount; l++)
+            Workers.ForEach(leadCount, l =>
             {
+                raw[l] = new float[sampleCount];
+                for (int t = 0; t < sampleCount; t++) raw[l][t] = (float)((double)data[l][t] * gain);
                 baseline[l] = new float[sampleCount];
                 if (_baselineLen != 0)
                 {
                     float[] median = CMedian.Stream(raw[l], _baselineLen);
                     Array.Copy(median, medianDelay, baseline[l], 0, sampleCount - medianDelay);
                 }
-            }
+            });
             double satThreshold = N.F(SatShare * N.F(_satMax));
             double[][] sinTables;
             double[][] cosTables = PowerlineTables(_sampleRate, _plFreq, _plHarmonics, _plWindow, out sinTables);
@@ -128,7 +125,7 @@ namespace HyperqEngine
                 var blockSat = new byte[leadCount][];
                 var rawBlocks = new double[leadCount][];
                 var baseBlocks = new double[leadCount][];
-                for (int l = 0; l < leadCount; l++)
+                Workers.ForEach(leadCount, l =>
                 {
                     var rawBlock = new double[blockLength];
                     var baseBlock = new double[blockLength];
@@ -155,24 +152,26 @@ namespace HyperqEngine
                     blockSat[l] = sat;
                     rawBlocks[l] = rawBlock;
                     baseBlocks[l] = baseBlock;
-                }
+                });
                 // III, aVR, aVL and aVF are derived from I and II, so they are usable only where both are.
                 for (int t = 0; t < blockLength; t++)
                 {
                     byte bothLimbOk = (byte)(blockSat[0][t] & blockSat[1][t]);
                     for (int l = Leads.III; l <= Leads.AVF && l < leadCount; l++) blockSat[l][t] &= bothLimbOk;
                 }
-                for (int l = 0; l < leadCount; l++)
+                double[][] prevDetBlock = prevDet, prevAvgBlock = prevAvg;
+                byte[][] prevSatBlock = prevSat;
+                Workers.ForEach(leadCount, l =>
                 {
                     var det = new double[history + blockLength];
                     var avg = new double[history + blockLength];
                     var sat = new byte[history + blockLength];
-                    if (prevDet != null)
+                    if (prevDetBlock != null)
                     {
-                        int prevLength = prevDet[l].Length;
-                        Array.Copy(prevDet[l], prevLength - history, det, 0, history);
-                        Array.Copy(prevAvg[l], prevLength - history, avg, 0, history);
-                        Array.Copy(prevSat[l], prevLength - history, sat, 0, history);
+                        int prevLength = prevDetBlock[l].Length;
+                        Array.Copy(prevDetBlock[l], prevLength - history, det, 0, history);
+                        Array.Copy(prevAvgBlock[l], prevLength - history, avg, 0, history);
+                        Array.Copy(prevSatBlock[l], prevLength - history, sat, 0, history);
                     }
                     for (int t = 0; t < blockLength; t++)
                     {
@@ -183,7 +182,7 @@ namespace HyperqEngine
                     block.Det[l] = det;
                     block.Avg[l] = avg;
                     block.Sat[l] = sat;
-                }
+                });
                 prevDet = block.Det;
                 prevAvg = block.Avg;
                 prevSat = block.Sat;

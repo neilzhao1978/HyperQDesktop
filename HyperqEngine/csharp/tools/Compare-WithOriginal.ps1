@@ -40,9 +40,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $csharp = Split-Path -Parent $PSScriptRoot
 $repo = Split-Path -Parent (Split-Path -Parent $csharp)
-$exe = Join-Path $csharp 'HyperqAnalyze\bin\x86\Release\net48\HyperqAnalyze.exe'
-$cmp = Join-Path $csharp 'HyperqCompare\bin\x86\Release\net48\HyperqCompare.exe'
-foreach ($p in @($exe, $cmp)) { if (-not (Test-Path $p)) { throw "Build HyperqEngine.sln (Release|x86) first: $p is missing" } }
+$exe = Join-Path $csharp 'HyperqAnalyze\bin\x64\Release\net48\HyperqAnalyze.exe'
+$cmp = Join-Path $csharp 'HyperqCompare\bin\x64\Release\net48\HyperqCompare.exe'
+foreach ($p in @($exe, $cmp)) { if (-not (Test-Path $p)) { throw "Build HyperqEngine.sln (Release|x64) first: $p is missing" } }
 $origin = @{
     Rest   = Join-Path $repo 'Rest\bin\x86\Release'
     Stress = Join-Path $repo 'HyperQStress\bin\x86\Release'
