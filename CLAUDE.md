@@ -244,6 +244,7 @@ The print plugins fill `Templates\Sprint_template.xlsx` (Stress) and `Templates\
   - The CLIs (`HyperQAnalysisCli`, `HyperQAnalysisRestCli`, the report CLIs, and so `HyperQBatch.exe`) are not gated.
   - The check runs only at startup; an analyzer keeps running if the launcher exits later.
   - Verified with both Debug builds: no launcher → refused; `-hqlab` → starts; a session written by a running process named `BspUniform1` → starts and logs the user.
+  - **当前用户 on the main window (2026-11-15):** `LauncherGate.CurrentUser` keeps the session's user (the launcher's 用户名) and the patient panel (`UI\Controls\InfoControl.cs`) shows it as 当前用户 at the right end of row 0: Stress in its free sixth field column, Rest in a new sixth column pair (value widths 19/16/15/16/17/17 %, 检查结果 spans 11). It is read once at startup, is not cleared when a test opens, and is empty with `-hqlab`. The printed summary page does not show it. Built; not yet run.
 
 ## Product logo (2026-10-27)
 

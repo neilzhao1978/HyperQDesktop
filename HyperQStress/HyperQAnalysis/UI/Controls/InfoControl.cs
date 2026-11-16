@@ -7,7 +7,7 @@ namespace HyperQAnalysis.UI.Controls
 {
 	// The patient panel above the lead graphs, in the style of Rest's (2026-10-28): one table
 	// holds every caption/value pair, so all rows share column boundaries.
-	//   row 0  ID, 姓名, 年龄, 性别, 检查时间
+	//   row 0  ID, 姓名, 年龄, 性别, 检查时间, 当前用户 (the launcher login, 2026-11-15)
 	//   row 1  医院名称, 申请科室, 门诊号, 住院号, 病床号
 	//   row 2  身高, 体重, 运动方案, 运动持续时间, 最大心率, 高频QRS时限
 	//   row 3  检查结果 (HyperQ result, description and positive leads on one line)
@@ -27,6 +27,8 @@ namespace HyperQAnalysis.UI.Controls
 		private readonly Label displayName = new Label { Name = "patientDisplayName" };
 		private readonly Label examinationTime = new Label { Name = "examinationTime" };
 		private readonly Label resultSummary = new Label { Name = "resultSummary" };
+		// The user logged in to the launcher; set once at startup and not cleared with a test.
+		private readonly Label currentUser = new Label { Name = "currentUser" };
 		private readonly ToolTip valueToolTip;
 
 		// ID, name and exam time on one line; the print summary reads it by this name.
@@ -78,6 +80,8 @@ namespace HyperQAnalysis.UI.Controls
 			AddField(new Label { Text = "ID" }, patientId, 0, 0);
 			AddField(new Label { Text = Texts.PatientName }, displayName, 1, 0);
 			AddField(new Label { Text = Texts.ExaminationTime }, examinationTime, 4, 0);
+			AddField(new Label { Text = "当前用户" }, currentUser, 5, 0);
+			currentUser.Text = LauncherGate.CurrentUser ?? string.Empty;
 			testPatientInfoControl.AttachInformationFields(this);
 			AddField(new Label { Text = Texts.ExaminationResult }, resultSummary, 0, 3);
 			tableLayoutPanel.SetColumnSpan(resultSummary, FieldColumns * 2 - 1);

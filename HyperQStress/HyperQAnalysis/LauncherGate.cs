@@ -29,6 +29,10 @@ namespace HyperQAnalysis
 	{
 		internal const string BypassSwitch = "-hqlab";
 
+		// The launcher user (用户名) this analyzer was started under, for the main window's 当前用户;
+		// null when the check was skipped (-hqlab) or not run.
+		internal static string CurrentUser { get; private set; }
+
 		private const string LauncherProcessName = "BspUniform1";
 		private const string LauncherExe = "BspUniform1.exe";
 		private const string SessionFileName = "session.xml";
@@ -62,6 +66,7 @@ namespace HyperQAnalysis
 			if (TryReadLogin(log, out user))
 			{
 				log.Info("Started from the launcher; logged-in user '" + user + "'");
+				CurrentUser = user;
 				return true;
 			}
 
