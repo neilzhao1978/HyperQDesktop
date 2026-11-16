@@ -196,6 +196,50 @@ namespace PrintPlugin
             PrintFormStyle.ResumeLayoutTree(this);
         }
 
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            StretchIndicatorColumns();
+        }
+
+        // ---- The 导联指标 table follows the window's width (2026-11-15) ----
+
+        // The lead columns used to stay at LEAD_COLUMN_WIDTH, so a wider window only widened
+        // 指标 (Fill). Now the width beyond the columns' natural widths (指标: its text, at
+        // least its MinimumWidth; leads: LEAD_COLUMN_WIDTH) is shared evenly by all 13
+        // columns. 指标 stays in Fill mode, so it takes its share plus the rounding remainder;
+        // a narrower window brings the leads back to LEAD_COLUMN_WIDTH.
+        private bool _stretchingIndicators;
+
+        private void StretchIndicatorColumns()
+        {
+            DataGridView grid = dgvIndicators;
+            if (_stretchingIndicators || grid == null || grid.Columns.Count < 2 || !grid.IsHandleCreated) return;
+            _stretchingIndicators = true;
+            try
+            {
+                int available = grid.ClientSize.Width - (grid.RowHeadersVisible ? grid.RowHeadersWidth : 0) - 2;
+                foreach (Control child in grid.Controls)
+                {
+                    if (child is VScrollBar && child.Visible) available -= child.Width;
+                }
+                DataGridViewColumn indicator = grid.Columns[0];
+                int indicatorWidth = Math.Max(indicator.MinimumWidth,
+                    indicator.GetPreferredWidth(DataGridViewAutoSizeColumnMode.AllCells, true));
+                int leadCount = grid.Columns.Count - 1;
+                int extra = available - indicatorWidth - leadCount * LEAD_COLUMN_WIDTH;
+                int leadWidth = LEAD_COLUMN_WIDTH + Math.Max(0, extra) / grid.Columns.Count;
+                for (int i = 1; i < grid.Columns.Count; i++)
+                {
+                    if (grid.Columns[i].Width != leadWidth) grid.Columns[i].Width = leadWidth;
+                }
+            }
+            finally
+            {
+                _stretchingIndicators = false;
+            }
+        }
+
         // Showing the form makes every AutoSize card relayout its whole chain; once is enough.
         protected override void OnVisibleChanged(EventArgs e)
         {
@@ -350,6 +394,9 @@ namespace PrintPlugin
             dgvIndicators.Columns["V4"].DataPropertyName = "V4Value";
             dgvIndicators.Columns["V5"].DataPropertyName = "V5Value";
             dgvIndicators.Columns["V6"].DataPropertyName = "V6Value";
+
+            dgvIndicators.ClientSizeChanged += (s, e) => StretchIndicatorColumns();
+            dgvIndicators.DataBindingComplete += (s, e) => StretchIndicatorColumns();
 
             TableLayoutPanel grpIndicators = PrintFormStyle.CreateCard(this.Font, "grpIndicators", "导联指标", dgvIndicators);
 
@@ -2199,6 +2246,8 @@ namespace PrintPlugin
             // What the operator saved for this test (保存) wins over the recording and the report.
             ApplySavedExamInfo();
             UpdateBmi();
+            // The 指标 texts are in now: their width is that column's natural width.
+            StretchIndicatorColumns();
             OnFormDataLoaded(_loadedFromReport);
         }
 
