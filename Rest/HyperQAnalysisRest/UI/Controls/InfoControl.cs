@@ -31,7 +31,7 @@ namespace HyperQAnalysis.UI.Controls
 		public TestPatientInfoControl Info => testPatientInfoControl;
 		public HQResultControl Result => hqResultControl;
 		public bool IsShown { get => tableLayoutPanel.Visible; set => tableLayoutPanel.Visible = value; }
-		// The 一级关注 / 二级关注 leads (LeadConcerns.Findings), the whole 检查结果 line.
+		// 一级关注 / 二级关注 / 噪声导联 (LeadConcerns.Summary), the whole 检查结果 line.
 		public string Concerns
 		{
 			get => concerns;
@@ -114,9 +114,9 @@ namespace HyperQAnalysis.UI.Controls
 			label.UseMnemonic = false;
 		}
 
-		// 检查结果 shows only the 一级关注 / 二级关注 leads, or 无阳性或临界导联 (2026-11-15,
-		// LeadConcerns.Findings): no HyperQ conclusion and description, which stay in the hidden
-		// HQResultControl. Only when the index could not be computed (no lead findings) does it
+		// 检查结果 shows only "一级关注：…    二级关注：…    噪声导联：…" (2026-11-15,
+		// LeadConcerns.Summary): no HyperQ conclusion and description, which stay in the hidden
+		// HQResultControl. Only when the index could not be computed (no lead results) does it
 		// show HQResult, which then says why. The printed summary page copies this label by name.
 		private void UpdateResultSummary()
 		{

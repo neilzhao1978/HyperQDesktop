@@ -361,10 +361,10 @@ namespace HyperQAnalysisRest
 			{
 				patientTestInfoControl.Result.HQResult = Texts.HyperQSummaryNotAvailableWideQRS;
 			}
-			// The 检查结果 line: the print form's 一级关注 / 二级关注 leads only (2026-11-15), when the
-			// index could be computed; otherwise InfoControl shows why not (HQResult).
+			// The 检查结果 line: the print form's 一级关注 / 二级关注 / 噪声导联 only (2026-11-15), when
+			// the index could be computed; otherwise InfoControl shows why not (HQResult).
 			bool indexAvailable = hQHandler.Summary != HQHandler.RMS_SUMMARY.INDEX_NOT_AVAILABLE_INSUFFICIENT_ECG_DATA && hQHandler.Summary != HQHandler.RMS_SUMMARY.INDEX_NOT_FINAL_REP;
-			patientTestInfoControl.Concerns = (indexAvailable ? LeadConcerns.Findings() : string.Empty);
+			patientTestInfoControl.Concerns = (indexAvailable ? LeadConcerns.Summary() : string.Empty);
 			LastHQSummaryText = patientTestInfoControl.Result.HQResult;
 			LastHQSummaryDescriptionText = patientTestInfoControl.Result.HQDescription;
 			patientTestInfoControl.Result.HQResult += "   ";

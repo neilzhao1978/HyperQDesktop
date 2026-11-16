@@ -81,21 +81,28 @@ namespace HyperQAnalysis.UI
 		}
 
 		// The main window's 检查结果 line (2026-11-15): only the leads, no HyperQ conclusion
-		// ("HyperQ重大变化" and the like):
-		//   阳性导联：I, III, aVL (3)    临界导联：V5 (1)
-		// or 无阳性或临界导联. 阳性 is the lead status (red); 临界 the graphs' orange rule
-		// (RMSGraph.IsSignificantReduction on a lead that is not Positive), computed here so the
-		// line does not depend on the graphs having been drawn first.
+		// ("HyperQ重大变化" and the like), in the layout of Rest's line (LeadConcerns.Summary):
+		//   阳性导联：I, III, aVL    临界导联：V5    噪声导联：无
+		// Every part is always shown, 无 when it has no lead. 阳性 is the lead status (red); 临界
+		// the graphs' orange rule (RMSGraph.IsSignificantReduction on a lead that is not Positive
+		// or Noisy), computed here so the line does not depend on the graphs having been drawn
+		// first; 噪声 the lead status Noisy (grey).
 		public string GetLeadFindingsText()
 		{
 			List<string> positive = new List<string>();
 			List<string> borderline = new List<string>();
+			List<string> noisy = new List<string>();
 			for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
 			{
 				string leadName = BSPAppSettings.LEAD_NAMES[i];
-				if (_hqHandler.GetRMSStatus(i) == BaseDataHandler.LEAD_STATUS.Positive)
+				BaseDataHandler.LEAD_STATUS status = _hqHandler.GetRMSStatus(i);
+				if (status == BaseDataHandler.LEAD_STATUS.Positive)
 				{
 					positive.Add(leadName);
+				}
+				else if (status == BaseDataHandler.LEAD_STATUS.Noisy)
+				{
+					noisy.Add(leadName);
 				}
 				else if (_hqHandler.GetRMSData(i) != null
 					&& RMSGraph.IsSignificantReduction(_hqHandler.GetRCQDiff(i), _hqHandler.GetRCQRel(i), _hqHandler.GetMinRelReduction, _hqHandler.GetMinAbsReduction))
@@ -103,20 +110,17 @@ namespace HyperQAnalysis.UI
 					borderline.Add(leadName);
 				}
 			}
-			if (positive.Count == 0 && borderline.Count == 0)
+			return string.Join("    ", new string[3]
 			{
-				return "无阳性或临界导联";
-			}
-			List<string> parts = new List<string>();
-			if (positive.Count > 0)
-			{
-				parts.Add("阳性导联：" + string.Join(", ", positive) + " (" + positive.Count + ")");
-			}
-			if (borderline.Count > 0)
-			{
-				parts.Add("临界导联：" + string.Join(", ", borderline) + " (" + borderline.Count + ")");
-			}
-			return string.Join("    ", parts);
+				LeadPart("阳性导联", positive),
+				LeadPart("临界导联", borderline),
+				LeadPart("噪声导联", noisy)
+			});
+		}
+
+		private static string LeadPart(string caption, List<string> leads)
+		{
+			return caption + "：" + ((leads.Count == 0) ? "无" : string.Join(", ", leads));
 		}
 
 		public void UpdateHQSummary(out string hqResult, out string positiveLeadsText, out string hqDescription, out Color hqResultLabelColor)
