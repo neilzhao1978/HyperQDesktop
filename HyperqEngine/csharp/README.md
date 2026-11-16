@@ -55,6 +55,16 @@ snapshots in `..\fixtures\` are embedded in it (they hold no patient data).
 | `Num.cs` | `bsp/numfmt.py` | float32 rounding points, CRT maths, exact decimal rounding, `float.ToString()` |
 | `Trace.cs` | — | `HQ_TRACE=<file>`: per-block dump for debugging (see below) |
 
+### Names
+
+Local variables and parameter fields are named after what they hold (`roiStart`, `tailRms`, `MinRr`), not the
+decompiler's `num2` / `f18` / `I74` (renamed 2026-11-16; every test `_bsp` and engine trace stayed byte-identical).
+Where a name stands for an engine parameter, the comment at its declaration or first read gives the number
+(`int tailLength = (int)F[86]`). The stress decision (`Rcq` in `StressParts.cs`) uses the names of
+`HyperQStress\BSP_Engine_Algorithm.Decompiled\README.md` (`startSeg`, `endSeg`, `GetTimeFrame`,
+`CalcRelThreshold`, `BuildSnrArray`, `BuildDiffArray`, `CalcRcqPerLead`, `CalcRcq`), which explains that algorithm.
+Method names that match an original method (`AnalyzeData`, `GetLeadROI`, `EstimateRAZ`, …) are unchanged.
+
 ### Numerics
 
 Every value is held as a `double` that carries a float32 value, and `N.F(x)` (`(double)(float)x`) is placed

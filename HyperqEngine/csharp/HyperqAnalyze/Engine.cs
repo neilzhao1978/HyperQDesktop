@@ -21,23 +21,25 @@ namespace HyperqEngine
         public readonly IDictionary<int, double> F;
         private readonly bool stress;
         private readonly bool computeHq;
-        private Preprocess pre;
-        private PeakParams pk;
-        private ThresholdState[] states;
-        private readonly int[] hrState = new int[2];
-        private AlignState ast;
-        private CorrState cst;
-        private BuildLeadData[] bld;
-        private RoiParams roiP;
+        private Preprocess preprocess;
+        private PeakParams peakParams;
+        private ThresholdState[] thresholds;                 // per lead
+        private readonly int[] coincidentState = new int[2]; // ChkCoincident: {last beat, last RR}
+        private AlignState align;
+        private CorrState classify;
+        private BuildLeadData[] leadAverages;                // per lead
+        private RoiParams roiParams;
+        // The global QRS window (absolute indices in the average beat) and whether it is confirmed.
         public int Roi0, Roi1;
         public bool RoiOk;
         private readonly bool[] leadRoiOk = new bool[12];
         private readonly int[] leadRoi0 = new int[12], leadRoi1 = new int[12];
+        // Fallback window from the ST averages (AvgA), used only while the HQ window is not confirmed.
         private bool roiStOk;
         public bool RoiStOk { get { return roiStOk; } }
         private readonly bool[] stRoiOk = new bool[12];
         private readonly int[] stRoi0 = new int[12], stRoi1 = new int[12];
-        private HeartRate hrObj;
+        private HeartRate heartRate;
         private Constants K;
         private double[] emgNum, emgDen;
 
@@ -52,40 +54,41 @@ namespace HyperqEngine
         public static Engine Build(IDictionary<int, double> F, bool stress, bool computeHq)
         {
             var e = new Engine(F, stress, computeHq);
-            int fs = (int)F[1];
-            e.pre = new Preprocess(F);
-            e.pk = new PeakParams
+            int sampleRate = (int)F[1];
+            e.preprocess = new Preprocess(F);
+            e.peakParams = new PeakParams
             {
-                F1 = (int)F[1], F91 = (int)F[91], F92 = (int)F[92], F5 = F[5], F106 = (int)F[106], F107 = F[107],
-                F144 = (int)F[144], F104 = (int)F[104], F105 = F[105]
+                SampleRate = (int)F[1], MinRr = (int)F[91], ShortRr = (int)F[92], SatMax = F[5], BaselineLen = (int)F[106],
+                AmplitudeFloor = F[107], History = (int)F[144], RingLength = (int)F[104], SdFactor = F[105]
             };
-            e.states = new ThresholdState[12];
-            for (int l = 0; l < 12; l++) e.states[l] = new ThresholdState(e.pk.F104, e.pk.F105, e.pk.F144);
-            AlignParams ap = Fixtures.AlignParams(F);
-            e.ast = new AlignState { Pas = new PeakAlignment[5] };
-            for (int i = 0; i < 5; i++) e.ast.Pas[i] = new PeakAlignment(ap);
-            double[] qNum, qDen;
-            Fixtures.S5Coefficients("QRSMarkers", out qNum, out qDen);
+            e.thresholds = new ThresholdState[12];
+            for (int lead = 0; lead < 12; lead++)
+                e.thresholds[lead] = new ThresholdState(e.peakParams.RingLength, e.peakParams.SdFactor, e.peakParams.History);
+            AlignParams alignParams = Fixtures.AlignParams(F);
+            e.align = new AlignState { Aligners = new PeakAlignment[5] };
+            for (int i = 0; i < 5; i++) e.align.Aligners[i] = new PeakAlignment(alignParams);
+            double[] qrsNum, qrsDen;
+            Fixtures.S5Coefficients("QRSMarkers", out qrsNum, out qrsDen);
             Fixtures.S5Coefficients("EMG", out e.emgNum, out e.emgDen);
-            e.roiP = RoiParams.FromFields(F, qNum, qDen);
-            e.roiP.Stress = stress;
-            var xp = new ExParams
+            e.roiParams = RoiParams.FromFields(F, qrsNum, qrsDen);
+            e.roiParams.Stress = stress;
+            var exParams = new ExParams
             {
-                Fs = fs, F13 = F[13], F18 = F[18], F20 = F[20], F80 = (int)F[80], F81 = F[81], F53 = (int)F[53],
-                ArrLen = (int)F[14], QrsLen = (int)F[84] + 1, Num = e.emgNum, Den = e.emgDen, Roi = e.roiP
+                SampleRate = sampleRate, F13 = F[13], TemplateCorr = F[18], UpdateCorr = F[20], F80 = (int)F[80], F81 = F[81],
+                F53 = (int)F[53], ArrLen = (int)F[14], QrsLen = (int)F[84] + 1, Num = e.emgNum, Den = e.emgDen, Roi = e.roiParams
             };
-            e.cst = new CorrState { Ex = new ExamineComplexes[12], Fs = fs, F12 = F[12], F85 = (int)F[85] };
-            for (int l = 0; l < 12; l++) e.cst.Ex[l] = new ExamineComplexes(xp);
-            var avp = new AvgParams
+            e.classify = new CorrState { Examiners = new ExamineComplexes[12], SampleRate = sampleRate, MinBeatCorr = F[12], F85 = (int)F[85] };
+            for (int lead = 0; lead < 12; lead++) e.classify.Examiners[lead] = new ExamineComplexes(exParams);
+            var avgParams = new AvgParams
             {
-                Fs = fs, F13 = F[13], F80 = (int)F[80], F81 = F[81], F7 = (int)F[7], Beat = (int)F[14], Pre = (int)F[15],
-                PreLong = (int)F[17], BaseLen = (int)F[82], BaseOff = (int)F[83], WinA = Math.Min((int)F[21], 59),
-                WinB = Math.Min((int)F[41], 59), MinA = (int)F[33], MinB = (int)F[44], F85 = (int)F[85],
-                Hist = (int)F[144], Fine = F[190] != 0
+                SampleRate = sampleRate, MinBeatCorr = F[13], MinBeatsPerBlock = (int)F[80], MinBeatShare = F[81], LongStep = (int)F[7],
+                BeatLength = (int)F[14], PreR = (int)F[15], PreRLong = (int)F[17], BaseLen = (int)F[82], BaseOff = (int)F[83],
+                WinA = Math.Min((int)F[21], 59), WinB = Math.Min((int)F[41], 59), MinA = (int)F[33], MinB = (int)F[44],
+                MinCorrelatedLeads = (int)F[85], History = (int)F[144], Fine = F[190] != 0
             };
-            e.bld = new BuildLeadData[12];
-            for (int l = 0; l < 12; l++) e.bld[l] = new BuildLeadData(avp);
-            e.hrObj = new HeartRate(F);
+            e.leadAverages = new BuildLeadData[12];
+            for (int lead = 0; lead < 12; lead++) e.leadAverages[lead] = new BuildLeadData(avgParams);
+            e.heartRate = new HeartRate(F);
             // Stress CalcHQ band-pass weights differ, so the Stress runtime dump is used for the engine's own HQ (§M45)
             e.K = Fixtures.Constants(F, stress);
             return e;
@@ -93,92 +96,97 @@ namespace HyperqEngine
 
         public IEnumerable<BlockOut> Run(float[][] data)
         {
-            int B = pre.BlockLength;
-            int H = pre.History;
-            int blk = 0;
-            foreach (Preprocess.Block pb in pre.Run(data))
+            int blockLength = preprocess.BlockLength;
+            int history = preprocess.History;
+            int blockIndex = 0;
+            foreach (Preprocess.Block block in preprocess.Run(data))
             {
-                double[][] buf = pb.Det;
-                byte[][] sat = pb.Sat;
-                var allp = new List<int>();
-                var cands = new int[12];
-                for (int l = 0; l < 12; l++)
+                double[][] detect = block.Det;
+                byte[][] sat = block.Sat;
+                // 1. R waves: detect per lead, then merge the leads.
+                var allPeaks = new List<int>();
+                var candidates = new int[12];
+                for (int lead = 0; lead < 12; lead++)
                 {
-                    allp.AddRange(PeakDetection.Detect(buf[l], sat[l], pk, states[l], emgNum, emgDen));
-                    cands[l] = states[l].Cand;
+                    allPeaks.AddRange(PeakDetection.Detect(detect[lead], sat[lead], peakParams, thresholds[lead], emgNum, emgDen));
+                    candidates[lead] = thresholds[lead].Candidates;
                 }
-                allp.Sort();
-                List<int> merged = allp;
-                if (allp.Count >= 2)
+                allPeaks.Sort();
+                List<int> merged = allPeaks;
+                if (allPeaks.Count >= 2)
                 {
-                    merged = PeakDetection.ChkCoincident(allp, (int)F[131], (int)F[132], hrState);
+                    merged = PeakDetection.ChkCoincident(allPeaks, (int)F[131], (int)F[132], coincidentState);
                     merged = PeakDetection.DeleteShortRR(merged, (int)F[91]);
                 }
-                int lo = H / 2, hi = B + H / 2;
-                int[] rws = merged.Where(r => lo <= r && r < hi).ToArray();
-                var o = new BlockOut { Block = blk };
-                if (rws.Length < 2)
+                int lo = history / 2, hi = blockLength + history / 2;
+                int[] rWaves = merged.Where(r => lo <= r && r < hi).ToArray();
+                var result = new BlockOut { Block = blockIndex };
+                if (rWaves.Length < 2)
                 {
-                    Trace.Block(blk, RoiOk ? 1 : (roiStOk ? -1 : 0), Roi0 - (int)F[15], Roi1 - (int)F[15], o);
-                    yield return o;
-                    blk++;
+                    Trace.Block(blockIndex, RoiOk ? 1 : (roiStOk ? -1 : 0), Roi0 - (int)F[15], Roi1 - (int)F[15], result);
+                    yield return result;
+                    blockIndex++;
                     continue;
                 }
-                int[] aligned = ast.AlignComplexes(buf, sat, rws);
-                int[] ncorr, cls;
-                double[][] corr = cst.Build(buf, sat, rws, aligned, blk, B, ast.First, Roi0, Roi1, cands, out ncorr, out cls);
+                // 2. Align, 3. classify, 4. average.
+                int[] aligned = align.AlignComplexes(detect, sat, rWaves);
+                int[] correlatedLeads, beatClass;
+                double[][] corr = classify.Build(detect, sat, rWaves, aligned, blockIndex, blockLength, align.First, Roi0, Roi1, candidates,
+                                                 out correlatedLeads, out beatClass);
                 var segs = new SegOut[12];
-                var correction = new double[rws.Length];
-                for (int j = 0; j < rws.Length; j++) correction[j] = ast.CorrRing[(ast.Head + j) % 1000];
-                for (int l = 0; l < 12; l++)
+                var correction = new double[rWaves.Length];
+                for (int j = 0; j < rWaves.Length; j++) correction[j] = align.CorrRing[(align.Head + j) % 1000];
+                for (int lead = 0; lead < 12; lead++)
                 {
-                    int cnt = bld[l].Build(pb.Avg[l], sat[l], rws, ncorr, corr[l], correction, blk);
-                    cst.SegCount[l] = cnt;
-                    segs[l] = bld[l].Segment(blk);
+                    int beats = leadAverages[lead].Build(block.Avg[lead], sat[lead], rWaves, correlatedLeads, corr[lead], correction, blockIndex);
+                    classify.SegCount[lead] = beats;
+                    segs[lead] = leadAverages[lead].Segment(blockIndex);
                 }
-                DetectMarkers(segs, blk);
-                if (!ast.First) for (int j = 0; j < cls.Length; j++) cls[j] = 10;
-                double hr, noisy;
-                hrObj.Calc(rws, cls, out hr, out noisy);
-                o.Hr = hr;
-                o.NoisyHr = noisy;
-                o.HasHq = true;
-                o.Hq = new double[12][];
+                // 5. QRS window, 6. heart rate, 7. stress HQ envelope.
+                DetectMarkers(segs, blockIndex);
+                if (!align.First) for (int j = 0; j < beatClass.Length; j++) beatClass[j] = 10;
+                double hr, noisyHr;
+                heartRate.Calc(rWaves, beatClass, out hr, out noisyHr);
+                result.Hr = hr;
+                result.NoisyHr = noisyHr;
+                result.HasHq = true;
+                result.Hq = new double[12][];
                 if (computeHq)
-                    for (int l = 0; l < 12; l++)
-                        if (RoiOk && segs[l].OkB) o.Hq[l] = IcmiStress.HqEnvelope(segs[l].AvgB, Roi0, Roi1, K);
-                ast.Head = (ast.Head + rws.Length) % 1000;
-                o.HasSegs = true;
-                o.Segs = segs;
-                Trace.Block(blk, RoiOk ? 1 : (roiStOk ? -1 : 0), Roi0 - (int)F[15], Roi1 - (int)F[15], o);
-                yield return o;
-                blk++;
+                    for (int lead = 0; lead < 12; lead++)
+                        if (RoiOk && segs[lead].OkB) result.Hq[lead] = IcmiStress.HqEnvelope(segs[lead].AvgB, Roi0, Roi1, K);
+                align.Head = (align.Head + rWaves.Length) % 1000;
+                result.HasSegs = true;
+                result.Segs = segs;
+                Trace.Block(blockIndex, RoiOk ? 1 : (roiStOk ? -1 : 0), Roi0 - (int)F[15], Roi1 - (int)F[15], result);
+                yield return result;
+                blockIndex++;
             }
         }
 
-        private void DetectMarkers(SegOut[] segs, int blk)
+        /// <summary><c>DetectQRSMarkers</c>: per-lead windows from AvgB until 10 leads have one (or 7 after block 15), then the global window.</summary>
+        private void DetectMarkers(SegOut[] segs, int blockIndex)
         {
             if (RoiOk) return;
-            int cnt = 0;
-            for (int l = 0; l < 12; l++)
+            int leadsWithRoi = 0;
+            for (int lead = 0; lead < 12; lead++)
             {
-                if (!leadRoiOk[l])
+                if (!leadRoiOk[lead])
                 {
-                    int q0, q1;
-                    bool ok = Roi.GetLeadRoi(roiP, segs[l].AvgB, out q0, out q1);
-                    leadRoiOk[l] = ok;
-                    leadRoi0[l] = q0;
-                    leadRoi1[l] = q1;
-                    if (ok) cnt++;
+                    int qrsStart, qrsEnd;
+                    bool ok = Roi.GetLeadRoi(roiParams, segs[lead].AvgB, out qrsStart, out qrsEnd);
+                    leadRoiOk[lead] = ok;
+                    leadRoi0[lead] = qrsStart;
+                    leadRoi1[lead] = qrsEnd;
+                    if (ok) leadsWithRoi++;
                 }
-                else cnt++;
+                else leadsWithRoi++;
             }
-            if (cnt >= 10 || (cnt > 6 && blk > 15))
+            if (leadsWithRoi >= 10 || (leadsWithRoi > 6 && blockIndex > 15))
             {
-                int q0, q1;
-                bool ok = Roi.GetGlobalRoi(leadRoi0, leadRoi1, leadRoiOk, out q0, out q1);
-                Roi0 = q0;
-                Roi1 = q1;
+                int qrsStart, qrsEnd;
+                bool ok = Roi.GetGlobalRoi(leadRoi0, leadRoi1, leadRoiOk, out qrsStart, out qrsEnd);
+                Roi0 = qrsStart;
+                Roi1 = qrsEnd;
                 RoiOk = ok;
             }
             if (!RoiOk && !roiStOk) DetectRoiSt(segs);
@@ -187,26 +195,26 @@ namespace HyperqEngine
         /// <summary><c>DetectROIST</c>: counts with the HQ flags (engine defect), global ROI from the ST flags.</summary>
         private void DetectRoiSt(SegOut[] segs)
         {
-            int cnt = 0;
-            for (int l = 0; l < 12; l++)
+            int leadsWithRoi = 0;
+            for (int lead = 0; lead < 12; lead++)
             {
-                if (!stRoiOk[l])
+                if (!stRoiOk[lead])
                 {
-                    int q0, q1;
-                    bool ok = Roi.GetLeadRoi(roiP, segs[l].AvgA, out q0, out q1);
-                    stRoiOk[l] = ok;
-                    stRoi0[l] = q0;
-                    stRoi1[l] = q1;
-                    if (leadRoiOk[l]) cnt++;
+                    int qrsStart, qrsEnd;
+                    bool ok = Roi.GetLeadRoi(roiParams, segs[lead].AvgA, out qrsStart, out qrsEnd);
+                    stRoiOk[lead] = ok;
+                    stRoi0[lead] = qrsStart;
+                    stRoi1[lead] = qrsEnd;
+                    if (leadRoiOk[lead]) leadsWithRoi++;
                 }
-                else cnt++;
+                else leadsWithRoi++;
             }
-            if (cnt >= 10)
+            if (leadsWithRoi >= 10)
             {
-                int q0, q1;
-                bool ok = Roi.GetGlobalRoi(stRoi0, stRoi1, stRoiOk, out q0, out q1);
-                Roi0 = q0;
-                Roi1 = q1;
+                int qrsStart, qrsEnd;
+                bool ok = Roi.GetGlobalRoi(stRoi0, stRoi1, stRoiOk, out qrsStart, out qrsEnd);
+                Roi0 = qrsStart;
+                Roi1 = qrsEnd;
                 roiStOk = ok;
             }
         }

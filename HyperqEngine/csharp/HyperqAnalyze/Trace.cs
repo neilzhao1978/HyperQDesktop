@@ -13,34 +13,34 @@ namespace HyperqEngine
     internal static class Trace
     {
         private static readonly string Path = Environment.GetEnvironmentVariable("HQ_TRACE");
-        private static StreamWriter _w;
+        private static StreamWriter _writer;
 
         private static string R(double v)
         {
             return ((float)v).ToString("R", CultureInfo.InvariantCulture);
         }
 
-        public static void Block(int blk, int roiState, int q0, int q1, BlockOut o)
+        public static void Block(int blockIndex, int roiState, int qrsPos1, int qrsPos2, BlockOut block)
         {
             if (string.IsNullOrEmpty(Path)) return;
-            if (_w == null) _w = new StreamWriter(Path, false, new UTF8Encoding(false)) { AutoFlush = true };
+            if (_writer == null) _writer = new StreamWriter(Path, false, new UTF8Encoding(false)) { AutoFlush = true };
             var sb = new StringBuilder();
-            sb.Append("B " + blk + " roi " + roiState + " " + (roiState != 0 ? q0 : 0) + " " + (roiState != 0 ? q1 : 0));
-            if (o.HasSegs)
+            sb.Append("B " + blockIndex + " roi " + roiState + " " + (roiState != 0 ? qrsPos1 : 0) + " " + (roiState != 0 ? qrsPos2 : 0));
+            if (block.HasSegs)
             {
-                sb.Append(" hr " + R(o.Hr) + " nhr " + R(o.NoisyHr) + " cnt");
-                for (int l = 0; l < 12; l++) sb.Append(" " + o.Segs[l].CurCount);
+                sb.Append(" hr " + R(block.Hr) + " nhr " + R(block.NoisyHr) + " cnt");
+                for (int l = 0; l < 12; l++) sb.Append(" " + block.Segs[l].CurCount);
             }
-            _w.WriteLine(sb.ToString());
-            if (!o.HasSegs) return;
+            _writer.WriteLine(sb.ToString());
+            if (!block.HasSegs) return;
             for (int l = 0; l < 12; l++)
             {
-                var a = new StringBuilder("A " + blk + " " + l);
-                foreach (double v in o.Segs[l].Cur) a.Append(" " + R(v));
-                _w.WriteLine(a.ToString());
-                var la = new StringBuilder("L " + blk + " " + l);
-                foreach (double v in o.Segs[l].LongA) la.Append(" " + R(v));
-                _w.WriteLine(la.ToString());
+                var avgLine = new StringBuilder("A " + blockIndex + " " + l);
+                foreach (double v in block.Segs[l].Cur) avgLine.Append(" " + R(v));
+                _writer.WriteLine(avgLine.ToString());
+                var longLine = new StringBuilder("L " + blockIndex + " " + l);
+                foreach (double v in block.Segs[l].LongA) longLine.Append(" " + R(v));
+                _writer.WriteLine(longLine.ToString());
             }
         }
     }

@@ -12,72 +12,74 @@ namespace HyperqEngine
     {
         public sealed class Block
         {
-            public double[][] Det;     // [lead][hist + B]  UpdateHistory(1)
-            public double[][] Avg;     // [lead][hist + B]  UpdateHistory(0)
-            public byte[][] Sat;       // [lead][hist + B]
+            public double[][] Det;     // [lead][hist + B]  UpdateHistory(1): for detection, alignment, classification
+            public double[][] Avg;     // [lead][hist + B]  UpdateHistory(0): for averaging
+            public byte[][] Sat;       // [lead][hist + B]  1 = usable sample, 0 = saturated
         }
 
-        private readonly int _fs, _plFreq, _plHarm, _plWin, _baseLen, _block, _hist;
+        private readonly int _sampleRate, _plFreq, _plHarmonics, _plWindow, _baselineLen, _blockLength, _history;
         private readonly double _gain, _satMax;
-        private readonly bool _flag145;
+        private readonly bool _flag145;            // F145: clear a lead's block when power-line removal took out most of it
 
         public Preprocess(IDictionary<int, double> F)
         {
-            _fs = (int)F[1];
+            _sampleRate = (int)F[1];
             _gain = F[4];
             _satMax = F[5];
             _plFreq = (int)F[3];
-            _plHarm = (int)F[87];
-            _plWin = (int)F[101];
-            _baseLen = (int)F[103];
+            _plHarmonics = (int)F[87];
+            _plWindow = (int)F[101];
+            _baselineLen = (int)F[103];
             _flag145 = F[145] != 0;
-            _block = _fs * 10;
-            _hist = (int)F[144];
+            _blockLength = _sampleRate * 10;
+            _history = (int)F[144];
         }
 
-        public int BlockLength { get { return _block; } }
-        public int History { get { return _hist; } }
+        public int BlockLength { get { return _blockLength; } }
+        public int History { get { return _history; } }
 
-        private static double[][] PowerlineTables(int fs, int freq, int harm, int win, out double[][] sin)
+        /// <summary>Cosine and sine tables of each power-line harmonic over one window.</summary>
+        private static double[][] PowerlineTables(int sampleRate, int freq, int harmonics, int window, out double[][] sinTables)
         {
-            var cos = new double[harm][];
-            sin = new double[harm][];
-            for (int i = 0; i < harm; i++)
+            var cosTables = new double[harmonics][];
+            sinTables = new double[harmonics][];
+            for (int i = 0; i < harmonics; i++)
             {
-                int k = freq * (i + 1) * win / fs;
-                double w = N.F(Math.PI * 2.0 * k / win);
-                cos[i] = new double[win];
-                sin[i] = new double[win];
-                for (int j = 0; j < win; j++)
+                int cycles = freq * (i + 1) * window / sampleRate;
+                double omega = N.F(Math.PI * 2.0 * cycles / window);
+                cosTables[i] = new double[window];
+                sinTables[i] = new double[window];
+                for (int j = 0; j < window; j++)
                 {
                     double jd = (double)(float)j;
-                    cos[i][j] = N.F(N.Cos(w * jd));
-                    sin[i][j] = N.F(N.Sin(w * jd));
+                    cosTables[i][j] = N.F(N.Cos(omega * jd));
+                    sinTables[i][j] = N.F(N.Sin(omega * jd));
                 }
             }
-            return cos;
+            return cosTables;
         }
 
-        private static void ClearPowerline(double[] a, double[][] cs, double[][] ss, int win)
+        /// <summary>Per window: projects the signal on each harmonic's cosine and sine and subtracts that sinusoid.</summary>
+        private static void ClearPowerline(double[] signal, double[][] cosTables, double[][] sinTables, int window)
         {
-            int n = a.Length;
-            double winf = N.F(win);
-            for (int i = 0; i < n; i += win)
+            int length = signal.Length;
+            double windowF = N.F(window);
+            for (int i = 0; i < length; i += window)
             {
-                int m = Math.Min(win, n - i);
-                for (int h = 0; h < cs.Length; h++)
+                int count = Math.Min(window, length - i);
+                for (int h = 0; h < cosTables.Length; h++)
                 {
-                    double[] c = cs[h], s = ss[h];
-                    double num = 0.0, num2 = 0.0;
-                    for (int k = 0; k < m; k++)
+                    double[] cosT = cosTables[h], sinT = sinTables[h];
+                    double cosProj = 0.0, sinProj = 0.0;
+                    for (int k = 0; k < count; k++)
                     {
-                        num = N.F(num + a[i + k] * c[k]);
-                        num2 = N.F(num2 + a[i + k] * s[k]);
+                        cosProj = N.F(cosProj + signal[i + k] * cosT[k]);
+                        sinProj = N.F(sinProj + signal[i + k] * sinT[k]);
                     }
-                    for (int k = 0; k < m; k++)
+                    for (int k = 0; k < count; k++)
                     {
-                        double t = 2.0 * (num * c[k] + num2 * s[k]) / winf;
-                        a[i + k] = N.F(a[i + k] - t);
+                        double fitted = 2.0 * (cosProj * cosT[k] + sinProj * sinT[k]) / windowF;
+                        signal[i + k] = N.F(signal[i + k] - fitted);
                     }
                 }
             }
@@ -86,100 +88,102 @@ namespace HyperqEngine
         /// <summary>Splits the 12-lead input (float32 digits) into processing blocks with history.</summary>
         public IEnumerable<Block> Run(float[][] data)
         {
-            int leads = data.Length;
-            int n = data[0].Length;
+            int leadCount = data.Length;
+            int sampleCount = data[0].Length;
             double gain = N.F(_gain);
-            var raw = new float[leads][];
-            for (int l = 0; l < leads; l++)
+            var raw = new float[leadCount][];
+            for (int l = 0; l < leadCount; l++)
             {
-                raw[l] = new float[n];
-                for (int t = 0; t < n; t++) raw[l][t] = (float)((double)data[l][t] * gain);
+                raw[l] = new float[sampleCount];
+                for (int t = 0; t < sampleCount; t++) raw[l][t] = (float)((double)data[l][t] * gain);
             }
-            int h = (_baseLen - 1) / 2;
-            var bas = new float[leads][];
-            for (int l = 0; l < leads; l++)
+            // Streaming median baseline, shifted back by half its length so it is centred.
+            int medianDelay = (_baselineLen - 1) / 2;
+            var baseline = new float[leadCount][];
+            for (int l = 0; l < leadCount; l++)
             {
-                bas[l] = new float[n];
-                if (_baseLen != 0)
+                baseline[l] = new float[sampleCount];
+                if (_baselineLen != 0)
                 {
-                    float[] med = CMedian.Stream(raw[l], _baseLen);
-                    Array.Copy(med, h, bas[l], 0, n - h);
+                    float[] median = CMedian.Stream(raw[l], _baselineLen);
+                    Array.Copy(median, medianDelay, baseline[l], 0, sampleCount - medianDelay);
                 }
             }
-            double satThr = N.F(0.99 * N.F(_satMax));
-            double[][] ss;
-            double[][] cs = PowerlineTables(_fs, _plFreq, _plHarm, _plWin, out ss);
-            int shift = _fs / 2;
-            int B = _block;
-            int H = _hist;
+            double satThreshold = N.F(0.99 * N.F(_satMax));
+            double[][] sinTables;
+            double[][] cosTables = PowerlineTables(_sampleRate, _plFreq, _plHarmonics, _plWindow, out sinTables);
+            int blockOffset = _sampleRate / 2;
+            int blockLength = _blockLength;
+            int history = _history;
             double[][] prevDet = null, prevAvg = null;
             byte[][] prevSat = null;
-            for (int k = 0; (k + 1) * B <= n; k++)
+            for (int blockIndex = 0; (blockIndex + 1) * blockLength <= sampleCount; blockIndex++)
             {
-                int lo = k * B - shift;
-                var blk = new Block { Det = new double[leads][], Avg = new double[leads][], Sat = new byte[leads][] };
-                var satB = new byte[leads][];
-                var rbs = new double[leads][];
-                var bbs = new double[leads][];
-                for (int l = 0; l < leads; l++)
+                int start = blockIndex * blockLength - blockOffset;
+                var block = new Block { Det = new double[leadCount][], Avg = new double[leadCount][], Sat = new byte[leadCount][] };
+                var blockSat = new byte[leadCount][];
+                var rawBlocks = new double[leadCount][];
+                var baseBlocks = new double[leadCount][];
+                for (int l = 0; l < leadCount; l++)
                 {
-                    var rb = new double[B];
-                    var bb = new double[B];
-                    for (int t = 0; t < B; t++)
+                    var rawBlock = new double[blockLength];
+                    var baseBlock = new double[blockLength];
+                    for (int t = 0; t < blockLength; t++)
                     {
-                        int idx = lo + t;
-                        if (idx >= 0) { rb[t] = raw[l][idx]; bb[t] = bas[l][idx]; }
+                        int sampleIndex = start + t;
+                        if (sampleIndex >= 0) { rawBlock[t] = raw[l][sampleIndex]; baseBlock[t] = baseline[l][sampleIndex]; }
                     }
-                    var sat = new byte[B];
-                    int satSum = 0;
-                    for (int t = 0; t < B; t++)
+                    var sat = new byte[blockLength];
+                    int unsaturated = 0;
+                    for (int t = 0; t < blockLength; t++)
                     {
-                        sat[t] = (byte)(Math.Abs(rb[t]) <= satThr ? 1 : 0);
-                        satSum += sat[t];
+                        sat[t] = (byte)(Math.Abs(rawBlock[t]) <= satThreshold ? 1 : 0);
+                        unsaturated += sat[t];
                     }
-                    double m0, sd0, m1, sd1;
-                    Arr.MeanStd(rb, out m0, out sd0);
-                    ClearPowerline(rb, cs, ss, _plWin);
-                    Arr.MeanStd(rb, out m1, out sd1);
-                    double ratio = sd0 != 0.0 ? sd1 / sd0
-                        : ((sd1 == 0.0 || double.IsNaN(sd1)) ? double.NaN : double.PositiveInfinity);
-                    if ((_flag145 && ratio < 0.5) || satSum < 0.8 * B)
-                        for (int t = 0; t < B; t++) sat[t] = 0;
-                    satB[l] = sat;
-                    rbs[l] = rb;
-                    bbs[l] = bb;
+                    double meanBefore, sdBefore, meanAfter, sdAfter;
+                    Arr.MeanStd(rawBlock, out meanBefore, out sdBefore);
+                    ClearPowerline(rawBlock, cosTables, sinTables, _plWindow);
+                    Arr.MeanStd(rawBlock, out meanAfter, out sdAfter);
+                    double sdRatio = sdBefore != 0.0 ? sdAfter / sdBefore
+                        : ((sdAfter == 0.0 || double.IsNaN(sdAfter)) ? double.NaN : double.PositiveInfinity);
+                    if ((_flag145 && sdRatio < 0.5) || unsaturated < 0.8 * blockLength)
+                        for (int t = 0; t < blockLength; t++) sat[t] = 0;
+                    blockSat[l] = sat;
+                    rawBlocks[l] = rawBlock;
+                    baseBlocks[l] = baseBlock;
                 }
-                for (int t = 0; t < B; t++)
+                // III, aVR, aVL and aVF are derived from I and II, so they are usable only where both are.
+                for (int t = 0; t < blockLength; t++)
                 {
-                    byte both = (byte)(satB[0][t] & satB[1][t]);
-                    for (int l = 2; l <= 5 && l < leads; l++) satB[l][t] &= both;
+                    byte bothLimbOk = (byte)(blockSat[0][t] & blockSat[1][t]);
+                    for (int l = 2; l <= 5 && l < leadCount; l++) blockSat[l][t] &= bothLimbOk;
                 }
-                for (int l = 0; l < leads; l++)
+                for (int l = 0; l < leadCount; l++)
                 {
-                    var det = new double[H + B];
-                    var avg = new double[H + B];
-                    var sat = new byte[H + B];
+                    var det = new double[history + blockLength];
+                    var avg = new double[history + blockLength];
+                    var sat = new byte[history + blockLength];
                     if (prevDet != null)
                     {
-                        int pl = prevDet[l].Length;
-                        Array.Copy(prevDet[l], pl - H, det, 0, H);
-                        Array.Copy(prevAvg[l], pl - H, avg, 0, H);
-                        Array.Copy(prevSat[l], pl - H, sat, 0, H);
+                        int prevLength = prevDet[l].Length;
+                        Array.Copy(prevDet[l], prevLength - history, det, 0, history);
+                        Array.Copy(prevAvg[l], prevLength - history, avg, 0, history);
+                        Array.Copy(prevSat[l], prevLength - history, sat, 0, history);
                     }
-                    for (int t = 0; t < B; t++)
+                    for (int t = 0; t < blockLength; t++)
                     {
-                        det[H + t] = N.F(rbs[l][t] - bbs[l][t]);
-                        avg[H + t] = N.F(rbs[l][t] - 0.0);
-                        sat[H + t] = satB[l][t];
+                        det[history + t] = N.F(rawBlocks[l][t] - baseBlocks[l][t]);
+                        avg[history + t] = N.F(rawBlocks[l][t] - 0.0);
+                        sat[history + t] = blockSat[l][t];
                     }
-                    blk.Det[l] = det;
-                    blk.Avg[l] = avg;
-                    blk.Sat[l] = sat;
+                    block.Det[l] = det;
+                    block.Avg[l] = avg;
+                    block.Sat[l] = sat;
                 }
-                prevDet = blk.Det;
-                prevAvg = blk.Avg;
-                prevSat = blk.Sat;
-                yield return blk;
+                prevDet = block.Det;
+                prevAvg = block.Avg;
+                prevSat = block.Sat;
+                yield return block;
             }
         }
     }

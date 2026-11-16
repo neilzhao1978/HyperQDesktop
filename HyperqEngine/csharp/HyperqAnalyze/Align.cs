@@ -8,36 +8,36 @@ namespace HyperqEngine
     {
         public static double SumXY(double[] x, double[] y, int n)
         {
-            double s = 0.0;
-            for (int i = 0; i < n; i++) s = N.F(s + x[i] * y[i]);
-            return s;
+            double sum = 0.0;
+            for (int i = 0; i < n; i++) sum = N.F(sum + x[i] * y[i]);
+            return sum;
         }
 
-        /// <summary><c>XCorr.MaxCorrelation</c> → (maxCor, maxInd).</summary>
-        public static double MaxCorrelation(double[] X, double[] Y, int n, int shift, out int bi)
+        /// <summary><c>XCorr.MaxCorrelation</c> → (maxCor, maxInd): the best normalised cross-correlation over all lags.</summary>
+        public static double MaxCorrelation(double[] X, double[] Y, int n, int shift, out int bestIndex)
         {
-            double a = SumXY(X, X, n);
-            double b = SumXY(Y, Y, n);
-            int m = 2 * n - 1;
-            double norm = N.F(Math.Sqrt(a * b) / (m + 1) * m);
-            bi = 0;
+            double energyX = SumXY(X, X, n);
+            double energyY = SumXY(Y, Y, n);
+            int corrLength = 2 * n - 1;
+            double norm = N.F(Math.Sqrt(energyX * energyY) / (corrLength + 1) * corrLength);
+            bestIndex = 0;
             if (norm < 1e-08) return 0.0;
             double best = 0.0;
             int i = shift;
             while (i < n)
             {
-                double s = 0.0;
-                int off = n - 1 - i;
-                for (int j = 0; j < i + 1; j++) s = N.F(s + X[j] * Y[off + j]);
-                if (s > best) { best = s; bi = i; }
+                double sum = 0.0;
+                int start = n - 1 - i;
+                for (int j = 0; j < i + 1; j++) sum = N.F(sum + X[j] * Y[start + j]);
+                if (sum > best) { best = sum; bestIndex = i; }
                 i++;
             }
-            while (i < m - shift * 2)
+            while (i < corrLength - shift * 2)
             {
-                double s = 0.0;
-                int off = i - n + 1;
-                for (int j = 0; j < m - i; j++) s = N.F(s + X[off + j] * Y[j]);
-                if (s > best) { best = s; bi = i; }
+                double sum = 0.0;
+                int start = i - n + 1;
+                for (int j = 0; j < corrLength - i; j++) sum = N.F(sum + X[start + j] * Y[j]);
+                if (sum > best) { best = sum; bestIndex = i; }
                 i++;
             }
             return N.F(best / norm);
@@ -45,155 +45,166 @@ namespace HyperqEngine
 
         public static double MaxCorrelation(double[] X, double[] Y, int n, int shift = 0)
         {
-            int bi;
-            return MaxCorrelation(X, Y, n, shift, out bi);
+            int bestIndex;
+            return MaxCorrelation(X, Y, n, shift, out bestIndex);
         }
 
-        /// <summary><c>XCorr.comp_correlation</c>; null when norm &lt; 1e-8 (the engine leaves CorrArr untouched).</summary>
+        /// <summary><c>XCorr.comp_correlation</c>: the normalised cross-correlation at every lag; null when norm &lt; 1e-8 (the engine leaves CorrArr untouched).</summary>
         public static double[] CompCorrelation(double[] X, int lx, double[] Y, int ly, int lcorr, int minDist)
         {
-            double a = SumXY(X, X, lx);
-            double b = SumXY(Y, Y, ly);
-            double norm = N.F(Math.Sqrt(a * b) / (lcorr + 1) * lcorr);
+            double energyX = SumXY(X, X, lx);
+            double energyY = SumXY(Y, Y, ly);
+            double norm = N.F(Math.Sqrt(energyX * energyY) / (lcorr + 1) * lcorr);
             if (norm < 1e-08) return null;
-            var o = new List<double>(lcorr);
-            int c = 0;
+            var values = new List<double>(lcorr);
+            int count = 0;
             int i = ly + minDist;
             while (i < ly)
             {
-                double s = 0.0;
-                for (int j = 0; j < i + 1; j++) s = N.F(s + X[j] * Y[ly - 1 - i + j]);
-                o.Add(N.F(1.0 * s / norm));
-                c++;
+                double sum = 0.0;
+                for (int j = 0; j < i + 1; j++) sum = N.F(sum + X[j] * Y[ly - 1 - i + j]);
+                values.Add(N.F(1.0 * sum / norm));
+                count++;
                 i++;
             }
-            while (i < lx && c < lcorr)
+            while (i < lx && count < lcorr)
             {
-                double s = 0.0;
-                int k = 0;
-                for (int j = i - ly; j < i; j++) { s = N.F(s + X[j] * Y[k]); k++; }
-                o.Add(N.F(1.0 * s / norm));
-                c++;
+                double sum = 0.0;
+                int yIndex = 0;
+                for (int j = i - ly; j < i; j++) { sum = N.F(sum + X[j] * Y[yIndex]); yIndex++; }
+                values.Add(N.F(1.0 * sum / norm));
+                count++;
                 i++;
             }
-            while (c < lcorr)
+            while (count < lcorr)
             {
-                double s = 0.0;
-                for (int j = 0; j < ly + lx - i - 1; j++) s = N.F(s + X[i - ly + j + 1] * Y[j]);
-                o.Add(N.F(1.0 * s / norm));
-                c++;
+                double sum = 0.0;
+                for (int j = 0; j < ly + lx - i - 1; j++) sum = N.F(sum + X[i - ly + j + 1] * Y[j]);
+                values.Add(N.F(1.0 * sum / norm));
+                count++;
                 i++;
             }
-            return o.ToArray();
+            return values.ToArray();
         }
     }
 
     internal sealed class AlignParams
     {
-        public int Fs, PlFreq, Hist, QrsLen;
-        public double ThrFirst, ThrUpdate, AlignedThr;
-        public bool Fine;
-        public int[] Leads;
-        public double[] Num, Den;
+        public int SampleRate;          // F1
+        public int PlFreq;              // F3: power-line frequency (a "first beat" that looks like it is rejected)
+        public int History;             // F144
+        public int QrsLen;              // F84 + 1
+        public double ThrFirst;         // F12: correlation needed to accept the first beat / refresh template 0
+        public double ThrUpdate;        // F20: correlation needed to update the template
+        public double AlignedThr;       // F12: a beat counts as aligned above this correlation
+        public bool Fine;               // F190: fractional-sample alignment
+        public int[] Leads;             // the 5 leads used for alignment
+        public double[] Num, Den;       // filter applied before aligning
     }
 
-    /// <summary><c>PeakAlignment</c> (state kept across blocks).</summary>
+    /// <summary>
+    /// <c>PeakAlignment</c> (state kept across blocks): for one alignment lead, a template of the QRS (the sum of the
+    /// last 100 aligned beats) and the lag that best matches each new beat to it.
+    /// </summary>
     internal sealed class PeakAlignment
     {
         public readonly AlignParams P;
-        private readonly int L, h, lcorr;
+        private readonly int qrsLength, halfQrs, corrLength;
         private readonly double[][] templates;
-        private double[] tsum;
-        private double[] qrs;
+        private double[] templateSum;
+        private double[] qrs;                // the current beat
         private double[] corr;
         private int count;
         private bool found;
-        private double[] data;
-        private int n;
-        private readonly int[] faOff = new int[5];
-        private readonly double[] faA = new double[5], faB = new double[5];
+        private double[] filtered;
+        private int dataLength;
+        // 5-point parabola fit around the correlation peak (FineAlignment): offsets and weights.
+        private readonly int[] fitOffsets = new int[5];
+        private readonly double[] fitNumWeights = new double[5], fitDenWeights = new double[5];
 
         public PeakAlignment(AlignParams p)
         {
             P = p;
-            L = p.QrsLen;
-            h = (L - 1) / 2;
-            lcorr = 2 * L - 1;
+            qrsLength = p.QrsLen;
+            halfQrs = (qrsLength - 1) / 2;
+            corrLength = 2 * qrsLength - 1;
             templates = new double[100][];
-            for (int i = 0; i < 100; i++) templates[i] = new double[L];
-            tsum = new double[L];
-            qrs = new double[L];
-            corr = new double[lcorr];
-            double n2 = 0.0, n3 = 0.0;
+            for (int i = 0; i < 100; i++) templates[i] = new double[qrsLength];
+            templateSum = new double[qrsLength];
+            qrs = new double[qrsLength];
+            corr = new double[corrLength];
+            double sumV2 = 0.0, sumV4 = 0.0;
             for (int i = 0; i < 5; i++)
             {
-                double v = N.F(1.0 * (i - 2));
-                n2 = N.F(n2 + v * v);
-                n3 = N.F(n3 + v * v * v * v);
+                double offset = N.F(1.0 * (i - 2));
+                sumV2 = N.F(sumV2 + offset * offset);
+                sumV4 = N.F(sumV4 + offset * offset * offset * offset);
             }
-            double n5 = N.F((5.0 * n3 - n2 * n2) / n2);
+            double fitScale = N.F((5.0 * sumV4 - sumV2 * sumV2) / sumV2);
             for (int i = 0; i < 5; i++)
             {
-                double v = N.F(1.0 * (i - 2));
-                faOff[i] = (int)v;
-                faA[i] = N.F(n5 * v);
-                faB[i] = N.F(2.0 * (5.0 * (v * v) - n2));
+                double offset = N.F(1.0 * (i - 2));
+                fitOffsets[i] = (int)offset;
+                fitNumWeights[i] = N.F(fitScale * offset);
+                fitDenWeights[i] = N.F(2.0 * (5.0 * (offset * offset) - sumV2));
             }
         }
 
         public void SetData(double[] ecg)
         {
-            n = ecg.Length;
-            data = Filters.FiltFilt(P.Num, P.Den, ecg);
+            dataLength = ecg.Length;
+            filtered = Filters.FiltFilt(P.Num, P.Den, ecg);
         }
 
-        private bool GetQrs(byte[] sat, int rwave)
+        private bool GetQrs(byte[] sat, int rWave)
         {
-            rwave = N.Mod(rwave, n);
-            if (rwave - h + L >= n || rwave - h < 0) return false;
-            int s = 0;
-            for (int i = rwave - h; i < rwave - h + L; i++) s += sat[i];
-            if (s < L) return false;
-            qrs = new double[L];
-            Array.Copy(data, rwave - h, qrs, 0, L);
+            rWave = N.Mod(rWave, dataLength);
+            if (rWave - halfQrs + qrsLength >= dataLength || rWave - halfQrs < 0) return false;
+            int unsaturated = 0;
+            for (int i = rWave - halfQrs; i < rWave - halfQrs + qrsLength; i++) unsaturated += sat[i];
+            if (unsaturated < qrsLength) return false;
+            qrs = new double[qrsLength];
+            Array.Copy(filtered, rWave - halfQrs, qrs, 0, qrsLength);
             return true;
         }
 
+        /// <summary>Rejects a first beat whose peaks repeat at the power-line frequency.</summary>
         private bool CheckFirst()
         {
             double mean, sd;
             Arr.MeanStd(qrs, out mean, out sd);
-            var idx = new List<int>();
-            for (int i = 1; i < L - 1; i++)
-                if (qrs[i] > qrs[i - 1] && qrs[i] > qrs[i + 1] && qrs[i] > mean + sd) idx.Add(i);
-            double acc = 0.0;
-            for (int j = 1; j < idx.Count; j++)
-                acc = N.F(acc + N.F(1.0 * (idx[j] - idx[j - 1]) / (idx.Count - 1)));
-            double f = acc != 0.0 ? N.F(1.0 * P.Fs / acc) : double.PositiveInfinity;
-            if (idx.Count + 2 > (int)(1.0 * L * P.PlFreq / P.Fs) && Math.Abs(f - P.PlFreq) < 10.0) return false;
+            var peaks = new List<int>();
+            for (int i = 1; i < qrsLength - 1; i++)
+                if (qrs[i] > qrs[i - 1] && qrs[i] > qrs[i + 1] && qrs[i] > mean + sd) peaks.Add(i);
+            double meanSpacing = 0.0;
+            for (int j = 1; j < peaks.Count; j++)
+                meanSpacing = N.F(meanSpacing + N.F(1.0 * (peaks[j] - peaks[j - 1]) / (peaks.Count - 1)));
+            double peakFrequency = meanSpacing != 0.0 ? N.F(1.0 * P.SampleRate / meanSpacing) : double.PositiveInfinity;
+            if (peaks.Count + 2 > (int)(1.0 * qrsLength * P.PlFreq / P.SampleRate) && Math.Abs(peakFrequency - P.PlFreq) < 10.0) return false;
             return true;
         }
 
-        private bool FindFirst(byte[] sat, ref int rw)
+        private bool FindFirst(byte[] sat, ref int rWave)
         {
-            if (!GetQrs(sat, rw)) return false;
-            double v;
-            int k;
-            double mn, mx;
-            int mi, xi;
-            Arr.MinArr(qrs, out mn, out mi);
-            Arr.MaxArr(qrs, out mx, out xi);
-            if (Math.Abs(mn) > Math.Abs(mx)) { v = mn; k = mi; } else { v = mx; k = xi; }
-            if (!GetQrs(sat, rw + k - h)) return false;
-            rw = rw + k - h;
+            if (!GetQrs(sat, rWave)) return false;
+            double extremeValue;
+            int extremePos;
+            double minValue, maxValue;
+            int minPos, maxPos;
+            Arr.MinArr(qrs, out minValue, out minPos);
+            Arr.MaxArr(qrs, out maxValue, out maxPos);
+            if (Math.Abs(minValue) > Math.Abs(maxValue)) { extremeValue = minValue; extremePos = minPos; } else { extremeValue = maxValue; extremePos = maxPos; }
+            // Re-centre the beat on its largest deflection.
+            if (!GetQrs(sat, rWave + extremePos - halfQrs)) return false;
+            rWave = rWave + extremePos - halfQrs;
             templates[count % 10] = (double[])qrs.Clone();
             count++;
             if (count >= 10)
             {
-                int ok = 0;
+                int matches = 0;
                 for (int i = 0; i < 10; i++)
-                    if (XCorr.MaxCorrelation(templates[i], qrs, L) > P.ThrFirst) ok++;
-                if (ok >= 8 && CheckFirst())
+                    if (XCorr.MaxCorrelation(templates[i], qrs, qrsLength) > P.ThrFirst) matches++;
+                if (matches >= 8 && CheckFirst())
                 {
                     templates[0] = (double[])qrs.Clone();
                     return true;
@@ -202,27 +213,27 @@ namespace HyperqEngine
             return false;
         }
 
-        public bool DetectFirst(byte[] sat, ref int rw)
+        public bool DetectFirst(byte[] sat, ref int rWave)
         {
-            if (!found) found = FindFirst(sat, ref rw);
-            else if (GetQrs(sat, rw))
+            if (!found) found = FindFirst(sat, ref rWave);
+            else if (GetQrs(sat, rWave))
             {
-                int k;
-                double c = XCorr.MaxCorrelation(templates[0], qrs, L, 0, out k);
-                k -= L;
-                if (Math.Abs(k) < L / 2.0) rw -= k;
-                if (c > P.ThrFirst) templates[0] = (double[])qrs.Clone();
+                int lag;
+                double corrValue = XCorr.MaxCorrelation(templates[0], qrs, qrsLength, 0, out lag);
+                lag -= qrsLength;
+                if (Math.Abs(lag) < qrsLength / 2.0) rWave -= lag;
+                if (corrValue > P.ThrFirst) templates[0] = (double[])qrs.Clone();
             }
             return found;
         }
 
-        public void SetFirst(byte[] sat, int rwave)
+        public void SetFirst(byte[] sat, int rWave)
         {
-            GetQrs(sat, rwave);
+            GetQrs(sat, rWave);
             for (int i = 0; i < 100; i++) templates[i] = (double[])qrs.Clone();
             double hundred = N.F(100.0);
-            tsum = new double[L];
-            for (int i = 0; i < L; i++) tsum[i] = N.F(hundred * qrs[i]);
+            templateSum = new double[qrsLength];
+            for (int i = 0; i < qrsLength; i++) templateSum[i] = N.F(hundred * qrs[i]);
             count = 1;
         }
 
@@ -232,51 +243,53 @@ namespace HyperqEngine
             return a[j];
         }
 
-        private double FineAlignment(double[] c, int k)
+        /// <summary>Sub-sample position of the correlation peak from a parabola through 5 points (0 when Fine is off).</summary>
+        private double FineAlignment(double[] corrValues, int peak)
         {
             if (!P.Fine) return 0.0;
-            double a = 0.0, b = 0.0;
+            double num = 0.0, den = 0.0;
             for (int i = 0; i < 5; i++)
             {
-                int j = k + faOff[i];
-                a = N.F(a + faA[i] * PyIndex(c, j));
-                b = N.F(b + faB[i] * PyIndex(c, j));
+                int j = peak + fitOffsets[i];
+                num = N.F(num + fitNumWeights[i] * PyIndex(corrValues, j));
+                den = N.F(den + fitDenWeights[i] * PyIndex(corrValues, j));
             }
-            return b == 0.0 ? 0.0 : N.F(a / b);
+            return den == 0.0 ? 0.0 : N.F(num / den);
         }
 
-        /// <summary>Returns (Correction, CorrVal) and moves rw.</summary>
-        public void Align(byte[] sat, ref int rw, out double correction, out double value)
+        /// <summary>Returns (Correction, CorrVal) and moves rWave to the best match with the template.</summary>
+        public void Align(byte[] sat, ref int rWave, out double correction, out double value)
         {
             correction = 0.0;
             value = 0.0;
-            if (!GetQrs(sat, rw)) return;
-            double[] c = XCorr.CompCorrelation(tsum, L, qrs, L, lcorr, -L);
-            if (c != null) corr = c;
-            double v;
-            int k;
-            Arr.MaxArr(corr, out v, out k);
-            double fix = FineAlignment(corr, k);
-            k -= L;
-            if (Math.Abs(k) < L / 2.0) rw -= k;
-            else v = 0.0;
-            correction = fix;
-            value = v;
+            if (!GetQrs(sat, rWave)) return;
+            double[] corrValues = XCorr.CompCorrelation(templateSum, qrsLength, qrs, qrsLength, corrLength, -qrsLength);
+            if (corrValues != null) corr = corrValues;
+            double bestCorr;
+            int lag;
+            Arr.MaxArr(corr, out bestCorr, out lag);
+            double fineShift = FineAlignment(corr, lag);
+            lag -= qrsLength;
+            if (Math.Abs(lag) < qrsLength / 2.0) rWave -= lag;
+            else bestCorr = 0.0;
+            correction = fineShift;
+            value = bestCorr;
         }
 
-        public void UpdateTemplate(byte[] sat, int rwave, double correction)
+        public void UpdateTemplate(byte[] sat, int rWave, double correction)
         {
             count %= 100;
-            if (!GetQrs(sat, rwave)) return;
+            if (!GetQrs(sat, rWave)) return;
             if (P.Fine) qrs = Filters.FineAlign(qrs, correction);
-            double c = XCorr.MaxCorrelation(tsum, qrs, L);
-            if (c > P.ThrUpdate)
+            double corrValue = XCorr.MaxCorrelation(templateSum, qrs, qrsLength);
+            if (corrValue > P.ThrUpdate)
             {
-                double[] old = templates[count];
+                // Replace the oldest of the 100 template beats with this one.
+                double[] oldest = templates[count];
                 templates[count] = (double[])qrs.Clone();
-                var ns = new double[L];
-                for (int i = 0; i < L; i++) ns[i] = N.F(tsum[i] + qrs[i] - old[i]);
-                tsum = ns;
+                var newSum = new double[qrsLength];
+                for (int i = 0; i < qrsLength; i++) newSum[i] = N.F(templateSum[i] + qrs[i] - oldest[i]);
+                templateSum = newSum;
                 count = (count + 1) % 100;
             }
         }
@@ -285,59 +298,61 @@ namespace HyperqEngine
     /// <summary><c>BspAlgorithm.AlignComplexes</c> state.</summary>
     internal sealed class AlignState
     {
-        public PeakAlignment[] Pas;
-        public bool First;
+        public PeakAlignment[] Aligners;          // one per alignment lead (5)
+        public bool First;                        // the first beat has been found
         public int Total;
         public int Head;
         public readonly double[] CorrRing = new double[1000];
 
-        /// <summary>Rewrites rwaves in place and returns the Aligned flags.</summary>
-        public int[] AlignComplexes(double[][] bufs, byte[][] sats, int[] rwaves)
+        /// <summary>Rewrites rWaves in place and returns the Aligned flags.</summary>
+        public int[] AlignComplexes(double[][] bufs, byte[][] sats, int[] rWaves)
         {
-            AlignParams p = Pas[0].P;
-            for (int i = 0; i < Pas.Length; i++) Pas[i].SetData(bufs[p.Leads[i]]);
-            var aligned = new int[rwaves.Length];
-            for (int j = 0; j < rwaves.Length; j++)
+            AlignParams p = Aligners[0].P;
+            for (int i = 0; i < Aligners.Length; i++) Aligners[i].SetData(bufs[p.Leads[i]]);
+            var aligned = new int[rWaves.Length];
+            for (int j = 0; j < rWaves.Length; j++)
             {
                 if (!First)
                 {
-                    long tot = 0;
-                    int cnt = 0;
-                    for (int i = 0; i < Pas.Length; i++)
+                    // The first beat: found when at least 3 alignment leads agree; it seeds all templates.
+                    long posSum = 0;
+                    int foundLeads = 0;
+                    for (int i = 0; i < Aligners.Length; i++)
                     {
-                        int rw = rwaves[j];
-                        if (Pas[i].DetectFirst(sats[p.Leads[i]], ref rw)) { tot += rw; cnt++; }
+                        int rWave = rWaves[j];
+                        if (Aligners[i].DetectFirst(sats[p.Leads[i]], ref rWave)) { posSum += rWave; foundLeads++; }
                     }
-                    if (cnt >= 3)
+                    if (foundLeads >= 3)
                     {
-                        int t = (int)((double)tot / cnt);
+                        int meanPos = (int)((double)posSum / foundLeads);
                         First = true;
-                        for (int i = 0; i < Pas.Length; i++) Pas[i].SetFirst(sats[p.Leads[i]], t);
+                        for (int i = 0; i < Aligners.Length; i++) Aligners[i].SetFirst(sats[p.Leads[i]], meanPos);
                     }
                 }
                 if (!First) continue;
-                var pos = new int[Pas.Length];
-                var cor = new double[Pas.Length];
-                var val = new double[Pas.Length];
-                for (int i = 0; i < Pas.Length; i++)
+                var positions = new int[Aligners.Length];
+                var corrections = new double[Aligners.Length];
+                var values = new double[Aligners.Length];
+                for (int i = 0; i < Aligners.Length; i++)
                 {
-                    int rw = rwaves[j];
-                    double c, v;
-                    Pas[i].Align(sats[p.Leads[i]], ref rw, out c, out v);
-                    pos[i] = rw;
-                    cor[i] = c;
-                    val[i] = v;
+                    int rWave = rWaves[j];
+                    double correction, value;
+                    Aligners[i].Align(sats[p.Leads[i]], ref rWave, out correction, out value);
+                    positions[i] = rWave;
+                    corrections[i] = correction;
+                    values[i] = value;
                 }
-                double vm;
-                int km;
-                Arr.MaxArr(val, out vm, out km);
-                rwaves[j] = pos[km];
+                // The lead with the best match decides the beat's position.
+                double bestValue;
+                int bestLead;
+                Arr.MaxArr(values, out bestValue, out bestLead);
+                rWaves[j] = positions[bestLead];
                 int slot = (Head + j) % 1000;
-                if (vm > p.AlignedThr)
+                if (bestValue > p.AlignedThr)
                 {
                     aligned[j] = 1;
-                    for (int i = 0; i < Pas.Length; i++) Pas[i].UpdateTemplate(sats[p.Leads[i]], rwaves[j], cor[km]);
-                    CorrRing[slot] = cor[km];
+                    for (int i = 0; i < Aligners.Length; i++) Aligners[i].UpdateTemplate(sats[p.Leads[i]], rWaves[j], corrections[bestLead]);
+                    CorrRing[slot] = corrections[bestLead];
                 }
                 else
                 {

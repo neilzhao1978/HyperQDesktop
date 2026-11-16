@@ -9,148 +9,152 @@ namespace HyperqEngine
     internal static class Filters
     {
         // ------------------------------------------------------------------ filtfilt
+        //
+        // Zero-phase filtering as the engine does it: the signal is extended at both ends by its point reflection
+        // (edgeLen = 3 × (taps − 1) samples), filtered forward, then backward. inputRing holds the last `taps`
+        // inputs; edge and work are scratch buffers for the extensions.
 
-        private static void Begin(double[] X, double[] Y, double[] num, double[] den, int L)
+        private static void Begin(double[] inputRing, double[] work, double[] num, double[] den, int taps)
         {
-            for (int i = 0; i < L; i++)
+            for (int i = 0; i < taps; i++)
             {
-                double a = 0.0;
-                double b = num[0] * X[i];
+                double feedback = 0.0;
+                double feedforward = num[0] * inputRing[i];
                 int j = 1;
-                int lim = Math.Min(L, i + 1);
+                int lim = Math.Min(taps, i + 1);
                 while (j < lim)
                 {
-                    a += den[j] * Y[i - j];
-                    b += num[j] * X[i - j];
+                    feedback += den[j] * work[i - j];
+                    feedforward += num[j] * inputRing[i - j];
                     j++;
                 }
-                Y[i] = N.F(b - a);
+                work[i] = N.F(feedforward - feedback);
             }
         }
 
-        private static int Extension(int n3, double[] X, double[] E, double[] Y, double[] num, double[] den, int L)
+        private static int Extension(int edgeLen, double[] inputRing, double[] edge, double[] work, double[] num, double[] den, int taps)
         {
-            int k = 0;
-            for (int i = L; i < n3; i++)
+            int ringPos = 0;
+            for (int i = taps; i < edgeLen; i++)
             {
-                if (k == L) k = 0;
-                X[k] = E[i];
-                double a = 0.0;
-                double b = 0.0;
-                for (int j = 1; j < L; j++) a += den[j] * Y[i - j];
-                int m = 0;
-                for (int j = k; j > -1; j--) { b += num[m] * X[j]; m++; }
-                for (int j = L - 1; j > k; j--) { b += num[m] * X[j]; m++; }
-                Y[i] = N.F(b - a);
-                k++;
+                if (ringPos == taps) ringPos = 0;
+                inputRing[ringPos] = edge[i];
+                double feedback = 0.0;
+                double feedforward = 0.0;
+                for (int j = 1; j < taps; j++) feedback += den[j] * work[i - j];
+                int coef = 0;
+                for (int j = ringPos; j > -1; j--) { feedforward += num[coef] * inputRing[j]; coef++; }
+                for (int j = taps - 1; j > ringPos; j--) { feedforward += num[coef] * inputRing[j]; coef++; }
+                work[i] = N.F(feedforward - feedback);
+                ringPos++;
             }
-            return k;
+            return ringPos;
         }
 
-        private static double Conv(double[] X, double[] num, int k, int L)
+        private static double Conv(double[] inputRing, double[] num, int ringPos, int taps)
         {
-            double b = 0.0;
-            int m = 0;
-            for (int j = k; j > -1; j--) { b += num[m] * X[j]; m++; }
-            for (int j = L - 1; j > k; j--) { b += num[m] * X[j]; m++; }
-            return b;
+            double feedforward = 0.0;
+            int coef = 0;
+            for (int j = ringPos; j > -1; j--) { feedforward += num[coef] * inputRing[j]; coef++; }
+            for (int j = taps - 1; j > ringPos; j--) { feedforward += num[coef] * inputRing[j]; coef++; }
+            return feedforward;
         }
 
-        private static void Forward(int n3, double[] X, double[] E, double[] Y, double[] num, double[] den, int L,
-                                    double[] x, double[] outp, int n)
+        private static void Forward(int edgeLen, double[] inputRing, double[] edge, double[] work, double[] num, double[] den, int taps,
+                                    double[] x, double[] output, int length)
         {
-            for (int i = 0; i < n3; i++) E[i] = 2.0 * x[0] - x[n3 - i];
-            for (int i = 0; i < L; i++) X[i] = E[i];
-            Begin(X, Y, num, den, L);
-            int k = Extension(n3, X, E, Y, num, den, L);
-            for (int i = 0; i < L; i++)
+            for (int i = 0; i < edgeLen; i++) edge[i] = 2.0 * x[0] - x[edgeLen - i];
+            for (int i = 0; i < taps; i++) inputRing[i] = edge[i];
+            Begin(inputRing, work, num, den, taps);
+            int ringPos = Extension(edgeLen, inputRing, edge, work, num, den, taps);
+            for (int i = 0; i < taps; i++)
             {
-                if (k == L) k = 0;
-                X[k] = x[i];
-                double a = 0.0;
-                int m = 1;
-                for (int t = i; t > 0; t--) { a += den[m] * outp[t - 1]; m++; }
-                for (int t = 1; t < L - i; t++) { a += den[m] * Y[n3 - t]; m++; }
-                outp[i] = N.F(Conv(X, num, k, L) - a);
-                k++;
+                if (ringPos == taps) ringPos = 0;
+                inputRing[ringPos] = x[i];
+                double feedback = 0.0;
+                int coef = 1;
+                for (int t = i; t > 0; t--) { feedback += den[coef] * output[t - 1]; coef++; }
+                for (int t = 1; t < taps - i; t++) { feedback += den[coef] * work[edgeLen - t]; coef++; }
+                output[i] = N.F(Conv(inputRing, num, ringPos, taps) - feedback);
+                ringPos++;
             }
-            for (int i = 0; i < n3; i++) Y[i] = 2.0 * x[n - 1] - x[n - 2 - i];
-            for (int i = L; i < n; i++)
+            for (int i = 0; i < edgeLen; i++) work[i] = 2.0 * x[length - 1] - x[length - 2 - i];
+            for (int i = taps; i < length; i++)
             {
-                if (k == L) k = 0;
-                X[k] = x[i];
-                double a = 0.0;
-                for (int t = 1; t < L; t++) a += den[t] * outp[i - t];
-                outp[i] = N.F(Conv(X, num, k, L) - a);
-                k++;
+                if (ringPos == taps) ringPos = 0;
+                inputRing[ringPos] = x[i];
+                double feedback = 0.0;
+                for (int t = 1; t < taps; t++) feedback += den[t] * output[i - t];
+                output[i] = N.F(Conv(inputRing, num, ringPos, taps) - feedback);
+                ringPos++;
             }
-            for (int i = 0; i < L; i++)
+            for (int i = 0; i < taps; i++)
             {
-                if (k == L) k = 0;
-                X[k] = Y[i];
-                double a = 0.0;
-                int m = 1;
-                for (int t = i; t > 0; t--) { a += den[m] * E[t - 1]; m++; }
-                for (int t = 1; t < L - i; t++) { a += den[m] * outp[n - t]; m++; }
-                E[i] = N.F(Conv(X, num, k, L) - a);
-                k++;
+                if (ringPos == taps) ringPos = 0;
+                inputRing[ringPos] = work[i];
+                double feedback = 0.0;
+                int coef = 1;
+                for (int t = i; t > 0; t--) { feedback += den[coef] * edge[t - 1]; coef++; }
+                for (int t = 1; t < taps - i; t++) { feedback += den[coef] * output[length - t]; coef++; }
+                edge[i] = N.F(Conv(inputRing, num, ringPos, taps) - feedback);
+                ringPos++;
             }
-            for (int i = L; i < n3; i++)
+            for (int i = taps; i < edgeLen; i++)
             {
-                if (k == L) k = 0;
-                X[k] = Y[i];
-                double a = 0.0;
-                for (int t = 1; t < L; t++) a += den[t] * E[i - t];
-                E[i] = N.F(Conv(X, num, k, L) - a);
-                k++;
+                if (ringPos == taps) ringPos = 0;
+                inputRing[ringPos] = work[i];
+                double feedback = 0.0;
+                for (int t = 1; t < taps; t++) feedback += den[t] * edge[i - t];
+                edge[i] = N.F(Conv(inputRing, num, ringPos, taps) - feedback);
+                ringPos++;
             }
         }
 
-        private static void Backward(int n3, double[] X, double[] E, double[] Y, double[] num, double[] den, int L,
-                                     double[] buf, int n)
+        private static void Backward(int edgeLen, double[] inputRing, double[] edge, double[] work, double[] num, double[] den, int taps,
+                                     double[] buf, int length)
         {
-            int last = n - 1;
-            for (int i = 0; i < n3; i++) Y[i] = E[i];
-            for (int i = 0; i < n3; i++) E[i] = Y[n3 - 1 - i];
-            for (int i = 0; i < L; i++) X[i] = E[i];
-            Begin(X, Y, num, den, L);
-            int k = Extension(n3, X, E, Y, num, den, L);
-            for (int i = 0; i < L; i++)
+            int last = length - 1;
+            for (int i = 0; i < edgeLen; i++) work[i] = edge[i];
+            for (int i = 0; i < edgeLen; i++) edge[i] = work[edgeLen - 1 - i];
+            for (int i = 0; i < taps; i++) inputRing[i] = edge[i];
+            Begin(inputRing, work, num, den, taps);
+            int ringPos = Extension(edgeLen, inputRing, edge, work, num, den, taps);
+            for (int i = 0; i < taps; i++)
             {
-                if (k == L) k = 0;
-                X[k] = buf[last - i];
-                double a = 0.0;
-                int m = 1;
-                for (int t = i; t > 0; t--) { a += den[m] * buf[last - (t - 1)]; m++; }
-                for (int t = 1; t < L - i; t++) { a += den[m] * Y[n3 - 1 - t]; m++; }
-                buf[last - i] = N.F(Conv(X, num, k, L) - a);
-                k++;
+                if (ringPos == taps) ringPos = 0;
+                inputRing[ringPos] = buf[last - i];
+                double feedback = 0.0;
+                int coef = 1;
+                for (int t = i; t > 0; t--) { feedback += den[coef] * buf[last - (t - 1)]; coef++; }
+                for (int t = 1; t < taps - i; t++) { feedback += den[coef] * work[edgeLen - 1 - t]; coef++; }
+                buf[last - i] = N.F(Conv(inputRing, num, ringPos, taps) - feedback);
+                ringPos++;
             }
-            for (int i = L; i < n; i++)
+            for (int i = taps; i < length; i++)
             {
-                if (k == L) k = 0;
-                X[k] = buf[last - i];
-                double a = 0.0;
-                for (int t = 1; t < L; t++) a += den[t] * buf[last - (i - t)];
-                buf[last - i] = N.F(Conv(X, num, k, L) - a);
-                k++;
+                if (ringPos == taps) ringPos = 0;
+                inputRing[ringPos] = buf[last - i];
+                double feedback = 0.0;
+                for (int t = 1; t < taps; t++) feedback += den[t] * buf[last - (i - t)];
+                buf[last - i] = N.F(Conv(inputRing, num, ringPos, taps) - feedback);
+                ringPos++;
             }
         }
 
         /// <summary><c>Filters.filtfilt</c>: num/den runtime coefficients (den[0] unused), x float32 values.</summary>
         public static double[] FiltFilt(double[] num, double[] den, double[] x)
         {
-            int L = num.Length;
-            int n = x.Length;
-            if (n < 3 * (L - 1) * 2 || L < 2) return (double[])x.Clone();
-            int n3 = 3 * (L - 1);
-            var X = new double[L];
-            var E = new double[Math.Max(n3, L)];
-            var Y = new double[Math.Max(n3, L)];
-            var outp = new double[n];
-            Forward(n3, X, E, Y, num, den, L, x, outp, n);
-            Backward(n3, X, E, Y, num, den, L, outp, n);
-            return outp;                                       // values are float32 already (every store is rounded)
+            int taps = num.Length;
+            int length = x.Length;
+            if (length < 3 * (taps - 1) * 2 || taps < 2) return (double[])x.Clone();
+            int edgeLen = 3 * (taps - 1);
+            var inputRing = new double[taps];
+            var edge = new double[Math.Max(edgeLen, taps)];
+            var work = new double[Math.Max(edgeLen, taps)];
+            var output = new double[length];
+            Forward(edgeLen, inputRing, edge, work, num, den, taps, x, output, length);
+            Backward(edgeLen, inputRing, edge, work, num, den, taps, output, length);
+            return output;                                     // values are float32 already (every store is rounded)
         }
 
         // ------------------------------------------------------------------ IIR.BuildIIRFilter
@@ -170,8 +174,8 @@ namespace HyperqEngine
 
         private static C Div(C x, C y)
         {
-            double n = y.Re * y.Re + y.Im * y.Im;
-            return new C((x.Re * y.Re + x.Im * y.Im) / n, (x.Im * y.Re - x.Re * y.Im) / n);
+            double norm = y.Re * y.Re + y.Im * y.Im;
+            return new C((x.Re * y.Re + x.Im * y.Im) / norm, (x.Im * y.Re - x.Re * y.Im) / norm);
         }
 
         private static C Neg(C x) { return new C(0.0 - x.Re, 0.0 - x.Im); }
@@ -179,169 +183,178 @@ namespace HyperqEngine
 
         private static C Sqrt(C x)
         {
-            double h = Math.Sqrt(x.Im * x.Im + x.Re * x.Re);
-            double a = 0.5 * (h + x.Re);
-            double re = a > 0.0 ? Math.Sqrt(a) : 0.0;
-            double b = 0.5 * (h - x.Re);
-            double im = b > 0.0 ? Math.Sqrt(b) : 0.0;
+            double modulus = Math.Sqrt(x.Im * x.Im + x.Re * x.Re);
+            double reSq = 0.5 * (modulus + x.Re);
+            double re = reSq > 0.0 ? Math.Sqrt(reSq) : 0.0;
+            double imSq = 0.5 * (modulus - x.Re);
+            double im = imSq > 0.0 ? Math.Sqrt(imSq) : 0.0;
             if (x.Im < 0.0) im = 0.0 - im;
             return new C(re, im);
         }
 
         private static C CExp(C x)
         {
-            double e = N.Exp(x.Re);
-            return new C(e * N.Cos(x.Im), e * N.Sin(x.Im));
+            double magnitude = N.Exp(x.Re);
+            return new C(magnitude * N.Cos(x.Im), magnitude * N.Sin(x.Im));
         }
 
         private static double CAbs(C x) { return Math.Sqrt(x.Re * x.Re + x.Im * x.Im); }
 
-        private static C[] Expand(C[] pz, int npz)
+        /// <summary>Polynomial coefficients (lowest power first) of the product of (z − root).</summary>
+        private static C[] Expand(C[] roots, int count)
         {
-            var co = new C[npz + 1];
-            co[0] = new C(1.0, 0.0);
-            for (int i = 1; i <= npz; i++) co[i] = new C(0.0, 0.0);
-            for (int w = 0; w < npz; w++)
+            var coeffs = new C[count + 1];
+            coeffs[0] = new C(1.0, 0.0);
+            for (int i = 1; i <= count; i++) coeffs[i] = new C(0.0, 0.0);
+            for (int w = 0; w < count; w++)
             {
-                C x = Neg(pz[w]);
-                for (int k = npz; k > 0; k--) co[k] = Add(Mul(x, co[k]), co[k - 1]);
-                co[0] = Mul(x, co[0]);
+                C negRoot = Neg(roots[w]);
+                for (int k = count; k > 0; k--) coeffs[k] = Add(Mul(negRoot, coeffs[k]), coeffs[k - 1]);
+                coeffs[0] = Mul(negRoot, coeffs[0]);
             }
-            return co;
+            return coeffs;
         }
 
-        private static C ZTrans(C[] co, int np, C z)
+        /// <summary>Evaluates the polynomial at z.</summary>
+        private static C ZTrans(C[] coeffs, int degree, C z)
         {
             C acc = new C(0.0, 0.0);
-            C y = new C(1.0, 0.0);
-            for (int i = 0; i < np + 1; i++)
+            C power = new C(1.0, 0.0);
+            for (int i = 0; i < degree + 1; i++)
             {
-                acc = Add(acc, Mul(co[i], y));
-                y = Mul(z, y);
+                acc = Add(acc, Mul(coeffs[i], power));
+                power = Mul(z, power);
             }
             return acc;
         }
 
-        /// <summary><c>IIR.BuildIIRFilter(order, f1, f2, kind)</c>: kind 1 low-pass, 2 band-pass, 3 high-pass, 4 band-stop.</summary>
+        /// <summary>
+        /// <c>IIR.BuildIIRFilter(order, f1, f2, kind)</c>: kind 1 low-pass, 2 band-pass, 3 high-pass, 4 band-stop.
+        /// A Butterworth design: analog prototype poles, frequency transform, bilinear transform, gain normalisation.
+        /// </summary>
         public static void BuildIir(int order, double f1, double f2, int kind, out double[] num, out double[] den)
         {
-            double a1 = N.F(f1);
-            double a2 = N.F(f2);
-            var spl = new System.Collections.Generic.List<C>();
+            double freq1 = N.F(f1);
+            double freq2 = N.F(f2);
+            // Butterworth prototype poles: the left half of 2 × order points on the unit circle.
+            var poleList = new System.Collections.Generic.List<C>();
             for (int i = 0; i < order * 2; i++)
             {
-                double a = order % 2 != 1 ? (i + 0.5) * Math.PI / order : i * Math.PI / order;
-                if (N.Cos(a) < 0.0) spl.Add(new C(N.Cos(a), N.Sin(a)));
+                double angle = order % 2 != 1 ? (i + 0.5) * Math.PI / order : i * Math.PI / order;
+                if (N.Cos(angle) < 0.0) poleList.Add(new C(N.Cos(angle), N.Sin(angle)));
             }
-            C[] sp = spl.ToArray();
+            C[] poles = poleList.ToArray();
             C[] zeros = new C[0];
-            C w1 = new C(2.0 * N.Tan(Math.PI * a1), 0.0);
-            C w2 = new C(2.0 * N.Tan(Math.PI * a2), 0.0);
+            // Pre-warped analog cut-off frequencies.
+            C warped1 = new C(2.0 * N.Tan(Math.PI * freq1), 0.0);
+            C warped2 = new C(2.0 * N.Tan(Math.PI * freq2), 0.0);
             C one = new C(1.0, 0.0);
             C zero = new C(0.0, 0.0);
-            int n0 = sp.Length;
-            int nz;
+            int poleCount = poles.Length;
+            int zeroCount;
             if (kind == 1)
             {
-                for (int i = 0; i < n0; i++) sp[i] = Mul(sp[i], w1);
-                nz = 0;
+                for (int i = 0; i < poleCount; i++) poles[i] = Mul(poles[i], warped1);
+                zeroCount = 0;
             }
             else if (kind == 3)
             {
-                for (int i = 0; i < n0; i++) sp[i] = Div(w1, sp[i]);
-                zeros = new C[n0];
-                for (int i = 0; i < n0; i++) zeros[i] = zero;
-                nz = n0;
+                for (int i = 0; i < poleCount; i++) poles[i] = Div(warped1, poles[i]);
+                zeros = new C[poleCount];
+                for (int i = 0; i < poleCount; i++) zeros[i] = zero;
+                zeroCount = poleCount;
             }
             else if (kind == 2)
             {
-                C x2 = Sqrt(Mul(w1, w2));
-                C x3 = Sub(w2, w1);
-                var nw = new C[2 * n0];
-                for (int j = 0; j < n0; j++)
+                C centre = Sqrt(Mul(warped1, warped2));
+                C bandwidth = Sub(warped2, warped1);
+                var newPoles = new C[2 * poleCount];
+                for (int j = 0; j < poleCount; j++)
                 {
-                    C c9 = MulD(Mul(sp[j], x3), 0.5);
-                    C c10 = Div(x2, c9);
-                    C y5 = Mul(c10, c10);
-                    c10 = Sqrt(Sub(one, y5));
-                    nw[j] = Mul(c9, Add(one, c10));
-                    nw[n0 + j] = Mul(c9, Sub(one, c10));
+                    C halfBwPole = MulD(Mul(poles[j], bandwidth), 0.5);
+                    C root = Div(centre, halfBwPole);
+                    C rootSq = Mul(root, root);
+                    root = Sqrt(Sub(one, rootSq));
+                    newPoles[j] = Mul(halfBwPole, Add(one, root));
+                    newPoles[poleCount + j] = Mul(halfBwPole, Sub(one, root));
                 }
-                sp = nw;
-                zeros = new C[n0];
-                for (int i = 0; i < n0; i++) zeros[i] = zero;
-                nz = n0;
+                poles = newPoles;
+                zeros = new C[poleCount];
+                for (int i = 0; i < poleCount; i++) zeros[i] = zero;
+                zeroCount = poleCount;
             }
             else if (kind == 4)
             {
-                C x2 = Sqrt(Mul(w1, w2));
-                C x3 = Sub(w2, w1);
-                var nw = new C[2 * n0];
-                zeros = new C[2 * n0];
-                for (int i = 0; i < n0; i++)
+                C centre = Sqrt(Mul(warped1, warped2));
+                C bandwidth = Sub(warped2, warped1);
+                var newPoles = new C[2 * poleCount];
+                zeros = new C[2 * poleCount];
+                for (int i = 0; i < poleCount; i++)
                 {
-                    C c4 = MulD(Div(x3, sp[i]), 0.5);
-                    C y = Sqr(Div(x2, c4));
-                    C y2 = Sqrt(Sub(one, y));
-                    nw[i] = Mul(c4, Add(one, y2));
-                    nw[n0 + i] = Mul(c4, Sub(one, y2));
-                    zeros[i] = new C(0.0, x2.Re);
-                    zeros[n0 + i] = new C(0.0, 0.0 - x2.Re);
+                    C halfBwPole = MulD(Div(bandwidth, poles[i]), 0.5);
+                    C ratioSq = Sqr(Div(centre, halfBwPole));
+                    C root = Sqrt(Sub(one, ratioSq));
+                    newPoles[i] = Mul(halfBwPole, Add(one, root));
+                    newPoles[poleCount + i] = Mul(halfBwPole, Sub(one, root));
+                    zeros[i] = new C(0.0, centre.Re);
+                    zeros[poleCount + i] = new C(0.0, 0.0 - centre.Re);
                 }
-                sp = nw;
-                nz = 2 * n0;
+                poles = newPoles;
+                zeroCount = 2 * poleCount;
             }
             else throw new ArgumentException("IIR kind " + kind);
-            int npl = sp.Length;
-            var zz = new C[npl];
-            for (int i = 0; i < npl; i++) zz[i] = new C(-1.0, 0.0);
-            var pp = new C[npl];
-            for (int i = 0; i < npl; i++) pp[i] = Div(AddD(sp[i], 2.0), SubD(2.0, sp[i]));
-            for (int i = 0; i < nz; i++) zz[i] = Div(AddD(zeros[i], 2.0), SubD(2.0, zeros[i]));
-            C[] top = Expand(zz, npl);
-            C[] bot = Expand(pp, npl);
-            double g = 1.0;
+            // Bilinear transform to the z-plane; zeros not placed above go to z = −1.
+            int degree = poles.Length;
+            var zZeros = new C[degree];
+            for (int i = 0; i < degree; i++) zZeros[i] = new C(-1.0, 0.0);
+            var zPoles = new C[degree];
+            for (int i = 0; i < degree; i++) zPoles[i] = Div(AddD(poles[i], 2.0), SubD(2.0, poles[i]));
+            for (int i = 0; i < zeroCount; i++) zZeros[i] = Div(AddD(zeros[i], 2.0), SubD(2.0, zeros[i]));
+            C[] numPoly = Expand(zZeros, degree);
+            C[] denPoly = Expand(zPoles, degree);
+            // Gain at DC (low-pass, band-stop), Nyquist (high-pass) or the band centre (band-pass).
+            double gain = 1.0;
             if (kind == 1 || kind == 4)
-                g = CAbs(Div(ZTrans(top, npl, new C(1.0, 0.0)), ZTrans(bot, npl, new C(1.0, 0.0))));
+                gain = CAbs(Div(ZTrans(numPoly, degree, new C(1.0, 0.0)), ZTrans(denPoly, degree, new C(1.0, 0.0))));
             else if (kind == 3)
-                g = CAbs(Div(ZTrans(top, npl, new C(-1.0, 0.0)), ZTrans(bot, npl, new C(-1.0, 0.0))));
+                gain = CAbs(Div(ZTrans(numPoly, degree, new C(-1.0, 0.0)), ZTrans(denPoly, degree, new C(-1.0, 0.0))));
             else if (kind == 2)
             {
-                C z = CExp(new C(0.0, Math.PI * (a1 + a2)));
-                g = CAbs(Div(ZTrans(top, npl, z), ZTrans(bot, npl, z)));
+                C z = CExp(new C(0.0, Math.PI * (freq1 + freq2)));
+                gain = CAbs(Div(ZTrans(numPoly, degree, z), ZTrans(denPoly, degree, z)));
             }
-            var topc = new double[npl + 1];
-            var botc = new double[npl + 1];
-            for (int i = 0; i < npl + 1; i++)
+            var numCoef = new double[degree + 1];
+            var denCoef = new double[degree + 1];
+            for (int i = 0; i < degree + 1; i++)
             {
-                topc[i] = top[i].Re / bot[npl].Re;
-                botc[i] = 0.0 - bot[i].Re / bot[npl].Re;
+                numCoef[i] = numPoly[i].Re / denPoly[degree].Re;
+                denCoef[i] = 0.0 - denPoly[i].Re / denPoly[degree].Re;
             }
-            num = new double[npl + 1];
-            den = new double[npl + 1];
-            for (int i = 0; i < npl + 1; i++)
+            num = new double[degree + 1];
+            den = new double[degree + 1];
+            for (int i = 0; i < degree + 1; i++)
             {
-                num[i] = topc[npl - i] / g;
-                den[i] = 0.0 - botc[npl - i];
+                num[i] = numCoef[degree - i] / gain;
+                den[i] = 0.0 - denCoef[degree - i];
             }
             den[0] = 0.0;
         }
 
         // ------------------------------------------------------------------ FIR / FineAlign
 
-        private static double[] Hamming(int n)
+        private static double[] Hamming(int length)
         {
-            var w = new double[n];
-            int odd = n % 2;
-            int half = n / 2;
+            var window = new double[length];
+            int odd = length % 2;
+            int half = length / 2;
             for (int i = 0; i < half + odd; i++)
             {
                 double t = N.F(1.0 * i + (double)((1 - odd) / 2));
-                double v = N.F(0.54 + 0.46 * N.Cos(Math.PI * 2.0 * t / (n - 1)));
-                w[half + i] = v;
-                w[half - i - (1 - odd)] = v;
+                double v = N.F(0.54 + 0.46 * N.Cos(Math.PI * 2.0 * t / (length - 1)));
+                window[half + i] = v;
+                window[half - i - (1 - odd)] = v;
             }
-            return w;
+            return window;
         }
 
         private static double Sinc(double x)
@@ -349,80 +362,81 @@ namespace HyperqEngine
             return x == 0.0 ? 1.0 : N.Sin(Math.PI * x) / (Math.PI * x);
         }
 
-        /// <summary><c>FIR.BuildFIRFilter</c> with the Hamming window.</summary>
-        public static double[] BuildFir(int n, double f1In, double f2In)
+        /// <summary><c>FIR.BuildFIRFilter</c> with the Hamming window (band f1–f2, as fractions of the sample rate).</summary>
+        public static double[] BuildFir(int length, double f1In, double f2In)
         {
             double f1 = N.F(f1In);
             double f2 = N.F(f2In);
-            int odd = n % 2;
-            int half = (n - odd) / 2;
-            double fn = f2 + f1;
-            if (f2 < f1) fn = 1.0;
-            double[] w = Hamming(n);
-            var c = new double[n];
+            int odd = length % 2;
+            int half = (length - odd) / 2;
+            double normFreq = f2 + f1;
+            if (f2 < f1) normFreq = 1.0;
+            double[] window = Hamming(length);
+            var coeffs = new double[length];
             for (int k = 0; k < half + odd; k++)
             {
                 double t = N.F(k + (1 - odd) / 2.0);
-                double v = 2.0 * (Sinc(2.0 * f2 * t) * f2 - Sinc(2.0 * f1 * t) * f1) * w[half + k];
-                c[half + k] = v;
-                c[half - k - (1 - odd)] = v;
+                double v = 2.0 * (Sinc(2.0 * f2 * t) * f2 - Sinc(2.0 * f1 * t) * f1) * window[half + k];
+                coeffs[half + k] = v;
+                coeffs[half - k - (1 - odd)] = v;
             }
-            double s = 0.0, re = 0.0, im = 0.0;
-            for (int k = 0; k < n; k++)
+            double gainSum = 0.0, re = 0.0, im = 0.0;
+            for (int k = 0; k < length; k++)
             {
-                s += c[k];
-                re += N.Cos(Math.PI * k * fn) * c[k];
-                im += N.Sin(Math.PI * k * fn) * c[k];
+                gainSum += coeffs[k];
+                re += N.Cos(Math.PI * k * normFreq) * coeffs[k];
+                im += N.Sin(Math.PI * k * normFreq) * coeffs[k];
             }
-            if (f2 <= 0.5 && f1 > 0.0 && f2 > 0.0) s = Math.Sqrt(re * re + im * im);
-            var r = new double[n];
-            for (int k = 0; k < n; k++) r[k] = c[k] / s;
-            return r;
+            if (f2 <= 0.5 && f1 > 0.0 && f2 > 0.0) gainSum = Math.Sqrt(re * re + im * im);
+            var normalised = new double[length];
+            for (int k = 0; k < length; k++) normalised[k] = coeffs[k] / gainSum;
+            return normalised;
         }
 
         private static double[][] _interp;
 
+        /// <summary>64 phases × 8 taps of a 512-tap low-pass, each phase normalised: fractional-delay interpolators.</summary>
         private static double[][] InterpMatrix()
         {
             if (_interp == null)
             {
-                double[] filt = BuildFir(512, 0.0, 1.0 / 160.0);
-                var m = new double[64][];
+                double[] prototype = BuildFir(512, 0.0, 1.0 / 160.0);
+                var matrix = new double[64][];
                 for (int i = 0; i < 64; i++)
                 {
-                    double tot = 0.0;
-                    for (int j = 0; j < 8; j++) tot += filt[j * 64 + i];
-                    m[i] = new double[8];
-                    for (int j = 0; j < 8; j++) m[i][j] = filt[j * 64 + i] / tot;
+                    double phaseSum = 0.0;
+                    for (int j = 0; j < 8; j++) phaseSum += prototype[j * 64 + i];
+                    matrix[i] = new double[8];
+                    for (int j = 0; j < 8; j++) matrix[i][j] = prototype[j * 64 + i] / phaseSum;
                 }
-                _interp = m;
+                _interp = matrix;
             }
             return _interp;
         }
 
-        /// <summary><c>Filters.FIR_NoPhase</c>.</summary>
+        /// <summary><c>Filters.FIR_NoPhase</c>: centred FIR, scaled down near the edges by the share of taps inside.</summary>
         public static double[] FirNoPhase(double[] num, double[] x)
         {
-            int L = num.Length;
-            int n = x.Length;
-            if (L >= n) return (double[])x.Clone();
-            var y = new double[n];
-            int h, lo, hi;
-            if (L % 2 == 0) { h = L / 2; lo = -h; hi = h; }
-            else { h = (L - 1) / 2; lo = -h; hi = h + 1; }
-            for (int i = 0; i < n; i++)
+            int taps = num.Length;
+            int length = x.Length;
+            if (taps >= length) return (double[])x.Clone();
+            var y = new double[length];
+            int half, lo, hi;
+            if (taps % 2 == 0) { half = taps / 2; lo = -half; hi = half; }
+            else { half = (taps - 1) / 2; lo = -half; hi = half + 1; }
+            for (int i = 0; i < length; i++)
             {
                 double acc = 0.0;
-                int cnt = 0;
+                int inside = 0;
                 for (int j = lo; j < hi; j++)
                 {
-                    if (0 <= i + j && i + j < n)
+                    if (0 <= i + j && i + j < length)
                     {
-                        acc += num[j + h] * x[j + i];
-                        cnt++;
+                        acc += num[j + half] * x[j + i];
+                        inside++;
                     }
                 }
-                y[i] = N.F(acc * cnt / L);
+                y[i] = N.F(acc * inside / taps);
             }
             return y;
         }
@@ -430,45 +444,45 @@ namespace HyperqEngine
         /// <summary><c>FineAlign(QRS, n, correction)</c>: fractional-delay interpolation.</summary>
         public static double[] FineAlign(double[] qrs, double correction)
         {
-            int n = qrs.Length;
-            int k = (int)Math.Floor(correction);
-            double d = (correction - N.F(k)) * 64.0;
-            int fix = d > 0.0 ? (int)Math.Floor(d) : (int)Math.Ceiling(d);
-            int ph = 64 - fix - 1;
-            double[] y = FirNoPhase(InterpMatrix()[N.Mod(ph, 64)], qrs);
-            if (k < 0)
+            int length = qrs.Length;
+            int wholeShift = (int)Math.Floor(correction);
+            double fraction64 = (correction - N.F(wholeShift)) * 64.0;
+            int phaseStep = fraction64 > 0.0 ? (int)Math.Floor(fraction64) : (int)Math.Ceiling(fraction64);
+            int phase = 64 - phaseStep - 1;
+            double[] shifted = FirNoPhase(InterpMatrix()[N.Mod(phase, 64)], qrs);
+            if (wholeShift < 0)
             {
-                var o = (double[])qrs.Clone();
-                for (int i = n - 1; i > 0; i--) o[i] = y[i - 1];
-                return o;
+                var delayed = (double[])qrs.Clone();
+                for (int i = length - 1; i > 0; i--) delayed[i] = shifted[i - 1];
+                return delayed;
             }
-            return y;
+            return shifted;
         }
 
-        /// <summary><c>Filters.MeanFilter</c>.</summary>
-        public static double[] MeanFilter(double[] x, int win)
+        /// <summary><c>Filters.MeanFilter</c>: centred moving average that skips NaN.</summary>
+        public static double[] MeanFilter(double[] x, int window)
         {
-            int n = x.Length;
-            if (win >= n || win < 2) return (double[])x.Clone();
-            var o = new double[n];
-            int cnt = 0;
-            double s = 0.0;
-            int h = win / 2;
-            int h2 = win - h - 1;
-            for (int i = 0; i < win; i++)
+            int length = x.Length;
+            if (window >= length || window < 2) return (double[])x.Clone();
+            var result = new double[length];
+            int count = 0;
+            double sum = 0.0;
+            int half = window / 2;
+            int tailStart = window - half - 1;
+            for (int i = 0; i < window; i++)
             {
-                if (!double.IsNaN(x[i])) { s = N.F(s + x[i]); cnt++; }
+                if (!double.IsNaN(x[i])) { sum = N.F(sum + x[i]); count++; }
             }
-            for (int j = 0; j < n - h; j++)
+            for (int j = 0; j < length - half; j++)
             {
-                double old = x[j];
-                o[j] = cnt == 0 ? double.NaN : N.F(s / (double)cnt);
-                if (j + win < n && !double.IsNaN(x[j + win])) { s = N.F(s + x[j + win]); cnt++; }
-                if (!double.IsNaN(old)) { s = N.F(s - old); cnt--; }
+                double leaving = x[j];
+                result[j] = count == 0 ? double.NaN : N.F(sum / (double)count);
+                if (j + window < length && !double.IsNaN(x[j + window])) { sum = N.F(sum + x[j + window]); count++; }
+                if (!double.IsNaN(leaving)) { sum = N.F(sum - leaving); count--; }
             }
-            for (int k = n - 1; k > h2; k--) o[k] = o[k - h];
-            for (int k = h2; k > -1; k--) o[k] = o[h2 + 1];
-            return o;
+            for (int k = length - 1; k > tailStart; k--) result[k] = result[k - half];
+            for (int k = tailStart; k > -1; k--) result[k] = result[tailStart + 1];
+            return result;
         }
     }
 }

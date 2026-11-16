@@ -1,78 +1,87 @@
 namespace HyperqEngine
 {
-    /// <summary><c>CMedian&lt;float,0&gt;</c> (Python: pyhq.exact.cmedian).</summary>
+    /// <summary>
+    /// <c>CMedian&lt;float,0&gt;</c> (Python: pyhq.exact.cmedian): a running median over a window that is kept
+    /// sorted, updated one sample at a time.
+    /// </summary>
     internal static class CMedian
     {
         /// <summary><c>CMedian.Sort</c>: Hoare quicksort carrying an order array.</summary>
-        private static void Sort(double[] arr, int[] order, int l, int r)
+        private static void Sort(double[] arr, int[] order, int lo, int hi)
         {
-            int i = l, j = r;
-            double piv = arr[(l + r) / 2];
+            int i = lo, j = hi;
+            double pivot = arr[(lo + hi) / 2];
             while (true)
             {
-                if (arr[i] < piv && i < r) { i++; continue; }
-                while (piv < arr[j] && j > l) j--;
+                if (arr[i] < pivot && i < hi) { i++; continue; }
+                while (pivot < arr[j] && j > lo) j--;
                 if (i <= j)
                 {
-                    double t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-                    int o = order[i]; order[i] = order[j]; order[j] = o;
+                    double tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+                    int tmpOrder = order[i]; order[i] = order[j]; order[j] = tmpOrder;
                     i++; j--;
                 }
                 if (i > j) break;
             }
-            if (l < j) Sort(arr, order, l, j);
-            if (i < r) Sort(arr, order, i, r);
+            if (lo < j) Sort(arr, order, lo, j);
+            if (i < hi) Sort(arr, order, i, hi);
         }
 
-        /// <summary><c>CMedian.CalcNextMed(M, x, L, sArray, sOrder, IndOrder)</c>.</summary>
-        private static void Next(int M, double x, int L, double[] s, int[] so, int[] io)
+        /// <summary>
+        /// <c>CMedian.CalcNextMed(M, x, L, sArray, sOrder, IndOrder)</c>: replaces the oldest value of the window
+        /// with <paramref name="value"/> and moves it to its sorted place.
+        /// sorted = the window's values in order; sortedPos[slot] = where a window slot sits in sorted;
+        /// slotAt[i] = which window slot is at sorted position i.
+        /// </summary>
+        private static void Next(int step, double value, int window, double[] sorted, int[] sortedPos, int[] slotAt)
         {
-            int num = M % L;
-            int i = so[num];
-            while (i < L - 1 && x > s[i + 1])
+            int oldestSlot = step % window;
+            int i = sortedPos[oldestSlot];
+            while (i < window - 1 && value > sorted[i + 1])
             {
-                s[i] = s[i + 1];
-                so[io[i + 1]] = so[io[i + 1]] - 1;
-                int t = io[i]; io[i] = io[i + 1]; io[i + 1] = t;
+                sorted[i] = sorted[i + 1];
+                sortedPos[slotAt[i + 1]] = sortedPos[slotAt[i + 1]] - 1;
+                int tmp = slotAt[i]; slotAt[i] = slotAt[i + 1]; slotAt[i + 1] = tmp;
                 i++;
             }
-            while (i > 0 && x < s[i - 1])
+            while (i > 0 && value < sorted[i - 1])
             {
-                s[i] = s[i - 1];
-                so[io[i - 1]] = so[io[i - 1]] + 1;
-                int t = io[i]; io[i] = io[i - 1]; io[i - 1] = t;
+                sorted[i] = sorted[i - 1];
+                sortedPos[slotAt[i - 1]] = sortedPos[slotAt[i - 1]] + 1;
+                int tmp = slotAt[i]; slotAt[i] = slotAt[i - 1]; slotAt[i - 1] = tmp;
                 i--;
             }
-            s[i] = x;
-            so[io[i]] = i;
-            io[i] = num;
+            sorted[i] = value;
+            sortedPos[slotAt[i]] = i;
+            slotAt[i] = oldestSlot;
         }
 
-        private static double[] Filter(double[] X, int L, bool subtract)
+        /// <summary>Centred running median (or the signal minus it) with zeros outside the signal.</summary>
+        private static double[] Filter(double[] X, int window, bool subtract)
         {
-            int n = X.Length;
-            int h = (L - 1) / 2;
-            var s = new double[L];
-            var io = new int[L];
-            var so = new int[L];
-            for (int j = 0; j < h; j++) { s[j] = 0.0; io[j] = j; }
-            for (int k = h; k < L; k++) { s[k] = X[k - h]; io[k] = k; }
-            Sort(s, io, 0, L - 1);
-            for (int l = 0; l < L; l++) so[io[l]] = l;
-            var Y = new double[n];
-            Y[0] = subtract ? N.F(X[0] - s[h]) : s[h];
-            for (int m = 1; m < n - h; m++)
+            int length = X.Length;
+            int half = (window - 1) / 2;
+            var sorted = new double[window];
+            var slotAt = new int[window];
+            var sortedPos = new int[window];
+            for (int j = 0; j < half; j++) { sorted[j] = 0.0; slotAt[j] = j; }
+            for (int k = half; k < window; k++) { sorted[k] = X[k - half]; slotAt[k] = k; }
+            Sort(sorted, slotAt, 0, window - 1);
+            for (int l = 0; l < window; l++) sortedPos[slotAt[l]] = l;
+            var result = new double[length];
+            result[0] = subtract ? N.F(X[0] - sorted[half]) : sorted[half];
+            for (int m = 1; m < length - half; m++)
             {
-                Next(m - 1, X[m + h], L, s, so, io);
-                Y[m] = subtract ? N.F(X[m] - s[h]) : s[h];
+                Next(m - 1, X[m + half], window, sorted, sortedPos, slotAt);
+                result[m] = subtract ? N.F(X[m] - sorted[half]) : sorted[half];
             }
-            for (int m = n - h; m < n; m++)
+            for (int m = length - half; m < length; m++)
             {
                 if (m < 1) continue;
-                Next(m - 1, 0.0, L, s, so, io);
-                Y[m] = subtract ? N.F(X[m] - s[h]) : s[h];
+                Next(m - 1, 0.0, window, sorted, sortedPos, slotAt);
+                result[m] = subtract ? N.F(X[m] - sorted[half]) : sorted[half];
             }
-            return Y;
+            return result;
         }
 
         /// <summary><c>CMedian.MedianFilter</c>; length &gt; len(X) copies the input.</summary>
@@ -89,21 +98,21 @@ namespace HyperqEngine
             return Filter(x, length, true);
         }
 
-        /// <summary><c>SetMedianLength(length)</c> + per-sample <c>CalcNext</c> (median index (length−1)/2).</summary>
-        public static float[] Stream(float[] X, int L)
+        /// <summary><c>SetMedianLength(length)</c> + per-sample <c>CalcNext</c> (median index (length−1)/2), not centred.</summary>
+        public static float[] Stream(float[] input, int window)
         {
-            int mid = (L - 1) / 2;
-            var s = new double[L];
-            var io = new int[L];
-            var so = new int[L];
-            for (int i = 0; i < L; i++) { io[i] = i; so[i] = i; }
-            var Y = new float[X.Length];
-            for (int m = 0; m < X.Length; m++)
+            int mid = (window - 1) / 2;
+            var sorted = new double[window];
+            var slotAt = new int[window];
+            var sortedPos = new int[window];
+            for (int i = 0; i < window; i++) { slotAt[i] = i; sortedPos[i] = i; }
+            var result = new float[input.Length];
+            for (int m = 0; m < input.Length; m++)
             {
-                Next(m % L, X[m], L, s, so, io);
-                Y[m] = (float)s[mid];
+                Next(m % window, input[m], window, sorted, sortedPos, slotAt);
+                result[m] = (float)sorted[mid];
             }
-            return Y;
+            return result;
         }
     }
 }

@@ -30,19 +30,21 @@ namespace HyperqEngine
         private const int RestAnalysisCount = 6;
         public const double HqBorderline = 5.0;
 
+        /// <summary>The age-corrected RAZ threshold for ICMIClassType: F221 for the young, falling to the RAZ threshold.</summary>
         private static double NewThreshold(double razThr, int age, IDictionary<int, double> F)
         {
-            double num = N.F(F[222]), num2 = N.F(F[221]), num3 = 1.0;
-            double rt = N.F(razThr);
-            double e = N.F(N.Exp(N.F(num * N.F(num3 - N.F(age)))));
-            double v = N.F(num2 - N.F(N.F(num2 - rt) / N.F(1.0 + e)));
-            return Math.Max(v, rt);
+            double ageSlope = N.F(F[222]), youngThreshold = N.F(F[221]), ageOffset = 1.0;
+            double razThreshold = N.F(razThr);
+            double expTerm = N.F(N.Exp(N.F(ageSlope * N.F(ageOffset - N.F(age)))));
+            double threshold = N.F(youngThreshold - N.F(N.F(youngThreshold - razThreshold) / N.F(1.0 + expTerm)));
+            return Math.Max(threshold, razThreshold);
         }
 
-        private static int ClassType(double rel, double thr, double borderline)
+        /// <summary>ICMIClassType: 1 at or above the threshold, 2 at or above the borderline, else 0.</summary>
+        private static int ClassType(double rel, double threshold, double borderline)
         {
-            double v = double.IsNaN(rel) ? double.NaN : N.F(rel);
-            return v >= thr ? 1 : v >= borderline ? 2 : 0;
+            double value = double.IsNaN(rel) ? double.NaN : N.F(rel);
+            return value >= threshold ? 1 : value >= borderline ? 2 : 0;
         }
 
         /// <summary>
@@ -59,54 +61,54 @@ namespace HyperqEngine
             F[212] = N.F(razThr);
             F[53] = N.F(history["maxQRS"]);
             F[3] = N.F(history["PowerLine"]);
-            Engine eng = Engine.Build(F, false, false);
-            int beat = (int)F[14];
-            var curs = new List<double[]>[12];
-            var cnts = new List<int>[12];
-            for (int l = 0; l < 12; l++) { curs[l] = new List<double[]>(); cnts[l] = new List<int>(); }
+            Engine engine = Engine.Build(F, false, false);
+            int beatLength = (int)F[14];
+            var blockAvgs = new List<double[]>[12];       // per lead: each block's average beat
+            var beatCounts = new List<int>[12];           // per lead: beats in that average
+            for (int lead = 0; lead < 12; lead++) { blockAvgs[lead] = new List<double[]>(); beatCounts[lead] = new List<int>(); }
             var longAve = new double[12][];
-            for (int l = 0; l < 12; l++) longAve[l] = new double[LongAveLen];
-            int lastQrs = 0, count = 0, numVals = 0, nBlocks = 0;
-            foreach (BlockOut o in eng.Run(data))
+            for (int lead = 0; lead < 12; lead++) longAve[lead] = new double[LongAveLen];
+            int roiConfirmed = 0, blocksSinceSample = 0, sampleCount = 0, blockCount = 0;
+            foreach (BlockOut block in engine.Run(data))
             {
-                nBlocks++;
-                for (int l = 0; l < 12; l++)
+                blockCount++;
+                for (int lead = 0; lead < 12; lead++)
                 {
-                    if (o.HasSegs)
+                    if (block.HasSegs)
                     {
-                        curs[l].Add(o.Segs[l].Cur);
-                        cnts[l].Add(o.Segs[l].CurCount);
-                        longAve[l] = (double[])o.Segs[l].LongA.Clone();
+                        blockAvgs[lead].Add(block.Segs[lead].Cur);
+                        beatCounts[lead].Add(block.Segs[lead].CurCount);
+                        longAve[lead] = (double[])block.Segs[lead].LongA.Clone();
                     }
                     else
                     {
-                        curs[l].Add(new double[beat]);
-                        cnts[l].Add(0);
+                        blockAvgs[lead].Add(new double[beatLength]);
+                        beatCounts[lead].Add(0);
                     }
                 }
                 // HQHandler.AddData sample counter
-                if (lastQrs != 1) lastQrs = eng.RoiOk ? 1 : 0;
-                if (lastQrs == 1 && count >= RestAnalysisCount) { count = 0; numVals++; }
-                count++;
+                if (roiConfirmed != 1) roiConfirmed = engine.RoiOk ? 1 : 0;
+                if (roiConfirmed == 1 && blocksSinceSample >= RestAnalysisCount) { blocksSinceSample = 0; sampleCount++; }
+                blocksSinceSample++;
             }
-            int f15 = (int)F[15];
-            int q0 = 0, q1 = 0;
-            if (eng.Roi0 != 0 || eng.Roi1 != 0) { q0 = eng.Roi0 - f15; q1 = eng.Roi1 - f15; }
-            var res = new List<RestLeadResult>();
-            if (nBlocks > 0)
-                for (int l = 0; l < 12; l++)
+            int preR = (int)F[15];                        // samples before the R wave in an average beat
+            int qrsPos1 = 0, qrsPos2 = 0;
+            if (engine.Roi0 != 0 || engine.Roi1 != 0) { qrsPos1 = engine.Roi0 - preR; qrsPos2 = engine.Roi1 - preR; }
+            var leadResults = new List<RestLeadResult>();
+            if (blockCount > 0)
+                for (int lead = 0; lead < 12; lead++)
                 {
-                    double[] avg = Icmi.BuildAvgSignal(curs[l], cnts[l], beat, Math.Min((int)F[41], 59));
-                    res.Add(Icmi.CalcLead(avg, eng.Roi0, eng.Roi1, F, K));
+                    double[] avgBeat = Icmi.BuildAvgSignal(blockAvgs[lead], beatCounts[lead], beatLength, Math.Min((int)F[41], 59));
+                    leadResults.Add(Icmi.CalcLead(avgBeat, engine.Roi0, engine.Roi1, F, K));
                 }
-            int off = (int)F[208];
-            int envStart = eng.Roi0 + off - 1, envLen = eng.Roi1 - eng.Roi0 + 1 - off * 2;
+            int edgeTrim = (int)F[208];
+            int envStart = engine.Roi0 + edgeTrim - 1, envLen = engine.Roi1 - engine.Roi0 + 1 - edgeTrim * 2;
             var hfAll = new List<double>();
             var envAll = new List<double>();
             var minNoise = new List<string>();
-            foreach (RestLeadResult r in res)
+            foreach (RestLeadResult result in leadResults)
             {
-                if (!r.Valid)
+                if (!result.Valid)
                 {
                     hfAll.AddRange(Arr.Filled(HfDataLen, double.NaN));
                     envAll.AddRange(Arr.Filled(HfDataLen, double.NaN));
@@ -114,34 +116,34 @@ namespace HyperqEngine
                 else
                 {
                     var hf = new double[HfDataLen];
-                    Array.Copy(r.Hf, hf, Math.Min(HfDataLen, r.Hf.Length));
+                    Array.Copy(result.Hf, hf, Math.Min(HfDataLen, result.Hf.Length));
                     var env = new double[HfDataLen];
-                    double[] seg = Arr.Slice(r.Env, envStart, envStart + envLen);
-                    Array.Copy(seg, env, Math.Min(seg.Length, HfDataLen));
+                    double[] envelopeInRoi = Arr.Slice(result.Env, envStart, envStart + envLen);
+                    Array.Copy(envelopeInRoi, env, Math.Min(envelopeInRoi.Length, HfDataLen));
                     hfAll.AddRange(hf);
                     envAll.AddRange(env);
                 }
-                minNoise.Add(double.IsNaN(r.RelPct) ? "-1" : "0");
+                minNoise.Add(double.IsNaN(result.RelPct) ? "-1" : "0");
             }
-            double[] rels = res.Select(r => r.RelPct).ToArray();
-            double thr = NewThreshold(razThr, age, F);
+            double[] razPerLead = leadResults.Select(r => r.RelPct).ToArray();
+            double classThreshold = NewThreshold(razThr, age, F);
             var g = new Generated();
-            g.Set("AnalysisTestInfo.QRSPos1", N.Int(q0));
-            g.Set("AnalysisTestInfo.QRSPos2", N.Int(q1));
+            g.Set("AnalysisTestInfo.QRSPos1", N.Int(qrsPos1));
+            g.Set("AnalysisTestInfo.QRSPos2", N.Int(qrsPos2));
             g.Set("RestHQData.ECGHFData", Generated.Tokens(hfAll));
             g.Set("RestHQData.EnvelopeData", Generated.Tokens(envAll));
             g.Set("RestHQData.RAZData", Enumerable.Repeat("0", 12 * HfDataLen));
-            g.Set("RestHQData.NumOfSamples", N.Int(numVals));
-            g.Set("RestHQData.ICMIRelData", Generated.Tokens(rels));
-            g.Set("RestHQData.ICMIAbsData", Generated.Tokens(res.Select(r => r.Abs)));
-            g.Set("RestHQData.ICMINoiseData", Generated.Tokens(res.Select(r => r.Noise)));
+            g.Set("RestHQData.NumOfSamples", N.Int(sampleCount));
+            g.Set("RestHQData.ICMIRelData", Generated.Tokens(razPerLead));
+            g.Set("RestHQData.ICMIAbsData", Generated.Tokens(leadResults.Select(r => r.Abs)));
+            g.Set("RestHQData.ICMINoiseData", Generated.Tokens(leadResults.Select(r => r.Noise)));
             g.Set("RestHQData.ICMIMinNoiseIndx", minNoise);
-            g.Set("RestHQData.ICMIClassType", rels.Select(v => N.Int(ClassType(v, thr, HqBorderline))));
-            g.Set("RestHQData.ICMIDiagCode", N.Int(Icmi.GetDiag(rels, eng.Roi0, eng.Roi1, age, F)));
+            g.Set("RestHQData.ICMIClassType", razPerLead.Select(v => N.Int(ClassType(v, classThreshold, HqBorderline))));
+            g.Set("RestHQData.ICMIDiagCode", N.Int(Icmi.GetDiag(razPerLead, engine.Roi0, engine.Roi1, age, F)));
             g.Set("LongAveECGData.Segment", "0");
             g.Set("LongAveECGData.Data", Generated.Tokens(longAve.SelectMany(a => a)));
             g.Set("LeadResult.Name", Leads.Tags);
-            g.Set("LeadResult.RAZ", rels.Select(v => N.G7(double.IsNaN(v) ? double.NaN : N.F(N.RoundHalfEven2(N.F(v))))));
+            g.Set("LeadResult.RAZ", razPerLead.Select(v => N.G7(double.IsNaN(v) ? double.NaN : N.F(N.RoundHalfEven2(N.F(v))))));
             return g;
         }
     }
@@ -181,236 +183,244 @@ namespace HyperqEngine
         {
             Dictionary<int, double> F = StressParams(history, energyFactor);
             Constants K = Fixtures.Constants(F, true);
-            Engine eng = Engine.Build(F, true, true);
-            int beat = (int)F[14];
-            int f15 = (int)F[15];
-            var curs = new List<double[]>[12];
-            var cnts = new List<int>[12];
-            for (int l = 0; l < 12; l++) { curs[l] = new List<double[]>(); cnts[l] = new List<int>(); }
+            Engine engine = Engine.Build(F, true, true);
+            int beatLength = (int)F[14];
+            int preR = (int)F[15];                        // samples before the R wave in an average beat
+            var blockAvgs = new List<double[]>[12];       // per lead: each block's average beat
+            var beatCounts = new List<int>[12];           // per lead: beats in that average
+            for (int lead = 0; lead < 12; lead++) { blockAvgs[lead] = new List<double[]>(); beatCounts[lead] = new List<int>(); }
             var hrList = new List<double>();
             var noisyList = new List<double>();
             var longAve = new double[12][];
-            for (int l = 0; l < 12; l++) longAve[l] = new double[LongAveLen];
-            int shift = (int)Math.Floor(F[41] / 2.0);
-            int dur = 1;
-            var maps = new double[12][];
-            for (int l = 0; l < 12; l++) maps[l] = Arr.Filled(MapDataSize, double.NaN);
+            for (int lead = 0; lead < 12; lead++) longAve[lead] = new double[LongAveLen];
+            int mapRowShift = (int)Math.Floor(F[41] / 2.0);   // a block's HQ envelope is drawn this many rows back
+            int mapRowWidth = 1;                              // samples per map row = the QRS window width, once known
+            var hqMaps = new double[12][];
+            for (int lead = 0; lead < 12; lead++) hqMaps[lead] = Arr.Filled(MapDataSize, double.NaN);
             var hqBuf = new double[12][];
-            for (int l = 0; l < 12; l++) hqBuf[l] = new double[HqBufLen];
+            for (int lead = 0; lead < 12; lead++) hqBuf[lead] = new double[HqBufLen];
             bool qrsReady = false;
             int[] qrs = { 0, 0 };
-            int nBlocks = 0;
-            foreach (BlockOut o in eng.Run(data))
+            int blockCount = 0;
+            foreach (BlockOut block in engine.Run(data))
             {
-                int k = o.Block;
-                for (int l = 0; l < 12; l++)
+                int blockIndex = block.Block;
+                for (int lead = 0; lead < 12; lead++)
                 {
-                    if (o.HasSegs)
+                    if (block.HasSegs)
                     {
-                        curs[l].Add(o.Segs[l].Cur);
-                        cnts[l].Add(o.Segs[l].CurCount);
-                        longAve[l] = (double[])o.Segs[l].LongA.Clone();
+                        blockAvgs[lead].Add(block.Segs[lead].Cur);
+                        beatCounts[lead].Add(block.Segs[lead].CurCount);
+                        longAve[lead] = (double[])block.Segs[lead].LongA.Clone();
                     }
                     else
                     {
-                        curs[l].Add(new double[beat]);
-                        cnts[l].Add(0);
+                        blockAvgs[lead].Add(new double[beatLength]);
+                        beatCounts[lead].Add(0);
                     }
                 }
-                hrList.Add(o.HasSegs ? o.Hr : 0.0);
-                noisyList.Add(o.HasSegs ? o.NoisyHr : 0.0);
-                if (o.HasHq)
+                hrList.Add(block.HasSegs ? block.Hr : 0.0);
+                noisyList.Add(block.HasSegs ? block.NoisyHr : 0.0);
+                if (block.HasHq)
                 {
-                    for (int l = 0; l < 12; l++)
+                    for (int lead = 0; lead < 12; lead++)
                     {
-                        double[] h = o.Hq[l];
-                        if (h != null && h.Length > 0) Array.Copy(h, hqBuf[l], Math.Min(h.Length, HqBufLen));
-                        else hqBuf[l] = Arr.Filled(HqBufLen, double.NaN);
+                        double[] hq = block.Hq[lead];
+                        if (hq != null && hq.Length > 0) Array.Copy(hq, hqBuf[lead], Math.Min(hq.Length, HqBufLen));
+                        else hqBuf[lead] = Arr.Filled(HqBufLen, double.NaN);
                     }
                 }
                 // HQHandler.AddData map data
-                if (dur == 1 && qrsReady) dur = Math.Max(1, qrs[1] - qrs[0]);
-                if (dur > 1)
+                if (mapRowWidth == 1 && qrsReady) mapRowWidth = Math.Max(1, qrs[1] - qrs[0]);
+                if (mapRowWidth > 1)
                 {
-                    int row = k - shift;
-                    for (int l = 0; l < 12; l++)
+                    int mapRow = blockIndex - mapRowShift;
+                    for (int lead = 0; lead < 12; lead++)
                     {
-                        double[] m = maps[l];
-                        for (int i = 0; i < dur; i++)
+                        double[] map = hqMaps[lead];
+                        for (int i = 0; i < mapRowWidth; i++)
                         {
-                            if (row > 0) m[row * dur + i] = hqBuf[l][i];
-                            m[k * dur + i] = double.NaN;
+                            if (mapRow > 0) map[mapRow * mapRowWidth + i] = hqBuf[lead][i];
+                            map[blockIndex * mapRowWidth + i] = double.NaN;
                         }
                     }
                 }
                 // HQHandler.GetEngineQRSPosition: until GetRelROI returns 1, every block copies its output into
                 // AnalysisTestInfo.QRSPos1/2, also the ST fallback window (return value -1); 0 leaves them unchanged.
-                if (!qrsReady && (eng.RoiOk || eng.RoiStOk))
+                if (!qrsReady && (engine.RoiOk || engine.RoiStOk))
                 {
-                    qrsReady = eng.RoiOk;
-                    qrs = new[] { eng.Roi0 - f15, eng.Roi1 - f15 };
+                    qrsReady = engine.RoiOk;
+                    qrs = new[] { engine.Roi0 - preR, engine.Roi1 - preR };
                 }
-                nBlocks = k + 1;
+                blockCount = blockIndex + 1;
             }
 
             // RecalcDataNoiseRedAlg
-            int nVals = nBlocks + 1;
-            int padded = (nBlocks + BlocksPerObject - 1) / BlocksPerObject * BlocksPerObject;
-            int r0 = qrs[0] < 0 ? qrs[0] + f15 : qrs[0];
-            int r1 = qrs[0] < 0 ? qrs[1] + f15 : qrs[1];
+            int sampleCount = blockCount + 1;
+            int paddedBlockCount = (blockCount + BlocksPerObject - 1) / BlocksPerObject * BlocksPerObject;
+            int roiStart = qrs[0] < 0 ? qrs[0] + preR : qrs[0];
+            int roiEnd = qrs[0] < 0 ? qrs[1] + preR : qrs[1];
             var rms = new double[12][];
             var noise = new double[12][];
-            for (int l = 0; l < 12; l++)
+            for (int lead = 0; lead < 12; lead++)
             {
-                var c = new List<double[]>(curs[l]);
-                var n = new List<int>(cnts[l]);
-                for (int i = nBlocks; i < padded; i++) { c.Add(new double[beat]); n.Add(0); }
-                IcmiStress.Seg[] segs = IcmiStress.Calculate(c, n, r0, r1, F, K);
-                rms[l] = Arr.Filled(nVals, double.NaN);
-                noise[l] = Arr.Filled(nVals, double.NaN);
-                for (int i = 0; i < Math.Min(nVals, segs.Length); i++) { rms[l][i] = segs[i].Rms; noise[l][i] = segs[i].Noise; }
+                var leadAvgs = new List<double[]>(blockAvgs[lead]);
+                var leadCounts = new List<int>(beatCounts[lead]);
+                for (int i = blockCount; i < paddedBlockCount; i++) { leadAvgs.Add(new double[beatLength]); leadCounts.Add(0); }
+                IcmiStress.Seg[] segs = IcmiStress.Calculate(leadAvgs, leadCounts, roiStart, roiEnd, F, K);
+                rms[lead] = Arr.Filled(sampleCount, double.NaN);
+                noise[lead] = Arr.Filled(sampleCount, double.NaN);
+                for (int i = 0; i < Math.Min(sampleCount, segs.Length); i++) { rms[lead][i] = segs[i].Rms; noise[lead][i] = segs[i].Noise; }
             }
             double[] noisy = noisyList.Select(v => v == 0 ? double.NaN : v).ToArray();
             double[] hrIn = noisy.Concat(new[] { double.NaN }).ToArray();
 
             // LeadResultHandler (from_trends)
-            int a = Math.Max(0, age);
-            if (a > 150) a = 0;
+            int ageUsed = Math.Max(0, age);
+            if (ageUsed > 150) ageUsed = 0;
             var rcq = new Rcq(F);
-            rcq.Recalc(rms, noise, hrIn, qrs, startStress, startRecovery, 220 - a);
+            rcq.Recalc(rms, noise, hrIn, qrs, startStress, startRecovery, 220 - ageUsed);
             code = rcq.Code;
             status = (int[])rcq.Status.Clone();
-            var sq = new double[12];
-            for (int l = 0; l < 12; l++)
+            var signalQuality = new double[12];
+            for (int lead = 0; lead < 12; lead++)
             {
-                int cnt = rms[l].Count(double.IsNaN);
-                double v = (double)(float)((double)1.0f - (double)(float)((double)(float)cnt / (double)(float)nVals));
-                sq[l] = N.RoundHalfEven2(v);
+                int nanCount = rms[lead].Count(double.IsNaN);
+                double quality = (double)(float)((double)1.0f - (double)(float)((double)(float)nanCount / (double)(float)sampleCount));
+                signalQuality[lead] = N.RoundHalfEven2(quality);
             }
-            double[] rel = rcq.Rel.Select(v => double.IsNaN(v) ? 0.0 : N.F(N.F(v) * 100.0)).ToArray();
+            double[] relPercent = rcq.Rel.Select(v => double.IsNaN(v) ? 0.0 : N.F(N.F(v) * 100.0)).ToArray();
 
-            ExerciseEcg ex = ExerciseEcg.Calculate(curs[5], cnts[5], hrList, startStress, startRecovery);
+            // Lead index 5 = aVF.
+            ExerciseEcg exercise = ExerciseEcg.Calculate(blockAvgs[5], beatCounts[5], hrList, startStress, startRecovery);
 
             var g = new Generated();
             g.Set("AnalysisTestInfo.QRSPos1", N.Int(qrs[0]));
             g.Set("AnalysisTestInfo.QRSPos2", N.Int(qrs[1]));
             g.Set("HQTrend.ValData", Generated.Tokens(Interleave(rms, MaxDataLen)));
             g.Set("HQTrend.NoiseLevelData", Generated.Tokens(Interleave(noise, MaxDataLen)));
-            g.Set("HQTrend.NumOfSamples", N.Int(nVals));
-            for (int l = 0; l < 12; l++) g.Set("HQTrend.MapData" + Leads.Tags[l], Generated.Tokens(maps[l]));
-            g.Set("HQTrend.MapDataNumSamples", N.Int(nBlocks));
-            g.Set("HRTrend.NumOfSamples", N.Int(nVals));
+            g.Set("HQTrend.NumOfSamples", N.Int(sampleCount));
+            for (int lead = 0; lead < 12; lead++) g.Set("HQTrend.MapData" + Leads.Tags[lead], Generated.Tokens(hqMaps[lead]));
+            g.Set("HQTrend.MapDataNumSamples", N.Int(blockCount));
+            g.Set("HRTrend.NumOfSamples", N.Int(sampleCount));
             g.Set("HRTrend.ValData", Generated.Tokens(PadNaN(hrList.Select(v => v == 0 ? double.NaN : v), MaxDataLen)));
             g.Set("HRTrend.NoisyData", Generated.Tokens(PadNaN(noisy, MaxDataLen)));
             g.Set("LongAveECGData.Segment", "0");
             g.Set("LongAveECGData.Data", Generated.Tokens(longAve.SelectMany(x => x)));
             g.Set("LeadResult.Name", Leads.Tags);
-            g.Set("LeadResult.SignalQuality", Generated.Tokens(sq));
+            g.Set("LeadResult.SignalQuality", Generated.Tokens(signalQuality));
             g.Set("LeadResult.AbsDecrease", Generated.Tokens(rcq.Diff));
-            g.Set("LeadResult.RelDecrease", Generated.Tokens(rel));
-            g.Set("ExerciseEcg.preExerciseEcg", Generated.Tokens(ex.Pre));
-            g.Set("ExerciseEcg.intraExerciseEcg", Generated.Tokens(ex.Intra));
-            g.Set("ExerciseEcg.postExerciseEcg", Generated.Tokens(ex.Post));
+            g.Set("LeadResult.RelDecrease", Generated.Tokens(relPercent));
+            g.Set("ExerciseEcg.preExerciseEcg", Generated.Tokens(exercise.Pre));
+            g.Set("ExerciseEcg.intraExerciseEcg", Generated.Tokens(exercise.Intra));
+            g.Set("ExerciseEcg.postExerciseEcg", Generated.Tokens(exercise.Post));
             return g;
         }
 
+        /// <summary>[lead][time] → one array ordered time by time, 12 leads per time point, <paramref name="capacityRows"/> rows.</summary>
         private static double[] Interleave(double[][] perLead, int capacityRows)
         {
-            var o = new double[12 * capacityRows];
-            for (int l = 0; l < perLead.Length; l++)
-                for (int i = 0; i < perLead[l].Length; i++) o[i * 12 + l] = perLead[l][i];
-            return o;
+            var interleaved = new double[12 * capacityRows];
+            for (int lead = 0; lead < perLead.Length; lead++)
+                for (int i = 0; i < perLead[lead].Length; i++) interleaved[i * 12 + lead] = perLead[lead][i];
+            return interleaved;
         }
 
         private static double[] PadNaN(IEnumerable<double> values, int length)
         {
-            double[] o = Arr.Filled(length, double.NaN);
+            double[] padded = Arr.Filled(length, double.NaN);
             int i = 0;
             foreach (double v in values)
             {
                 if (i >= length) break;
-                o[i++] = v;
+                padded[i++] = v;
             }
-            return o;
+            return padded;
         }
     }
 
-    /// <summary><c>ExerciseEcgHandler.calculate_excercise_ecg_parameters</c> (Python: pyhq.exact.exercise).</summary>
+    /// <summary>
+    /// <c>ExerciseEcgHandler.calculate_excercise_ecg_parameters</c> (Python: pyhq.exact.exercise): three average beats
+    /// of one lead for the report: before exercise, around the peak HR, and in recovery (see Post below).
+    /// </summary>
     internal sealed class ExerciseEcg
     {
         private const int TemplateLength = 500;
         private const int MaxDataLen = 360;
         public double[] Pre = new double[TemplateLength], Intra = new double[TemplateLength], Post = new double[TemplateLength];
 
-        public static ExerciseEcg Calculate(List<double[]> cur5, List<int> cnt5, List<double> hr, int startStress, int startRecovery)
+        public static ExerciseEcg Calculate(List<double[]> leadAvgs, List<int> leadCounts, List<double> hr, int startStress, int startRecovery)
         {
-            int N0 = cnt5.Count;
-            int num = (N0 + 29) / 30 * 30;
-            var arr = new List<float[]>();
-            foreach (double[] c in cur5)
+            int blockCount = leadCounts.Count;
+            int paddedBlockCount = (blockCount + 29) / 30 * 30;
+            var templates = new List<float[]>();
+            foreach (double[] blockAvg in leadAvgs)
             {
-                var f = new float[TemplateLength];
-                for (int i = 0; i < Math.Min(TemplateLength, c.Length); i++) f[i] = (float)c[i];
-                arr.Add(f);
+                var template = new float[TemplateLength];
+                for (int i = 0; i < Math.Min(TemplateLength, blockAvg.Length); i++) template[i] = (float)blockAvg[i];
+                templates.Add(template);
             }
-            for (int i = N0; i < num; i++) arr.Add(new float[TemplateLength]);
-            var cnt = new List<int>(cnt5);
-            for (int i = N0; i < num; i++) cnt.Add(0);
-            var val = new float[Math.Max(MaxDataLen, N0)];
-            for (int i = 0; i < val.Length; i++) val[i] = float.NaN;
-            for (int i = 0; i < N0; i++) val[i] = hr[i] == 0 ? float.NaN : (float)hr[i];
-            var o = new ExerciseEcg();
-            Func<IEnumerable<int>, double[]> avg = idx =>
+            for (int i = blockCount; i < paddedBlockCount; i++) templates.Add(new float[TemplateLength]);
+            var counts = new List<int>(leadCounts);
+            for (int i = blockCount; i < paddedBlockCount; i++) counts.Add(0);
+            var hrValues = new float[Math.Max(MaxDataLen, blockCount)];
+            for (int i = 0; i < hrValues.Length; i++) hrValues[i] = float.NaN;
+            for (int i = 0; i < blockCount; i++) hrValues[i] = hr[i] == 0 ? float.NaN : (float)hr[i];
+            var result = new ExerciseEcg();
+            Func<IEnumerable<int>, double[]> average = blocks =>
             {
-                var s = new float[TemplateLength];
-                int k = 0;
-                foreach (int i in idx)
+                var sum = new float[TemplateLength];
+                int divisor = 0;
+                foreach (int i in blocks)
                 {
-                    if (i < 0 || i >= cnt.Count) throw new IndexOutOfRangeException();
-                    if (cnt[i] > 0)
+                    if (i < 0 || i >= counts.Count) throw new IndexOutOfRangeException();
+                    if (counts[i] > 0)
                     {
-                        float[] a = arr[i];
-                        for (int t = 0; t < TemplateLength; t++) s[t] = (float)((double)s[t] + a[t]);
-                        k += TemplateLength;
+                        float[] template = templates[i];
+                        for (int t = 0; t < TemplateLength; t++) sum[t] = (float)((double)sum[t] + template[t]);
+                        divisor += TemplateLength;
                     }
                 }
-                if (k == 0) return null;
-                double kf = (float)k;
-                return s.Select(v => (double)(float)(v / kf)).ToArray();
+                if (divisor == 0) return null;
+                double divisorF = (float)divisor;
+                return sum.Select(v => (double)(float)(v / divisorF)).ToArray();
             };
             try
             {
-                double[] r = avg(Enumerable.Range(0, Math.Max(0, N.PyRound(startStress / 10.0))));
-                if (r != null) o.Pre = r;
-                int n9 = val.Length;
-                float mx = val[0];
-                int i11 = 0;
-                for (int i = 0; i < n9; i++)
-                    if (!float.IsNaN(val[i]) && val[i] > mx) { mx = val[i]; i11 = i; }
-                r = avg(Enumerable.Range(i11 - 2, 5));
-                if (r != null) o.Intra = r;
-                int i18 = Math.Max(0, N.PyRound(startRecovery / 10.0));
-                if (n9 - i18 < 3) return o;
-                if (i18 >= n9) throw new IndexOutOfRangeException();
-                float v19 = val[i18];
-                int i20 = 0;
-                for (int i = i18 + 1; i < n9; i++)
+                double[] avg = average(Enumerable.Range(0, Math.Max(0, N.PyRound(startStress / 10.0))));
+                if (avg != null) result.Pre = avg;
+                int hrCount = hrValues.Length;
+                float peakHr = hrValues[0];
+                int peakBlock = 0;
+                for (int i = 0; i < hrCount; i++)
+                    if (!float.IsNaN(hrValues[i]) && hrValues[i] > peakHr) { peakHr = hrValues[i]; peakBlock = i; }
+                avg = average(Enumerable.Range(peakBlock - 2, 5));
+                if (avg != null) result.Intra = avg;
+                int recoveryBlock = Math.Max(0, N.PyRound(startRecovery / 10.0));
+                if (hrCount - recoveryBlock < 3) return result;
+                if (recoveryBlock >= hrCount) throw new IndexOutOfRangeException();
+                // The original picks the last block in recovery with a plausible HR (40-220), not the lowest: once
+                // postHr holds a number the comparison is always true (and if the recovery-start HR is NaN, no
+                // block is picked and block 0 is used). Kept as is for identical output.
+                float postHr = hrValues[recoveryBlock];
+                int postBlock = 0;
+                for (int i = recoveryBlock + 1; i < hrCount; i++)
                 {
-                    float h = val[i];
-                    if (!float.IsNaN(h) && 40.0 <= h && h <= 220.0 && i18 != 0 && (!float.IsNaN(v19) || h < v19))
+                    float h = hrValues[i];
+                    if (!float.IsNaN(h) && 40.0 <= h && h <= 220.0 && recoveryBlock != 0 && (!float.IsNaN(postHr) || h < postHr))
                     {
-                        v19 = h;
-                        i20 = i;
+                        postHr = h;
+                        postBlock = i;
                     }
                 }
-                if (i20 >= arr.Count) throw new IndexOutOfRangeException();
-                o.Post = arr[i20].Select(v => (double)v).ToArray();
+                if (postBlock >= templates.Count) throw new IndexOutOfRangeException();
+                result.Post = templates[postBlock].Select(v => (double)v).ToArray();
             }
             catch (IndexOutOfRangeException)
             {
                 // the product swallows the exception: sections already written stay, the rest stay zero
             }
-            return o;
+            return result;
         }
     }
 }

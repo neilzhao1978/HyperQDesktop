@@ -17,10 +17,10 @@ namespace HyperqEngine
 
         public List<KeyValuePair<string, string>> Attrs()
         {
-            var o = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("type", XmlType) };
-            if (ArrType != null) o.Add(new KeyValuePair<string, string>("arrType", ArrType));
-            o.Add(new KeyValuePair<string, string>("val", Value));
-            return o;
+            var attrs = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("type", XmlType) };
+            if (ArrType != null) attrs.Add(new KeyValuePair<string, string>("arrType", ArrType));
+            attrs.Add(new KeyValuePair<string, string>("val", Value));
+            return attrs;
         }
     }
 

@@ -5,290 +5,309 @@ namespace HyperqEngine
 {
     internal sealed class ExParams
     {
-        public int Fs, F80, F53, ArrLen, QrsLen;
-        public double F13, F18, F20, F81;
-        public double[] Num, Den;
+        public int SampleRate;
+        public int ArrLen;              // F14: length of the window compared for arrhythmia
+        public int QrsLen;              // F84 + 1: length of the QRS compared with the template
+        public double TemplateCorr;     // F18: min correlation to count as the same beat shape
+        public double UpdateCorr;       // F20: min correlation for a beat to update the template
+        public int F80, F53;            // set but not used by the classification
+        public double F13, F81;         // set but not used by the classification
+        public double[] Num, Den;       // EMG filter applied before the comparison
         public RoiParams Roi;
     }
 
-    /// <summary><c>ExamineComplexes</c> per-lead beat classification (Python: classify.ExamineComplexes).</summary>
+    /// <summary>
+    /// <c>ExamineComplexes</c> per-lead beat classification (Python: classify.ExamineComplexes). It keeps a
+    /// template of the lead's normal QRS (the sum of the last <see cref="TemplateCount"/> matching beats) and
+    /// gives every beat its correlation with that template; −100 marks a beat judged arrhythmic.
+    /// </summary>
     internal sealed class ExamineComplexes
     {
-        private readonly ExParams p;
-        private readonly int L, h;
-        private const int NTPL = 10;
-        private const int NEED = NTPL - 2;
+        private readonly ExParams prm;
+        private readonly int qrsLength, halfQrs;
+        private const int TemplateCount = 10;
+        private const int TemplatesNeeded = TemplateCount - 2;
         public int Roi0, Roi1;
-        private readonly List<double[]> arrTpl = new List<double[]>();
-        private readonly List<bool> arrAligned = new List<bool>();
+        private readonly List<double[]> arrhythmiaTemplates = new List<double[]>();
+        private readonly List<bool> arrhythmiaAligned = new List<bool>();
         public int LastRw;
-        private double[] ac;
+        private double[] autoCorr;
 
-        private double[][] tpl;
-        private double[] tsum;
-        private int cnt;
-        private bool found, ready;
-        private int calls, foundAt;
+        private double[][] templates;
+        private double[] templateSum;
+        private int templateIndex;        // number of templates collected, then the next slot to replace
+        private bool firstFound, ready;
+        private int calls, foundAtCall;
 
         private byte[] sat;
         private double[] corr;
-        private double[] data;
-        private int n;
-        private double[] qrs;
+        private double[] filtered;
+        private int dataLength;
+        private double[] currentQrs;
 
-        public ExamineComplexes(ExParams prm)
+        public ExamineComplexes(ExParams parameters)
         {
-            p = prm;
-            L = prm.QrsLen;
-            h = (L - 1) / 2;
-            ac = new double[2 * L - 1];
+            prm = parameters;
+            qrsLength = parameters.QrsLen;
+            halfQrs = (qrsLength - 1) / 2;
+            autoCorr = new double[2 * qrsLength - 1];
             Reset();
         }
 
         private void Reset()
         {
-            tpl = new double[NTPL][];
-            for (int i = 0; i < NTPL; i++) tpl[i] = new double[L];
-            tsum = new double[L];
-            cnt = 0;
-            found = false;
+            templates = new double[TemplateCount][];
+            for (int i = 0; i < TemplateCount; i++) templates[i] = new double[qrsLength];
+            templateSum = new double[qrsLength];
+            templateIndex = 0;
+            firstFound = false;
             ready = false;
             calls = 0;
-            foundAt = -1;
+            foundAtCall = -1;
         }
 
-        private double[] GetQrs(int rw, int ns, int shift = -1)
+        /// <summary>The <paramref name="length"/> filtered samples around the R wave, or null near the edges or when saturated.</summary>
+        private double[] GetQrs(int rWave, int length, int before = -1)
         {
-            int off = shift < 0 ? h : shift;
-            if (rw + ns - off >= n || rw - h < 0) return null;
-            if (rw - off < 0) return null;                   // Python slice would be empty → sat sum 0 < ns
-            int s = 0;
-            for (int i = rw - off; i < rw - off + ns; i++) s += sat[i];
-            if (s < ns) return null;
-            var q = new double[ns];
-            Array.Copy(data, rw - off, q, 0, ns);
-            return q;
+            int start = before < 0 ? halfQrs : before;
+            if (rWave + length - start >= dataLength || rWave - halfQrs < 0) return null;
+            if (rWave - start < 0) return null;              // Python slice would be empty → sat sum 0 < length
+            int unsaturated = 0;
+            for (int i = rWave - start; i < rWave - start + length; i++) unsaturated += sat[i];
+            if (unsaturated < length) return null;
+            var segment = new double[length];
+            Array.Copy(filtered, rWave - start, segment, 0, length);
+            return segment;
         }
 
         private bool IsReady()
         {
-            if (cnt >= NTPL) ready = true;
+            if (templateIndex >= TemplateCount) ready = true;
             return ready;
         }
 
-        /// <summary><c>XCorr.comp_zero_correlation</c>.</summary>
+        /// <summary><c>XCorr.comp_zero_correlation</c>: Pearson correlation of the first n samples.</summary>
         public static double ZeroCorr(double[] X, double[] Y, int n)
         {
-            double a = 0, b = 0, c = 0, d = 0, e = 0;
+            double sumX = 0, sumXX = 0, sumY = 0, sumYY = 0, sumXY = 0;
             for (int i = 0; i < n; i++)
             {
                 double x = X[i], y = Y[i];
-                a = N.F(a + x);
-                b = N.F(b + x * x);
-                c = N.F(c + y);
-                d = N.F(d + y * y);
-                e = N.F(e + x * y);
+                sumX = N.F(sumX + x);
+                sumXX = N.F(sumXX + x * x);
+                sumY = N.F(sumY + y);
+                sumYY = N.F(sumYY + y * y);
+                sumXY = N.F(sumXY + x * y);
             }
-            double nf = N.F(n);
-            double prod = (nf * b - a * a) * (nf * d - c * c);
-            double den = prod >= 0.0 ? N.F(Math.Sqrt(prod)) : double.NaN;
-            if (den < 1e-08) return 0.0;
-            return N.F((nf * e - a * c) / den);
+            double count = N.F(n);
+            double prod = (count * sumXX - sumX * sumX) * (count * sumYY - sumY * sumY);
+            double denominator = prod >= 0.0 ? N.F(Math.Sqrt(prod)) : double.NaN;
+            if (denominator < 1e-08) return 0.0;
+            return N.F((count * sumXY - sumX * sumY) / denominator);
         }
 
         private static double FRange(double[] x)
         {
-            double mn, mx; int i;
-            Arr.MinArr(x, out mn, out i);
-            Arr.MaxArr(x, out mx, out i);
-            return N.F(mx - mn);
+            double min, max; int index;
+            Arr.MinArr(x, out min, out index);
+            Arr.MaxArr(x, out max, out index);
+            return N.F(max - min);
         }
 
-        private bool FindFirst(int[] rws, int[] aligned)
+        /// <summary>Waits for <see cref="TemplateCount"/> aligned beats of which most correlate with the newest; that beat starts the template.</summary>
+        private bool FindFirst(int[] rWaves, int[] aligned)
         {
-            for (int i = 0; i < rws.Length; i++)
+            for (int i = 0; i < rWaves.Length; i++)
             {
                 if (aligned[i] != 1) continue;
-                double[] q = GetQrs(rws[i], L);
-                if (q == null) continue;
-                tpl[cnt % NTPL] = q;
-                cnt++;
-                if (cnt < NTPL) continue;
-                int ok = 0;
-                for (int j = 0; j < NTPL; j++) if (ZeroCorr(tpl[j], q, L) > p.F18) ok++;
-                if (ok >= NEED)
+                double[] beat = GetQrs(rWaves[i], qrsLength);
+                if (beat == null) continue;
+                templates[templateIndex % TemplateCount] = beat;
+                templateIndex++;
+                if (templateIndex < TemplateCount) continue;
+                int matches = 0;
+                for (int j = 0; j < TemplateCount; j++) if (ZeroCorr(templates[j], beat, qrsLength) > prm.TemplateCorr) matches++;
+                if (matches >= TemplatesNeeded)
                 {
-                    tpl[0] = (double[])q.Clone();
-                    tsum = (double[])q.Clone();
-                    cnt = 1;
-                    foundAt = calls;
+                    templates[0] = (double[])beat.Clone();
+                    templateSum = (double[])beat.Clone();
+                    templateIndex = 1;
+                    foundAtCall = calls;
                     return true;
                 }
             }
             return false;
         }
 
-        private void BuildTemplate(int rw)
+        private void BuildTemplate(int rWave)
         {
-            double[] q = GetQrs(rw, L);
-            if (q == null) return;
-            if (ZeroCorr(tsum, q, L) > p.F18)
+            double[] beat = GetQrs(rWave, qrsLength);
+            if (beat == null) return;
+            if (ZeroCorr(templateSum, beat, qrsLength) > prm.TemplateCorr)
             {
-                tpl[cnt] = q;
-                var ns = new double[L];
-                for (int i = 0; i < L; i++) ns[i] = N.F(tsum[i] + q[i]);
-                tsum = ns;
-                cnt++;
+                templates[templateIndex] = beat;
+                var newSum = new double[qrsLength];
+                for (int i = 0; i < qrsLength; i++) newSum[i] = N.F(templateSum[i] + beat[i]);
+                templateSum = newSum;
+                templateIndex++;
             }
         }
 
         private double[] AutoCorr(double[] x)
         {
-            double[] c = XCorr.CompCorrelation(x, L, x, L, 2 * L - 1, -L);
-            if (c != null)
+            double[] corrValues = XCorr.CompCorrelation(x, qrsLength, x, qrsLength, 2 * qrsLength - 1, -qrsLength);
+            if (corrValues != null)
             {
-                var na = new double[Math.Max(c.Length, ac.Length)];
-                Array.Copy(c, na, c.Length);
-                for (int i = c.Length; i < ac.Length; i++) na[i] = ac[i];
-                ac = na;
+                var merged = new double[Math.Max(corrValues.Length, autoCorr.Length)];
+                Array.Copy(corrValues, merged, corrValues.Length);
+                for (int i = corrValues.Length; i < autoCorr.Length; i++) merged[i] = autoCorr[i];
+                autoCorr = merged;
             }
-            return ac;
+            return autoCorr;
         }
 
-        private static int AutoCorrWidth(double[] c, int first, int length)
+        /// <summary>Width of the autocorrelation peak above 0.5 around <paramref name="center"/> (a measure of QRS width).</summary>
+        private static int AutoCorrWidth(double[] corrValues, int center, int length)
         {
-            int k = first;
-            while (k > 0 && c[k] > 0.5) k--;
-            int lo = k;
-            k = first;
-            while (k < length - 1 && c[k] > 0.5) k++;
-            return k - lo;
+            int pos = center;
+            while (pos > 0 && corrValues[pos] > 0.5) pos--;
+            int left = pos;
+            pos = center;
+            while (pos < length - 1 && corrValues[pos] > 0.5) pos++;
+            return pos - left;
         }
 
-        private bool CheckArrhythmia(int rw, int offset, bool isAligned)
+        private bool CheckArrhythmia(int rWave, int offset, bool isAligned)
         {
-            int shift = (int)(0.4 * p.ArrLen);
-            double[] w = GetQrs(rw, p.ArrLen, shift);
-            if (w == null) return false;
-            for (int i = 0; i < arrTpl.Count; i++)
+            int before = (int)(0.4 * prm.ArrLen);
+            double[] window = GetQrs(rWave, prm.ArrLen, before);
+            if (window == null) return false;
+            // Same shape as a known arrhythmic beat?
+            for (int i = 0; i < arrhythmiaTemplates.Count; i++)
             {
-                double c0 = (!isAligned || !arrAligned[i]) ? XCorr.MaxCorrelation(w, arrTpl[i], p.ArrLen, 0)
-                                                           : ZeroCorr(w, arrTpl[i], p.ArrLen);
-                if (c0 > p.F18) return true;
+                double arrCorr = (!isAligned || !arrhythmiaAligned[i]) ? XCorr.MaxCorrelation(window, arrhythmiaTemplates[i], prm.ArrLen, 0)
+                                                                       : ZeroCorr(window, arrhythmiaTemplates[i], prm.ArrLen);
+                if (arrCorr > prm.TemplateCorr) return true;
             }
-            double r3 = N.F(FRange(tsum) / N.F(NTPL));
-            double r4 = FRange(qrs);
-            int q0 = 0, q1 = 0;
-            if (p.Roi != null) Roi.GetLeadRoi(p.Roi, w, out q0, out q1);
-            if (q0 == 0 || q1 == 0) { q1 = 0; q0 = q1; }
-            if (offset >= 0 && rw + offset - LastRw < p.Fs * 2)
+            double templateRange = N.F(FRange(templateSum) / N.F(TemplateCount));
+            double beatRange = FRange(currentQrs);
+            int qrsStart = 0, qrsEnd = 0;
+            if (prm.Roi != null) Roi.GetLeadRoi(prm.Roi, window, out qrsStart, out qrsEnd);
+            if (qrsStart == 0 || qrsEnd == 0) { qrsEnd = 0; qrsStart = qrsEnd; }
+            if (offset >= 0 && rWave + offset - LastRw < prm.SampleRate * 2)
             {
-                double rr = r4 / r3;
-                double c = isAligned ? ZeroCorr(tsum, qrs, L) : XCorr.MaxCorrelation(tsum, qrs, L, 0);
-                if (!isAligned && c > p.F18 && rr < 1.2 && rr > 0.83) return false;
-                double mtmp, s6, s7;
-                Arr.MeanStd(tsum, out mtmp, out s6);
-                s6 = N.F(s6 / N.F(NTPL));
-                Arr.MeanStd(qrs, out mtmp, out s7);
-                double n8 = N.F(1.0 * r4 / s7);
-                double[] a1 = AutoCorr(qrs);
-                int w9 = AutoCorrWidth(a1, L, 2 * L - 1);
-                double[] a2 = AutoCorr(tsum);
-                int w10 = AutoCorrWidth(a2, L, 2 * L - 1);
-                int d11 = Roi1 - Roi0;
-                int d12 = q1 - q0;
-                double ratio = 1.0 * s7 / s6;
-                if (!isAligned && 0.9 < ratio && ratio < 1.1) return false;
-                if (isAligned && c > 0.5 && ((0.8 < ratio && ratio < 1.2) || (d12 > 0 && d11 > 0 && 0.8 * d11 > d12)
-                                             || (rr < 1.2 && rr > 0.8)))
+                double rangeRatio = beatRange / templateRange;
+                double templateCorr = isAligned ? ZeroCorr(templateSum, currentQrs, qrsLength) : XCorr.MaxCorrelation(templateSum, currentQrs, qrsLength, 0);
+                if (!isAligned && templateCorr > prm.TemplateCorr && rangeRatio < 1.2 && rangeRatio > 0.83) return false;
+                double mean, templateSd, beatSd;
+                Arr.MeanStd(templateSum, out mean, out templateSd);
+                templateSd = N.F(templateSd / N.F(TemplateCount));
+                Arr.MeanStd(currentQrs, out mean, out beatSd);
+                double rangeToSd = N.F(1.0 * beatRange / beatSd);
+                double[] beatAutoCorr = AutoCorr(currentQrs);
+                int beatWidth = AutoCorrWidth(beatAutoCorr, qrsLength, 2 * qrsLength - 1);
+                double[] templateAutoCorr = AutoCorr(templateSum);
+                int templateWidth = AutoCorrWidth(templateAutoCorr, qrsLength, 2 * qrsLength - 1);
+                int roiWidth = Roi1 - Roi0;
+                int beatQrsWidth = qrsEnd - qrsStart;
+                double sdRatio = 1.0 * beatSd / templateSd;
+                if (!isAligned && 0.9 < sdRatio && sdRatio < 1.1) return false;
+                if (isAligned && templateCorr > 0.5 && ((0.8 < sdRatio && sdRatio < 1.2) || (beatQrsWidth > 0 && roiWidth > 0 && 0.8 * roiWidth > beatQrsWidth)
+                                             || (rangeRatio < 1.2 && rangeRatio > 0.8)))
                     return false;
-                if ((ratio > 0.2 || n8 > 2.0) && (rr > 1.25 || rr < 0.8 || c < p.F18)
-                    && (ratio > 1.2 || ratio < 0.8 || c < 0.2)
-                    && ((w9 > 0.75 * w10 && w9 > 30) || w9 >= 40) && c < 0.8)
+                if ((sdRatio > 0.2 || rangeToSd > 2.0) && (rangeRatio > 1.25 || rangeRatio < 0.8 || templateCorr < prm.TemplateCorr)
+                    && (sdRatio > 1.2 || sdRatio < 0.8 || templateCorr < 0.2)
+                    && ((beatWidth > 0.75 * templateWidth && beatWidth > 30) || beatWidth >= 40) && templateCorr < 0.8)
                 {
-                    LastRw = rw + offset;
+                    LastRw = rWave + offset;
                     return true;
                 }
             }
             return false;
         }
 
-        private void CheckComplexes(int[] rws, int[] aligned, int offset)
+        private void CheckComplexes(int[] rWaves, int[] aligned, int offset)
         {
-            cnt %= NTPL;
-            for (int i = 0; i < rws.Length; i++)
+            templateIndex %= TemplateCount;
+            for (int i = 0; i < rWaves.Length; i++)
             {
-                int rw = rws[i];
-                double[] q = GetQrs(rw, L);
-                if (q == null) continue;
-                qrs = q;
+                int rWave = rWaves[i];
+                double[] beat = GetQrs(rWave, qrsLength);
+                if (beat == null) continue;
+                currentQrs = beat;
                 if (aligned[i] == 1)
                 {
-                    double c = ZeroCorr(tsum, q, L);
-                    corr[i] = c;
-                    if (c > p.F20)
+                    double corrValue = ZeroCorr(templateSum, beat, qrsLength);
+                    corr[i] = corrValue;
+                    if (corrValue > prm.UpdateCorr)
                     {
-                        double[] old = tpl[cnt];
-                        var ns = new double[L];
-                        for (int k = 0; k < L; k++) ns[k] = N.F(tsum[k] + (q[k] - old[k]));
-                        tsum = ns;
-                        tpl[cnt] = q;
-                        cnt = (cnt + 1) % NTPL;
-                        LastRw = rw + offset;
+                        // Replace the oldest template beat with this one (a running sum of the last 10).
+                        double[] oldest = templates[templateIndex];
+                        var newSum = new double[qrsLength];
+                        for (int k = 0; k < qrsLength; k++) newSum[k] = N.F(templateSum[k] + (beat[k] - oldest[k]));
+                        templateSum = newSum;
+                        templates[templateIndex] = beat;
+                        templateIndex = (templateIndex + 1) % TemplateCount;
+                        LastRw = rWave + offset;
                     }
-                    else if (CheckArrhythmia(rw, offset, true)) corr[i] = -100.0;
+                    else if (CheckArrhythmia(rWave, offset, true)) corr[i] = -100.0;
                 }
-                else if (CheckArrhythmia(rw, offset, false)) corr[i] = -100.0;
-                else corr[i] = ZeroCorr(tsum, q, L);
+                else if (CheckArrhythmia(rWave, offset, false)) corr[i] = -100.0;
+                else corr[i] = ZeroCorr(templateSum, beat, qrsLength);
             }
         }
 
-        public double[] Analyze(double[] ecg, byte[] satIn, int[] rws, int[] aligned, int offset)
+        /// <summary>Correlation of every beat of the block with the lead's template (−100 = arrhythmic).</summary>
+        public double[] Analyze(double[] ecg, byte[] satIn, int[] rWaves, int[] aligned, int offset)
         {
             calls++;
             sat = satIn;
-            corr = new double[rws.Length];
-            data = Filters.FiltFilt(p.Num, p.Den, ecg);
-            n = ecg.Length;
-            qrs = new double[L];
-            if (!found) found = FindFirst(rws, aligned);
-            if (!found) return corr;
-            for (int i = 0; i < rws.Length; i++)
+            corr = new double[rWaves.Length];
+            filtered = Filters.FiltFilt(prm.Num, prm.Den, ecg);
+            dataLength = ecg.Length;
+            currentQrs = new double[qrsLength];
+            if (!firstFound) firstFound = FindFirst(rWaves, aligned);
+            if (!firstFound) return corr;
+            for (int i = 0; i < rWaves.Length; i++)
             {
                 if (IsReady()) break;
-                if (aligned[i] == 1) BuildTemplate(rws[i]);
+                if (aligned[i] == 1) BuildTemplate(rWaves[i]);
             }
             if (!IsReady())
             {
-                if (calls - foundAt > 2) Reset();
+                if (calls - foundAtCall > 2) Reset();
             }
-            else CheckComplexes(rws, aligned, offset);
+            else CheckComplexes(rWaves, aligned, offset);
             return corr;
         }
 
-        public void SetArrhythmia(int rw, bool isAligned)
+        /// <summary>Remembers the shape of an arrhythmic beat (at most 5).</summary>
+        public void SetArrhythmia(int rWave, bool isAligned)
         {
-            if (arrTpl.Count >= 5) return;
-            double[] w = GetQrs(rw, p.ArrLen, (int)(0.4 * p.ArrLen));
-            if (w == null) return;
-            for (int i = 0; i < arrTpl.Count; i++)
+            if (arrhythmiaTemplates.Count >= 5) return;
+            double[] window = GetQrs(rWave, prm.ArrLen, (int)(0.4 * prm.ArrLen));
+            if (window == null) return;
+            for (int i = 0; i < arrhythmiaTemplates.Count; i++)
             {
-                double c = (!isAligned || !arrAligned[i]) ? XCorr.MaxCorrelation(w, arrTpl[i], p.ArrLen, p.ArrLen - 30)
-                                                          : ZeroCorr(w, arrTpl[i], p.ArrLen);
-                if (c > 0.8) return;
+                double corrValue = (!isAligned || !arrhythmiaAligned[i]) ? XCorr.MaxCorrelation(window, arrhythmiaTemplates[i], prm.ArrLen, prm.ArrLen - 30)
+                                                                         : ZeroCorr(window, arrhythmiaTemplates[i], prm.ArrLen);
+                if (corrValue > 0.8) return;
             }
-            arrTpl.Add(w);
-            arrAligned.Add(isAligned);
+            arrhythmiaTemplates.Add(window);
+            arrhythmiaAligned.Add(isAligned);
         }
     }
 
-    /// <summary><c>BspAlgorithm.BuildCorrelationMatrix</c> and its cross-block state.</summary>
+    /// <summary>
+    /// <c>BspAlgorithm.BuildCorrelationMatrix</c> and its cross-block state: combines the 12 leads' correlations
+    /// into a class per beat (10 normal, 0 arrhythmia, 5 life-threatening run, −1 unclassified).
+    /// </summary>
     internal sealed class CorrState
     {
-        public ExamineComplexes[] Ex;
-        public int Fs;
-        public double F12;
-        public int F85;
+        public ExamineComplexes[] Examiners;
+        public int SampleRate;
+        public double MinBeatCorr;      // F12: a lead counts a beat as matching above this correlation
+        public int F85;                 // set but not used here
         public int NAligned;
         public double RAligned;
         public int NArr;
@@ -301,179 +320,183 @@ namespace HyperqEngine
         {
             int n = count;
             if (n <= 0) { mean = double.NaN; std = double.NaN; return; }
-            double s = 0.0, q = 0.0;
+            double sum = 0.0, sumSq = 0.0;
             for (int i = start; i < start + count; i++)
             {
                 int v = x[i];
-                s += v;
-                q += (double)(v * v);
+                sum += v;
+                sumSq += (double)(v * v);
             }
-            mean = N.F(1.0 * s / n);
-            double k = n > 1 ? 1.0 / (n - 1) : double.PositiveInfinity;
-            double t = q - s * s / n;
-            double vv = (double.IsInfinity(k) && t == 0.0) ? double.NaN : k * t;
-            double var = N.F(vv);
-            std = var > 0.0 ? N.F(Math.Sqrt(var)) : 0.0;
+            mean = N.F(1.0 * sum / n);
+            double scale = n > 1 ? 1.0 / (n - 1) : double.PositiveInfinity;
+            double deviation = sumSq - sum * sum / n;
+            double rawVariance = (double.IsInfinity(scale) && deviation == 0.0) ? double.NaN : scale * deviation;
+            double variance = N.F(rawVariance);
+            std = variance > 0.0 ? N.F(Math.Sqrt(variance)) : 0.0;
         }
 
-        private static int MedRR(int[] rws, int[] aligned, int fs)
+        /// <summary>The median RR interval (samples), or the mean RR when the intervals are too irregular.</summary>
+        private static int MedRR(int[] rWaves, int[] aligned, int sampleRate)
         {
-            int n = rws.Length;
-            int last = -1;
-            var rr = new List<int>();
-            for (int i = 1; i < n; i++)
+            int beatCount = rWaves.Length;
+            int lastBeat = -1;
+            var rrs = new List<int>();
+            for (int i = 1; i < beatCount; i++)
             {
-                if (aligned[i] > 0 || (last > 0 && rws[i] - last > fs / 2))
+                if (aligned[i] > 0 || (lastBeat > 0 && rWaves[i] - lastBeat > sampleRate / 2))
                 {
-                    if (last > 0) rr.Add(rws[i] - last);
-                    last = rws[i];
+                    if (lastBeat > 0) rrs.Add(rWaves[i] - lastBeat);
+                    lastBeat = rWaves[i];
                 }
             }
-            int fallback = (int)(1.0 * (rws[n - 1] - rws[0]) / (n - 1));
-            int m = rr.Count;
-            if (m > 5 && m > 0.6 * n)
+            int meanRr = (int)(1.0 * (rWaves[beatCount - 1] - rWaves[0]) / (beatCount - 1));
+            int rrCount = rrs.Count;
+            if (rrCount > 5 && rrCount > 0.6 * beatCount)
             {
-                rr.Sort();
-                int med = rr[(int)(0.5 * m)];
-                int close = 0;
-                foreach (int v in rr) if (Math.Abs(v - med) < 50) close++;
+                rrs.Sort();
+                int medianRr = rrs[(int)(0.5 * rrCount)];
+                int nearMedian = 0;
+                foreach (int rr in rrs) if (Math.Abs(rr - medianRr) < 50) nearMedian++;
                 double mean, sd;
-                IntMeanStd(rr, 1, Math.Max(0, m - 2), out mean, out sd);
-                if (m - close > 3 && (sd / mean > 0.2 || (m < 0.7 * (n - 1) && m < 10))) return fallback;
-                return med;
+                IntMeanStd(rrs, 1, Math.Max(0, rrCount - 2), out mean, out sd);
+                if (rrCount - nearMedian > 3 && (sd / mean > 0.2 || (rrCount < 0.7 * (beatCount - 1) && rrCount < 10))) return meanRr;
+                return medianRr;
             }
-            return fallback;
+            return meanRr;
         }
 
-        private bool ValidLead(int lead, double[] corr, int n, int cand)
+        private bool ValidLead(int lead, double[] corr, int beatCount, int candidates)
         {
-            if (n > 0)
+            if (beatCount > 0)
             {
-                int bad = 0;
-                for (int i = 0; i < n; i++) if (corr[i] < 0.7 && corr[i] != -100.0) bad++;
-                if (bad > 8 || 1.0 * bad / n > 0.5) return false;
-                int b = 1.0 * cand / n > 2.5 ? -1 : 0;
-                if (b < 0) return false;
+                int poorBeats = 0;
+                for (int i = 0; i < beatCount; i++) if (corr[i] < 0.7 && corr[i] != -100.0) poorBeats++;
+                if (poorBeats > 8 || 1.0 * poorBeats / beatCount > 0.5) return false;
+                int tooManyCandidates = 1.0 * candidates / beatCount > 2.5 ? -1 : 0;
+                if (tooManyCandidates < 0) return false;
             }
             return (NAligned > 5 && RAligned > 0.4 && (SegCount[lead] + ArrCount[lead]) > 0.5 * NAligned)
                    || (NAligned == 0 && SegCount[lead] > 5)
                    || (NArr > 5 && ArrCount[lead] > 4);
         }
 
-        private static bool IsArrhythmia(bool[] arrLead, int k, int[] rws, int[] aligned, int n, int med, int nvalid, int ncorrK)
+        /// <summary>Is beat <paramref name="beat"/> arrhythmic: enough leads (limb and chest) flag it and its RR timing fits.</summary>
+        private static bool IsArrhythmia(bool[] arrLead, int beat, int[] rWaves, int[] aligned, int beatCount, int medianRr,
+                                         int validLeads, int correlatedLeads)
         {
-            int n2 = 0, first6 = 0, last6 = 0;
-            for (int l = 0; l < 12; l++) if (arrLead[l]) { n2++; if (l < 6) first6++; else last6++; }
-            if (first6 == 0 || last6 == 0) return false;
-            if (n2 < 6 && nvalid < 2) return false;
-            if (n2 >= 4 && ncorrK < n2)
+            int arrLeads = 0, limbLeads = 0, chestLeads = 0;
+            for (int lead = 0; lead < 12; lead++) if (arrLead[lead]) { arrLeads++; if (lead < 6) limbLeads++; else chestLeads++; }
+            if (limbLeads == 0 || chestLeads == 0) return false;
+            if (arrLeads < 6 && validLeads < 2) return false;
+            if (arrLeads >= 4 && correlatedLeads < arrLeads)
             {
-                if (k == 0)
+                if (beat == 0)
                 {
-                    int d = rws[k + 1] - rws[k];
-                    if (d < 0.5 * med || (aligned[k] == 1 && ncorrK > 2 && Math.Abs(d - med) < 0.1 * med)) return false;
+                    int rrAfter = rWaves[beat + 1] - rWaves[beat];
+                    if (rrAfter < 0.5 * medianRr || (aligned[beat] == 1 && correlatedLeads > 2 && Math.Abs(rrAfter - medianRr) < 0.1 * medianRr)) return false;
                 }
-                if (k == n - 1)
+                if (beat == beatCount - 1)
                 {
-                    int d = rws[k] - rws[k - 1];
-                    if (d < 0.5 * med || (aligned[k] == 1 && ncorrK > 2 && Math.Abs(d - med) < 0.1 * med)) return false;
+                    int rrBefore = rWaves[beat] - rWaves[beat - 1];
+                    if (rrBefore < 0.5 * medianRr || (aligned[beat] == 1 && correlatedLeads > 2 && Math.Abs(rrBefore - medianRr) < 0.1 * medianRr)) return false;
                 }
-                if (0 < k && k < n - 1)
+                if (0 < beat && beat < beatCount - 1)
                 {
-                    int d = rws[k] - rws[k - 1];
-                    int d2 = rws[k + 1] - rws[k - 1];
-                    if (Math.Abs(d2 - med) < 0.2 * med || (d < 0.4 * med && Math.Abs(d2 - med * 2) > 0.2 * med)
-                        || ((rws[k + 1] - rws[k]) < 0.4 * med && Math.Abs(d2 - med * 2) > 0.2 * med)
-                        || (aligned[k] == 1 && ncorrK > 2 && Math.Abs(d - med) < 0.1 * med))
+                    int rrBefore = rWaves[beat] - rWaves[beat - 1];
+                    int rrSpan = rWaves[beat + 1] - rWaves[beat - 1];
+                    if (Math.Abs(rrSpan - medianRr) < 0.2 * medianRr || (rrBefore < 0.4 * medianRr && Math.Abs(rrSpan - medianRr * 2) > 0.2 * medianRr)
+                        || ((rWaves[beat + 1] - rWaves[beat]) < 0.4 * medianRr && Math.Abs(rrSpan - medianRr * 2) > 0.2 * medianRr)
+                        || (aligned[beat] == 1 && correlatedLeads > 2 && Math.Abs(rrBefore - medianRr) < 0.1 * medianRr))
                         return false;
                 }
                 return true;
             }
-            int need = ncorrK <= 2 ? 2 : ncorrK;
-            if (n2 >= need)
+            int required = correlatedLeads <= 2 ? 2 : correlatedLeads;
+            if (arrLeads >= required)
             {
-                if (k == 0 && (rws[k + 1] - rws[k]) > 1.1 * med) return true;
-                if (k == n - 1 && (rws[k] - rws[k - 1]) < 0.9 * med) return true;
-                if (0 < k && k < n - 1)
+                if (beat == 0 && (rWaves[beat + 1] - rWaves[beat]) > 1.1 * medianRr) return true;
+                if (beat == beatCount - 1 && (rWaves[beat] - rWaves[beat - 1]) < 0.9 * medianRr) return true;
+                if (0 < beat && beat < beatCount - 1)
                 {
-                    int d7 = Math.Abs(rws[k + 1] - rws[k - 1]);
-                    int d8 = rws[k] - rws[k - 1];
-                    if (1.8 * med < d7 && d7 < 2.2 * med && Math.Abs(d8 - med) > 100) return true;
+                    int rrSpan = Math.Abs(rWaves[beat + 1] - rWaves[beat - 1]);
+                    int rrBefore = rWaves[beat] - rWaves[beat - 1];
+                    if (1.8 * medianRr < rrSpan && rrSpan < 2.2 * medianRr && Math.Abs(rrBefore - medianRr) > 100) return true;
                 }
             }
             return false;
         }
 
+        /// <summary>More than 3 arrhythmic beats within the last 5 seconds.</summary>
         private bool LifeThreatening()
         {
             if (arrPos.Count == 0) return false;
             int last = arrPos[arrPos.Count - 1];
-            int c = 0;
-            for (int k = arrPos.Count - 1; k > 0; k--) if (last - arrPos[k] < Fs * 5) c++;
-            return c > 3;
+            int recentCount = 0;
+            for (int k = arrPos.Count - 1; k > 0; k--) if (last - arrPos[k] < SampleRate * 5) recentCount++;
+            return recentCount > 3;
         }
 
-        /// <summary>Returns corr[12][n]; fills ncorr[n] and cls[n].</summary>
-        public double[][] Build(double[][] bufs, byte[][] sats, int[] rws, int[] aligned, int block, int blockLen,
-                                bool first, int roi0, int roi1, int[] cands, out int[] ncorr, out int[] cls)
+        /// <summary>Returns corr[12][beats]; fills correlatedLeads[beat] (ncorr) and beatClass[beat] (cls).</summary>
+        public double[][] Build(double[][] bufs, byte[][] sats, int[] rWaves, int[] aligned, int block, int blockLen,
+                                bool first, int roi0, int roi1, int[] candidates, out int[] correlatedLeads, out int[] beatClass)
         {
-            int n = rws.Length;
-            int off = first ? block * blockLen : -1;
+            int beatCount = rWaves.Length;
+            int offset = first ? block * blockLen : -1;
             var corr = new double[12][];
-            var valid = new bool[12];
-            for (int l = 0; l < 12; l++)
+            var validLead = new bool[12];
+            for (int lead = 0; lead < 12; lead++)
             {
-                ExamineComplexes ex = Ex[l];
-                ex.Roi0 = roi0;
-                ex.Roi1 = roi1;
-                double[] c = ex.Analyze(bufs[l], sats[l], rws, aligned, off);
-                corr[l] = (double[])c.Clone();
-                valid[l] = ValidLead(l, c, n, cands[l]);
-                ArrCount[l] = 0;
+                ExamineComplexes examiner = Examiners[lead];
+                examiner.Roi0 = roi0;
+                examiner.Roi1 = roi1;
+                double[] leadCorr = examiner.Analyze(bufs[lead], sats[lead], rWaves, aligned, offset);
+                corr[lead] = (double[])leadCorr.Clone();
+                validLead[lead] = ValidLead(lead, leadCorr, beatCount, candidates[lead]);
+                ArrCount[lead] = 0;
             }
-            int nvalid = 0;
-            foreach (bool v in valid) if (v) nvalid++;
-            int sa = 0;
-            foreach (int a in aligned) sa += a;
-            NAligned = sa;
-            RAligned = N.F(1.0 * NAligned / n);
+            int validLeads = 0;
+            foreach (bool v in validLead) if (v) validLeads++;
+            int alignedSum = 0;
+            foreach (int a in aligned) alignedSum += a;
+            NAligned = alignedSum;
+            RAligned = N.F(1.0 * NAligned / beatCount);
             arrPos = new List<int>();
             arrType = new List<int>();
-            int med = MedRR(rws, aligned, Fs);
+            int medianRr = MedRR(rWaves, aligned, SampleRate);
             NArr = 0;
-            ncorr = new int[n];
-            cls = new int[n];
-            for (int j = 0; j < n; j++) cls[j] = -1;
-            for (int j = 0; j < n; j++)
+            correlatedLeads = new int[beatCount];
+            beatClass = new int[beatCount];
+            for (int j = 0; j < beatCount; j++) beatClass[j] = -1;
+            for (int j = 0; j < beatCount; j++)
             {
                 var arrLead = new bool[12];
-                for (int l = 0; l < 12; l++)
+                for (int lead = 0; lead < 12; lead++)
                 {
-                    if (corr[l][j] > F12) ncorr[j]++;
-                    if (corr[l][j] == -100.0 && (valid[l] || nvalid < 2)) arrLead[l] = true;
+                    if (corr[lead][j] > MinBeatCorr) correlatedLeads[j]++;
+                    if (corr[lead][j] == -100.0 && (validLead[lead] || validLeads < 2)) arrLead[lead] = true;
                 }
-                bool flag = IsArrhythmia(arrLead, j, rws, aligned, n, med, nvalid, ncorr[j]);
-                if (flag)
+                bool isArrhythmia = IsArrhythmia(arrLead, j, rWaves, aligned, beatCount, medianRr, validLeads, correlatedLeads[j]);
+                if (isArrhythmia)
                 {
-                    ncorr[j] = 0;
-                    arrPos.Add(rws[j] + off);
+                    correlatedLeads[j] = 0;
+                    arrPos.Add(rWaves[j] + offset);
                     arrType.Add(0);
                     NArr++;
                     if (LifeThreatening()) arrType[arrType.Count - 1] = 5;
                 }
                 // isPaceArrhythmia never fires: the engine's beat counter (I72912) seen here stays 0 (first_idx < 0)
-                if (aligned[j] > 0 || ncorr[j] > 1) cls[j] = 10;
-                if (flag) cls[j] = arrType[arrType.Count - 1];
-                for (int l = 0; l < 12; l++)
+                if (aligned[j] > 0 || correlatedLeads[j] > 1) beatClass[j] = 10;
+                if (isArrhythmia) beatClass[j] = arrType[arrType.Count - 1];
+                for (int lead = 0; lead < 12; lead++)
                 {
-                    if (cls[j] == 0 || cls[j] == 5)
+                    if (beatClass[j] == 0 || beatClass[j] == 5)
                     {
-                        Ex[l].SetArrhythmia(rws[j], aligned[j] != 0);
-                        if (corr[l][j] == -100.0) ArrCount[l]++;
+                        Examiners[lead].SetArrhythmia(rWaves[j], aligned[j] != 0);
+                        if (corr[lead][j] == -100.0) ArrCount[lead]++;
                     }
-                    if (cls[j] != -1) Ex[l].LastRw = rws[j] + off;
+                    if (beatClass[j] != -1) Examiners[lead].LastRw = rWaves[j] + offset;
                 }
-                if (aligned[j] == 0) ncorr[j] = 0;
+                if (aligned[j] == 0) correlatedLeads[j] = 0;
             }
             return corr;
         }

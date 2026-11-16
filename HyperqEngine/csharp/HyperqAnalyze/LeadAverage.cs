@@ -4,22 +4,33 @@ namespace HyperqEngine
 {
     internal sealed class AvgParams
     {
-        public int Fs, F80, F7, Beat, Pre, PreLong, BaseLen, BaseOff, WinA, WinB, MinA, MinB, F85, Hist;
-        public double F13, F81;
-        public bool Fine;
+        public int SampleRate;
+        public int BeatLength;          // F14: samples in an average beat
+        public int PreR;                // F15: samples before the R wave
+        public int PreRLong;            // F17: samples before the R wave in the long (decimated) beat
+        public int LongStep;            // F7: sample step of the long beat
+        public int BaseLen, BaseOff;    // F82 / F83: baseline window length and its offset from the beat start
+        public int WinA, WinB;          // F21 / F41 (max 59): blocks in the running averages A (ST) and B (HQ)
+        public int MinA, MinB;          // F33 / F44: blocks with beats needed for average A / B
+        public int MinCorrelatedLeads;  // F85: a beat is averaged only when this many leads match its shape
+        public double MinBeatCorr;      // F13: ... and this lead's correlation is at least this
+        public int MinBeatsPerBlock;    // F80: a block counts with this many averaged beats ...
+        public double MinBeatShare;     // F81: ... or this share of its beats averaged
+        public int History;             // F144
+        public bool Fine;               // F190: fractional-sample alignment (FineAlign)
         public int LongLen = 375;
     }
 
     /// <summary>SegmentLeadDataStruct parts used by the port.</summary>
     internal sealed class SegOut
     {
-        public double[] Cur;
+        public double[] Cur;            // this block's average beat
         public bool CurOk;
-        public int CurCount;
-        public double[] AvgA;
+        public int CurCount;            // beats in it
+        public double[] AvgA;           // running average over WinA blocks (ST, fallback QRS window)
         public bool OkA;
-        public double[] LongA;
-        public double[] AvgB;
+        public double[] LongA;          // running average of the long beat over WinA blocks
+        public double[] AvgB;           // running average over WinB blocks (HQ, QRS window)
         public bool OkB;
     }
 
@@ -27,210 +38,213 @@ namespace HyperqEngine
     internal sealed class BuildLeadData
     {
         private readonly AvgParams p;
-        private readonly double[][] seg = new double[60][];
-        private readonly double[][] lseg = new double[60][];
-        private readonly double[] sumA, sumB, sumL;
-        private readonly int[] ok = new int[60];
-        private readonly int[] cnt = new int[60];
-        private double lastBase;
+        private readonly double[][] ring = new double[60][];       // per block: sum of its averaged beats
+        private readonly double[][] longRing = new double[60][];   // per block: average of its long beats
+        private readonly double[] sumA, sumB, sumL;                // running sums over the last WinA / WinB blocks
+        private readonly int[] blockOk = new int[60];
+        private readonly int[] blockBeats = new int[60];
+        private double lastBaseline;
         private int lastRw;
 
         public BuildLeadData(AvgParams prm)
         {
             p = prm;
-            for (int i = 0; i < 60; i++) { seg[i] = new double[p.Beat]; lseg[i] = new double[p.LongLen]; }
-            sumA = new double[p.Beat];
-            sumB = new double[p.Beat];
+            for (int i = 0; i < 60; i++) { ring[i] = new double[p.BeatLength]; longRing[i] = new double[p.LongLen]; }
+            sumA = new double[p.BeatLength];
+            sumB = new double[p.BeatLength];
             sumL = new double[p.LongLen];
         }
 
-        private void RemoveBaseline(double[] ecg, int n, int[] rws)
+        /// <summary>Subtracts a baseline drawn as straight lines between the baseline levels of consecutive beats.</summary>
+        private void RemoveBaseline(double[] ecg, int length, int[] rWaves)
         {
-            int num = p.Pre - p.BaseOff;
-            double prev = lastBase;
-            var pos = new int[rws.Length + 1];
-            pos[0] = lastRw;
-            var slope = new double[rws.Length];
-            var icpt = new double[rws.Length];
-            double bl = N.F(p.BaseLen);
-            for (int i = 0; i < rws.Length; i++)
+            int baseLead = p.PreR - p.BaseOff;
+            double prevBaseline = lastBaseline;
+            var anchors = new int[rWaves.Length + 1];
+            anchors[0] = lastRw;
+            var slope = new double[rWaves.Length];
+            var intercept = new double[rWaves.Length];
+            double baseLenF = N.F(p.BaseLen);
+            for (int i = 0; i < rWaves.Length; i++)
             {
-                int rw = rws[i];
-                double s = 0.0;
-                for (int j = 0; j < p.BaseLen; j++) s = N.F(s + ecg[rw - p.Pre + p.BaseOff + j]);
-                s = N.F(s / bl);
-                slope[i] = N.F((s - prev) / N.F(rw - pos[i]));
-                icpt[i] = N.F(prev - slope[i] * N.F(pos[i] - num));
-                prev = s;
-                pos[i + 1] = rw;
+                int rWave = rWaves[i];
+                double baseline = 0.0;
+                for (int j = 0; j < p.BaseLen; j++) baseline = N.F(baseline + ecg[rWave - p.PreR + p.BaseOff + j]);
+                baseline = N.F(baseline / baseLenF);
+                slope[i] = N.F((baseline - prevBaseline) / N.F(rWave - anchors[i]));
+                intercept[i] = N.F(prevBaseline - slope[i] * N.F(anchors[i] - baseLead));
+                prevBaseline = baseline;
+                anchors[i + 1] = rWave;
             }
-            for (int i = 0; i < rws.Length; i++)
+            for (int i = 0; i < rWaves.Length; i++)
             {
-                int j = Math.Max(0, pos[i] - num);
-                int end = Math.Min(n, pos[i + 1] - num);
+                int j = Math.Max(0, anchors[i] - baseLead);
+                int end = Math.Min(length, anchors[i + 1] - baseLead);
                 while (j < end)
                 {
-                    ecg[j] = N.F(ecg[j] - (slope[i] * N.F(j) + icpt[i]));
+                    ecg[j] = N.F(ecg[j] - (slope[i] * N.F(j) + intercept[i]));
                     j++;
                 }
             }
-            lastBase = prev;
-            lastRw = rws[rws.Length - 1] - n + p.Hist / 2;
+            lastBaseline = prevBaseline;
+            lastRw = rWaves[rWaves.Length - 1] - length + p.History / 2;
         }
 
-        private double[] QrsForAvg(double[] ecg, int n, byte[] sat, int rw)
+        /// <summary>One beat (BeatLength samples around the R wave) minus its baseline level; null if cut or saturated.</summary>
+        private double[] QrsForAvg(double[] ecg, int length, byte[] sat, int rWave)
         {
-            if (rw + (p.Beat - p.Pre) >= n || rw - p.Pre < 0) return null;
-            int ss = 0;
-            for (int i = rw - p.Pre; i < rw - p.Pre + p.Beat; i++) ss += sat[i];
-            if (ss < p.Beat) return null;
-            double s = 0.0;
-            int a = rw - p.Pre + p.BaseOff;
-            for (int i = a; i < a + p.BaseLen && i < ecg.Length; i++)
-                if (!double.IsNaN(ecg[i])) s += ecg[i];
-            double m = N.F(N.F(s) / N.F(p.BaseLen));
-            var q = new double[p.Beat];
-            for (int i = 0; i < p.Beat; i++) q[i] = N.F(ecg[rw - p.Pre + i] - m);
-            return q;
+            if (rWave + (p.BeatLength - p.PreR) >= length || rWave - p.PreR < 0) return null;
+            int unsaturated = 0;
+            for (int i = rWave - p.PreR; i < rWave - p.PreR + p.BeatLength; i++) unsaturated += sat[i];
+            if (unsaturated < p.BeatLength) return null;
+            double baselineSum = 0.0;
+            int baseStart = rWave - p.PreR + p.BaseOff;
+            for (int i = baseStart; i < baseStart + p.BaseLen && i < ecg.Length; i++)
+                if (!double.IsNaN(ecg[i])) baselineSum += ecg[i];
+            double baseline = N.F(N.F(baselineSum) / N.F(p.BaseLen));
+            var beat = new double[p.BeatLength];
+            for (int i = 0; i < p.BeatLength; i++) beat[i] = N.F(ecg[rWave - p.PreR + i] - baseline);
+            return beat;
         }
 
-        private double[] LongQrs(double[] ecg, int n, byte[] sat, int rw)
+        /// <summary>The long beat: LongLen samples taken every LongStep samples, minus the baseline level.</summary>
+        private double[] LongQrs(double[] ecg, int length, byte[] sat, int rWave)
         {
-            int L = p.LongLen;
-            if (rw + (L - p.PreLong) >= n || rw - p.PreLong < 0) return null;
-            int ss = 0;
-            for (int i = rw - p.PreLong; i < rw - p.PreLong + L; i++) ss += sat[i];
-            if (ss < L) return null;
-            var o = new double[L];
-            for (int i = 0; i < L; i++) o[i] = ecg[rw - p.PreLong + i * p.F7];
-            double s = 0.0;
-            for (int i = 0; i < p.BaseLen; i++) s = N.F(s + ecg[rw + (p.BaseOff - p.Pre + i)]);
-            s = N.F(s / N.F(p.BaseLen));
-            for (int i = 0; i < L; i++) o[i] = N.F(o[i] - s);
-            return o;
+            int longLen = p.LongLen;
+            if (rWave + (longLen - p.PreRLong) >= length || rWave - p.PreRLong < 0) return null;
+            int unsaturated = 0;
+            for (int i = rWave - p.PreRLong; i < rWave - p.PreRLong + longLen; i++) unsaturated += sat[i];
+            if (unsaturated < longLen) return null;
+            var beat = new double[longLen];
+            for (int i = 0; i < longLen; i++) beat[i] = ecg[rWave - p.PreRLong + i * p.LongStep];
+            double baseline = 0.0;
+            for (int i = 0; i < p.BaseLen; i++) baseline = N.F(baseline + ecg[rWave + (p.BaseOff - p.PreR + i)]);
+            baseline = N.F(baseline / N.F(p.BaseLen));
+            for (int i = 0; i < longLen; i++) beat[i] = N.F(beat[i] - baseline);
+            return beat;
         }
 
         /// <summary><c>BuildSegmentFromECG</c>: returns the number of beats averaged in this block.</summary>
-        public int Build(double[] ecgIn, byte[] sat, int[] rwsRaw, int[] approved, double[] corr, double[] correction, int block)
+        public int Build(double[] ecgIn, byte[] sat, int[] rWavesRaw, int[] correlatedLeads, double[] corr, double[] correction, int block)
         {
-            int b = block % 60;
-            int n = ecgIn.Length;
-            var rws = new int[rwsRaw.Length];
-            for (int i = 0; i < rws.Length; i++) rws[i] = N.Mod(rwsRaw[i], n);
+            int slot = block % 60;
+            int length = ecgIn.Length;
+            var rWaves = new int[rWavesRaw.Length];
+            for (int i = 0; i < rWaves.Length; i++) rWaves[i] = N.Mod(rWavesRaw[i], length);
             var ecg = (double[])ecgIn.Clone();
-            if (rws.Length > 0) RemoveBaseline(ecg, n, rws);
-            seg[b] = new double[p.Beat];
-            lseg[b] = new double[p.LongLen];
-            int n3 = 0, n4 = 0;
-            for (int i = 0; i < rws.Length - 1; i++)
+            if (rWaves.Length > 0) RemoveBaseline(ecg, length, rWaves);
+            ring[slot] = new double[p.BeatLength];
+            longRing[slot] = new double[p.LongLen];
+            int beats = 0, longBeats = 0;
+            for (int i = 0; i < rWaves.Length - 1; i++)
             {
-                if (approved[i] < p.F85 || !(corr[i] >= 1.0 * p.F13)) continue;
-                double[] q = QrsForAvg(ecg, n, sat, rws[i]);
-                if (q != null)
+                if (correlatedLeads[i] < p.MinCorrelatedLeads || !(corr[i] >= 1.0 * p.MinBeatCorr)) continue;
+                double[] beat = QrsForAvg(ecg, length, sat, rWaves[i]);
+                if (beat != null)
                 {
-                    if (p.Fine) q = Filters.FineAlign(q, correction[i]);
-                    double[] sb = seg[b];
-                    for (int k = 0; k < p.Beat; k++) sb[k] = N.F(sb[k] + q[k]);
-                    n3++;
+                    if (p.Fine) beat = Filters.FineAlign(beat, correction[i]);
+                    double[] slotSum = ring[slot];
+                    for (int k = 0; k < p.BeatLength; k++) slotSum[k] = N.F(slotSum[k] + beat[k]);
+                    beats++;
                 }
-                q = LongQrs(ecg, n, sat, rws[i]);
-                if (q != null)
+                beat = LongQrs(ecg, length, sat, rWaves[i]);
+                if (beat != null)
                 {
-                    if (p.Fine) q = Filters.FineAlign(q, correction[i]);
-                    double[] lb = lseg[b];
-                    for (int k = 0; k < p.LongLen; k++) lb[k] = N.F(lb[k] + q[k]);
-                    n4++;
+                    if (p.Fine) beat = Filters.FineAlign(beat, correction[i]);
+                    double[] longSum = longRing[slot];
+                    for (int k = 0; k < p.LongLen; k++) longSum[k] = N.F(longSum[k] + beat[k]);
+                    longBeats++;
                 }
             }
-            int d = rws.Length - 1;
-            double ratio = d != 0 ? 1.0 * n3 / d : double.NaN;
-            if (n3 >= p.F80 || ratio >= p.F81)
+            int intervals = rWaves.Length - 1;
+            double beatShare = intervals != 0 ? 1.0 * beats / intervals : double.NaN;
+            if (beats >= p.MinBeatsPerBlock || beatShare >= p.MinBeatShare)
             {
-                ok[b] = 1;
-                cnt[b] = n3;
+                blockOk[slot] = 1;
+                blockBeats[slot] = beats;
             }
             else
             {
-                ok[b] = 0;
-                cnt[b] = 0;
-                seg[b] = new double[p.Beat];
+                blockOk[slot] = 0;
+                blockBeats[slot] = 0;
+                ring[slot] = new double[p.BeatLength];
             }
-            if (n4 > 0 && ok[b] == 1)
+            if (longBeats > 0 && blockOk[slot] == 1)
             {
-                double nf = N.F(n4);
-                double[] lb = lseg[b];
-                for (int k = 0; k < p.LongLen; k++) lb[k] = N.F(lb[k] / nf);
+                double longBeatsF = N.F(longBeats);
+                double[] longSum = longRing[slot];
+                for (int k = 0; k < p.LongLen; k++) longSum[k] = N.F(longSum[k] / longBeatsF);
             }
-            else lseg[b] = new double[p.LongLen];
-            int b6 = (b - p.WinA + 60) % 60;
-            int b7 = (b - p.WinB + 60) % 60;
-            for (int k = 0; k < p.Beat; k++)
+            else longRing[slot] = new double[p.LongLen];
+            int leavingA = (slot - p.WinA + 60) % 60;
+            int leavingB = (slot - p.WinB + 60) % 60;
+            for (int k = 0; k < p.BeatLength; k++)
             {
-                sumA[k] = N.F(sumA[k] + seg[b][k] - seg[b6][k]);
-                sumB[k] = N.F(sumB[k] + seg[b][k] - seg[b7][k]);
+                sumA[k] = N.F(sumA[k] + ring[slot][k] - ring[leavingA][k]);
+                sumB[k] = N.F(sumB[k] + ring[slot][k] - ring[leavingB][k]);
             }
-            for (int k = 0; k < p.LongLen; k++) sumL[k] = N.F(sumL[k] + lseg[b][k] - lseg[b6][k]);
-            return n3;
+            for (int k = 0; k < p.LongLen; k++) sumL[k] = N.F(sumL[k] + longRing[slot][k] - longRing[leavingA][k]);
+            return beats;
         }
 
         /// <summary><c>GetSegmentData(nSegment = block)</c>.</summary>
         public SegOut Segment(int block)
         {
-            var o = new SegOut();
-            int na = 0, qa = 0;
+            var result = new SegOut();
+            int blocksA = 0, beatsA = 0;
             for (int i = 0; i < p.WinA; i++)
             {
-                int k = N.Mod(block - i + 60, 60);
-                if (ok[k] > 0) { qa += cnt[k]; na++; }
+                int slot = N.Mod(block - i + 60, 60);
+                if (blockOk[slot] > 0) { beatsA += blockBeats[slot]; blocksA++; }
             }
-            if (na < p.MinA)
+            if (blocksA < p.MinA)
             {
-                o.OkA = false;
-                o.AvgA = Arr.Filled(p.Beat, double.NaN);
-                o.LongA = Arr.Filled(p.LongLen, double.NaN);
+                result.OkA = false;
+                result.AvgA = Arr.Filled(p.BeatLength, double.NaN);
+                result.LongA = Arr.Filled(p.LongLen, double.NaN);
             }
             else
             {
-                o.OkA = true;
-                double fq = N.F(qa), fn = N.F(na);
-                o.AvgA = new double[p.Beat];
-                for (int k = 0; k < p.Beat; k++) o.AvgA[k] = N.F(sumA[k] / fq);
-                o.LongA = new double[p.LongLen];
-                for (int k = 0; k < p.LongLen; k++) o.LongA[k] = N.F(sumL[k] / fn);
+                result.OkA = true;
+                double beatsF = N.F(beatsA), blocksF = N.F(blocksA);
+                result.AvgA = new double[p.BeatLength];
+                for (int k = 0; k < p.BeatLength; k++) result.AvgA[k] = N.F(sumA[k] / beatsF);
+                result.LongA = new double[p.LongLen];
+                for (int k = 0; k < p.LongLen; k++) result.LongA[k] = N.F(sumL[k] / blocksF);
             }
-            int nb = 0, qb = 0;
+            int blocksB = 0, beatsB = 0;
             for (int i = 0; i < p.WinB; i++)
             {
-                int k = N.Mod(block - i + 60, 60);
-                if (ok[k] > 0) { qb += cnt[k]; nb++; }
+                int slot = N.Mod(block - i + 60, 60);
+                if (blockOk[slot] > 0) { beatsB += blockBeats[slot]; blocksB++; }
             }
-            if (nb < p.MinB)
+            if (blocksB < p.MinB)
             {
-                o.OkB = false;
-                o.AvgB = Arr.Filled(p.Beat, double.NaN);
+                result.OkB = false;
+                result.AvgB = Arr.Filled(p.BeatLength, double.NaN);
             }
             else
             {
-                o.OkB = true;
-                double fq = N.F(qb);
-                o.AvgB = new double[p.Beat];
-                for (int k = 0; k < p.Beat; k++) o.AvgB[k] = N.F(sumB[k] / fq);
+                result.OkB = true;
+                double beatsF = N.F(beatsB);
+                result.AvgB = new double[p.BeatLength];
+                for (int k = 0; k < p.BeatLength; k++) result.AvgB[k] = N.F(sumB[k] / beatsF);
             }
-            int bb = block % 60;
-            if (ok[bb] == 0)
+            int current = block % 60;
+            if (blockOk[current] == 0)
             {
-                o.Cur = new double[p.Beat];
-                o.CurOk = false;
+                result.Cur = new double[p.BeatLength];
+                result.CurOk = false;
             }
             else
             {
-                double fc = N.F(cnt[bb]);
-                o.Cur = new double[p.Beat];
-                for (int k = 0; k < p.Beat; k++) o.Cur[k] = N.F(seg[bb][k] / fc);
-                o.CurOk = true;
+                double countF = N.F(blockBeats[current]);
+                result.Cur = new double[p.BeatLength];
+                for (int k = 0; k < p.BeatLength; k++) result.Cur[k] = N.F(ring[current][k] / countF);
+                result.CurOk = true;
             }
-            o.CurCount = cnt[bb];
-            return o;
+            result.CurCount = blockBeats[current];
+            return result;
         }
     }
 }

@@ -98,125 +98,125 @@ namespace HyperqEngine
         /// <summary>The reading loop of <c>EdanMetaData.Parse</c> (identical in Rest and Stress), on a real XmlTextReader.</summary>
         public static Header ReadHeader(string path)
         {
-            var h = new Header();
-            using (var r = new XmlTextReader(path))
+            var header = new Header();
+            using (var reader = new XmlTextReader(path))
             {
-                r.WhitespaceHandling = WhitespaceHandling.None;
-                r.Read();
+                reader.WhitespaceHandling = WhitespaceHandling.None;
+                reader.Read();
                 bool gotId = false, gotName = false, gotBirth = false, gotGender = false, gotLow = false, gotHigh = false;
-                while (r.Read() && !r.EOF)
+                while (reader.Read() && !reader.EOF)
                 {
-                    if (Eq(r.Name, "id") && !gotId)
+                    if (Eq(reader.Name, "id") && !gotId)
                     {
-                        string ext = r.GetAttribute("extension");
+                        string ext = reader.GetAttribute("extension");
                         if (ext == null) throw new InvalidDataException("The first <id> has no extension attribute (the original Parse fails here too)");
-                        h.PatientId = ext.Length > 0 ? ext : r.GetAttribute("root");
+                        header.PatientId = ext.Length > 0 ? ext : reader.GetAttribute("root");
                         gotId = true;
                     }
-                    if (Eq(r.Name, "componentOf"))
+                    if (Eq(reader.Name, "componentOf"))
                     {
-                        XmlNodeType nodeType = r.NodeType;
-                        while (nodeType != XmlNodeType.EndElement || !Eq(r.Name, "componentOf"))
+                        XmlNodeType nodeType = reader.NodeType;
+                        while (nodeType != XmlNodeType.EndElement || !Eq(reader.Name, "componentOf"))
                         {
-                            if (!r.Read()) break;
-                            nodeType = r.NodeType;
-                            if (Eq(r.Name, "subjectDemographicPerson") && (!(gotName && gotBirth) || !gotGender))
+                            if (!reader.Read()) break;
+                            nodeType = reader.NodeType;
+                            if (Eq(reader.Name, "subjectDemographicPerson") && (!(gotName && gotBirth) || !gotGender))
                             {
-                                while (nodeType != XmlNodeType.EndElement || !Eq(r.Name, "subjectDemographicPerson"))
+                                while (nodeType != XmlNodeType.EndElement || !Eq(reader.Name, "subjectDemographicPerson"))
                                 {
-                                    if (!r.Read()) break;
-                                    nodeType = r.NodeType;
-                                    if (Eq(r.Name, "name") && !gotName)
+                                    if (!reader.Read()) break;
+                                    nodeType = reader.NodeType;
+                                    if (Eq(reader.Name, "name") && !gotName)
                                     {
-                                        r.Read();
-                                        h.FirstName = r.Value;
+                                        reader.Read();
+                                        header.FirstName = reader.Value;
                                         gotName = true;
                                     }
-                                    if (Eq(r.Name, "birthTime") && !gotBirth)
+                                    if (Eq(reader.Name, "birthTime") && !gotBirth)
                                     {
-                                        DateTime? t = Hl7Time(r.GetAttribute("value"));
-                                        if (t != null) h.BirthDate = t;
+                                        DateTime? t = Hl7Time(reader.GetAttribute("value"));
+                                        if (t != null) header.BirthDate = t;
                                         gotBirth = true;
                                     }
-                                    if (Eq(r.Name, "age") && !h.HasAge)
+                                    if (Eq(reader.Name, "age") && !header.HasAge)
                                     {
                                         int a;
-                                        if (IntTryParse(r.GetAttribute("value"), out a)) { h.Age = a; h.HasAge = true; }
+                                        if (IntTryParse(reader.GetAttribute("value"), out a)) { header.Age = a; header.HasAge = true; }
                                         else
                                         {
-                                            h.Age = a;
+                                            header.Age = a;
                                             double f;
-                                            if (double.TryParse(r.GetAttribute("value"), NumberStyles.Float, CultureInfo.InvariantCulture, out f))
+                                            if (double.TryParse(reader.GetAttribute("value"), NumberStyles.Float, CultureInfo.InvariantCulture, out f))
                                             {
-                                                h.Age = (int)f;
-                                                h.HasAge = true;
+                                                header.Age = (int)f;
+                                                header.HasAge = true;
                                             }
                                         }
                                     }
-                                    if (Eq(r.Name, "weight")) { int v; IntTryParse(r.GetAttribute("value"), out v); h.Weight = v; }
-                                    if (Eq(r.Name, "height")) { int v; IntTryParse(r.GetAttribute("value"), out v); h.Height = v; }
-                                    if (Eq(r.Name, "administrativeGenderCode") && !gotGender)
+                                    if (Eq(reader.Name, "weight")) { int v; IntTryParse(reader.GetAttribute("value"), out v); header.Weight = v; }
+                                    if (Eq(reader.Name, "height")) { int v; IntTryParse(reader.GetAttribute("value"), out v); header.Height = v; }
+                                    if (Eq(reader.Name, "administrativeGenderCode") && !gotGender)
                                     {
-                                        h.IsMale = r.GetAttribute("code") == "M";
+                                        header.IsMale = reader.GetAttribute("code") == "M";
                                         gotGender = true;
                                     }
                                 }
                             }
-                            if (!Eq(r.Name, "activityTime") || (gotLow && gotHigh)) continue;
-                            while (nodeType != XmlNodeType.EndElement || !Eq(r.Name, "activityTime"))
+                            if (!Eq(reader.Name, "activityTime") || (gotLow && gotHigh)) continue;
+                            while (nodeType != XmlNodeType.EndElement || !Eq(reader.Name, "activityTime"))
                             {
-                                if (!r.Read()) break;
-                                nodeType = r.NodeType;
-                                if (Eq(r.Name, "low") && !gotLow)
+                                if (!reader.Read()) break;
+                                nodeType = reader.NodeType;
+                                if (Eq(reader.Name, "low") && !gotLow)
                                 {
-                                    DateTime? t = Hl7Time(r.GetAttribute("value"));
-                                    if (t != null) h.StartTime = t;
+                                    DateTime? t = Hl7Time(reader.GetAttribute("value"));
+                                    if (t != null) header.StartTime = t;
                                     gotLow = true;
                                 }
-                                if (Eq(r.Name, "high") && !gotHigh)
+                                if (Eq(reader.Name, "high") && !gotHigh)
                                 {
-                                    DateTime? t = Hl7Time(r.GetAttribute("value"));
-                                    if (t != null) h.EndTime = t;
+                                    DateTime? t = Hl7Time(reader.GetAttribute("value"));
+                                    if (t != null) header.EndTime = t;
                                     gotHigh = true;
                                 }
                             }
                         }
                     }
-                    if (!Eq(r.Name, "component")) continue;
+                    if (!Eq(reader.Name, "component")) continue;
                     {
-                        XmlNodeType nodeType = r.NodeType;
-                        while (nodeType != XmlNodeType.EndElement || !Eq(r.Name, "component"))
+                        XmlNodeType nodeType = reader.NodeType;
+                        while (nodeType != XmlNodeType.EndElement || !Eq(reader.Name, "component"))
                         {
-                            if (!r.Read()) break;
-                            nodeType = r.NodeType;
-                            if (!Eq(r.Name, "series") || h.HasExercise) continue;
-                            while (nodeType != XmlNodeType.EndElement || !Eq(r.Name, "series"))
+                            if (!reader.Read()) break;
+                            nodeType = reader.NodeType;
+                            if (!Eq(reader.Name, "series") || header.HasExercise) continue;
+                            while (nodeType != XmlNodeType.EndElement || !Eq(reader.Name, "series"))
                             {
-                                if (!r.Read()) break;
-                                nodeType = r.NodeType;
-                                if (!Eq(r.Name, "effectiveTime") || h.HasExercise) continue;
-                                while (nodeType != XmlNodeType.EndElement || !Eq(r.Name, "effectiveTime"))
+                                if (!reader.Read()) break;
+                                nodeType = reader.NodeType;
+                                if (!Eq(reader.Name, "effectiveTime") || header.HasExercise) continue;
+                                while (nodeType != XmlNodeType.EndElement || !Eq(reader.Name, "effectiveTime"))
                                 {
-                                    if (!r.Read()) break;
-                                    nodeType = r.NodeType;
-                                    if (!Eq(r.Name, "exerciseTime") || h.HasExercise) continue;
-                                    string v = r.GetAttribute("value");
+                                    if (!reader.Read()) break;
+                                    nodeType = reader.NodeType;
+                                    if (!Eq(reader.Name, "exerciseTime") || header.HasExercise) continue;
+                                    string v = reader.GetAttribute("value");
                                     if (v != null && v.Trim().IndexOf(' ') > 0)
                                     {
                                         string[] parts = v.Trim().Split(' ');
-                                        int a0, a1 = 0;
-                                        bool ok0 = IntTryParse(parts[0], out a0);
-                                        bool ok1 = parts.Length > 1 && IntTryParse(parts[1], out a1);
-                                        if (parts.Length > 1 && ok0 && ok1) h.Exercise = new[] { a0, a1 };
+                                        int onset, recovery = 0;
+                                        bool onsetOk = IntTryParse(parts[0], out onset);
+                                        bool recoveryOk = parts.Length > 1 && IntTryParse(parts[1], out recovery);
+                                        if (parts.Length > 1 && onsetOk && recoveryOk) header.Exercise = new[] { onset, recovery };
                                     }
-                                    h.HasExercise = true;
+                                    header.HasExercise = true;
                                 }
                             }
                         }
                     }
                 }
             }
-            return h;
+            return header;
         }
 
         private static DateTime AddYears(DateTime t, int years)
@@ -234,45 +234,45 @@ namespace HyperqEngine
         /// <summary>app: the original analyzer that reads the file, "Rest" or "Stress".</summary>
         public static TestMeta Parse(string path, string app)
         {
-            Header h = ReadHeader(path);
-            DateTime start = h.StartTime ?? TrimMs(File.GetCreationTime(path));
-            DateTime? birth = (h.HasAge && h.Age > 0) ? AddYears(start, -h.Age) : h.BirthDate;
-            var m = new TestMeta
+            Header header = ReadHeader(path);
+            DateTime start = header.StartTime ?? TrimMs(File.GetCreationTime(path));
+            DateTime? birth = (header.HasAge && header.Age > 0) ? AddYears(start, -header.Age) : header.BirthDate;
+            var meta = new TestMeta
             {
-                EndTime = h.EndTime, BirthDate = birth, IsMale = h.IsMale, Weight = h.Weight, Height = h.Height,
-                PatientId = h.PatientId, FirstName = h.FirstName
+                EndTime = header.EndTime, BirthDate = birth, IsMale = header.IsMale, Weight = header.Weight, Height = header.Height,
+                PatientId = header.PatientId, FirstName = header.FirstName
             };
             if (app == "Rest")
             {
-                if (h.HasExercise && h.Exercise != null && h.Exercise[0] > 0)
+                if (header.HasExercise && header.Exercise != null && header.Exercise[0] > 0)
                 {
-                    int a0 = h.Exercise[0], a1 = h.Exercise[1];
-                    int sif = Math.Max(0, a0 - RestTime);
-                    m.TestType = "Stress";
-                    m.StartTime = start.AddSeconds(sif);
-                    m.StartStress = a0 - sif;
-                    m.StartRecovery = a1 - sif;
-                    m.StartTimeInFile = sif;
+                    int onset = header.Exercise[0], recovery = header.Exercise[1];
+                    int startInFile = Math.Max(0, onset - RestTime);
+                    meta.TestType = "Stress";
+                    meta.StartTime = start.AddSeconds(startInFile);
+                    meta.StartStress = onset - startInFile;
+                    meta.StartRecovery = recovery - startInFile;
+                    meta.StartTimeInFile = startInFile;
                 }
                 else
                 {
-                    m.TestType = "Rest";
-                    m.StartTime = start;
-                    m.StartStress = 0;
-                    m.StartRecovery = TotalSecondsInt(h.EndTime, start);
+                    meta.TestType = "Rest";
+                    meta.StartTime = start;
+                    meta.StartStress = 0;
+                    meta.StartRecovery = TotalSecondsInt(header.EndTime, start);
                 }
             }
             else
             {
-                int a0, a1;
-                if (h.HasExercise && h.Exercise != null) { a0 = h.Exercise[0]; a1 = h.Exercise[1]; }
-                else { a0 = 0; a1 = TotalSecondsInt(h.EndTime, start); }
-                m.TestType = a0 > 0 ? "Stress" : "Rest";
-                m.StartTime = start;
-                m.StartStress = a0;
-                m.StartRecovery = a1;
+                int onset, recovery;
+                if (header.HasExercise && header.Exercise != null) { onset = header.Exercise[0]; recovery = header.Exercise[1]; }
+                else { onset = 0; recovery = TotalSecondsInt(header.EndTime, start); }
+                meta.TestType = onset > 0 ? "Stress" : "Rest";
+                meta.StartTime = start;
+                meta.StartStress = onset;
+                meta.StartRecovery = recovery;
             }
-            return m;
+            return meta;
         }
 
         private static DateTime TrimMs(DateTime t)
@@ -290,25 +290,25 @@ namespace HyperqEngine
             int pos = 0;
             while (true)
             {
-                int s0 = IndexOfTag(text, "<sequence", pos);
-                if (s0 < 0) break;
-                int gt = text.IndexOf('>', s0);
-                if (gt < 0) break;
-                int s1 = text.IndexOf("</sequence>", gt + 1, StringComparison.Ordinal);
-                if (s1 < 0) break;
-                string code = FirstCode(text, gt + 1, s1);
-                int idx = code == null ? -1 : Array.IndexOf(Codes, code);
-                if (idx >= 0)
+                int seqStart = IndexOfTag(text, "<sequence", pos);
+                if (seqStart < 0) break;
+                int seqTagEnd = text.IndexOf('>', seqStart);
+                if (seqTagEnd < 0) break;
+                int seqEnd = text.IndexOf("</sequence>", seqTagEnd + 1, StringComparison.Ordinal);
+                if (seqEnd < 0) break;
+                string code = FirstCode(text, seqTagEnd + 1, seqEnd);
+                int leadIndex = code == null ? -1 : Array.IndexOf(Codes, code);
+                if (leadIndex >= 0)
                 {
-                    int d0 = IndexOfTag(text, "<digits", gt + 1);
-                    if (d0 >= 0 && d0 < s1)
+                    int digitsStart = IndexOfTag(text, "<digits", seqTagEnd + 1);
+                    if (digitsStart >= 0 && digitsStart < seqEnd)
                     {
-                        int dgt = text.IndexOf('>', d0);
-                        int d1 = text.IndexOf("</digits>", dgt + 1, StringComparison.Ordinal);
-                        if (dgt >= 0 && d1 >= 0 && d1 <= s1) leads[idx] = ParseDigits(text, dgt + 1, d1);
+                        int digitsTagEnd = text.IndexOf('>', digitsStart);
+                        int digitsEnd = text.IndexOf("</digits>", digitsTagEnd + 1, StringComparison.Ordinal);
+                        if (digitsTagEnd >= 0 && digitsEnd >= 0 && digitsEnd <= seqEnd) leads[leadIndex] = ParseDigits(text, digitsTagEnd + 1, digitsEnd);
                     }
                 }
-                pos = s1 + "</sequence>".Length;
+                pos = seqEnd + "</sequence>".Length;
             }
             var missing = new List<string>();
             for (int i = 0; i < 8; i++) if (leads[i] == null) missing.Add(Codes[i]);
@@ -392,33 +392,34 @@ namespace HyperqEngine
 
         /// <summary><c>EdanDataTransform.Convert</c>: 8 digit leads → 12 engine leads, whole 10000-sample reads only.
         /// Rest stops when readPos + 10000 &gt; total; Stress when readPos + 10000 ≥ total.</summary>
-        public static float[][] Transform(float[][] d8, bool stress)
+        public static float[][] Transform(float[][] measured, bool stress)
         {
-            int total = d8[0].Length;
-            for (int l = 1; l < 8; l++) total = Math.Min(total, d8[l].Length);
-            int n = (stress ? (total - 1) / ReadChunk : total / ReadChunk) * ReadChunk;
-            if (n < 0) n = 0;
-            float sat = 32767.0f;
-            double lim = (double)(float)((double)0.99f * sat);
-            var o = new float[12][];
-            for (int l = 0; l < 12; l++) o[l] = new float[n];
-            float[] I = d8[0], II = d8[1];
-            float[] ka = { -1.0f, -0.5f, 1.0f, -0.5f };
-            float[] kb = { 1.0f, -0.5f, -0.5f, 1.0f };
-            for (int t = 0; t < n; t++)
+            int total = measured[0].Length;
+            for (int l = 1; l < 8; l++) total = Math.Min(total, measured[l].Length);
+            int sampleCount = (stress ? (total - 1) / ReadChunk : total / ReadChunk) * ReadChunk;
+            if (sampleCount < 0) sampleCount = 0;
+            float satValue = 32767.0f;
+            double satLimit = (double)(float)((double)0.99f * satValue);
+            // I, II, then III, aVR, aVL, aVF from I and II (weightI x I + weightII x II), then V1-V6.
+            var leads = new float[12][];
+            for (int l = 0; l < 12; l++) leads[l] = new float[sampleCount];
+            float[] I = measured[0], II = measured[1];
+            float[] weightI = { -1.0f, -0.5f, 1.0f, -0.5f };
+            float[] weightII = { 1.0f, -0.5f, -0.5f, 1.0f };
+            for (int t = 0; t < sampleCount; t++)
             {
-                o[0][t] = I[t];
-                o[1][t] = II[t];
-                bool s = Math.Abs((double)I[t]) >= lim || Math.Abs((double)II[t]) >= lim;
+                leads[0][t] = I[t];
+                leads[1][t] = II[t];
+                bool saturated = Math.Abs((double)I[t]) >= satLimit || Math.Abs((double)II[t]) >= satLimit;
                 for (int k = 0; k < 4; k++)
                 {
-                    float a = (float)((double)ka[k] * I[t]);
-                    float b = (float)((double)kb[k] * II[t]);
-                    o[2 + k][t] = s ? sat : (float)((double)a + b);
+                    float partI = (float)((double)weightI[k] * I[t]);
+                    float partII = (float)((double)weightII[k] * II[t]);
+                    leads[2 + k][t] = saturated ? satValue : (float)((double)partI + partII);
                 }
-                for (int l = 0; l < 6; l++) o[6 + l][t] = d8[2 + l][t];
+                for (int l = 0; l < 6; l++) leads[6 + l][t] = measured[2 + l][t];
             }
-            return o;
+            return leads;
         }
     }
 }

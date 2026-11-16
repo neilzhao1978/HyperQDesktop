@@ -263,15 +263,15 @@ namespace HyperqEngine
             int start = Math.Max(0, startTimeInFile * 1000) * ChannelsInFile;
             int samples = (rawCount - start) / ChannelsInFile;
             int blocks = samples / EdanInput.ReadChunk;
-            int n = blocks * EdanInput.ReadChunk;
-            var o = new float[DeviceLeads][];
-            for (int l = 0; l < DeviceLeads; l++) o[l] = new float[n];
-            for (int t = 0; t < n; t++)
+            int sampleCount = blocks * EdanInput.ReadChunk;
+            var leads = new float[DeviceLeads][];
+            for (int l = 0; l < DeviceLeads; l++) leads[l] = new float[sampleCount];
+            for (int t = 0; t < sampleCount; t++)
             {
-                int b = (start + t * ChannelsInFile) * 2;
-                for (int l = 0; l < DeviceLeads; l++) o[l][t] = BitConverter.ToInt16(bytes, b + 2 * l);
+                int byteOffset = (start + t * ChannelsInFile) * 2;
+                for (int l = 0; l < DeviceLeads; l++) leads[l][t] = BitConverter.ToInt16(bytes, byteOffset + 2 * l);
             }
-            return o;
+            return leads;
         }
     }
 }

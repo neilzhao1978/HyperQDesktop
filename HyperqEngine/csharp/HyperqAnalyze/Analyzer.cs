@@ -205,15 +205,15 @@ namespace HyperqEngine
 
         private static DataObject[] LeadResults(Generated g, string[] props, DateTime now)
         {
-            var o = new DataObject[12];
+            var leadObjects = new DataObject[12];
             for (int i = 0; i < 12; i++)
             {
                 List<Elem> e = BspDocument.Common(now, now);
                 e.Add(new Elem("Name", "String", Leads.Tags[i]));
                 foreach (string p in props) e.Add(new Elem(p, "FLOAT", g["LeadResult." + p][i]));
-                o[i] = new DataObject("LeadResult", e);
+                leadObjects[i] = new DataObject("LeadResult", e);
             }
-            return o;
+            return leadObjects;
         }
 
         private static DataObject LongAve(Generated g, DateTime now)
@@ -226,8 +226,8 @@ namespace HyperqEngine
 
         public static BspDocument Analyze(string path, Config cfg, DateTime? nowIn = null)
         {
-            DateTime n0 = nowIn ?? DateTime.Now;
-            DateTime now = new DateTime(n0.Year, n0.Month, n0.Day, n0.Hour, n0.Minute, n0.Second);
+            DateTime clock = nowIn ?? DateTime.Now;
+            DateTime now = new DateTime(clock.Year, clock.Month, clock.Day, clock.Hour, clock.Minute, clock.Second);
             string app = DetectApp(path);
             Input src = LoadInput(path, app);
             TestMeta meta = src.Meta;

@@ -6,81 +6,81 @@ namespace HyperqEngine
     /// <summary><c>FFT_Data</c> (DIF butterflies + bit-reversal), double arithmetic.</summary>
     internal sealed class Fft
     {
-        private readonly int n, stages;
-        private readonly double[] c, s;
-        private readonly int[] rev;
+        private readonly int size, stages;
+        private readonly double[] cosTable, sinTable;
+        private readonly int[] bitReverse;
 
         public Fft(int size, double[] cosT, double[] sinT)
         {
-            n = size;
+            this.size = size;
             stages = 1;
-            int k = 2;
-            while (k < n + 1 && k != n) { stages++; k *= 2; }
-            int half = n / 2;
-            if (cosT != null) { c = cosT; s = sinT; }
+            int power = 2;
+            while (power < size + 1 && power != size) { stages++; power *= 2; }
+            int half = size / 2;
+            if (cosT != null) { cosTable = cosT; sinTable = sinT; }
             else
             {
-                c = new double[half];
-                s = new double[half];
+                cosTable = new double[half];
+                sinTable = new double[half];
                 for (int i = 0; i < half; i++)
                 {
-                    c[i] = N.Cos(Math.PI * 2.0 * i / n);
-                    s[i] = N.Sin(Math.PI * 2.0 * i / n);
+                    cosTable[i] = N.Cos(Math.PI * 2.0 * i / size);
+                    sinTable[i] = N.Sin(Math.PI * 2.0 * i / size);
                 }
             }
-            rev = new int[n];
-            int m = 1, step = half;
-            while (m < n)
+            bitReverse = new int[size];
+            int filled = 1, step = half;
+            while (filled < size)
             {
-                for (int j = m; j < 2 * m; j++) rev[j] = rev[j - m] + step;
-                m *= 2;
+                for (int j = filled; j < 2 * filled; j++) bitReverse[j] = bitReverse[j - filled] + step;
+                filled *= 2;
                 step /= 2;
             }
         }
 
-        public void Run(double[] xr, double[] xi, bool inverse, out double[] outRe, out double[] outIm)
+        public void Run(double[] inRe, double[] inIm, bool inverse, out double[] outRe, out double[] outIm)
         {
-            var re = new double[n];
-            var im = new double[n];
-            Array.Copy(xr, re, Math.Min(xr.Length, n));
-            if (xi != null) Array.Copy(xi, im, Math.Min(xi.Length, n));
-            int num = n;
-            int tw = 1;
-            for (int st = 0; st < stages; st++)
+            var re = new double[size];
+            var im = new double[size];
+            Array.Copy(inRe, re, Math.Min(inRe.Length, size));
+            if (inIm != null) Array.Copy(inIm, im, Math.Min(inIm.Length, size));
+            int span = size;
+            int twiddleStep = 1;
+            for (int stage = 0; stage < stages; stage++)
             {
-                num /= 2;
+                span /= 2;
                 int j = 0;
-                while (j < n)
+                while (j < size)
                 {
-                    for (int k = 0; k < num; k++)
+                    for (int k = 0; k < span; k++)
                     {
-                        int t = k * tw;
-                        double dr = re[j] - re[j + num];
-                        double di = im[j] - im[j + num];
-                        double a, b;
+                        int twiddle = k * twiddleStep;
+                        double diffRe = re[j] - re[j + span];
+                        double diffIm = im[j] - im[j + span];
+                        double rotRe, rotIm;
                         if (!inverse)
                         {
-                            a = dr * c[t] - di * s[t];
-                            b = dr * s[t] + di * c[t];
+                            rotRe = diffRe * cosTable[twiddle] - diffIm * sinTable[twiddle];
+                            rotIm = diffRe * sinTable[twiddle] + diffIm * cosTable[twiddle];
                         }
                         else
                         {
-                            a = dr * c[t] + di * s[t];
-                            b = (0.0 - dr) * s[t] + di * c[t];
+                            rotRe = diffRe * cosTable[twiddle] + diffIm * sinTable[twiddle];
+                            rotIm = (0.0 - diffRe) * sinTable[twiddle] + diffIm * cosTable[twiddle];
                         }
-                        re[j] = re[j] + re[j + num];
-                        im[j] = im[j] + im[j + num];
-                        re[j + num] = a;
-                        im[j + num] = b;
+                        re[j] = re[j] + re[j + span];
+                        im[j] = im[j] + im[j + span];
+                        re[j + span] = rotRe;
+                        im[j + span] = rotIm;
                         j++;
                     }
-                    j += num;
+                    j += span;
                 }
-                tw = tw + tw;
+                twiddleStep = twiddleStep + twiddleStep;
             }
-            outRe = new double[n];
-            outIm = new double[n];
-            for (int i = 0; i < n; i++) { outRe[i] = re[rev[i]]; outIm[i] = im[rev[i]]; }
+            outRe = new double[size];
+            outIm = new double[size];
+            for (int i = 0; i < size; i++) { outRe[i] = re[bitReverse[i]]; outIm[i] = im[bitReverse[i]]; }
         }
     }
 
@@ -112,321 +112,340 @@ namespace HyperqEngine
             if (arr.Length > 0) SortRec(arr, order, 0, arr.Length - 1);
         }
 
-        private static void SortRec(double[] arr, int[] order, int l, int r)
+        private static void SortRec(double[] arr, int[] order, int lo, int hi)
         {
-            int i = l, j = r;
-            double piv = arr[(l + r) / 2];
+            int i = lo, j = hi;
+            double pivot = arr[(lo + hi) / 2];
             while (true)
             {
-                if (arr[i] < piv && i < r) { i++; continue; }
-                while (piv < arr[j] && j > l) j--;
+                if (arr[i] < pivot && i < hi) { i++; continue; }
+                while (pivot < arr[j] && j > lo) j--;
                 if (i <= j)
                 {
-                    double t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-                    if (order != null) { int o = order[i]; order[i] = order[j]; order[j] = o; }
+                    double tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+                    if (order != null) { int tmpOrder = order[i]; order[i] = order[j]; order[j] = tmpOrder; }
                     i++; j--;
                 }
                 if (i > j) break;
             }
-            if (l < j) SortRec(arr, order, l, j);
-            if (i < r) SortRec(arr, order, i, r);
+            if (lo < j) SortRec(arr, order, lo, j);
+            if (i < hi) SortRec(arr, order, i, hi);
         }
 
-        public static List<int> FindMaxima(double[] s, bool useEdge, int limit, out int num)
+        /// <summary>Positions of the local maxima (at most <paramref name="limit"/> kept; <paramref name="count"/> counts all).</summary>
+        public static List<int> FindMaxima(double[] signal, bool useEdge, int limit, out int count)
         {
-            var o = new List<int>();
-            num = 0;
-            int n = s.Length;
-            if (useEdge && s[0] > s[1]) { o.Add(0); num++; }
-            for (int i = 1; i < n - 1; i++)
+            var maxima = new List<int>();
+            count = 0;
+            int length = signal.Length;
+            if (useEdge && signal[0] > signal[1]) { maxima.Add(0); count++; }
+            for (int i = 1; i < length - 1; i++)
             {
-                if ((s[i] > s[i - 1] && s[i] >= s[i + 1]) || (s[i] >= s[i - 1] && s[i] > s[i + 1]))
+                if ((signal[i] > signal[i - 1] && signal[i] >= signal[i + 1]) || (signal[i] >= signal[i - 1] && signal[i] > signal[i + 1]))
                 {
-                    if (num < limit) o.Add(i);
-                    num++;
+                    if (count < limit) maxima.Add(i);
+                    count++;
                 }
             }
-            if (useEdge && s[n - 1] > s[n - 2]) { o.Add(n - 1); num++; }
-            if (num > o.Count) throw new InvalidOperationException("FindMaxima: more maxima than sLen/2 (candidate UB-4)");
-            return o;
+            if (useEdge && signal[length - 1] > signal[length - 2]) { maxima.Add(length - 1); count++; }
+            if (count > maxima.Count) throw new InvalidOperationException("FindMaxima: more maxima than sLen/2 (candidate UB-4)");
+            return maxima;
         }
 
-        public static int Cross(double[] s, int p, bool forward)
+        /// <summary>The first position after (forward) or before the peak where the signal crosses the peak's level; −1 if none.</summary>
+        public static int Cross(double[] signal, int peak, bool forward)
         {
-            int n = s.Length;
+            int length = signal.Length;
             if (forward)
             {
-                if (p < n - 1)
+                if (peak < length - 1)
                 {
-                    double v = s[p];
+                    double level = signal[peak];
                     // seg = s[p+1:], i over range(len(seg)-1)
-                    int segLen = n - (p + 1);
+                    int segLen = length - (peak + 1);
                     for (int i = 0; i < segLen - 1; i++)
                     {
-                        double a = s[p + 1 + i], b = s[p + 2 + i];
-                        if ((a > v && b < v) || (a < v && b > v)) return i + p + 1;
+                        double cur = signal[peak + 1 + i], next = signal[peak + 2 + i];
+                        if ((cur > level && next < level) || (cur < level && next > level)) return i + peak + 1;
                     }
                 }
                 return -1;
             }
-            if (p > 0)
+            if (peak > 0)
             {
-                double v = s[p];
-                int k = p - 1;
+                double level = signal[peak];
+                int k = peak - 1;
                 while (k > 0)
                 {
-                    if ((s[k] > v && s[k - 1] < v) || (s[k] < v && s[k - 1] > v)) return k;
+                    if ((signal[k] > level && signal[k - 1] < level) || (signal[k] < level && signal[k - 1] > level)) return k;
                     k--;
                 }
             }
             return -1;
         }
 
-        /// <summary>Rest <c>CalcICMI.EstimateRAZ</c>: (rel, abs); reading s[−1] gives NaN.</summary>
-        public static double EstimateRaz(double[] s, double f4, bool useEdge, bool stress, out double abs)
+        /// <summary>
+        /// Rest <c>CalcICMI.EstimateRAZ</c>: the dents (reduced-amplitude zones) of the HF envelope. From the highest
+        /// peak down, each peak's dent is the area between its level and the envelope up to where the envelope
+        /// comes back to that level. Returns relative RAZ = total dent area / envelope area; absRaz = total dent
+        /// area. Reading s[−1] gives NaN. Rest only: a dent counts only when the peak is at least
+        /// <paramref name="minPeakRatio"/> (F219) times its neighbouring peak.
+        /// </summary>
+        public static double EstimateRaz(double[] envelope, double minPeakRatio, bool useEdge, bool stress, out double absRaz)
         {
-            int n = s.Length;
-            int num2;
-            List<int> ptrL = FindMaxima(s, useEdge, n / 2, out num2);
-            int[] ptr = ptrL.ToArray();
-            var vals = new double[num2];
-            for (int i = 0; i < num2; i++) vals[i] = s[ptr[i]];
-            var order = new int[num2];
-            for (int i = 0; i < num2; i++) order[i] = i;
-            EngineSort(vals, order);
-            double tot = 0.0, mx = 0.0;
-            for (int ii = num2 - 1; ii > -1; ii--)
+            int length = envelope.Length;
+            int peakCount;
+            List<int> peakList = FindMaxima(envelope, useEdge, length / 2, out peakCount);
+            int[] peakPos = peakList.ToArray();
+            var peakValues = new double[peakCount];
+            for (int i = 0; i < peakCount; i++) peakValues[i] = envelope[peakPos[i]];
+            var order = new int[peakCount];
+            for (int i = 0; i < peakCount; i++) order[i] = i;
+            EngineSort(peakValues, order);
+            double dentAreaSum = 0.0, maxDentArea = 0.0;
+            for (int rank = peakCount - 1; rank > -1; rank--)
             {
-                int p5 = ptr[order[ii]];
-                if (p5 == -1) continue;
-                int p6 = Cross(s, p5, true);
-                int p7 = Cross(s, p5, false);
-                if (p6 != -1)
+                int peak = peakPos[order[rank]];
+                if (peak == -1) continue;
+                int rightCross = Cross(envelope, peak, true);
+                int leftCross = Cross(envelope, peak, false);
+                if (rightCross != -1)
                 {
-                    int j = order[ii] + 1;
-                    while (j < num2 && ptr[j] < p6) { ptr[j] = -1; j++; }
+                    int j = order[rank] + 1;
+                    while (j < peakCount && peakPos[j] < rightCross) { peakPos[j] = -1; j++; }
                     bool skip = false;
                     if (!stress)
                     {
-                        int k8 = 0;
-                        for (int k = 0; k < num2; k++) if (p5 == ptr[k]) { k8 = k; break; }
-                        double r = 0.0;
-                        if (k8 < num2 - 1)
+                        int peakSlot = 0;
+                        for (int k = 0; k < peakCount; k++) if (peak == peakPos[k]) { peakSlot = k; break; }
+                        double neighbourRatio = 0.0;
+                        if (peakSlot < peakCount - 1)
                         {
-                            int pi = ptr[k8 + 1];
-                            r = N.F(s[p5] / (pi < 0 ? double.NaN : s[pi]));
+                            int neighbourPos = peakPos[peakSlot + 1];
+                            neighbourRatio = N.F(envelope[peak] / (neighbourPos < 0 ? double.NaN : envelope[neighbourPos]));
                         }
-                        if (r < f4) skip = true;      // C# `continue`: the backward branch is skipped too
+                        if (neighbourRatio < minPeakRatio) skip = true;      // C# `continue`: the backward branch is skipped too
                     }
                     if (skip) continue;
-                    double top = s[p5] > s[p6] ? s[p5] : s[p6];
-                    double a = N.F(N.F(p6 - p5 + 1) * top);
-                    for (int l = p5; l < p6 + 1; l++) a = N.F(a - s[l]);
-                    tot = N.F(tot + a);
-                    mx = !(mx > a) ? a : mx;
+                    double rim = envelope[peak] > envelope[rightCross] ? envelope[peak] : envelope[rightCross];
+                    double dentArea = N.F(N.F(rightCross - peak + 1) * rim);
+                    for (int t = peak; t < rightCross + 1; t++) dentArea = N.F(dentArea - envelope[t]);
+                    dentAreaSum = N.F(dentAreaSum + dentArea);
+                    maxDentArea = !(maxDentArea > dentArea) ? dentArea : maxDentArea;
                 }
-                if (p7 == -1) continue;
+                if (leftCross == -1) continue;
                 {
-                    int j = order[ii] - 1;
-                    while (j >= 0 && ptr[j] > p7) { ptr[j] = -1; j--; }
+                    int j = order[rank] - 1;
+                    while (j >= 0 && peakPos[j] > leftCross) { peakPos[j] = -1; j--; }
                     bool use = true;
                     if (!stress)
                     {
-                        int k14 = 0;
-                        for (int m = 0; m < num2; m++) if (p5 == ptr[m]) { k14 = m; break; }
-                        double r = 0.0;
-                        if (k14 > 0)
+                        int peakSlot = 0;
+                        for (int m = 0; m < peakCount; m++) if (peak == peakPos[m]) { peakSlot = m; break; }
+                        double neighbourRatio = 0.0;
+                        if (peakSlot > 0)
                         {
-                            int pi = ptr[k14 - 1];
-                            r = N.F(s[p5] / (pi < 0 ? double.NaN : s[pi]));
+                            int neighbourPos = peakPos[peakSlot - 1];
+                            neighbourRatio = N.F(envelope[peak] / (neighbourPos < 0 ? double.NaN : envelope[neighbourPos]));
                         }
-                        use = !(r < f4);
+                        use = !(neighbourRatio < minPeakRatio);
                     }
                     if (use)
                     {
-                        double top = s[p5] > s[p7] ? s[p5] : s[p7];
-                        double a = N.F(N.F(p5 - p7 + 1) * top);
-                        for (int l = p7; l < p5 + 1; l++) a = N.F(a - s[l]);
-                        tot = N.F(tot + a);
-                        mx = !(mx > a) ? a : mx;
+                        double rim = envelope[peak] > envelope[leftCross] ? envelope[peak] : envelope[leftCross];
+                        double dentArea = N.F(N.F(peak - leftCross + 1) * rim);
+                        for (int t = leftCross; t < peak + 1; t++) dentArea = N.F(dentArea - envelope[t]);
+                        dentAreaSum = N.F(dentAreaSum + dentArea);
+                        maxDentArea = !(maxDentArea > dentArea) ? dentArea : maxDentArea;
                     }
                 }
             }
-            double ssum = 0.0;
-            foreach (double v in s) ssum = N.F(ssum + v);
-            abs = tot;
-            return N.F(tot / ssum);
+            double envelopeSum = 0.0;
+            foreach (double v in envelope) envelopeSum = N.F(envelopeSum + v);
+            absRaz = dentAreaSum;
+            return N.F(dentAreaSum / envelopeSum);
         }
 
-        /// <summary><c>CalcHQ.CompFFTFilter</c>.</summary>
-        public static double[] HfFilter(double[] x, Constants K)
+        /// <summary><c>CalcHQ.CompFFTFilter</c>: FFT, multiply by the HF band weights, inverse FFT.</summary>
+        public static double[] HfFilter(double[] signal, Constants K)
         {
-            int n = K.HqWeight.Length;
+            int size = K.HqWeight.Length;
             Fft fft = K.Fft512;
             double[] re, im;
-            fft.Run(x, null, false, out re, out im);
-            var a = new double[n];
-            var b = new double[n];
-            for (int i = 0; i < n; i++)
+            fft.Run(signal, null, false, out re, out im);
+            var weightedRe = new double[size];
+            var weightedIm = new double[size];
+            for (int i = 0; i < size; i++)
             {
-                a[i] = N.F(re[i] * K.HqWeight[i]);
-                b[i] = N.F(im[i] * K.HqWeight[i]);
+                weightedRe[i] = N.F(re[i] * K.HqWeight[i]);
+                weightedIm[i] = N.F(im[i] * K.HqWeight[i]);
             }
-            double[] re2, im2;
-            fft.Run(a, b, true, out re2, out im2);
-            var o = new double[x.Length];
-            for (int i = 0; i < x.Length; i++) o[i] = N.F(re2[i]);
-            return o;
+            double[] backRe, backIm;
+            fft.Run(weightedRe, weightedIm, true, out backRe, out backIm);
+            var hf = new double[signal.Length];
+            for (int i = 0; i < signal.Length; i++) hf[i] = N.F(backRe[i]);
+            return hf;
         }
 
-        /// <summary><c>Hilbert.CalcHilbert</c> + <c>GetAbs</c> + low-pass filtfilt.</summary>
-        public static double[] HilbertAbs(double[] x, Constants K)
+        /// <summary><c>Hilbert.CalcHilbert</c> + <c>GetAbs</c> + low-pass filtfilt: the envelope of the signal.</summary>
+        public static double[] HilbertAbs(double[] signal, Constants K)
         {
-            int nx = x.Length;
-            int n = 1;
-            while (n < nx) n *= 2;
-            Fft fft = n == K.FftCos.Length * 2 ? K.Fft512 : new Fft(n, null, null);
+            int length = signal.Length;
+            int fftSize = 1;
+            while (fftSize < length) fftSize *= 2;
+            Fft fft = fftSize == K.FftCos.Length * 2 ? K.Fft512 : new Fft(fftSize, null, null);
             double[] re, im;
-            fft.Run(x, null, false, out re, out im);
-            var h = new double[n];
-            h[0] = 1.0;
-            int m;
-            if ((nx / 2) * 2 == nx) { m = nx / 2; h[m] = 1.0; }
-            else { m = (nx + 1) / 2 - 1; h[m] = 2.0; }
-            for (int i = 1; i < m; i++) h[i] = 2.0;
-            var a = new double[n];
-            var b = new double[n];
-            for (int i = 0; i < n; i++)
+            fft.Run(signal, null, false, out re, out im);
+            // Analytic-signal weights: 1 at DC (and Nyquist for an even length), 2 for positive frequencies, 0 for negative.
+            var weights = new double[fftSize];
+            weights[0] = 1.0;
+            int nyquist;
+            if ((length / 2) * 2 == length) { nyquist = length / 2; weights[nyquist] = 1.0; }
+            else { nyquist = (length + 1) / 2 - 1; weights[nyquist] = 2.0; }
+            for (int i = 1; i < nyquist; i++) weights[i] = 2.0;
+            var weightedRe = new double[fftSize];
+            var weightedIm = new double[fftSize];
+            for (int i = 0; i < fftSize; i++)
             {
-                a[i] = N.F(N.F(re[i]) * h[i]);
-                b[i] = N.F(N.F(im[i]) * h[i]);
+                weightedRe[i] = N.F(N.F(re[i]) * weights[i]);
+                weightedIm[i] = N.F(N.F(im[i]) * weights[i]);
             }
-            double[] re2, im2;
-            fft.Run(a, b, true, out re2, out im2);
-            double nf = N.F(n);
-            var o = new double[nx];
-            for (int i = 0; i < nx; i++)
+            double[] backRe, backIm;
+            fft.Run(weightedRe, weightedIm, true, out backRe, out backIm);
+            double fftSizeF = N.F(fftSize);
+            var envelope = new double[length];
+            for (int i = 0; i < length; i++)
             {
-                double ar = N.F(N.F(re2[i]) / nf);
-                double ai = N.F(N.F(im2[i]) / nf);
-                o[i] = N.F(Math.Sqrt(ar * ar + ai * ai));
+                double analyticRe = N.F(N.F(backRe[i]) / fftSizeF);
+                double analyticIm = N.F(N.F(backIm[i]) / fftSizeF);
+                envelope[i] = N.F(Math.Sqrt(analyticRe * analyticRe + analyticIm * analyticIm));
             }
-            if (K.HilNum.Length > 0) o = Filters.FiltFilt(K.HilNum, K.HilDen, o);
-            return o;
+            if (K.HilNum.Length > 0) envelope = Filters.FiltFilt(K.HilNum, K.HilDen, envelope);
+            return envelope;
         }
 
-        /// <summary>UB-7 tail window of <c>CalcHQValues</c> (heap mode: 12 zeros after the buffer, then NaN).</summary>
-        public static double TailSumSq(double[] hf, int r1, int n86, int n88)
+        /// <summary>
+        /// Sum of squares of the noise window after the QRS: <paramref name="tailLength"/> (F86) samples starting
+        /// <paramref name="tailGap"/> (F88) after the window end. UB-7: past the buffer it reads 12 zeros, then NaN.
+        /// </summary>
+        public static double TailSumSq(double[] hf, int roiEnd, int tailLength, int tailGap)
         {
-            int lo = n88 + r1, n = hf.Length;
-            double acc2 = 0.0;
-            for (int i = lo; i < lo + n86; i++)
+            int tailStart = tailGap + roiEnd, hfLength = hf.Length;
+            double sumSq = 0.0;
+            for (int i = tailStart; i < tailStart + tailLength; i++)
             {
                 double v;
-                if (i < n) v = hf[i];
-                else if (i - n < 12) v = 0.0;
+                if (i < hfLength) v = hf[i];
+                else if (i - hfLength < 12) v = 0.0;
                 else v = double.NaN;
-                acc2 = N.F(acc2 + v * v);
+                sumSq = N.F(sumSq + v * v);
             }
-            return acc2;
+            return sumSq;
         }
 
-        /// <summary>HQHandler.CalcICMIAlg input: the F41-window average of the middle block (BuildAvgSignal).</summary>
-        public static double[] BuildAvgSignal(List<double[]> curs, List<int> cnts, int beat, int winB)
+        /// <summary>
+        /// HQHandler.CalcICMIAlg input: the beat-weighted average over the last <paramref name="window"/> (F41)
+        /// blocks, taken at the middle block of the recording (BuildAvgSignal on a 60-block ring).
+        /// </summary>
+        public static double[] BuildAvgSignal(List<double[]> blockAvgs, List<int> beatCounts, int beatLength, int window)
         {
-            int n = curs.Count;
-            var seg = new double[60][];
-            for (int i = 0; i < 60; i++) seg[i] = new double[beat];
-            var sumB = new double[beat];
-            var ok = new int[60];
-            var cnt = new int[60];
-            int num4 = n / 2 - 1;
-            int num8 = (int)Math.Floor(n / 2.0);
-            int target = N.Mod(num4 + num8, n);           // the block whose output lands in store[num4]
-            if (num4 < 0) throw new InvalidOperationException("BuildAvgSignal: too few blocks");
+            int blockCount = blockAvgs.Count;
+            var ring = new double[60][];
+            for (int i = 0; i < 60; i++) ring[i] = new double[beatLength];
+            var windowSum = new double[beatLength];
+            var hasBeats = new int[60];
+            var ringBeats = new int[60];
+            int storeIndex = blockCount / 2 - 1;
+            int halfCount = (int)Math.Floor(blockCount / 2.0);
+            int target = N.Mod(storeIndex + halfCount, blockCount);   // the block whose output lands in store[storeIndex]
+            if (storeIndex < 0) throw new InvalidOperationException("BuildAvgSignal: too few blocks");
             double[] result = null;
-            for (int k = 0; k <= target; k++)
+            for (int block = 0; block <= target; block++)
             {
-                int b = k % 60;
-                int nr = cnts[k];
-                ok[b] = nr > 0 ? 1 : 0;
-                cnt[b] = nr;
-                double nf = N.F(nr);
-                var sb = new double[beat];
-                for (int i = 0; i < beat; i++) sb[i] = N.F(curs[k][i] * nf);
-                seg[b] = sb;
-                int b3 = (b - winB + 60) % 60;
-                for (int j = 0; j < beat; j++) sumB[j] = N.F(sumB[j] + seg[b][j] - seg[b3][j]);
-                if (k == target)
+                int slot = block % 60;
+                int beats = beatCounts[block];
+                hasBeats[slot] = beats > 0 ? 1 : 0;
+                ringBeats[slot] = beats;
+                double beatsF = N.F(beats);
+                var weighted = new double[beatLength];
+                for (int i = 0; i < beatLength; i++) weighted[i] = N.F(blockAvgs[block][i] * beatsF);
+                ring[slot] = weighted;
+                int leavingSlot = (slot - window + 60) % 60;
+                for (int j = 0; j < beatLength; j++) windowSum[j] = N.F(windowSum[j] + ring[slot][j] - ring[leavingSlot][j]);
+                if (block == target)
                 {
-                    int qb = 0;
-                    for (int i = 0; i < winB; i++)
+                    int windowBeats = 0;
+                    for (int i = 0; i < window; i++)
                     {
-                        int kk = N.Mod(k - i + 60, 60);
-                        if (ok[kk] > 0) qb += cnt[kk];
+                        int s = N.Mod(block - i + 60, 60);
+                        if (hasBeats[s] > 0) windowBeats += ringBeats[s];
                     }
-                    double q = N.F(qb);
-                    result = new double[beat];
-                    for (int i = 0; i < beat; i++) result[i] = N.F(sumB[i] / q);
+                    double windowBeatsF = N.F(windowBeats);
+                    result = new double[beatLength];
+                    for (int i = 0; i < beatLength; i++) result[i] = N.F(windowSum[i] / windowBeatsF);
                 }
             }
             return result;
         }
 
-        /// <summary>Rest CalcICMI single-average path for one lead.</summary>
-        public static RestLeadResult CalcLead(double[] avg, int r0, int r1, IDictionary<int, double> F, Constants K)
+        /// <summary>Rest CalcICMI single-average path for one lead: HF RMS, tail noise, envelope and RAZ.</summary>
+        public static RestLeadResult CalcLead(double[] avgBeat, int roiStart, int roiEnd, IDictionary<int, double> F, Constants K)
         {
-            var res = new RestLeadResult { RelPct = double.NaN, Abs = double.NaN, Noise = double.NaN, Hf = new double[0], Env = new double[0] };
-            if (r0 == 0 || r1 == 0) return res;
-            double[] hf = HfFilter(avg, K);
-            double acc = 0.0;
-            for (int i = r0; i < r1; i++) acc = N.F(acc + hf[i] * hf[i]);
-            int n86 = (int)F[86], n88 = (int)F[88];
-            double acc2 = TailSumSq(hf, r1, n86, n88);
-            double roiRms = N.F(Math.Sqrt(1.0 * acc / (r1 - r0)));
-            double tail = N.F(Math.Sqrt(1.0 * acc2 / n86));
-            int off = (int)F[208];
-            if (off != 0) off *= (int)(F[1] / 1000.0);
-            int start = r0 + off - 1;
-            int length = r1 - r0 + 1 - off * 2;
-            double[] env = HilbertAbs(hf, K);
-            double[] s = Arr.Slice(env, start, start + length);
-            double ab;
-            double rel = EstimateRaz(s, F[219], F[202] != 0, false, out ab);
-            double ratio = tail != 0.0 ? N.F(roiRms / tail) : double.PositiveInfinity;
-            bool valid = tail < F[193] && ratio > F[204] && roiRms > F[205];
-            res.RoiRms = roiRms;
-            res.Tail = tail;
-            res.Hf = hf;
-            res.Env = env;
-            if (!valid) return res;
-            res.Valid = true;
-            bool flag = tail < F[203] && N.F(roiRms / tail) > F[204] && roiRms >= F[205] && !double.IsNaN(rel);
-            if (!flag) return res;
-            res.RelPct = N.F(100.0 * rel);
-            res.Abs = ab;
-            res.Noise = tail;
-            return res;
+            var result = new RestLeadResult { RelPct = double.NaN, Abs = double.NaN, Noise = double.NaN, Hf = new double[0], Env = new double[0] };
+            if (roiStart == 0 || roiEnd == 0) return result;
+            double[] hf = HfFilter(avgBeat, K);
+            double roiSumSq = 0.0;
+            for (int i = roiStart; i < roiEnd; i++) roiSumSq = N.F(roiSumSq + hf[i] * hf[i]);
+            int tailLength = (int)F[86], tailGap = (int)F[88];
+            double tailSumSq = TailSumSq(hf, roiEnd, tailLength, tailGap);
+            double roiRms = N.F(Math.Sqrt(1.0 * roiSumSq / (roiEnd - roiStart)));
+            double tailRms = N.F(Math.Sqrt(1.0 * tailSumSq / tailLength));
+            int edgeTrim = (int)F[208];
+            if (edgeTrim != 0) edgeTrim *= (int)(F[1] / 1000.0);
+            int envStart = roiStart + edgeTrim - 1;
+            int envLength = roiEnd - roiStart + 1 - edgeTrim * 2;
+            double[] envelope = HilbertAbs(hf, K);
+            double[] envelopeInRoi = Arr.Slice(envelope, envStart, envStart + envLength);
+            double absRaz;
+            double relRaz = EstimateRaz(envelopeInRoi, F[219], F[202] != 0, false, out absRaz);
+            double snr = tailRms != 0.0 ? N.F(roiRms / tailRms) : double.PositiveInfinity;
+            // F193 / F203: max tail noise; F204: min signal-to-noise; F205: min HF RMS.
+            bool valid = tailRms < F[193] && snr > F[204] && roiRms > F[205];
+            result.RoiRms = roiRms;
+            result.Tail = tailRms;
+            result.Hf = hf;
+            result.Env = envelope;
+            if (!valid) return result;
+            result.Valid = true;
+            bool reliable = tailRms < F[203] && N.F(roiRms / tailRms) > F[204] && roiRms >= F[205] && !double.IsNaN(relRaz);
+            if (!reliable) return result;
+            result.RelPct = N.F(100.0 * relRaz);
+            result.Abs = absRaz;
+            result.Noise = tailRms;
+            return result;
         }
 
-        /// <summary><c>ICMIDiag.GetDiag</c> (Rest, age correction).</summary>
-        public static int GetDiag(double[] rels, int r0, int r1, int age, IDictionary<int, double> F)
+        /// <summary>
+        /// <c>ICMIDiag.GetDiag</c> (Rest): the diagnosis code from the leads' RAZ (%). The positive threshold falls
+        /// with age along a logistic curve from F221 (young) to the RAZ threshold F212, centred at age F220.
+        /// </summary>
+        public static int GetDiag(double[] razPerLead, int roiStart, int roiEnd, int age, IDictionary<int, double> F)
         {
-            int i20 = (int)F[220], i21 = (int)F[221], i22 = (int)F[222];
-            double thr = N.F(i21 - (N.F(i21) - N.F(F[212])) / (1.0 + N.Exp(-i22 * (age - i20))));
-            int pos = 0, valid = 0;
-            foreach (double r in rels)
+            int ageCenter = (int)F[220], youngThreshold = (int)F[221], ageSlope = (int)F[222];
+            double threshold = N.F(youngThreshold - (N.F(youngThreshold) - N.F(F[212])) / (1.0 + N.Exp(-ageSlope * (age - ageCenter))));
+            int positiveLeads = 0, validLeads = 0;
+            foreach (double raz in razPerLead)
             {
-                if (double.IsNaN(r)) continue;
-                valid++;
-                if (r >= thr) pos++;
+                if (double.IsNaN(raz)) continue;
+                validLeads++;
+                if (raz >= threshold) positiveLeads++;
             }
-            int width = r1 - r0 + 1;
-            if (width > (int)F[53]) return 1;
-            if (pos >= (int)F[214]) return 11;
-            if (valid < (int)F[216]) return 7;
-            if (pos > (int)F[215]) return 12;
-            return 10;
+            int qrsWidth = roiEnd - roiStart + 1;
+            if (qrsWidth > (int)F[53]) return 1;                 // QRS too wide
+            if (positiveLeads >= (int)F[214]) return 11;         // positive
+            if (validLeads < (int)F[216]) return 7;              // too few valid leads
+            if (positiveLeads > (int)F[215]) return 12;          // equivocal
+            return 10;                                            // negative
         }
     }
 }

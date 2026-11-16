@@ -73,22 +73,22 @@ Options (for validation against _bsp files written with other site settings):
         private static int SelfCheck()
         {
             var F = Fixtures.LoadFields(Fixtures.RestParams);
-            double[] hn, hd, dn, dd;
-            Filters.BuildIir((int)F[200], F[201] / (int)F[1], 0.0, 1, out hn, out hd);
-            if (!Fixtures.DumpedHilbert(out dn, out dd)) { Console.WriteLine("no dumped Hilbert coefficients"); return 1; }
-            int bad = 0;
-            for (int i = 0; i < Math.Min(hn.Length, dn.Length); i++)
+            double[] computedNum, computedDen, dumpedNum, dumpedDen;
+            Filters.BuildIir((int)F[200], F[201] / (int)F[1], 0.0, 1, out computedNum, out computedDen);
+            if (!Fixtures.DumpedHilbert(out dumpedNum, out dumpedDen)) { Console.WriteLine("no dumped Hilbert coefficients"); return 1; }
+            int differences = 0;
+            for (int i = 0; i < Math.Min(computedNum.Length, dumpedNum.Length); i++)
             {
-                Console.WriteLine("num[{0}] computed {1:R} dumped {2:R}", i, hn[i], dn[i]);
-                if (hn[i] != dn[i]) bad++;
+                Console.WriteLine("num[{0}] computed {1:R} dumped {2:R}", i, computedNum[i], dumpedNum[i]);
+                if (computedNum[i] != dumpedNum[i]) differences++;
             }
-            for (int i = 0; i < Math.Min(hd.Length, dd.Length); i++)
+            for (int i = 0; i < Math.Min(computedDen.Length, dumpedDen.Length); i++)
             {
-                Console.WriteLine("den[{0}] computed {1:R} dumped {2:R}", i, hd[i], dd[i]);
-                if (hd[i] != dd[i]) bad++;
+                Console.WriteLine("den[{0}] computed {1:R} dumped {2:R}", i, computedDen[i], dumpedDen[i]);
+                if (computedDen[i] != dumpedDen[i]) differences++;
             }
-            Console.WriteLine(bad == 0 ? "Hilbert low-pass: identical" : bad + " coefficient(s) differ");
-            return bad == 0 ? 0 : 1;
+            Console.WriteLine(differences == 0 ? "Hilbert low-pass: identical" : differences + " coefficient(s) differ");
+            return differences == 0 ? 0 : 1;
         }
     }
 }
