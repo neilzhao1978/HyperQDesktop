@@ -11,6 +11,7 @@ content of a 12-lead ECG: a lead is suspicious when its HF-QRS amplitude drops
 | `HyperQStress\` | `HyperQAnalysis.sln` | **Stress analyzer**, `HyperQAnalysis.exe`, for exercise/stress ECG | ILSpy-decompiled (repo was called `StressILSpy`), plus original CLI/print/license tools | `HyperQStress\CLAUDE.md`, `AGENTS.md`, `doc\`, `*.Decompiled\README.md`, `LicenseGenerator\README.md`, `tools\README.md` |
 | `Rest\` | `HyperQAnalysisRest.sln` | **Rest analyzer**, `HyperQAnalysisRest.exe`, for resting ECG | ILSpy-decompiled (repo was called `RestILSpy`), plus original CLI/print tools | `Rest\CLAUDE.md`, `Rest\Persistence\README.md`, `HyperQAnalysisRest\SelfDevIndex.md`, `tools\menu-buttons\README.md` |
 | `BspUniform1\` | `BspUniform1.sln` | **Unified launcher/workstation front end**, `BspUniform1.exe`. It browses the data folder, starts the two analyzers, runs batch analysis/export and handles login and licensing | Original hand-written source (no CLAUDE.md of its own; documented below) | this file |
+| `HyperqEngine\` | `csharp\HyperqEngine.sln` | **Stand-alone engine**: the Python port of the HyperQ engine (`analyze\`, `python analyze <xml> <out_bsp>`) and its C# port `HyperqAnalyze.exe`, a console exe with the same command line that writes the original `_bsp` with no GUI, license or launcher | Python: line-by-line port of `BSP_Engine_Algorithm.dll` + app layer; C#: port of the Python (2026-11-15) | `HyperqEngine\README.md` (Chinese), `HyperqEngine\csharp\README.md`, section below |
 
 Path aliases: the per-solution docs were written when the code sat elsewhere.
 - `E:\git\StressILSpy` = `HyperQStress\`, `E:\git\RestILSpy` = `Rest\`.
@@ -107,10 +108,63 @@ The top-level `BspUniform1\*.cs` and `BspUniform1\BspUniform1.csproj` (FreeSql/D
 - File-type detection (`Util.GetFileType`) relies partly on file size: over 30 MB is stress, 3–30 MB is rest, and a small file is rest if it is named `*_rest.xml`. This is weaker than the analyzers' header probe (`TestFileType.IsStressFile`).
 - Many processes are started with `Verb = "runas"` and `KillProcess("HyperQAnalysis")`. Batch runs kill any open Stress GUI.
 
+## HyperqEngine C# port (2026-11-15)
+
+`HyperqEngine\csharp\HyperqEngine.sln` ports the Python tool in `HyperqEngine\analyze\` to C#: .NET Framework 4.8,
+x86, C# 7.3, no NuGet packages. Details are in `HyperqEngine\csharp\README.md`.
+- **`HyperqAnalyze.exe <input.xml> <out_bsp>`**: the Python tool's command line and defaults (`analyze\config.py`).
+  Edan rest/stress is told apart by `exerciseTime`; a Schiller rest recording needs its `.ful` beside the XML.
+  Rest `_bsp`: UTF-8 with BOM, one attribute per line; Stress: one line per element, no BOM. A single file: the
+  engine parameter snapshots in `HyperqEngine\fixtures\` are embedded. About 2.5 s per rest and 7 s per stress
+  recording.
+  - `--set Name=Value` overrides a `RestTestHistory` / `StressTestHistory` value and the engine parameter it feeds
+    (as `BSPAppSettings.SetPropertyToEngine`), `--protocol` sets the Stress protocol; both only to reproduce `_bsp`
+    files written under other site settings.
+- **Numerics:** values are doubles holding float32 values, rounded with `N.F` exactly where the Python port has
+  `_f` / `np.float32` (the engine IL's `conv.r4`). `cos`/`sin`/`tan`/`exp` come from `ucrtbase.dll` (what Python's
+  `math` uses), numbers are written with .NET Framework's `float.ToString()`, and fixture values are parsed with a
+  correctly rounded parser.
+- **Header parse:** on a real `XmlTextReader` (`WhitespaceHandling.None`), like the analyzers' `EdanMetaData` /
+  `TestMetaData`; the Python port emulates that reader.
+- **`HyperqCompare.exe gen_bsp ref_bsp`** compares two `_bsp` files, ignoring only UniqueId, Created and Modified:
+  whole text byte for byte, then field by field with the first differing array position.
+- **`tools\Compare-WithOriginal.ps1 -Recordings <folders/files>`** is the comparison test. It copies the two
+  original analyzers' Release builds and the recordings (renamed `r01`/`s01`…, the name map in `names.csv`) to
+  `%TEMP%\hyperq-compare`, runs the original CLIs (`-hqlab -force -lang en`) and `HyperqAnalyze.exe` on the same
+  copies, and compares. Configurations: `Default` (the Python defaults written into both analyzers'
+  `bsp.properties`) and `Site` (the analyzers' own `bin\x86\Release\Config\bsp.properties`, passed with `--set`).
+  Nothing is written into the repo.
+- **Engine oracle:** `tools\Build-EngineOracle.ps1` builds `EngineOracle.exe` against each analyzer's engine
+  (outside the repo). It drives `AlgorithmInterface.dll` block by block, set up like `DataManager`, and writes the
+  same per-block lines (ROI, HR, beat counts, block and long averages; Rest also `CalcICMI`) as `HyperqAnalyze`
+  with the environment variable `HQ_TRACE=<file>`, so a difference is located with a plain diff.
+- **Validation (2026-11-15):** 115 XMLs from `Desktop\TestData` and `Desktop\TestData-old-20261102` (62 Edan rest,
+  50 Edan stress, 3 that are not recordings), both configurations. **Every rest and stress `_bsp` is identical** to
+  the original analyzer's (only UniqueId/Created/Modified ignored); the 3 non-recordings are rejected by both tools.
+  In `Default`, 3 stress files first differed in QRSPos and everything derived from it, because the original
+  Stress analyzer is not repeatable there: its own reruns disagree with its first run, and `HyperqAnalyze` matches
+  a rerun (the script reports `ORIGINAL VARIES`). This is UB-6 in the Python notes: the Stress engine's
+  `GetLeadROI` reads past its buffer into neighbouring heap memory. Per-block engine traces were also diffed against
+  `EngineOracle` (identical, Rest and Stress). Not covered: Schiller (no `.xml` + `.ful` recording on this PC), and
+  stress tests over 360 blocks / a 22,500-sample map (60 or ~40 min; the analyzer grows its buffers there, the
+  Python and C# ports stop with an index error).
+  - **One deliberate difference from the Python port:** the Stress `QRSPos` follows `HQHandler.GetEngineQRSPosition`,
+    which copies `GetRelROI` after every block until the window is confirmed, including the ST fallback window. The
+    Python port kept 0/0 when the engine never confirms a window; short recordings (s22, s29) showed the analyzer
+    writes the fallback window.
+  - **Disk:** drive C: was full during the run (0 MB free), which killed runs and made files vanish from `%TEMP%`.
+    The script now deletes each recording copy after use; keep `-WorkDir` on a drive with a few GB free.
+- **Reference files:** the 2026-11-02 `Desktop\TestData\OUTBOX\*_bsp` stress files match apart from their Chinese
+  `HQSummary` title. Their rest files were analysed with one 10 s block fewer than today's Rest analyzer reads
+  (their long average is the engine state after the second-to-last block, the Stress reader's
+  `readPos + 10000 >= total` rule on a recording of whole blocks), so they are not a reference for rest. The
+  `restlib\DAQInterface.dll` of package `HyperQ-20261115-184249` differs from `Rest\bin`'s; not investigated.
+- **Python:** Python 3.12 is installed on this PC, but without numpy, so the Python tool itself was not run.
+
 ## Building on this machine (verified 2026-10-25)
 
 This machine has Visual Studio Community 2026 (18.11):
-`C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe`. The VS 2022 path in the sub-docs does not exist here. The .NET Framework 4.0–4.8 targeting packs are installed. There is no Python.
+`C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe`. The VS 2022 path in the sub-docs does not exist here. The .NET Framework 4.0–4.8 targeting packs are installed. There was no Python on 2026-10-25; by 2026-11-15 Python 3.12 is installed, without numpy.
 
 ```
 msbuild <sln> -restore -p:RestorePackagesConfig=true -p:Configuration=Debug -p:Platform=x86 -m

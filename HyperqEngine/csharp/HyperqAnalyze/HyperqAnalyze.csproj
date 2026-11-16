@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>x86</Platforms>
+    <LangVersion>7.3</LangVersion>
+    <RootNamespace>HyperqEngine</RootNamespace>
+    <AssemblyName>HyperqAnalyze</AssemblyName>
+    <Prefer32Bit>false</Prefer32Bit>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <AssemblyTitle>HyperQ engine (C# port of hyperq-analyze)</AssemblyTitle>
+    <Product>HyperQ</Product>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+
+  <!-- Engine parameter snapshots (no patient data), embedded so the exe runs on its own -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\fixtures\stages\params_full_rest_case01.csv" LogicalName="fixtures.params_full_rest_case01.csv" />
+    <EmbeddedResource Include="..\..\fixtures\stress\params_full_stress.csv" LogicalName="fixtures.params_full_stress.csv" />
+    <EmbeddedResource Include="..\..\fixtures\stages\align_params_rest_case01.csv" LogicalName="fixtures.align_params_rest_case01.csv" />
+    <EmbeddedResource Include="..\..\fixtures\stages\s5\case01\coef.csv" LogicalName="fixtures.s5_coef.csv" />
+    <EmbeddedResource Include="..\..\fixtures\stages\s7\s7_const_case01.csv" LogicalName="fixtures.s7_const_case01.csv" />
+    <EmbeddedResource Include="..\..\fixtures\stages\s7\s7_const_stress_case01.csv" LogicalName="fixtures.s7_const_stress_case01.csv" />
+  </ItemGroup>
+
+</Project>
