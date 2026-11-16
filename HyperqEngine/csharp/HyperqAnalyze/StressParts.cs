@@ -11,24 +11,25 @@ namespace HyperqEngine
         private readonly double rrSdDivisor;      // F135: the RR SD limit is 2 / F135 seconds
         private readonly double minHr;            // F136: lowest HR (bpm); longer RR intervals are ignored
         private int lastBeatCarry;                // last beat of the previous block, relative to this block
+        private const double MinCleanBeatShare = 0.25;   // fewer normal beats than this share: use all beats
 
         public HeartRate(IDictionary<int, double> F)
         {
-            sampleRate = (int)F[1];
-            maxRrVariation = N.F(F[134]);
-            rrSdDivisor = N.F(F[135]);
-            minHr = N.F(F[136]);
-            blockLength = sampleRate * 10;
+            sampleRate = (int)F[Param.SampleRate];
+            maxRrVariation = N.F(F[Param.MaxRrVariation]);
+            rrSdDivisor = N.F(F[Param.RrSdDivisor]);
+            minHr = N.F(F[Param.MinHr]);
+            blockLength = sampleRate * Units.BlockSeconds;
         }
 
         /// <summary>hr: the clean heart rate (0 when the RR intervals vary too much); noisyHr: the same before that check.</summary>
         public void Calc(int[] rWaves, int[] beatClasses, out double hr, out double noisyHr)
         {
             int beatCount = rWaves.Length;
-            double maxRr = N.F(60.0 / minHr);
+            double maxRr = N.F(Units.SecondsPerMinute / minHr);
             var beats = new List<int> { lastBeatCarry };
-            for (int i = 0; i < beatCount; i++) if (beatClasses[i] != -1) beats.Add(rWaves[i]);
-            if (1.0 * beats.Count / beatCount < 0.25) beats = new List<int>(rWaves);
+            for (int i = 0; i < beatCount; i++) if (beatClasses[i] != BeatClass.Unclassified) beats.Add(rWaves[i]);
+            if (1.0 * beats.Count / beatCount < MinCleanBeatShare) beats = new List<int>(rWaves);
             lastBeatCarry = beats[beats.Count - 1] - blockLength;
             int rrCount = 0;
             double rrSum = 0.0, rrSumSq = 0.0;
@@ -46,7 +47,7 @@ namespace HyperqEngine
             if (rrCount > 1)
             {
                 meanRr = N.F(1.0 * rrSum / rrCount);
-                meanHr = N.F(60.0 / meanRr);
+                meanHr = N.F(Units.SecondsPerMinute / meanRr);
                 rrSd = N.F(1.0 / (rrCount - 1) * (rrSumSq - 1.0 * rrSum * rrSum / rrCount));
                 rrSd = rrSd > 0.0 ? N.F(Math.Sqrt(rrSd)) : 0.0;
             }
@@ -62,6 +63,12 @@ namespace HyperqEngine
     /// <summary>Stress engine S7: <c>NoiseControledHQ</c> → <c>AvgEcg_noise.Calculate</c> (Python: icmi_stress).</summary>
     internal static class IcmiStress
     {
+        private const double MinUsedShare = 0.7;           // share of blocks with beats an average needs
+        // Lenient fallback (F194): accept an average with plausible values.
+        private const double FallbackMinUsedShare = 0.25;
+        private const double FallbackRmsMin = 1.0, FallbackRmsMax = 10.0;      // µV
+        private const double FallbackNoiseMin = 0.1, FallbackNoiseMax = 1.5;   // µV
+
         public struct Seg
         {
             public double Rms, Noise, Rel, Abs;
@@ -75,15 +82,15 @@ namespace HyperqEngine
             double[] hf = Icmi.HfFilter(avgBeat, K);
             double roiSumSq = 0.0;
             for (int i = roiStart; i < roiEnd; i++) roiSumSq = N.F(roiSumSq + hf[i] * hf[i]);
-            int tailLength = (int)F[86], tailGap = (int)F[88];
+            int tailLength = (int)F[Param.TailLength], tailGap = (int)F[Param.TailGap];
             double tailSumSq = Icmi.TailSumSq(hf, roiEnd, tailLength, tailGap);
             roiRms = N.F(Math.Sqrt(1.0 * roiSumSq / (roiEnd - roiStart)));
             tailRms = N.F(Math.Sqrt(1.0 * tailSumSq / tailLength));
-            int edgeTrim = (int)F[208];
-            if (edgeTrim != 0) edgeTrim *= (int)(F[1] / 1000.0);
+            int edgeTrim = (int)F[Param.EnvelopeTrimMs];
+            if (edgeTrim != 0) edgeTrim *= (int)(F[Param.SampleRate] / Units.MsPerSecond);
             double[] envelope = Icmi.HilbertAbs(hf, K);
             double[] envelopeInRoi = Arr.Slice(envelope, roiStart + edgeTrim, roiStart + edgeTrim + (roiEnd - roiStart + 1 - edgeTrim * 2));
-            relRaz = Icmi.EstimateRaz(envelopeInRoi, 0.0, F[202] != 0, true, out absRaz);
+            relRaz = Icmi.EstimateRaz(envelopeInRoi, 0.0, F[Param.RazUseEdges] != 0, true, out absRaz);
         }
 
         /// <summary>
@@ -95,12 +102,12 @@ namespace HyperqEngine
                                       IDictionary<int, double> F, Constants K)
         {
             int blockCount = blockAvgs.Count;
-            int beatLength = (int)F[14];
-            int maxHalfWidth = (int)(0.5 * (int)F[192]);
-            int minBlocks = (int)F[191];
-            double maxTailNoise = N.F(F[193]);
-            double fallbackEnabled = N.F(F[194]);
-            double fallbackMinSnr = N.F(F[195]);
+            int beatLength = (int)F[Param.BeatLength];
+            int maxHalfWidth = (int)(0.5 * (int)F[Param.NoiseMaxBlocks]);
+            int minBlocks = (int)F[Param.NoiseMinBlocks];
+            double maxTailNoise = N.F(F[Param.MaxTailNoise]);
+            double fallbackEnabled = N.F(F[Param.NoiseFallback]);
+            double fallbackMinSnr = N.F(F[Param.NoiseFallbackMinSnr]);
             var results = new Seg[blockCount];
             for (int i = 0; i < blockCount; i++)
             {
@@ -133,7 +140,7 @@ namespace HyperqEngine
                         else emptyBlocks++;
                     }
                     double usedShare = (usedBlocks + emptyBlocks) != 0 ? 1.0 * usedBlocks / (usedBlocks + emptyBlocks) : double.NaN;
-                    if (usedBlocks < minBlocks || !(usedShare > 0.7)) continue;
+                    if (usedBlocks < minBlocks || !(usedShare > MinUsedShare)) continue;
                     if (!cached)
                     {
                         HqIcmi(sum, roiStart, roiEnd, F, K, out sumRms, out sumTail, out sumRel, out sumAbs);
@@ -155,8 +162,8 @@ namespace HyperqEngine
                     double fallbackNoise = usedBlocks != 0 ? N.F(1.0 * fbTail / usedBlocks) : double.NaN;
                     double fallbackSnr = fallbackNoise != 0.0 ? N.F(fallbackRms / fallbackNoise) : double.NaN;
                     double usedShare = (usedBlocks + emptyBlocks) != 0 ? 1.0 * usedBlocks / (usedBlocks + emptyBlocks) : double.NaN;
-                    if (fallbackSnr >= fallbackMinSnr && usedShare > 0.25 && 1.0 < fallbackRms && fallbackRms < 10.0
-                        && 0.1 < fallbackNoise && fallbackNoise < 1.5)
+                    if (fallbackSnr >= fallbackMinSnr && usedShare > FallbackMinUsedShare && FallbackRmsMin < fallbackRms && fallbackRms < FallbackRmsMax
+                        && FallbackNoiseMin < fallbackNoise && fallbackNoise < FallbackNoiseMax)
                     {
                         seg.Rms = fallbackRms;
                         seg.Noise = fallbackNoise;
@@ -206,28 +213,42 @@ namespace HyperqEngine
         private double onset, offset, mphr;        // stress onset / recovery onset (s), max predicted HR
         private double[][] rms, noise;
         private int[] qrs;
-        public double[] Diff = new double[12], Rel = new double[12];
-        private readonly double[] nanRatio = new double[12], snr = new double[12];
-        private readonly int[] aboveAbs = new int[12];
-        public int[] Status = new int[12];
+        public double[] Diff = new double[Leads.Count], Rel = new double[Leads.Count];
+        private readonly double[] nanRatio = new double[Leads.Count], snr = new double[Leads.Count];
+        private readonly int[] aboveAbs = new int[Leads.Count];
+        public int[] Status = new int[Leads.Count];
         public int Code = -1;
+
+        // Fixed constants of RCQ.
+        private const double LowHrReference = 0.85;      // CalcRelThreshold: peak HR is compared with 85 % of MPHR
+        private const double LowHrMinRel = 40.0;          // ... and minRel is lowered no further than 40 %
+        private const double LowHrMaxFraction = 0.8;      // ... and hrFractionOfMphr is capped at 0.8
+        private const double LowHrMaxFractionF = 0.800000011920929;   // 0.8 as a float, as the engine compares it
+        private const double MaxAgeCenter = 120.0;        // the age adjustment applies only below this F157
+        private const double MinRmsAfterNoise = 0.01;     // µV: floor of RMS - noise (F70)
+        private const double TenthsPerMicrovolt = 10.0;   // the absolute drop is rounded to 0.1 µV
+        private const int HrMedianWidth = 5;              // Interpret: HR median filter
+        private const double HrSpikeTolerance = 10.0;     // bpm: a raw HR this close to its median is kept
+        private const double MaxNanRatioToInterpolate = 0.5;
+        private const int MinInterpolationSpan = 4;       // segments between the first and last valid RMS
+        private const double MaxRmsRise = 1.0, MaxRmsFall = 2.0;   // µV between segments; a bigger jump stops interpolation
 
         public Rcq(IDictionary<int, double> f)
         {
             F = f;
-            hrFractionOfMphr = N.F(F[115]);
-            minAbs = N.F(F[63]);
-            minRel = N.F(F[62]);
-            minSnr = N.F(F[61]);
-            maxNoise = N.F(F[69]);
-            adjLowHrAlg = (int)F[67];
-            adjAlgEnable = (int)F[68];
-            subtractNoise = F[70] != 0;
-            extendWindow = F[46] != 0;
-            lateralLeniency = F[47] != 0;
-            ageCenter = N.F(F[157]);
-            ageTargetRel = N.F(F[158]);
-            ageSlope = N.F(F[159]);
+            hrFractionOfMphr = N.F(F[Param.HrFractionOfMphr]);
+            minAbs = N.F(F[Param.MinAbsReduction]);
+            minRel = N.F(F[Param.MinRelReduction]);
+            minSnr = N.F(F[Param.MinSnr]);
+            maxNoise = N.F(F[Param.MaxNoise]);
+            adjLowHrAlg = (int)F[Param.AdjLowHrAlg];
+            adjAlgEnable = (int)F[Param.AdjAlgEnable];
+            subtractNoise = F[Param.SubtractNoise] != 0;
+            extendWindow = F[Param.ExtendTimeFrame] != 0;
+            lateralLeniency = F[Param.LateralLeniency] != 0;
+            ageCenter = N.F(F[Param.AgeCenter]);
+            ageTargetRel = N.F(F[Param.AgeTargetRel]);
+            ageSlope = N.F(F[Param.AgeSlope]);
         }
 
         /// <summary><c>Math&lt;T&gt;.round</c>: x − floor(x) ≥ 0.5 → ceil; NaN/inf → int.MinValue.</summary>
@@ -247,7 +268,7 @@ namespace HyperqEngine
         /// <summary>restHR + F54 × (MPHR − restHR), restHR = the mean HR before the stress onset.</summary>
         private double TargetHr(double[] hr)
         {
-            int onsetSeg = (int)Math.Floor(N.F(1.0 * onset / 10.0));
+            int onsetSeg = (int)Math.Floor(N.F(1.0 * onset / Units.BlockSeconds));
             double hrSum = 0.0;
             int hrCount = 0;
             for (int i = 0; i < onsetSeg; i++)
@@ -256,21 +277,21 @@ namespace HyperqEngine
             }
             if (hrCount == 0) return 0.0;
             double restHr = N.F(1.0 * hrSum / hrCount);
-            double adjFraction = N.F(F[54]);
-            if (adjFraction > 1.0) adjFraction = N.F(adjFraction / 100.0);
+            double adjFraction = N.F(F[Param.AdjAlgPercent]);
+            if (adjFraction > 1.0) adjFraction = N.F(adjFraction / Units.Percent);
             return N.F(restHr + adjFraction * N.F(mphr - restHr));
         }
 
         /// <summary><c>RCQ.GetTimeFrame</c>: the analysed segments [startSeg, endSeg).</summary>
         private bool GetTimeFrame(double[] hr, int shift)
         {
-            int startShiftSec = (int)F[51], endShiftSec = (int)F[52];
+            int startShiftSec = (int)F[Param.TimeFrameStartShift], endShiftSec = (int)F[Param.TimeFrameEndShift];
             int medianWidth = 5;
             double hrTolerance = N.F(5.0);
             if (onset < 0.0) return false;
-            int onsetSeg = Rnd(1.0 * onset / 10.0);
+            int onsetSeg = Rnd(1.0 * onset / Units.BlockSeconds);
             onsetSegShifted = Math.Max(0, onsetSeg + shift);
-            startSeg = Math.Max(0, Rnd(1.0 * (onset + N.F(startShiftSec)) / 10.0) + shift);
+            startSeg = Math.Max(0, Rnd(1.0 * (onset + N.F(startShiftSec)) / Units.BlockSeconds) + shift);
             int offsetSeg;
             if (offset < onset)
             {
@@ -279,9 +300,9 @@ namespace HyperqEngine
             }
             else
             {
-                int endSegRaw = Rnd(N.F(1.0 * (offset + N.F(endShiftSec)) / 10.0));
+                int endSegRaw = Rnd(N.F(1.0 * (offset + N.F(endShiftSec)) / Units.BlockSeconds));
                 endSeg = endSegRaw + shift >= segCount ? segCount : endSegRaw + shift;
-                int offsetSegRaw = Rnd(1.0 * offset / 10.0);
+                int offsetSegRaw = Rnd(1.0 * offset / Units.BlockSeconds);
                 offsetSeg = offsetSegRaw >= segCount ? segCount : offsetSegRaw;
             }
             // Close the window early once the (5-segment median smoothed) HR reaches the target HR.
@@ -304,7 +325,7 @@ namespace HyperqEngine
                         else reached = true;
                     }
                     if (lastBelowTarget == offsetSeg - 1) lastBelowTarget++;
-                    int closeAt = lastBelowTarget + shift + N.FloorDiv(endShiftSec, 10);
+                    int closeAt = lastBelowTarget + shift + N.FloorDiv(endShiftSec, Units.BlockSeconds);
                     endSeg = closeAt >= endSeg ? endSeg : closeAt;
                 }
             }
@@ -320,16 +341,16 @@ namespace HyperqEngine
             {
                 double peakHr; int peakIndex;
                 Arr.MaxArrOk(hr, out peakHr, out peakIndex);
-                double hrReached = peakHr / (0.85 * mphr);
-                double scaledRel = !(40.0 > minRel * hrReached * hrReached) ? minRel * hrReached * hrReached : 40.0;
+                double hrReached = peakHr / (LowHrReference * mphr);
+                double scaledRel = !(LowHrMinRel > minRel * hrReached * hrReached) ? minRel * hrReached * hrReached : LowHrMinRel;
                 double lowHrRel = N.F(scaledRel);
                 minRel = !(minRel < lowHrRel) ? lowHrRel : minRel;
-                hrFractionOfMphr = !(hrFractionOfMphr < 0.800000011920929) ? 0.8 : hrFractionOfMphr;
+                hrFractionOfMphr = !(hrFractionOfMphr < LowHrMaxFractionF) ? LowHrMaxFraction : hrFractionOfMphr;
             }
-            double defaultMinRel = N.F(F[62]);
-            if (mphr > 0.0 && 0.0 < ageCenter && ageCenter < 120.0 && ageTargetRel >= defaultMinRel)
+            double defaultMinRel = N.F(F[Param.MinRelReduction]);
+            if (mphr > 0.0 && 0.0 < ageCenter && ageCenter < MaxAgeCenter && ageTargetRel >= defaultMinRel)
             {
-                double ageMinusCenter = N.F(220.0 - mphr - ageCenter);
+                double ageMinusCenter = N.F(Units.MphrBase - mphr - ageCenter);
                 minRel = N.F(minRel - (ageTargetRel - defaultMinRel) * (1.0 / (1.0 + N.Exp((0.0 - ageSlope) * ageMinusCenter)) - 1.0));
             }
         }
@@ -348,7 +369,7 @@ namespace HyperqEngine
                 if (subtractNoise)
                 {
                     double rmsMinusNoise = leadRms[i] - leadNoise[i];
-                    leadRms[i] = N.F(0.01 > rmsMinusNoise ? 0.01 : rmsMinusNoise);
+                    leadRms[i] = N.F(MinRmsAfterNoise > rmsMinusNoise ? MinRmsAfterNoise : rmsMinusNoise);
                 }
             }
             return snrValues;
@@ -360,7 +381,7 @@ namespace HyperqEngine
             var rmsWithEnd = new double[segCount + 1];
             Array.Copy(rms[lead], rmsWithEnd, segCount);
             rmsWithEnd[segCount] = double.NaN;                // rms[n]: no on-line value → NaN
-            int nadirSearchStart = shift - segShift + (int)Math.Floor(onset / 10.0);
+            int nadirSearchStart = shift - segShift + (int)Math.Floor(onset / Units.BlockSeconds);
             var drops = new List<double>();
             var nadirs = new List<int>();
             for (int i = startSeg; i < endSeg; i++)
@@ -386,7 +407,7 @@ namespace HyperqEngine
         /// <summary><c>RCQ.CalcRCQPerLead</c>: Diff, Rel, NaN ratio and SNR of every lead.</summary>
         private void CalcRcqPerLead(int shift)
         {
-            for (int lead = 0; lead < 12; lead++)
+            for (int lead = 0; lead < Leads.Count; lead++)
             {
                 double[] snrValues = BuildSnrArray(lead);
                 int[] nadirIndex;
@@ -421,47 +442,47 @@ namespace HyperqEngine
         /// <summary><c>RCQ.CalcRCQ</c>: the lead status (1 positive, 0 negative, −1 noisy).</summary>
         private void CalcRcq()
         {
-            double maxNanRatio = N.F(F[42]);
-            for (int lead = 0; lead < 12; lead++)
+            double maxNanRatio = N.F(F[Param.MaxNanRatio]);
+            for (int lead = 0; lead < Leads.Count; lead++)
             {
                 if (ValidTimeFrame())
                 {
-                    aboveAbs[lead] = N.F(Rnd(Diff[lead] * 10.0)) >= 10.0 * minAbs ? 1 : 0;
-                    if (double.IsNaN(snr[lead])) Status[lead] = -1;
-                    else if (snr[lead] >= minSnr && N.F(Rnd(Rel[lead] * 100.0)) >= minRel && aboveAbs[lead] == 1) Status[lead] = 1;
+                    aboveAbs[lead] = N.F(Rnd(Diff[lead] * TenthsPerMicrovolt)) >= TenthsPerMicrovolt * minAbs ? 1 : 0;
+                    if (double.IsNaN(snr[lead])) Status[lead] = LeadStatus.Noisy;
+                    else if (snr[lead] >= minSnr && N.F(Rnd(Rel[lead] * Units.Percent)) >= minRel && aboveAbs[lead] == 1) Status[lead] = LeadStatus.Positive;
                     else if (snr[lead] < minSnr || nanRatio[lead] > maxNanRatio)
-                        Status[lead] = (lateralLeniency && lead >= 2 && lead <= 5) ? 0 : -1;
-                    else Status[lead] = 0;
+                        Status[lead] = (lateralLeniency && lead >= Leads.III && lead <= Leads.AVF) ? LeadStatus.Negative : LeadStatus.Noisy;
+                    else Status[lead] = LeadStatus.Negative;
                 }
-                else Status[lead] = 0;
+                else Status[lead] = LeadStatus.Negative;
             }
         }
 
         /// <summary>The patient-level result code (Summary.Build turns it into the HQSummary text).</summary>
         private void Interpret(double[] hr)
         {
-            int minPreOnsetSec = (int)F[112], minPostOffsetSec = (int)F[113], minExerciseSec = (int)F[114];
-            double minHrRise = N.F(F[111]);
-            int maxQrsWidth = (int)F[53], minPositiveLeads = (int)F[64], maxPositiveForNegative = (int)F[65];
+            int minPreOnsetSec = (int)F[Param.MinPreOnsetSec], minPostOffsetSec = (int)F[Param.MinPostOffsetSec], minExerciseSec = (int)F[Param.MinExerciseSec];
+            double minHrRise = N.F(F[Param.MinHrRise]);
+            int maxQrsWidth = (int)F[Param.MaxQrsWidth], minPositiveLeads = (int)F[Param.MinPositiveLeadsStress], maxPositiveForNegative = (int)F[Param.MaxPositiveForNegativeStress];
             Code = -1;
-            int onsetSeg = (int)Math.Floor(N.F(1.0 * onset / 10.0));
-            int offsetSeg = (int)Math.Floor(N.F(1.0 * offset / 10.0));
+            int onsetSeg = (int)Math.Floor(N.F(1.0 * onset / Units.BlockSeconds));
+            int offsetSeg = (int)Math.Floor(N.F(1.0 * offset / Units.BlockSeconds));
             bool enoughRest = onset >= N.F(minPreOnsetSec);
-            bool enoughRecovery = N.F(segCount * 10) - offset >= N.F(minPostOffsetSec);
+            bool enoughRecovery = N.F(segCount * Units.BlockSeconds) - offset >= N.F(minPostOffsetSec);
             int positiveLeads = 0, noisyLeads = 0;
-            for (int lead = 0; lead < 12; lead++)
+            for (int lead = 0; lead < Leads.Count; lead++)
             {
-                if (Status[lead] == 1) positiveLeads++;
-                if (Status[lead] == -1 || Status[lead] == -2) noisyLeads++;
+                if (Status[lead] == LeadStatus.Positive) positiveLeads++;
+                if (Status[lead] == LeadStatus.Noisy || Status[lead] == LeadStatus.PostureChange) noisyLeads++;
             }
-            if (!ValidTimeFrame()) { Code = 13; return; }
-            if (offset - onset < N.F(minExerciseSec)) { Code = 6; return; }
-            if (qrs[1] - qrs[0] + 1 > maxQrsWidth) { Code = 1; return; }
-            if (positiveLeads >= minPositiveLeads) { Code = 11; return; }
-            double[] hrFiltered = 5 > segCount ? (double[])hr.Clone() : CMedian.MedianFilter(hr, 5);
+            if (!ValidTimeFrame()) { Code = ResultCode.NoTimeFrame; return; }
+            if (offset - onset < N.F(minExerciseSec)) { Code = ResultCode.ExerciseTooShort; return; }
+            if (qrs[1] - qrs[0] + 1 > maxQrsWidth) { Code = ResultCode.QrsTooWide; return; }
+            if (positiveLeads >= minPositiveLeads) { Code = ResultCode.Positive; return; }
+            double[] hrFiltered = HrMedianWidth > segCount ? (double[])hr.Clone() : CMedian.MedianFilter(hr, HrMedianWidth);
             for (int j = 0; j < segCount; j++)
             {
-                if (Math.Abs(N.F(hrFiltered[j] - hr[j])) < 10.0)
+                if (Math.Abs(N.F(hrFiltered[j] - hr[j])) < HrSpikeTolerance)
                 {
                     hrFiltered[j] = hr[j];
                     if (hrFiltered[j] == 0.0) hrFiltered[j] = double.NaN;
@@ -470,21 +491,21 @@ namespace HyperqEngine
             double peakExerciseHr, minRestHr; int index;
             bool hasPeak = Arr.MaxArrOk(Arr.Slice(hrFiltered, onsetSeg, offsetSeg + 1), out peakExerciseHr, out index);
             bool hasRest = Arr.MinArrOk(Arr.Slice(hrFiltered, 0, onsetSeg), out minRestHr, out index);
-            if (hasPeak && hasRest && (peakExerciseHr <= minRestHr * (1.0 + minHrRise) || peakExerciseHr < hrFractionOfMphr * mphr)) { Code = 2; return; }
-            if (!enoughRest) { Code = 3; return; }
-            if (!enoughRecovery) { Code = 4; return; }
-            if (positiveLeads > maxPositiveForNegative) { Code = 12; return; }
-            if (positiveLeads > 0 && positiveLeads + noisyLeads > maxPositiveForNegative) { Code = 7; return; }
-            if (positiveLeads == 0 && positiveLeads + noisyLeads > maxPositiveForNegative + 1) { Code = 7; return; }
-            Code = 10;
+            if (hasPeak && hasRest && (peakExerciseHr <= minRestHr * (1.0 + minHrRise) || peakExerciseHr < hrFractionOfMphr * mphr)) { Code = ResultCode.HrRiseTooLow; return; }
+            if (!enoughRest) { Code = ResultCode.RestTooShort; return; }
+            if (!enoughRecovery) { Code = ResultCode.RecoveryTooShort; return; }
+            if (positiveLeads > maxPositiveForNegative) { Code = ResultCode.Equivocal; return; }
+            if (positiveLeads > 0 && positiveLeads + noisyLeads > maxPositiveForNegative) { Code = ResultCode.PoorSignal; return; }
+            if (positiveLeads == 0 && positiveLeads + noisyLeads > maxPositiveForNegative + 1) { Code = ResultCode.PoorSignal; return; }
+            Code = ResultCode.Negative;
         }
 
         /// <summary>Fills the NaN gaps of a mostly valid RMS trend by cubic interpolation (before the code-7 retry).</summary>
         private void Interpolate()
         {
-            for (int lead = 0; lead < 12; lead++)
+            for (int lead = 0; lead < Leads.Count; lead++)
             {
-                if (!(nanRatio[lead] < 0.5)) continue;
+                if (!(nanRatio[lead] < MaxNanRatioToInterpolate)) continue;
                 var validX = new List<double>();
                 var validY = new List<double>();
                 int first = -1, last = -1;
@@ -498,10 +519,10 @@ namespace HyperqEngine
                         validY.Add(rms[lead][k]);
                     }
                 }
-                if (last - first <= 4) continue;
+                if (last - first <= MinInterpolationSpan) continue;
                 bool jump = false;
                 for (int i = 1; i < validY.Count; i++)
-                    if (validY[i] - validY[i - 1] > 1.0 || validY[i] - validY[i - 1] < -2.0) { jump = true; break; }
+                    if (validY[i] - validY[i - 1] > MaxRmsRise || validY[i] - validY[i - 1] < -MaxRmsFall) { jump = true; break; }
                 if (jump) continue;
                 var xi = new double[last - first];
                 for (int i = 0; i < xi.Length; i++) xi[i] = first + i;
@@ -548,9 +569,9 @@ namespace HyperqEngine
         public void Recalc(double[][] rmsIn, double[][] noiseIn, double[] hrIn, int[] qrsIn, double onsetIn, double offsetIn, double mphrIn)
         {
             segCount = hrIn.Length;
-            rms = new double[12][];
-            noise = new double[12][];
-            for (int lead = 0; lead < 12; lead++)
+            rms = new double[Leads.Count][];
+            noise = new double[Leads.Count][];
+            for (int lead = 0; lead < Leads.Count; lead++)
             {
                 rms[lead] = new double[segCount];
                 noise[lead] = new double[segCount];
@@ -562,21 +583,21 @@ namespace HyperqEngine
             onset = N.F(onsetIn);
             offset = N.F(offsetIn);
             mphr = N.F(mphrIn);
-            segShift = (int)Math.Floor((int)F[41] / 2.0);
+            segShift = (int)Math.Floor((int)F[Param.AverageBBlocks] / 2.0);
             Code = -1;
             if (!GetTimeFrame(hr, 0)) return;
             CalcRelThreshold(hr);
             CalcRcqPerLead(segShift);
             CalcRcq();
             Interpret(hr);
-            if (Code == 7)
+            if (Code == ResultCode.PoorSignal)
             {
                 Interpolate();
                 CalcRcqPerLead(segShift);
                 CalcRcq();
                 Interpret(hr);
             }
-            else if (Code == 2 && extendWindow)
+            else if (Code == ResultCode.HrRiseTooLow && extendWindow)
                 throw new NotSupportedException("ExtendTimeFrame (F46 != 0) is not ported");
         }
     }

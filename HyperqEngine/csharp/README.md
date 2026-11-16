@@ -17,9 +17,10 @@ HyperqAnalyze.exe A.XML a_bsp
 - **Options**, for comparing with `_bsp` files written under other site settings:
   - `--set Name=Value` changes a `RestTestHistory` / `StressTestHistory` value, for example `--set MaxQRS=110`.
     It is written to the history and sent to the engine parameter it feeds, as the analyzers'
-    `BSPAppSettings.SetPropertyToEngine` does (Rest: `RazThreshlod`, `maxQRS`, `PowerLine` → parameters 212,
-    53, 3; Stress: `OnSet`, `OffSet`, `MaxQRS`, `RelReduction`, `AbsReduction`, `MinPosLeads`,
-    `MinValidLeads`, `PowerLineFilter` → 51, 52, 53, 62, 63, 64, 66, 3).
+    `BSPAppSettings.SetPropertyToEngine` does (Rest: `RazThreshlod`, `maxQRS`, `PowerLine` → `Param.RazThreshold`,
+    `MaxQrsWidth`, `PowerLineFreq`; Stress: `OnSet`, `OffSet`, `MaxQRS`, `RelReduction`, `AbsReduction`,
+    `MinPosLeads`, `MinValidLeads`, `PowerLineFilter` → `TimeFrameStartShift`, `TimeFrameEndShift`, `MaxQrsWidth`,
+    `MinRelReduction`, `MinAbsReduction`, `MinPositiveLeadsStress`, `MinValidLeadsStress`, `PowerLineFreq`).
   - `--protocol Text`: the Stress `Protocol` (default empty).
   - `--selfcheck`: compares the Hilbert low-pass computed by `BuildIIRFilter` with the runtime dump.
 - **Exit code:** 0 written, 1 error (message on stderr), 2 usage.
@@ -54,13 +55,26 @@ snapshots in `..\fixtures\` are embedded in it (they hold no patient data).
 | `Fixtures.cs` | `load_fields`, `constants_from_dump` | embedded parameter snapshots |
 | `Num.cs` | `bsp/numfmt.py` | float32 rounding points, CRT maths, exact decimal rounding, `float.ToString()` |
 | `Trace.cs` | — | `HQ_TRACE=<file>`: per-block dump for debugging (see below) |
+| `EngineParams.cs` | — | `Param`: names of the engine parameters; `Units` (10 s block, 220 − age, …) |
+| `ResultCodes.cs` | — | `ResultCode`, `LeadStatus`, `BeatClass`: the engine's codes by name |
 
 ### Names
 
 Local variables and parameter fields are named after what they hold (`roiStart`, `tailRms`, `MinRr`), not the
 decompiler's `num2` / `f18` / `I74` (renamed 2026-11-16; every test `_bsp` and engine trace stayed byte-identical).
-Where a name stands for an engine parameter, the comment at its declaration or first read gives the number
-(`int tailLength = (int)F[86]`). The stress decision (`Rcq` in `StressParts.cs`) uses the names of
+
+There are no bare numbers in the code either (2026-11-16, also byte-identical):
+- **Engine parameters:** the table `F` is indexed by name, `F[Param.TailLength]` rather than `F[86]`. `EngineParams.cs`
+  lists every parameter with its number, what the engine does with it, and its value in the snapshots. The numbers
+  are the original engine's `Get_Field(id)` ids; the names are ours (the engine's own names are not in the binary),
+  except where an analyzer setting or the decompiled engine's README gives one.
+- **Codes:** result codes (`ResultCode.Positive` = 11, …), lead statuses and beat classes are named in `ResultCodes.cs`.
+  The original software has no names for them; they follow the summary text each code shows.
+- **Fixed constants of the original engine** (the classifier's thresholds, the 0.85 × MPHR of the low-HR rule, the
+  Hamming coefficients, …) are `const`s at the top of the class that uses them, with a comment.
+  Plain arithmetic (`0.5 *`, `1.0 *`, `2.0 *`) is left as written.
+
+The stress decision (`Rcq` in `StressParts.cs`) uses the names of
 `HyperQStress\BSP_Engine_Algorithm.Decompiled\README.md` (`startSeg`, `endSeg`, `GetTimeFrame`,
 `CalcRelThreshold`, `BuildSnrArray`, `BuildDiffArray`, `CalcRcqPerLead`, `CalcRcq`), which explains that algorithm.
 Method names that match an original method (`AnalyzeData`, `GetLeadROI`, `EstimateRAZ`, …) are unchanged.

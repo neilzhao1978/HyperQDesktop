@@ -29,11 +29,11 @@ namespace HyperqEngine
             if (block.HasSegs)
             {
                 sb.Append(" hr " + R(block.Hr) + " nhr " + R(block.NoisyHr) + " cnt");
-                for (int l = 0; l < 12; l++) sb.Append(" " + block.Segs[l].CurCount);
+                for (int l = 0; l < Leads.Count; l++) sb.Append(" " + block.Segs[l].CurCount);
             }
             _writer.WriteLine(sb.ToString());
             if (!block.HasSegs) return;
-            for (int l = 0; l < 12; l++)
+            for (int l = 0; l < Leads.Count; l++)
             {
                 var avgLine = new StringBuilder("A " + blockIndex + " " + l);
                 foreach (double v in block.Segs[l].Cur) avgLine.Append(" " + R(v));

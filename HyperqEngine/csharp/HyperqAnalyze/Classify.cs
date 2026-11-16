@@ -10,8 +10,6 @@ namespace HyperqEngine
         public int QrsLen;              // F84 + 1: length of the QRS compared with the template
         public double TemplateCorr;     // F18: min correlation to count as the same beat shape
         public double UpdateCorr;       // F20: min correlation for a beat to update the template
-        public int F80, F53;            // set but not used by the classification
-        public double F13, F81;         // set but not used by the classification
         public double[] Num, Den;       // EMG filter applied before the comparison
         public RoiParams Roi;
     }
@@ -23,6 +21,21 @@ namespace HyperqEngine
     /// </summary>
     internal sealed class ExamineComplexes
     {
+        // Fixed constants of ExamineComplexes.CheckArrhythmia / SetArrhythmia. "Ratio" = this beat / the template.
+        private const double AutoCorrLevel = 0.5;            // autocorrelation width is measured above this level
+        private const double ArrWindowPreShare = 0.4;        // share of the arrhythmia window before the R wave
+        private const double SimilarLow = 0.8, SimilarHigh = 1.2;   // ratios in this range count as similar
+        private const double UnalignedSimilarRangeLow = 0.83;      // lower bound of a similar range ratio, unaligned beat
+        private const double SameSdLow = 0.9, SameSdHigh = 1.1;     // SD ratio of an unaligned beat that is the same
+        private const double DifferentRangeHigh = 1.25;      // range ratio above this is different
+        private const double MinSdRatio = 0.2, MinRangeToSd = 2.0;  // a beat flatter than both is not judged arrhythmic
+        private const double VeryLowCorr = 0.2;
+        private const double WiderQrsShare = 0.75;           // QRS (autocorrelation) width compared with the template
+        private const int MinWideQrs = 30, WideQrs = 40;     // samples
+        private const double MaxArrhythmiaCorr = 0.8;        // above this the beat is too like the template / a known arrhythmia
+        private const int MaxArrhythmiaTemplates = 5;
+        private const int ArrShiftMargin = 30;               // samples: lags not tried at each end of MaxCorrelation
+
         private readonly ExParams prm;
         private readonly int qrsLength, halfQrs;
         private const int TemplateCount = 10;
@@ -102,7 +115,7 @@ namespace HyperqEngine
             double count = N.F(n);
             double prod = (count * sumXX - sumX * sumX) * (count * sumYY - sumY * sumY);
             double denominator = prod >= 0.0 ? N.F(Math.Sqrt(prod)) : double.NaN;
-            if (denominator < 1e-08) return 0.0;
+            if (denominator < XCorr.MinNorm) return 0.0;
             return N.F((count * sumXY - sumX * sumY) / denominator);
         }
 
@@ -170,16 +183,16 @@ namespace HyperqEngine
         private static int AutoCorrWidth(double[] corrValues, int center, int length)
         {
             int pos = center;
-            while (pos > 0 && corrValues[pos] > 0.5) pos--;
+            while (pos > 0 && corrValues[pos] > AutoCorrLevel) pos--;
             int left = pos;
             pos = center;
-            while (pos < length - 1 && corrValues[pos] > 0.5) pos++;
+            while (pos < length - 1 && corrValues[pos] > AutoCorrLevel) pos++;
             return pos - left;
         }
 
         private bool CheckArrhythmia(int rWave, int offset, bool isAligned)
         {
-            int before = (int)(0.4 * prm.ArrLen);
+            int before = (int)(ArrWindowPreShare * prm.ArrLen);
             double[] window = GetQrs(rWave, prm.ArrLen, before);
             if (window == null) return false;
             // Same shape as a known arrhythmic beat?
@@ -198,7 +211,7 @@ namespace HyperqEngine
             {
                 double rangeRatio = beatRange / templateRange;
                 double templateCorr = isAligned ? ZeroCorr(templateSum, currentQrs, qrsLength) : XCorr.MaxCorrelation(templateSum, currentQrs, qrsLength, 0);
-                if (!isAligned && templateCorr > prm.TemplateCorr && rangeRatio < 1.2 && rangeRatio > 0.83) return false;
+                if (!isAligned && templateCorr > prm.TemplateCorr && rangeRatio < SimilarHigh && rangeRatio > UnalignedSimilarRangeLow) return false;
                 double mean, templateSd, beatSd;
                 Arr.MeanStd(templateSum, out mean, out templateSd);
                 templateSd = N.F(templateSd / N.F(TemplateCount));
@@ -211,13 +224,13 @@ namespace HyperqEngine
                 int roiWidth = Roi1 - Roi0;
                 int beatQrsWidth = qrsEnd - qrsStart;
                 double sdRatio = 1.0 * beatSd / templateSd;
-                if (!isAligned && 0.9 < sdRatio && sdRatio < 1.1) return false;
-                if (isAligned && templateCorr > 0.5 && ((0.8 < sdRatio && sdRatio < 1.2) || (beatQrsWidth > 0 && roiWidth > 0 && 0.8 * roiWidth > beatQrsWidth)
-                                             || (rangeRatio < 1.2 && rangeRatio > 0.8)))
+                if (!isAligned && SameSdLow < sdRatio && sdRatio < SameSdHigh) return false;
+                if (isAligned && templateCorr > AutoCorrLevel && ((SimilarLow < sdRatio && sdRatio < SimilarHigh) || (beatQrsWidth > 0 && roiWidth > 0 && SimilarLow * roiWidth > beatQrsWidth)
+                                             || (rangeRatio < SimilarHigh && rangeRatio > SimilarLow)))
                     return false;
-                if ((sdRatio > 0.2 || rangeToSd > 2.0) && (rangeRatio > 1.25 || rangeRatio < 0.8 || templateCorr < prm.TemplateCorr)
-                    && (sdRatio > 1.2 || sdRatio < 0.8 || templateCorr < 0.2)
-                    && ((beatWidth > 0.75 * templateWidth && beatWidth > 30) || beatWidth >= 40) && templateCorr < 0.8)
+                if ((sdRatio > MinSdRatio || rangeToSd > MinRangeToSd) && (rangeRatio > DifferentRangeHigh || rangeRatio < SimilarLow || templateCorr < prm.TemplateCorr)
+                    && (sdRatio > SimilarHigh || sdRatio < SimilarLow || templateCorr < VeryLowCorr)
+                    && ((beatWidth > WiderQrsShare * templateWidth && beatWidth > MinWideQrs) || beatWidth >= WideQrs) && templateCorr < MaxArrhythmiaCorr)
                 {
                     LastRw = rWave + offset;
                     return true;
@@ -250,9 +263,9 @@ namespace HyperqEngine
                         templateIndex = (templateIndex + 1) % TemplateCount;
                         LastRw = rWave + offset;
                     }
-                    else if (CheckArrhythmia(rWave, offset, true)) corr[i] = -100.0;
+                    else if (CheckArrhythmia(rWave, offset, true)) corr[i] = BeatClass.ArrhythmicCorr;
                 }
-                else if (CheckArrhythmia(rWave, offset, false)) corr[i] = -100.0;
+                else if (CheckArrhythmia(rWave, offset, false)) corr[i] = BeatClass.ArrhythmicCorr;
                 else corr[i] = ZeroCorr(templateSum, beat, qrsLength);
             }
         }
@@ -284,14 +297,14 @@ namespace HyperqEngine
         /// <summary>Remembers the shape of an arrhythmic beat (at most 5).</summary>
         public void SetArrhythmia(int rWave, bool isAligned)
         {
-            if (arrhythmiaTemplates.Count >= 5) return;
-            double[] window = GetQrs(rWave, prm.ArrLen, (int)(0.4 * prm.ArrLen));
+            if (arrhythmiaTemplates.Count >= MaxArrhythmiaTemplates) return;
+            double[] window = GetQrs(rWave, prm.ArrLen, (int)(ArrWindowPreShare * prm.ArrLen));
             if (window == null) return;
             for (int i = 0; i < arrhythmiaTemplates.Count; i++)
             {
-                double corrValue = (!isAligned || !arrhythmiaAligned[i]) ? XCorr.MaxCorrelation(window, arrhythmiaTemplates[i], prm.ArrLen, prm.ArrLen - 30)
+                double corrValue = (!isAligned || !arrhythmiaAligned[i]) ? XCorr.MaxCorrelation(window, arrhythmiaTemplates[i], prm.ArrLen, prm.ArrLen - ArrShiftMargin)
                                                                          : ZeroCorr(window, arrhythmiaTemplates[i], prm.ArrLen);
-                if (corrValue > 0.8) return;
+                if (corrValue > MaxArrhythmiaCorr) return;
             }
             arrhythmiaTemplates.Add(window);
             arrhythmiaAligned.Add(isAligned);
@@ -304,15 +317,37 @@ namespace HyperqEngine
     /// </summary>
     internal sealed class CorrState
     {
+        // Fixed constants of BuildCorrelationMatrix. RR values are in samples; "x medianRr" factors are shares of the median RR.
+        private const int MinRrsForMedian = 5;
+        private const double MinRrShare = 0.6, FewRrShare = 0.7;
+        private const int FewRrCount = 10;
+        private const int NearMedianSamples = 50;
+        private const int MaxRrOutliers = 3;
+        private const double MaxRrVariation = 0.2;           // RR SD / mean
+        private const double PoorBeatCorr = 0.7;             // a lead with many beats below this is not valid
+        private const int MaxPoorBeats = 8;
+        private const double MaxPoorBeatShare = 0.5;
+        private const double MaxCandidatesPerBeat = 2.5;     // peak candidates per beat; more = noise
+        private const int MinBeats = 5;                      // aligned beats, lead beats, arrhythmias
+        private const double MinAlignedShare = 0.4, MinLeadBeatShare = 0.5;
+        private const int MinLeadArrhythmias = 4;
+        private const int ArrLeadsWithoutValid = 6;          // leads that must flag a beat when fewer than 2 leads are valid
+        private const int ArrLeadsStrong = 4;                // with this many, only the RR timing can clear the beat
+        private const int MinCorrelatedForNormal = 2;
+        private const double EarlyRr = 0.5, VeryEarlyRr = 0.4, EarlyLastRr = 0.9, LateRr = 1.1;
+        private const double NormalRrTolerance = 0.1, PairRrTolerance = 0.2;
+        private const double CompensatoryMin = 1.8, CompensatoryMax = 2.2;   // RR before + after a premature beat = 2 x median
+        private const int MinRrDeviation = 100;
+        private const int RunSeconds = 5, RunBeats = 3;      // more than 3 arrhythmic beats within 5 s = life-threatening run
+
         public ExamineComplexes[] Examiners;
         public int SampleRate;
         public double MinBeatCorr;      // F12: a lead counts a beat as matching above this correlation
-        public int F85;                 // set but not used here
         public int NAligned;
         public double RAligned;
         public int NArr;
-        public readonly int[] SegCount = new int[12];
-        public readonly int[] ArrCount = new int[12];
+        public readonly int[] SegCount = new int[Leads.Count];
+        public readonly int[] ArrCount = new int[Leads.Count];
         private List<int> arrPos = new List<int>();
         private List<int> arrType = new List<int>();
 
@@ -351,15 +386,15 @@ namespace HyperqEngine
             }
             int meanRr = (int)(1.0 * (rWaves[beatCount - 1] - rWaves[0]) / (beatCount - 1));
             int rrCount = rrs.Count;
-            if (rrCount > 5 && rrCount > 0.6 * beatCount)
+            if (rrCount > MinRrsForMedian && rrCount > MinRrShare * beatCount)
             {
                 rrs.Sort();
                 int medianRr = rrs[(int)(0.5 * rrCount)];
                 int nearMedian = 0;
-                foreach (int rr in rrs) if (Math.Abs(rr - medianRr) < 50) nearMedian++;
+                foreach (int rr in rrs) if (Math.Abs(rr - medianRr) < NearMedianSamples) nearMedian++;
                 double mean, sd;
                 IntMeanStd(rrs, 1, Math.Max(0, rrCount - 2), out mean, out sd);
-                if (rrCount - nearMedian > 3 && (sd / mean > 0.2 || (rrCount < 0.7 * (beatCount - 1) && rrCount < 10))) return meanRr;
+                if (rrCount - nearMedian > MaxRrOutliers && (sd / mean > MaxRrVariation || (rrCount < FewRrShare * (beatCount - 1) && rrCount < FewRrCount))) return meanRr;
                 return medianRr;
             }
             return meanRr;
@@ -370,14 +405,14 @@ namespace HyperqEngine
             if (beatCount > 0)
             {
                 int poorBeats = 0;
-                for (int i = 0; i < beatCount; i++) if (corr[i] < 0.7 && corr[i] != -100.0) poorBeats++;
-                if (poorBeats > 8 || 1.0 * poorBeats / beatCount > 0.5) return false;
-                int tooManyCandidates = 1.0 * candidates / beatCount > 2.5 ? -1 : 0;
+                for (int i = 0; i < beatCount; i++) if (corr[i] < PoorBeatCorr && corr[i] != BeatClass.ArrhythmicCorr) poorBeats++;
+                if (poorBeats > MaxPoorBeats || 1.0 * poorBeats / beatCount > MaxPoorBeatShare) return false;
+                int tooManyCandidates = 1.0 * candidates / beatCount > MaxCandidatesPerBeat ? -1 : 0;
                 if (tooManyCandidates < 0) return false;
             }
-            return (NAligned > 5 && RAligned > 0.4 && (SegCount[lead] + ArrCount[lead]) > 0.5 * NAligned)
-                   || (NAligned == 0 && SegCount[lead] > 5)
-                   || (NArr > 5 && ArrCount[lead] > 4);
+            return (NAligned > MinBeats && RAligned > MinAlignedShare && (SegCount[lead] + ArrCount[lead]) > MinLeadBeatShare * NAligned)
+                   || (NAligned == 0 && SegCount[lead] > MinBeats)
+                   || (NArr > MinBeats && ArrCount[lead] > MinLeadArrhythmias);
         }
 
         /// <summary>Is beat <paramref name="beat"/> arrhythmic: enough leads (limb and chest) flag it and its RR timing fits.</summary>
@@ -385,28 +420,28 @@ namespace HyperqEngine
                                          int validLeads, int correlatedLeads)
         {
             int arrLeads = 0, limbLeads = 0, chestLeads = 0;
-            for (int lead = 0; lead < 12; lead++) if (arrLead[lead]) { arrLeads++; if (lead < 6) limbLeads++; else chestLeads++; }
+            for (int lead = 0; lead < Leads.Count; lead++) if (arrLead[lead]) { arrLeads++; if (lead < Leads.LimbCount) limbLeads++; else chestLeads++; }
             if (limbLeads == 0 || chestLeads == 0) return false;
-            if (arrLeads < 6 && validLeads < 2) return false;
-            if (arrLeads >= 4 && correlatedLeads < arrLeads)
+            if (arrLeads < ArrLeadsWithoutValid && validLeads < 2) return false;
+            if (arrLeads >= ArrLeadsStrong && correlatedLeads < arrLeads)
             {
                 if (beat == 0)
                 {
                     int rrAfter = rWaves[beat + 1] - rWaves[beat];
-                    if (rrAfter < 0.5 * medianRr || (aligned[beat] == 1 && correlatedLeads > 2 && Math.Abs(rrAfter - medianRr) < 0.1 * medianRr)) return false;
+                    if (rrAfter < EarlyRr * medianRr || (aligned[beat] == 1 && correlatedLeads > MinCorrelatedForNormal && Math.Abs(rrAfter - medianRr) < NormalRrTolerance * medianRr)) return false;
                 }
                 if (beat == beatCount - 1)
                 {
                     int rrBefore = rWaves[beat] - rWaves[beat - 1];
-                    if (rrBefore < 0.5 * medianRr || (aligned[beat] == 1 && correlatedLeads > 2 && Math.Abs(rrBefore - medianRr) < 0.1 * medianRr)) return false;
+                    if (rrBefore < EarlyRr * medianRr || (aligned[beat] == 1 && correlatedLeads > MinCorrelatedForNormal && Math.Abs(rrBefore - medianRr) < NormalRrTolerance * medianRr)) return false;
                 }
                 if (0 < beat && beat < beatCount - 1)
                 {
                     int rrBefore = rWaves[beat] - rWaves[beat - 1];
                     int rrSpan = rWaves[beat + 1] - rWaves[beat - 1];
-                    if (Math.Abs(rrSpan - medianRr) < 0.2 * medianRr || (rrBefore < 0.4 * medianRr && Math.Abs(rrSpan - medianRr * 2) > 0.2 * medianRr)
-                        || ((rWaves[beat + 1] - rWaves[beat]) < 0.4 * medianRr && Math.Abs(rrSpan - medianRr * 2) > 0.2 * medianRr)
-                        || (aligned[beat] == 1 && correlatedLeads > 2 && Math.Abs(rrBefore - medianRr) < 0.1 * medianRr))
+                    if (Math.Abs(rrSpan - medianRr) < PairRrTolerance * medianRr || (rrBefore < VeryEarlyRr * medianRr && Math.Abs(rrSpan - medianRr * 2) > PairRrTolerance * medianRr)
+                        || ((rWaves[beat + 1] - rWaves[beat]) < VeryEarlyRr * medianRr && Math.Abs(rrSpan - medianRr * 2) > PairRrTolerance * medianRr)
+                        || (aligned[beat] == 1 && correlatedLeads > MinCorrelatedForNormal && Math.Abs(rrBefore - medianRr) < NormalRrTolerance * medianRr))
                         return false;
                 }
                 return true;
@@ -414,13 +449,13 @@ namespace HyperqEngine
             int required = correlatedLeads <= 2 ? 2 : correlatedLeads;
             if (arrLeads >= required)
             {
-                if (beat == 0 && (rWaves[beat + 1] - rWaves[beat]) > 1.1 * medianRr) return true;
-                if (beat == beatCount - 1 && (rWaves[beat] - rWaves[beat - 1]) < 0.9 * medianRr) return true;
+                if (beat == 0 && (rWaves[beat + 1] - rWaves[beat]) > LateRr * medianRr) return true;
+                if (beat == beatCount - 1 && (rWaves[beat] - rWaves[beat - 1]) < EarlyLastRr * medianRr) return true;
                 if (0 < beat && beat < beatCount - 1)
                 {
                     int rrSpan = Math.Abs(rWaves[beat + 1] - rWaves[beat - 1]);
                     int rrBefore = rWaves[beat] - rWaves[beat - 1];
-                    if (1.8 * medianRr < rrSpan && rrSpan < 2.2 * medianRr && Math.Abs(rrBefore - medianRr) > 100) return true;
+                    if (CompensatoryMin * medianRr < rrSpan && rrSpan < CompensatoryMax * medianRr && Math.Abs(rrBefore - medianRr) > MinRrDeviation) return true;
                 }
             }
             return false;
@@ -432,8 +467,8 @@ namespace HyperqEngine
             if (arrPos.Count == 0) return false;
             int last = arrPos[arrPos.Count - 1];
             int recentCount = 0;
-            for (int k = arrPos.Count - 1; k > 0; k--) if (last - arrPos[k] < SampleRate * 5) recentCount++;
-            return recentCount > 3;
+            for (int k = arrPos.Count - 1; k > 0; k--) if (last - arrPos[k] < SampleRate * RunSeconds) recentCount++;
+            return recentCount > RunBeats;
         }
 
         /// <summary>Returns corr[12][beats]; fills correlatedLeads[beat] (ncorr) and beatClass[beat] (cls).</summary>
@@ -442,9 +477,9 @@ namespace HyperqEngine
         {
             int beatCount = rWaves.Length;
             int offset = first ? block * blockLen : -1;
-            var corr = new double[12][];
-            var validLead = new bool[12];
-            for (int lead = 0; lead < 12; lead++)
+            var corr = new double[Leads.Count][];
+            var validLead = new bool[Leads.Count];
+            for (int lead = 0; lead < Leads.Count; lead++)
             {
                 ExamineComplexes examiner = Examiners[lead];
                 examiner.Roi0 = roi0;
@@ -466,35 +501,35 @@ namespace HyperqEngine
             NArr = 0;
             correlatedLeads = new int[beatCount];
             beatClass = new int[beatCount];
-            for (int j = 0; j < beatCount; j++) beatClass[j] = -1;
+            for (int j = 0; j < beatCount; j++) beatClass[j] = BeatClass.Unclassified;
             for (int j = 0; j < beatCount; j++)
             {
-                var arrLead = new bool[12];
-                for (int lead = 0; lead < 12; lead++)
+                var arrLead = new bool[Leads.Count];
+                for (int lead = 0; lead < Leads.Count; lead++)
                 {
                     if (corr[lead][j] > MinBeatCorr) correlatedLeads[j]++;
-                    if (corr[lead][j] == -100.0 && (validLead[lead] || validLeads < 2)) arrLead[lead] = true;
+                    if (corr[lead][j] == BeatClass.ArrhythmicCorr && (validLead[lead] || validLeads < 2)) arrLead[lead] = true;
                 }
                 bool isArrhythmia = IsArrhythmia(arrLead, j, rWaves, aligned, beatCount, medianRr, validLeads, correlatedLeads[j]);
                 if (isArrhythmia)
                 {
                     correlatedLeads[j] = 0;
                     arrPos.Add(rWaves[j] + offset);
-                    arrType.Add(0);
+                    arrType.Add(BeatClass.Arrhythmia);
                     NArr++;
-                    if (LifeThreatening()) arrType[arrType.Count - 1] = 5;
+                    if (LifeThreatening()) arrType[arrType.Count - 1] = BeatClass.LifeThreatening;
                 }
                 // isPaceArrhythmia never fires: the engine's beat counter (I72912) seen here stays 0 (first_idx < 0)
-                if (aligned[j] > 0 || correlatedLeads[j] > 1) beatClass[j] = 10;
+                if (aligned[j] > 0 || correlatedLeads[j] > 1) beatClass[j] = BeatClass.Normal;
                 if (isArrhythmia) beatClass[j] = arrType[arrType.Count - 1];
-                for (int lead = 0; lead < 12; lead++)
+                for (int lead = 0; lead < Leads.Count; lead++)
                 {
-                    if (beatClass[j] == 0 || beatClass[j] == 5)
+                    if (beatClass[j] == BeatClass.Arrhythmia || beatClass[j] == BeatClass.LifeThreatening)
                     {
                         Examiners[lead].SetArrhythmia(rWaves[j], aligned[j] != 0);
-                        if (corr[lead][j] == -100.0) ArrCount[lead]++;
+                        if (corr[lead][j] == BeatClass.ArrhythmicCorr) ArrCount[lead]++;
                     }
-                    if (beatClass[j] != -1) Examiners[lead].LastRw = rWaves[j] + offset;
+                    if (beatClass[j] != BeatClass.Unclassified) Examiners[lead].LastRw = rWaves[j] + offset;
                 }
                 if (aligned[j] == 0) correlatedLeads[j] = 0;
             }

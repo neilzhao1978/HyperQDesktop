@@ -22,6 +22,11 @@ namespace HyperqCompare
     internal static class Program
     {
         private static readonly string[] AlwaysIgnored = { "UniqueId", "Created", "Modified" };
+        private static readonly byte[] Utf8Bom = { 0xEF, 0xBB, 0xBF };
+        private const int ExitIdentical = 0, ExitDifferent = 1, ExitError = 2;
+        private const int ContextChars = 40;       // text shown on each side of the first text difference
+        private const int MaxShownChars = 60;      // longer single values are cut in the report
+        private const string Missing = "<none>";
 
         private static int Main(string[] args)
         {
@@ -29,12 +34,12 @@ namespace HyperqCompare
             if (args.Length < 2)
             {
                 Console.Error.WriteLine("HyperqCompare <generated_bsp> <reference_bsp> [--ignore Name[,Name...]]");
-                return 2;
+                return ExitError;
             }
             var ignored = new HashSet<string>(AlwaysIgnored);
             for (int i = 2; i < args.Length; i++)
                 if (args[i] == "--ignore" && i + 1 < args.Length)
-                    foreach (string n in args[++i].Split(',')) ignored.Add(n.Trim());
+                    foreach (string name in args[++i].Split(',')) ignored.Add(name.Trim());
             try
             {
                 return Compare(args[0], args[1], ignored);
@@ -42,62 +47,67 @@ namespace HyperqCompare
             catch (Exception ex)
             {
                 Console.Error.WriteLine("error: " + ex.Message);
-                return 2;
+                return ExitError;
             }
         }
 
+        /// <summary>Replaces the values of the ignored elements with *, in both layouts (attributes on one or several lines).</summary>
         private static string Blank(string text, IEnumerable<string> names)
         {
-            foreach (string n in names)
+            foreach (string name in names)
             {
-                // <Name type=".." val=".." /> on one line, or attributes on separate lines
-                text = Regex.Replace(text, "(<" + Regex.Escape(n) + @"\b[^>]*?\bval="")[^""]*("")", "$1*$2");
-                text = Regex.Replace(text, "(<" + Regex.Escape(n) + @"\b[^>]*?\btitle="")[^""]*("")", "$1*$2");
-                text = Regex.Replace(text, "(<" + Regex.Escape(n) + @"\b[^>]*?\bdescription="")[^""]*("")", "$1*$2");
+                text = Regex.Replace(text, "(<" + Regex.Escape(name) + @"\b[^>]*?\bval="")[^""]*("")", "$1*$2");
+                text = Regex.Replace(text, "(<" + Regex.Escape(name) + @"\b[^>]*?\btitle="")[^""]*("")", "$1*$2");
+                text = Regex.Replace(text, "(<" + Regex.Escape(name) + @"\b[^>]*?\bdescription="")[^""]*("")", "$1*$2");
             }
             return text;
         }
 
         private sealed class Field
         {
-            public string Path;
+            public string Path;      // Object[index].Element or Object[index].Element@attribute
             public string Value;
         }
 
+        /// <summary>Every attribute value of every object's elements, except the type attributes.</summary>
         private static List<Field> Fields(string path)
         {
             string text = File.ReadAllText(path, Encoding.UTF8);
             var doc = new XmlDocument();
             doc.LoadXml("<R>" + text.TrimStart('\uFEFF') + "</R>");
-            var o = new List<Field>();
-            var counters = new Dictionary<string, int>();
-            foreach (XmlNode top in doc.DocumentElement.ChildNodes)
+            var fields = new List<Field>();
+            var objectCounts = new Dictionary<string, int>();
+            foreach (XmlNode test in doc.DocumentElement.ChildNodes)
             {
-                if (!(top is XmlElement)) continue;
-                foreach (XmlNode grp in top.ChildNodes)
+                if (!(test is XmlElement)) continue;
+                foreach (XmlNode group in test.ChildNodes)
                 {
-                    if (!(grp is XmlElement)) continue;
-                    foreach (XmlNode obj in grp.ChildNodes)
+                    if (!(group is XmlElement)) continue;
+                    foreach (XmlNode obj in group.ChildNodes)
                     {
                         if (!(obj is XmlElement)) continue;
-                        string key = top.Name + "/" + obj.Name;
-                        int idx;
-                        counters.TryGetValue(key, out idx);
-                        counters[key] = idx + 1;
-                        foreach (XmlNode el in obj.ChildNodes)
+                        string key = test.Name + "/" + obj.Name;
+                        int objIndex;
+                        objectCounts.TryGetValue(key, out objIndex);
+                        objectCounts[key] = objIndex + 1;
+                        foreach (XmlNode node in obj.ChildNodes)
                         {
-                            var e = el as XmlElement;
-                            if (e == null) continue;
-                            foreach (XmlAttribute a in e.Attributes)
+                            var element = node as XmlElement;
+                            if (element == null) continue;
+                            foreach (XmlAttribute attr in element.Attributes)
                             {
-                                if (a.Name == "type" || a.Name == "arrType") continue;
-                                o.Add(new Field { Path = obj.Name + "[" + idx + "]." + e.Name + (a.Name == "val" ? "" : "@" + a.Name), Value = a.Value });
+                                if (attr.Name == "type" || attr.Name == "arrType") continue;
+                                fields.Add(new Field
+                                {
+                                    Path = obj.Name + "[" + objIndex + "]." + element.Name + (attr.Name == "val" ? "" : "@" + attr.Name),
+                                    Value = attr.Value
+                                });
                             }
                         }
                     }
                 }
             }
-            return o;
+            return fields;
         }
 
         private static bool IsIgnored(string path, HashSet<string> ignored)
@@ -108,75 +118,82 @@ namespace HyperqCompare
             return ignored.Contains(name);
         }
 
+        private static bool HasBom(byte[] bytes)
+        {
+            return bytes.Length >= Utf8Bom.Length && bytes.Take(Utf8Bom.Length).SequenceEqual(Utf8Bom);
+        }
+
         private static int Compare(string genPath, string refPath, HashSet<string> ignored)
         {
-            byte[] gb = File.ReadAllBytes(genPath), rb = File.ReadAllBytes(refPath);
-            bool gBom = gb.Length >= 3 && gb[0] == 0xEF && gb[1] == 0xBB && gb[2] == 0xBF;
-            bool rBom = rb.Length >= 3 && rb[0] == 0xEF && rb[1] == 0xBB && rb[2] == 0xBF;
-            string gt = Blank(Encoding.UTF8.GetString(gb), ignored), rt = Blank(Encoding.UTF8.GetString(rb), ignored);
-            bool textSame = gt == rt && gBom == rBom;
+            byte[] genBytes = File.ReadAllBytes(genPath), refBytes = File.ReadAllBytes(refPath);
+            bool genBom = HasBom(genBytes), refBom = HasBom(refBytes);
+            string genText = Blank(Encoding.UTF8.GetString(genBytes), ignored), refText = Blank(Encoding.UTF8.GetString(refBytes), ignored);
+            bool textSame = genText == refText && genBom == refBom;
 
-            List<Field> gf = Fields(genPath), rf = Fields(refPath);
-            var gd = gf.Where(f => !IsIgnored(f.Path, ignored)).ToDictionary(f => f.Path, f => f.Value);
-            var rd = rf.Where(f => !IsIgnored(f.Path, ignored)).ToDictionary(f => f.Path, f => f.Value);
-            var lines = new List<string>();
+            List<Field> genFields = Fields(genPath), refFields = Fields(refPath);
+            var genValues = genFields.Where(f => !IsIgnored(f.Path, ignored)).ToDictionary(f => f.Path, f => f.Value);
+            var refValues = refFields.Where(f => !IsIgnored(f.Path, ignored)).ToDictionary(f => f.Path, f => f.Value);
+            var report = new List<string>();
             int fieldDiffs = 0;
-            foreach (string p in rd.Keys.Union(gd.Keys))
+            foreach (string path in refValues.Keys.Union(genValues.Keys))
             {
-                string g, r;
-                bool hg = gd.TryGetValue(p, out g), hr = rd.TryGetValue(p, out r);
-                if (!hg) { lines.Add("  only in reference: " + p); fieldDiffs++; continue; }
-                if (!hr) { lines.Add("  only in generated: " + p); fieldDiffs++; continue; }
-                if (g == r) continue;
+                string genValue, refValue;
+                bool inGen = genValues.TryGetValue(path, out genValue), inRef = refValues.TryGetValue(path, out refValue);
+                if (!inGen) { report.Add("  only in reference: " + path); fieldDiffs++; continue; }
+                if (!inRef) { report.Add("  only in generated: " + path); fieldDiffs++; continue; }
+                if (genValue == refValue) continue;
                 fieldDiffs++;
-                string[] gtok = g.Split(' '), rtok = r.Split(' ');
-                if (gtok.Length == 1 && rtok.Length == 1)
+                string[] genTokens = genValue.Split(' '), refTokens = refValue.Split(' ');
+                if (genTokens.Length == 1 && refTokens.Length == 1)
                 {
-                    lines.Add(string.Format("  {0}: generated \"{1}\", reference \"{2}\"", p, Short(g), Short(r)));
+                    report.Add(string.Format("  {0}: generated \"{1}\", reference \"{2}\"", path, Short(genValue), Short(refValue)));
                     continue;
                 }
-                int n = Math.Max(gtok.Length, rtok.Length), bad = 0, first = -1;
+                int tokenCount = Math.Max(genTokens.Length, refTokens.Length), diffTokens = 0, firstDiff = -1;
                 double maxAbs = 0;
-                for (int i = 0; i < n; i++)
+                for (int i = 0; i < tokenCount; i++)
                 {
-                    string a = i < gtok.Length ? gtok[i] : "<none>", b = i < rtok.Length ? rtok[i] : "<none>";
-                    if (a == b) continue;
-                    bad++;
-                    if (first < 0) first = i;
-                    double x, y;
-                    if (double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out x)
-                        && double.TryParse(b, NumberStyles.Float, CultureInfo.InvariantCulture, out y) && !double.IsNaN(x) && !double.IsNaN(y))
-                        maxAbs = Math.Max(maxAbs, Math.Abs(x - y));
+                    string genToken = i < genTokens.Length ? genTokens[i] : Missing, refToken = i < refTokens.Length ? refTokens[i] : Missing;
+                    if (genToken == refToken) continue;
+                    diffTokens++;
+                    if (firstDiff < 0) firstDiff = i;
+                    double genNumber, refNumber;
+                    if (double.TryParse(genToken, NumberStyles.Float, CultureInfo.InvariantCulture, out genNumber)
+                        && double.TryParse(refToken, NumberStyles.Float, CultureInfo.InvariantCulture, out refNumber)
+                        && !double.IsNaN(genNumber) && !double.IsNaN(refNumber))
+                        maxAbs = Math.Max(maxAbs, Math.Abs(genNumber - refNumber));
                 }
-                lines.Add(string.Format(CultureInfo.InvariantCulture,
+                report.Add(string.Format(CultureInfo.InvariantCulture,
                     "  {0}: {1} of {2} tokens differ (lengths {3}/{4}); first at [{5}]: generated {6}, reference {7}; max |diff| {8:G6}",
-                    p, bad, n, gtok.Length, rtok.Length, first, first < gtok.Length ? gtok[first] : "<none>",
-                    first < rtok.Length ? rtok[first] : "<none>", maxAbs));
+                    path, diffTokens, tokenCount, genTokens.Length, refTokens.Length, firstDiff,
+                    firstDiff < genTokens.Length ? genTokens[firstDiff] : Missing,
+                    firstDiff < refTokens.Length ? refTokens[firstDiff] : Missing, maxAbs));
             }
             if (textSame && fieldDiffs == 0)
             {
                 Console.WriteLine("IDENTICAL  " + Path.GetFileName(genPath));
-                return 0;
+                return ExitIdentical;
             }
             Console.WriteLine(string.Format("DIFFERENT  {0}  (text {1}, BOM {2}/{3}, {4} field(s) differ)", Path.GetFileName(genPath),
-                textSame ? "same" : "differs", gBom ? "yes" : "no", rBom ? "yes" : "no", fieldDiffs));
-            if (!textSame && fieldDiffs == 0) Console.WriteLine("  " + FirstTextDiff(gt, rt));
-            foreach (string l in lines) Console.WriteLine(l);
-            return 1;
+                textSame ? "same" : "differs", genBom ? "yes" : "no", refBom ? "yes" : "no", fieldDiffs));
+            if (!textSame && fieldDiffs == 0) Console.WriteLine("  " + FirstTextDiff(genText, refText));
+            foreach (string line in report) Console.WriteLine(line);
+            return ExitDifferent;
         }
 
-        private static string FirstTextDiff(string a, string b)
+        private static string FirstTextDiff(string genText, string refText)
         {
-            int i = 0;
-            while (i < a.Length && i < b.Length && a[i] == b[i]) i++;
-            Func<string, string> ctx = s => s.Substring(Math.Max(0, i - 40), Math.Min(80, s.Length - Math.Max(0, i - 40)))
-                .Replace("\r", "\\r").Replace("\n", "\\n");
-            return string.Format("first text difference at char {0}: generated \"{1}\" / reference \"{2}\"", i, ctx(a), ctx(b));
+            int pos = 0;
+            while (pos < genText.Length && pos < refText.Length && genText[pos] == refText[pos]) pos++;
+            Func<string, string> context = s =>
+                s.Substring(Math.Max(0, pos - ContextChars), Math.Min(2 * ContextChars, s.Length - Math.Max(0, pos - ContextChars)))
+                 .Replace("\r", "\\r").Replace("\n", "\\n");
+            return string.Format("first text difference at char {0}: generated \"{1}\" / reference \"{2}\"", pos, context(genText), context(refText));
         }
 
         private static string Short(string s)
         {
-            return s.Length > 60 ? s.Substring(0, 60) + "…" : s;
+            return s.Length > MaxShownChars ? s.Substring(0, MaxShownChars) + "…" : s;
         }
     }
 }

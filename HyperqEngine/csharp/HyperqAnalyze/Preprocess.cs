@@ -10,6 +10,10 @@ namespace HyperqEngine
     /// </summary>
     internal sealed class Preprocess
     {
+        private const double SatShare = 0.99;          // 99 % of SatMax counts as saturated
+        private const double PowerLineLossRatio = 0.5;  // F145: SD after / before power-line removal below this
+        private const double MinUnsaturatedShare = 0.8; // a lead with fewer usable samples in a block is dropped
+
         public sealed class Block
         {
             public double[][] Det;     // [lead][hist + B]  UpdateHistory(1): for detection, alignment, classification
@@ -19,20 +23,20 @@ namespace HyperqEngine
 
         private readonly int _sampleRate, _plFreq, _plHarmonics, _plWindow, _baselineLen, _blockLength, _history;
         private readonly double _gain, _satMax;
-        private readonly bool _flag145;            // F145: clear a lead's block when power-line removal took out most of it
+        private readonly bool _clearOnPowerLineLoss;            // F145: clear a lead's block when power-line removal took out most of it
 
         public Preprocess(IDictionary<int, double> F)
         {
-            _sampleRate = (int)F[1];
-            _gain = F[4];
-            _satMax = F[5];
-            _plFreq = (int)F[3];
-            _plHarmonics = (int)F[87];
-            _plWindow = (int)F[101];
-            _baselineLen = (int)F[103];
-            _flag145 = F[145] != 0;
-            _blockLength = _sampleRate * 10;
-            _history = (int)F[144];
+            _sampleRate = (int)F[Param.SampleRate];
+            _gain = F[Param.Gain];
+            _satMax = F[Param.SatMax];
+            _plFreq = (int)F[Param.PowerLineFreq];
+            _plHarmonics = (int)F[Param.PowerLineHarmonics];
+            _plWindow = (int)F[Param.PowerLineWindow];
+            _baselineLen = (int)F[Param.BaselineMedianLength];
+            _clearOnPowerLineLoss = F[Param.ClearLeadOnPowerLineLoss] != 0;
+            _blockLength = _sampleRate * Units.BlockSeconds;
+            _history = (int)F[Param.History];
         }
 
         public int BlockLength { get { return _blockLength; } }
@@ -109,7 +113,7 @@ namespace HyperqEngine
                     Array.Copy(median, medianDelay, baseline[l], 0, sampleCount - medianDelay);
                 }
             }
-            double satThreshold = N.F(0.99 * N.F(_satMax));
+            double satThreshold = N.F(SatShare * N.F(_satMax));
             double[][] sinTables;
             double[][] cosTables = PowerlineTables(_sampleRate, _plFreq, _plHarmonics, _plWindow, out sinTables);
             int blockOffset = _sampleRate / 2;
@@ -146,7 +150,7 @@ namespace HyperqEngine
                     Arr.MeanStd(rawBlock, out meanAfter, out sdAfter);
                     double sdRatio = sdBefore != 0.0 ? sdAfter / sdBefore
                         : ((sdAfter == 0.0 || double.IsNaN(sdAfter)) ? double.NaN : double.PositiveInfinity);
-                    if ((_flag145 && sdRatio < 0.5) || unsaturated < 0.8 * blockLength)
+                    if ((_clearOnPowerLineLoss && sdRatio < PowerLineLossRatio) || unsaturated < MinUnsaturatedShare * blockLength)
                         for (int t = 0; t < blockLength; t++) sat[t] = 0;
                     blockSat[l] = sat;
                     rawBlocks[l] = rawBlock;
@@ -156,7 +160,7 @@ namespace HyperqEngine
                 for (int t = 0; t < blockLength; t++)
                 {
                     byte bothLimbOk = (byte)(blockSat[0][t] & blockSat[1][t]);
-                    for (int l = 2; l <= 5 && l < leadCount; l++) blockSat[l][t] &= bothLimbOk;
+                    for (int l = Leads.III; l <= Leads.AVF && l < leadCount; l++) blockSat[l][t] &= bothLimbOk;
                 }
                 for (int l = 0; l < leadCount; l++)
                 {

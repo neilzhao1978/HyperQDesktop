@@ -14,6 +14,10 @@ namespace HyperqEngine
     {
         public const double EnergyFactor = 1.0;
         private const int ChannelsInFile = 12;
+        private const float PoundsPerKg = 2.2046225f;
+        private const double FeetPerMetre = 3.28084, CmPerMetre = 100.0;
+        private const int MsPerSecond = 1000, SamplesPerSecond = 1000;
+        private const int RestTime = 150;                     // TestMetaData.REST_TIME
         private const int DeviceLeads = 8;
         private static readonly DateTime MinDate = new DateTime(1, 1, 1);
 
@@ -69,14 +73,14 @@ namespace HyperqEngine
         {
             double v;
             if (!FloatTryParse(text, out v)) return 0.0;
-            return unit.ToUpper() == "KG" ? v : N.F(v / (double)2.2046225f);
+            return unit.ToUpper() == "KG" ? v : N.F(v / (double)PoundsPerKg);
         }
 
         private static double GetHeight(string text, string unit)
         {
             double v;
             if (!FloatTryParse(text, out v)) return 0.0;
-            return unit.ToUpper() == "CM" ? v : N.F(N.F(v * 100.0) / 3.28084);
+            return unit.ToUpper() == "CM" ? v : N.F(N.F(v * CmPerMetre) / FeetPerMetre);
         }
 
         private static string ReadValueUntil(XmlTextReader r, string stop, string target)
@@ -200,7 +204,7 @@ namespace HyperqEngine
                     {
                         r.Read();
                         int v;
-                        offset = IntTryParse(r.Value, out v) ? v / 1000 : 0;
+                        offset = IntTryParse(r.Value, out v) ? v / MsPerSecond : 0;
                     }
                     if (nodeType != XmlNodeType.EndElement && Up(r) == "WAVEDATA")
                     {
@@ -238,7 +242,7 @@ namespace HyperqEngine
                     if (Up(r) == "EVENTDATA" && r.NodeType != XmlNodeType.EndElement)
                     {
                         ParseTestData(r, s);
-                        int sif = Math.Max(0, 0 - 150);
+                        int sif = Math.Max(0, 0 - RestTime);           // always 0: kept as the original computes it
                         s.EndTime = s.StartTime.AddSeconds(s.Offsets[s.Offsets.Count - 1] - sif);
                     }
                 }
@@ -260,7 +264,7 @@ namespace HyperqEngine
         {
             byte[] bytes = File.ReadAllBytes(path);
             int rawCount = bytes.Length / 2;
-            int start = Math.Max(0, startTimeInFile * 1000) * ChannelsInFile;
+            int start = Math.Max(0, startTimeInFile * SamplesPerSecond) * ChannelsInFile;
             int samples = (rawCount - start) / ChannelsInFile;
             int blocks = samples / EdanInput.ReadChunk;
             int sampleCount = blocks * EdanInput.ReadChunk;

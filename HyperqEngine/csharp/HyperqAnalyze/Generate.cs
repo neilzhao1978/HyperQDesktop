@@ -19,6 +19,9 @@ namespace HyperqEngine
 
     internal static class Leads
     {
+        public const int Count = 12;
+        public const int III = 2, AVF = 5;    // indices into Tags; III, aVR, aVL and aVF are derived from I and II
+        public const int LimbCount = 6;        // I to aVF; V1 to V6 follow
         public static readonly string[] Tags = { "I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6" };
     }
 
@@ -33,7 +36,7 @@ namespace HyperqEngine
         /// <summary>The age-corrected RAZ threshold for ICMIClassType: F221 for the young, falling to the RAZ threshold.</summary>
         private static double NewThreshold(double razThr, int age, IDictionary<int, double> F)
         {
-            double ageSlope = N.F(F[222]), youngThreshold = N.F(F[221]), ageOffset = 1.0;
+            double ageSlope = N.F(F[Param.RazAgeSlope]), youngThreshold = N.F(F[Param.RazYoungThreshold]), ageOffset = 1.0;
             double razThreshold = N.F(razThr);
             double expTerm = N.F(N.Exp(N.F(ageSlope * N.F(ageOffset - N.F(age)))));
             double threshold = N.F(youngThreshold - N.F(N.F(youngThreshold - razThreshold) / N.F(1.0 + expTerm)));
@@ -57,22 +60,22 @@ namespace HyperqEngine
             Dictionary<int, double> F0 = Fixtures.LoadFields(Fixtures.RestParams);
             Constants K = Fixtures.Constants(F0, false);
             var F = new Dictionary<int, double>(F0);
-            F[4] = energyFactor;
-            F[212] = N.F(razThr);
-            F[53] = N.F(history["maxQRS"]);
-            F[3] = N.F(history["PowerLine"]);
+            F[Param.Gain] = energyFactor;
+            F[Param.RazThreshold] = N.F(razThr);
+            F[Param.MaxQrsWidth] = N.F(history["maxQRS"]);
+            F[Param.PowerLineFreq] = N.F(history["PowerLine"]);
             Engine engine = Engine.Build(F, false, false);
-            int beatLength = (int)F[14];
-            var blockAvgs = new List<double[]>[12];       // per lead: each block's average beat
-            var beatCounts = new List<int>[12];           // per lead: beats in that average
-            for (int lead = 0; lead < 12; lead++) { blockAvgs[lead] = new List<double[]>(); beatCounts[lead] = new List<int>(); }
-            var longAve = new double[12][];
-            for (int lead = 0; lead < 12; lead++) longAve[lead] = new double[LongAveLen];
+            int beatLength = (int)F[Param.BeatLength];
+            var blockAvgs = new List<double[]>[Leads.Count];       // per lead: each block's average beat
+            var beatCounts = new List<int>[Leads.Count];           // per lead: beats in that average
+            for (int lead = 0; lead < Leads.Count; lead++) { blockAvgs[lead] = new List<double[]>(); beatCounts[lead] = new List<int>(); }
+            var longAve = new double[Leads.Count][];
+            for (int lead = 0; lead < Leads.Count; lead++) longAve[lead] = new double[LongAveLen];
             int roiConfirmed = 0, blocksSinceSample = 0, sampleCount = 0, blockCount = 0;
             foreach (BlockOut block in engine.Run(data))
             {
                 blockCount++;
-                for (int lead = 0; lead < 12; lead++)
+                for (int lead = 0; lead < Leads.Count; lead++)
                 {
                     if (block.HasSegs)
                     {
@@ -91,17 +94,17 @@ namespace HyperqEngine
                 if (roiConfirmed == 1 && blocksSinceSample >= RestAnalysisCount) { blocksSinceSample = 0; sampleCount++; }
                 blocksSinceSample++;
             }
-            int preR = (int)F[15];                        // samples before the R wave in an average beat
+            int preR = (int)F[Param.PreR];                        // samples before the R wave in an average beat
             int qrsPos1 = 0, qrsPos2 = 0;
             if (engine.Roi0 != 0 || engine.Roi1 != 0) { qrsPos1 = engine.Roi0 - preR; qrsPos2 = engine.Roi1 - preR; }
             var leadResults = new List<RestLeadResult>();
             if (blockCount > 0)
-                for (int lead = 0; lead < 12; lead++)
+                for (int lead = 0; lead < Leads.Count; lead++)
                 {
-                    double[] avgBeat = Icmi.BuildAvgSignal(blockAvgs[lead], beatCounts[lead], beatLength, Math.Min((int)F[41], 59));
+                    double[] avgBeat = Icmi.BuildAvgSignal(blockAvgs[lead], beatCounts[lead], beatLength, Math.Min((int)F[Param.AverageBBlocks], BuildLeadData.MaxWindowBlocks));
                     leadResults.Add(Icmi.CalcLead(avgBeat, engine.Roi0, engine.Roi1, F, K));
                 }
-            int edgeTrim = (int)F[208];
+            int edgeTrim = (int)F[Param.EnvelopeTrimMs];
             int envStart = engine.Roi0 + edgeTrim - 1, envLen = engine.Roi1 - engine.Roi0 + 1 - edgeTrim * 2;
             var hfAll = new List<double>();
             var envAll = new List<double>();
@@ -132,7 +135,7 @@ namespace HyperqEngine
             g.Set("AnalysisTestInfo.QRSPos2", N.Int(qrsPos2));
             g.Set("RestHQData.ECGHFData", Generated.Tokens(hfAll));
             g.Set("RestHQData.EnvelopeData", Generated.Tokens(envAll));
-            g.Set("RestHQData.RAZData", Enumerable.Repeat("0", 12 * HfDataLen));
+            g.Set("RestHQData.RAZData", Enumerable.Repeat("0", Leads.Count * HfDataLen));
             g.Set("RestHQData.NumOfSamples", N.Int(sampleCount));
             g.Set("RestHQData.ICMIRelData", Generated.Tokens(razPerLead));
             g.Set("RestHQData.ICMIAbsData", Generated.Tokens(leadResults.Select(r => r.Abs)));
@@ -156,25 +159,31 @@ namespace HyperqEngine
         private const int MaxDataLen = 360;
         private const int MapDataSize = 22500;
         private const int BlocksPerObject = 30;
+        private const int MaxPlausibleAge = 150;      // an older age is taken as unknown (MPHR = 220)
 
+        // StressTestHistory value → the engine parameter it feeds (BSPAppSettings.SetPropertyToEngine).
         private static readonly KeyValuePair<string, int>[] HistoryToParam =
         {
-            new KeyValuePair<string, int>("OnSet", 51), new KeyValuePair<string, int>("OffSet", 52),
-            new KeyValuePair<string, int>("MaxQRS", 53), new KeyValuePair<string, int>("RelReduction", 62),
-            new KeyValuePair<string, int>("AbsReduction", 63), new KeyValuePair<string, int>("MinPosLeads", 64),
-            new KeyValuePair<string, int>("MinValidLeads", 66), new KeyValuePair<string, int>("PowerLineFilter", 3)
+            new KeyValuePair<string, int>("OnSet", Param.TimeFrameStartShift),
+            new KeyValuePair<string, int>("OffSet", Param.TimeFrameEndShift),
+            new KeyValuePair<string, int>("MaxQRS", Param.MaxQrsWidth),
+            new KeyValuePair<string, int>("RelReduction", Param.MinRelReduction),
+            new KeyValuePair<string, int>("AbsReduction", Param.MinAbsReduction),
+            new KeyValuePair<string, int>("MinPosLeads", Param.MinPositiveLeadsStress),
+            new KeyValuePair<string, int>("MinValidLeads", Param.MinValidLeadsStress),
+            new KeyValuePair<string, int>("PowerLineFilter", Param.PowerLineFreq)
         };
 
         public static Dictionary<int, double> StressParams(IDictionary<string, double> history, double energyFactor)
         {
             Dictionary<int, double> F = Fixtures.LoadFields(Fixtures.StressParams);
-            F[4] = energyFactor;
+            F[Param.Gain] = energyFactor;
             foreach (var kv in HistoryToParam)
             {
                 double v;
                 if (history.TryGetValue(kv.Key, out v)) F[kv.Value] = v;
             }
-            F[67] = 1.0;
+            F[Param.AdjLowHrAlg] = 1.0;
             return F;
         }
 
@@ -184,28 +193,28 @@ namespace HyperqEngine
             Dictionary<int, double> F = StressParams(history, energyFactor);
             Constants K = Fixtures.Constants(F, true);
             Engine engine = Engine.Build(F, true, true);
-            int beatLength = (int)F[14];
-            int preR = (int)F[15];                        // samples before the R wave in an average beat
-            var blockAvgs = new List<double[]>[12];       // per lead: each block's average beat
-            var beatCounts = new List<int>[12];           // per lead: beats in that average
-            for (int lead = 0; lead < 12; lead++) { blockAvgs[lead] = new List<double[]>(); beatCounts[lead] = new List<int>(); }
+            int beatLength = (int)F[Param.BeatLength];
+            int preR = (int)F[Param.PreR];                        // samples before the R wave in an average beat
+            var blockAvgs = new List<double[]>[Leads.Count];       // per lead: each block's average beat
+            var beatCounts = new List<int>[Leads.Count];           // per lead: beats in that average
+            for (int lead = 0; lead < Leads.Count; lead++) { blockAvgs[lead] = new List<double[]>(); beatCounts[lead] = new List<int>(); }
             var hrList = new List<double>();
             var noisyList = new List<double>();
-            var longAve = new double[12][];
-            for (int lead = 0; lead < 12; lead++) longAve[lead] = new double[LongAveLen];
-            int mapRowShift = (int)Math.Floor(F[41] / 2.0);   // a block's HQ envelope is drawn this many rows back
+            var longAve = new double[Leads.Count][];
+            for (int lead = 0; lead < Leads.Count; lead++) longAve[lead] = new double[LongAveLen];
+            int mapRowShift = (int)Math.Floor(F[Param.AverageBBlocks] / 2.0);   // a block's HQ envelope is drawn this many rows back
             int mapRowWidth = 1;                              // samples per map row = the QRS window width, once known
-            var hqMaps = new double[12][];
-            for (int lead = 0; lead < 12; lead++) hqMaps[lead] = Arr.Filled(MapDataSize, double.NaN);
-            var hqBuf = new double[12][];
-            for (int lead = 0; lead < 12; lead++) hqBuf[lead] = new double[HqBufLen];
+            var hqMaps = new double[Leads.Count][];
+            for (int lead = 0; lead < Leads.Count; lead++) hqMaps[lead] = Arr.Filled(MapDataSize, double.NaN);
+            var hqBuf = new double[Leads.Count][];
+            for (int lead = 0; lead < Leads.Count; lead++) hqBuf[lead] = new double[HqBufLen];
             bool qrsReady = false;
             int[] qrs = { 0, 0 };
             int blockCount = 0;
             foreach (BlockOut block in engine.Run(data))
             {
                 int blockIndex = block.Block;
-                for (int lead = 0; lead < 12; lead++)
+                for (int lead = 0; lead < Leads.Count; lead++)
                 {
                     if (block.HasSegs)
                     {
@@ -223,7 +232,7 @@ namespace HyperqEngine
                 noisyList.Add(block.HasSegs ? block.NoisyHr : 0.0);
                 if (block.HasHq)
                 {
-                    for (int lead = 0; lead < 12; lead++)
+                    for (int lead = 0; lead < Leads.Count; lead++)
                     {
                         double[] hq = block.Hq[lead];
                         if (hq != null && hq.Length > 0) Array.Copy(hq, hqBuf[lead], Math.Min(hq.Length, HqBufLen));
@@ -235,7 +244,7 @@ namespace HyperqEngine
                 if (mapRowWidth > 1)
                 {
                     int mapRow = blockIndex - mapRowShift;
-                    for (int lead = 0; lead < 12; lead++)
+                    for (int lead = 0; lead < Leads.Count; lead++)
                     {
                         double[] map = hqMaps[lead];
                         for (int i = 0; i < mapRowWidth; i++)
@@ -260,9 +269,9 @@ namespace HyperqEngine
             int paddedBlockCount = (blockCount + BlocksPerObject - 1) / BlocksPerObject * BlocksPerObject;
             int roiStart = qrs[0] < 0 ? qrs[0] + preR : qrs[0];
             int roiEnd = qrs[0] < 0 ? qrs[1] + preR : qrs[1];
-            var rms = new double[12][];
-            var noise = new double[12][];
-            for (int lead = 0; lead < 12; lead++)
+            var rms = new double[Leads.Count][];
+            var noise = new double[Leads.Count][];
+            for (int lead = 0; lead < Leads.Count; lead++)
             {
                 var leadAvgs = new List<double[]>(blockAvgs[lead]);
                 var leadCounts = new List<int>(beatCounts[lead]);
@@ -277,22 +286,21 @@ namespace HyperqEngine
 
             // LeadResultHandler (from_trends)
             int ageUsed = Math.Max(0, age);
-            if (ageUsed > 150) ageUsed = 0;
+            if (ageUsed > MaxPlausibleAge) ageUsed = 0;
             var rcq = new Rcq(F);
-            rcq.Recalc(rms, noise, hrIn, qrs, startStress, startRecovery, 220 - ageUsed);
+            rcq.Recalc(rms, noise, hrIn, qrs, startStress, startRecovery, Units.MphrBase - ageUsed);
             code = rcq.Code;
             status = (int[])rcq.Status.Clone();
-            var signalQuality = new double[12];
-            for (int lead = 0; lead < 12; lead++)
+            var signalQuality = new double[Leads.Count];
+            for (int lead = 0; lead < Leads.Count; lead++)
             {
                 int nanCount = rms[lead].Count(double.IsNaN);
                 double quality = (double)(float)((double)1.0f - (double)(float)((double)(float)nanCount / (double)(float)sampleCount));
                 signalQuality[lead] = N.RoundHalfEven2(quality);
             }
-            double[] relPercent = rcq.Rel.Select(v => double.IsNaN(v) ? 0.0 : N.F(N.F(v) * 100.0)).ToArray();
+            double[] relPercent = rcq.Rel.Select(v => double.IsNaN(v) ? 0.0 : N.F(N.F(v) * Units.Percent)).ToArray();
 
-            // Lead index 5 = aVF.
-            ExerciseEcg exercise = ExerciseEcg.Calculate(blockAvgs[5], beatCounts[5], hrList, startStress, startRecovery);
+                        ExerciseEcg exercise = ExerciseEcg.Calculate(blockAvgs[Leads.AVF], beatCounts[Leads.AVF], hrList, startStress, startRecovery);
 
             var g = new Generated();
             g.Set("AnalysisTestInfo.QRSPos1", N.Int(qrs[0]));
@@ -300,7 +308,7 @@ namespace HyperqEngine
             g.Set("HQTrend.ValData", Generated.Tokens(Interleave(rms, MaxDataLen)));
             g.Set("HQTrend.NoiseLevelData", Generated.Tokens(Interleave(noise, MaxDataLen)));
             g.Set("HQTrend.NumOfSamples", N.Int(sampleCount));
-            for (int lead = 0; lead < 12; lead++) g.Set("HQTrend.MapData" + Leads.Tags[lead], Generated.Tokens(hqMaps[lead]));
+            for (int lead = 0; lead < Leads.Count; lead++) g.Set("HQTrend.MapData" + Leads.Tags[lead], Generated.Tokens(hqMaps[lead]));
             g.Set("HQTrend.MapDataNumSamples", N.Int(blockCount));
             g.Set("HRTrend.NumOfSamples", N.Int(sampleCount));
             g.Set("HRTrend.ValData", Generated.Tokens(PadNaN(hrList.Select(v => v == 0 ? double.NaN : v), MaxDataLen)));
@@ -320,9 +328,9 @@ namespace HyperqEngine
         /// <summary>[lead][time] → one array ordered time by time, 12 leads per time point, <paramref name="capacityRows"/> rows.</summary>
         private static double[] Interleave(double[][] perLead, int capacityRows)
         {
-            var interleaved = new double[12 * capacityRows];
+            var interleaved = new double[Leads.Count * capacityRows];
             for (int lead = 0; lead < perLead.Length; lead++)
-                for (int i = 0; i < perLead[lead].Length; i++) interleaved[i * 12 + lead] = perLead[lead][i];
+                for (int i = 0; i < perLead[lead].Length; i++) interleaved[i * Leads.Count + lead] = perLead[lead][i];
             return interleaved;
         }
 
@@ -345,6 +353,10 @@ namespace HyperqEngine
     /// </summary>
     internal sealed class ExerciseEcg
     {
+        private const int BlocksPerObject = 30;       // the trend buffers grow in steps of 30 blocks
+        private const int PeakBlocks = 5;             // Intra: the blocks around the peak HR averaged
+        private const int MinRecoveryBlocks = 3;      // Post: recovery blocks needed
+        private const float MinPlausibleHr = 40.0f, MaxPlausibleHr = 220.0f;   // bpm
         private const int TemplateLength = 500;
         private const int MaxDataLen = 360;
         public double[] Pre = new double[TemplateLength], Intra = new double[TemplateLength], Post = new double[TemplateLength];
@@ -352,7 +364,7 @@ namespace HyperqEngine
         public static ExerciseEcg Calculate(List<double[]> leadAvgs, List<int> leadCounts, List<double> hr, int startStress, int startRecovery)
         {
             int blockCount = leadCounts.Count;
-            int paddedBlockCount = (blockCount + 29) / 30 * 30;
+            int paddedBlockCount = (blockCount + BlocksPerObject - 1) / BlocksPerObject * BlocksPerObject;
             var templates = new List<float[]>();
             foreach (double[] blockAvg in leadAvgs)
             {
@@ -387,17 +399,17 @@ namespace HyperqEngine
             };
             try
             {
-                double[] avg = average(Enumerable.Range(0, Math.Max(0, N.PyRound(startStress / 10.0))));
+                double[] avg = average(Enumerable.Range(0, Math.Max(0, N.PyRound(1.0 * startStress / Units.BlockSeconds))));
                 if (avg != null) result.Pre = avg;
                 int hrCount = hrValues.Length;
                 float peakHr = hrValues[0];
                 int peakBlock = 0;
                 for (int i = 0; i < hrCount; i++)
                     if (!float.IsNaN(hrValues[i]) && hrValues[i] > peakHr) { peakHr = hrValues[i]; peakBlock = i; }
-                avg = average(Enumerable.Range(peakBlock - 2, 5));
+                avg = average(Enumerable.Range(peakBlock - PeakBlocks / 2, PeakBlocks));
                 if (avg != null) result.Intra = avg;
-                int recoveryBlock = Math.Max(0, N.PyRound(startRecovery / 10.0));
-                if (hrCount - recoveryBlock < 3) return result;
+                int recoveryBlock = Math.Max(0, N.PyRound(1.0 * startRecovery / Units.BlockSeconds));
+                if (hrCount - recoveryBlock < MinRecoveryBlocks) return result;
                 if (recoveryBlock >= hrCount) throw new IndexOutOfRangeException();
                 // The original picks the last block in recovery with a plausible HR (40-220), not the lowest: once
                 // postHr holds a number the comparison is always true (and if the recovery-start HR is NaN, no
@@ -407,7 +419,7 @@ namespace HyperqEngine
                 for (int i = recoveryBlock + 1; i < hrCount; i++)
                 {
                     float h = hrValues[i];
-                    if (!float.IsNaN(h) && 40.0 <= h && h <= 220.0 && recoveryBlock != 0 && (!float.IsNaN(postHr) || h < postHr))
+                    if (!float.IsNaN(h) && MinPlausibleHr <= h && h <= MaxPlausibleHr && recoveryBlock != 0 && (!float.IsNaN(postHr) || h < postHr))
                     {
                         postHr = h;
                         postBlock = i;

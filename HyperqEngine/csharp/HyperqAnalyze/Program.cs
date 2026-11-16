@@ -74,7 +74,7 @@ Options (for validation against _bsp files written with other site settings):
         {
             var F = Fixtures.LoadFields(Fixtures.RestParams);
             double[] computedNum, computedDen, dumpedNum, dumpedDen;
-            Filters.BuildIir((int)F[200], F[201] / (int)F[1], 0.0, 1, out computedNum, out computedDen);
+            Filters.BuildIir((int)F[Param.HilbertLowPassOrder], F[Param.HilbertLowPassHz] / (int)F[Param.SampleRate], 0.0, Filters.IirLowPass, out computedNum, out computedDen);
             if (!Fixtures.DumpedHilbert(out dumpedNum, out dumpedDen)) { Console.WriteLine("no dumped Hilbert coefficients"); return 1; }
             int differences = 0;
             for (int i = 0; i < Math.Min(computedNum.Length, dumpedNum.Length); i++)

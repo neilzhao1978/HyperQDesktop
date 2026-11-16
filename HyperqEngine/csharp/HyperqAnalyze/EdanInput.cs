@@ -38,6 +38,13 @@ namespace HyperqEngine
         public const double EnergyFactor = 0.1575;           // EdanECGInterface → DAQDevice.EnergyFactor
         public const int ReadChunk = 10000;                   // DAQDevice.RefreshBufferSize
         private const int RestTime = 150;                     // EdanMetaData.REST_TIME
+        private const int MeasuredLeads = 8;                  // I, II, V1-V6 in the file
+        private const int DerivedLeads = 4;                   // III, aVR, aVL, aVF
+        private const int ChestLeads = 6;                     // V1-V6
+        private const float SatValue = 32767.0f, SatShare = 0.99f;   // int16 full scale; 99 % of it is saturated
+        private const int TimestampLength = 14;
+        private const int MaxIntDigits = 15;                  // longer digit runs are parsed as a double
+        private const string CodeTag = "<code", CodeAttr = "code=\"";
 
         private static readonly string[] Codes =
         {
@@ -84,7 +91,7 @@ namespace HyperqEngine
 
         private static DateTime? Hl7Time(string v)
         {
-            if (v == null || v.Length != 14) return null;
+            if (v == null || v.Length != TimestampLength) return null;   // yyyyMMddHHmmss
             return new DateTime(int.Parse(v.Substring(0, 4), CultureInfo.InvariantCulture), int.Parse(v.Substring(4, 2), CultureInfo.InvariantCulture),
                 int.Parse(v.Substring(6, 2), CultureInfo.InvariantCulture), int.Parse(v.Substring(8, 2), CultureInfo.InvariantCulture),
                 int.Parse(v.Substring(10, 2), CultureInfo.InvariantCulture), int.Parse(v.Substring(12, 2), CultureInfo.InvariantCulture));
@@ -228,7 +235,7 @@ namespace HyperqEngine
         {
             if (end == null) return int.MinValue;             // EndTime = DateTime.MinValue → (int) overflows on x86
             double s = (end.Value - start).TotalSeconds;
-            return (s >= -2147483648.0 && s < 2147483648.0) ? (int)s : int.MinValue;
+            return (s >= (double)int.MinValue && s < -(double)int.MinValue) ? (int)s : int.MinValue;
         }
 
         /// <summary>app: the original analyzer that reads the file, "Rest" or "Stress".</summary>
@@ -286,7 +293,7 @@ namespace HyperqEngine
             string text = File.ReadAllText(path, new UTF8Encoding(false, false));
             int stop = text.IndexOf("<derivation", StringComparison.Ordinal);
             if (stop >= 0) text = text.Substring(0, stop);
-            var leads = new float[8][];
+            var leads = new float[MeasuredLeads][];
             int pos = 0;
             while (true)
             {
@@ -311,7 +318,7 @@ namespace HyperqEngine
                 pos = seqEnd + "</sequence>".Length;
             }
             var missing = new List<string>();
-            for (int i = 0; i < 8; i++) if (leads[i] == null) missing.Add(Codes[i]);
+            for (int i = 0; i < MeasuredLeads; i++) if (leads[i] == null) missing.Add(Codes[i]);
             if (missing.Count > 0) throw new InvalidDataException("XML is missing leads: " + string.Join(", ", missing));
             return leads;
         }
@@ -336,25 +343,25 @@ namespace HyperqEngine
             int i = from;
             while (true)
             {
-                i = text.IndexOf("<code", i, StringComparison.Ordinal);
+                i = text.IndexOf(CodeTag, i, StringComparison.Ordinal);
                 if (i < 0 || i >= to) return null;
                 int gt = text.IndexOf('>', i);
                 if (gt < 0) gt = text.Length;
                 // [^>]* is greedy: the last `code="..."` with a word boundary before the next '>' wins
-                string inner = text.Substring(i + 5, gt - (i + 5));
+                string inner = text.Substring(i + CodeTag.Length, gt - (i + CodeTag.Length));
                 string found = null;
                 int j = 0;
                 while (true)
                 {
-                    j = inner.IndexOf("code=\"", j, StringComparison.Ordinal);
+                    j = inner.IndexOf(CodeAttr, j, StringComparison.Ordinal);
                     if (j < 0) break;
                     bool boundary = j > 0 && !(char.IsLetterOrDigit(inner[j - 1]) || inner[j - 1] == '_');   // j == 0 follows the 'e' of "<code"
-                    int q = inner.IndexOf('"', j + 6);
-                    if (boundary && q > j + 6) found = inner.Substring(j + 6, q - (j + 6));
-                    j += 6;
+                    int q = inner.IndexOf('"', j + CodeAttr.Length);
+                    if (boundary && q > j + CodeAttr.Length) found = inner.Substring(j + CodeAttr.Length, q - (j + CodeAttr.Length));
+                    j += CodeAttr.Length;
                 }
                 if (found != null) return found;
-                i += 5;
+                i += CodeTag.Length;
             }
         }
 
@@ -383,7 +390,7 @@ namespace HyperqEngine
             for (int k = i; k < e; k++)
             {
                 char c = text[k];
-                if (c < '0' || c > '9' || k - i > 15) { isInt = false; break; }
+                if (c < '0' || c > '9' || k - i > MaxIntDigits) { isInt = false; break; }
                 v = v * 10 + (c - '0');
             }
             if (isInt) return (float)(neg ? -v : v);
@@ -395,14 +402,14 @@ namespace HyperqEngine
         public static float[][] Transform(float[][] measured, bool stress)
         {
             int total = measured[0].Length;
-            for (int l = 1; l < 8; l++) total = Math.Min(total, measured[l].Length);
+            for (int l = 1; l < MeasuredLeads; l++) total = Math.Min(total, measured[l].Length);
             int sampleCount = (stress ? (total - 1) / ReadChunk : total / ReadChunk) * ReadChunk;
             if (sampleCount < 0) sampleCount = 0;
-            float satValue = 32767.0f;
-            double satLimit = (double)(float)((double)0.99f * satValue);
+            float satValue = SatValue;
+            double satLimit = (double)(float)((double)SatShare * satValue);
             // I, II, then III, aVR, aVL, aVF from I and II (weightI x I + weightII x II), then V1-V6.
-            var leads = new float[12][];
-            for (int l = 0; l < 12; l++) leads[l] = new float[sampleCount];
+            var leads = new float[Leads.Count][];
+            for (int l = 0; l < Leads.Count; l++) leads[l] = new float[sampleCount];
             float[] I = measured[0], II = measured[1];
             float[] weightI = { -1.0f, -0.5f, 1.0f, -0.5f };
             float[] weightII = { 1.0f, -0.5f, -0.5f, 1.0f };
@@ -411,13 +418,13 @@ namespace HyperqEngine
                 leads[0][t] = I[t];
                 leads[1][t] = II[t];
                 bool saturated = Math.Abs((double)I[t]) >= satLimit || Math.Abs((double)II[t]) >= satLimit;
-                for (int k = 0; k < 4; k++)
+                for (int k = 0; k < DerivedLeads; k++)
                 {
                     float partI = (float)((double)weightI[k] * I[t]);
                     float partII = (float)((double)weightII[k] * II[t]);
-                    leads[2 + k][t] = saturated ? satValue : (float)((double)partI + partII);
+                    leads[Leads.III + k][t] = saturated ? satValue : (float)((double)partI + partII);
                 }
-                for (int l = 0; l < 6; l++) leads[6 + l][t] = measured[2 + l][t];
+                for (int l = 0; l < ChestLeads; l++) leads[Leads.LimbCount + l][t] = measured[2 + l][t];
             }
             return leads;
         }

@@ -6,6 +6,8 @@ namespace HyperqEngine
     /// <summary><c>XCorr</c> helpers (Python: align.sum_xy / max_correlation / comp_correlation).</summary>
     internal static class XCorr
     {
+        public const double MinNorm = 1e-08;   // below this the signals are flat: no correlation
+
         public static double SumXY(double[] x, double[] y, int n)
         {
             double sum = 0.0;
@@ -21,7 +23,7 @@ namespace HyperqEngine
             int corrLength = 2 * n - 1;
             double norm = N.F(Math.Sqrt(energyX * energyY) / (corrLength + 1) * corrLength);
             bestIndex = 0;
-            if (norm < 1e-08) return 0.0;
+            if (norm < MinNorm) return 0.0;
             double best = 0.0;
             int i = shift;
             while (i < n)
@@ -55,7 +57,7 @@ namespace HyperqEngine
             double energyX = SumXY(X, X, lx);
             double energyY = SumXY(Y, Y, ly);
             double norm = N.F(Math.Sqrt(energyX * energyY) / (lcorr + 1) * lcorr);
-            if (norm < 1e-08) return null;
+            if (norm < MinNorm) return null;
             var values = new List<double>(lcorr);
             int count = 0;
             int i = ly + minDist;
@@ -108,6 +110,12 @@ namespace HyperqEngine
     /// </summary>
     internal sealed class PeakAlignment
     {
+        private const int TemplateCount = 100;      // aligned beats summed in the template
+        private const int FirstBeatCount = 10;      // the first beat: the last 10 candidates are compared ...
+        private const int FirstBeatMatches = 8;     // ... and at least 8 must match
+        private const int FitPoints = 5;            // points of the parabola fit around the correlation peak
+        private const double PowerLineToleranceHz = 10.0;   // a "first beat" whose peaks repeat this close to the power line is rejected
+
         public readonly AlignParams P;
         private readonly int qrsLength, halfQrs, corrLength;
         private readonly double[][] templates;
@@ -119,8 +127,8 @@ namespace HyperqEngine
         private double[] filtered;
         private int dataLength;
         // 5-point parabola fit around the correlation peak (FineAlignment): offsets and weights.
-        private readonly int[] fitOffsets = new int[5];
-        private readonly double[] fitNumWeights = new double[5], fitDenWeights = new double[5];
+        private readonly int[] fitOffsets = new int[FitPoints];
+        private readonly double[] fitNumWeights = new double[FitPoints], fitDenWeights = new double[FitPoints];
 
         public PeakAlignment(AlignParams p)
         {
@@ -128,25 +136,25 @@ namespace HyperqEngine
             qrsLength = p.QrsLen;
             halfQrs = (qrsLength - 1) / 2;
             corrLength = 2 * qrsLength - 1;
-            templates = new double[100][];
-            for (int i = 0; i < 100; i++) templates[i] = new double[qrsLength];
+            templates = new double[TemplateCount][];
+            for (int i = 0; i < TemplateCount; i++) templates[i] = new double[qrsLength];
             templateSum = new double[qrsLength];
             qrs = new double[qrsLength];
             corr = new double[corrLength];
             double sumV2 = 0.0, sumV4 = 0.0;
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < FitPoints; i++)
             {
-                double offset = N.F(1.0 * (i - 2));
+                double offset = N.F(1.0 * (i - FitPoints / 2));
                 sumV2 = N.F(sumV2 + offset * offset);
                 sumV4 = N.F(sumV4 + offset * offset * offset * offset);
             }
-            double fitScale = N.F((5.0 * sumV4 - sumV2 * sumV2) / sumV2);
-            for (int i = 0; i < 5; i++)
+            double fitScale = N.F((FitPoints * sumV4 - sumV2 * sumV2) / sumV2);
+            for (int i = 0; i < FitPoints; i++)
             {
-                double offset = N.F(1.0 * (i - 2));
+                double offset = N.F(1.0 * (i - FitPoints / 2));
                 fitOffsets[i] = (int)offset;
                 fitNumWeights[i] = N.F(fitScale * offset);
-                fitDenWeights[i] = N.F(2.0 * (5.0 * (offset * offset) - sumV2));
+                fitDenWeights[i] = N.F(2.0 * (FitPoints * (offset * offset) - sumV2));
             }
         }
 
@@ -180,7 +188,7 @@ namespace HyperqEngine
             for (int j = 1; j < peaks.Count; j++)
                 meanSpacing = N.F(meanSpacing + N.F(1.0 * (peaks[j] - peaks[j - 1]) / (peaks.Count - 1)));
             double peakFrequency = meanSpacing != 0.0 ? N.F(1.0 * P.SampleRate / meanSpacing) : double.PositiveInfinity;
-            if (peaks.Count + 2 > (int)(1.0 * qrsLength * P.PlFreq / P.SampleRate) && Math.Abs(peakFrequency - P.PlFreq) < 10.0) return false;
+            if (peaks.Count + 2 > (int)(1.0 * qrsLength * P.PlFreq / P.SampleRate) && Math.Abs(peakFrequency - P.PlFreq) < PowerLineToleranceHz) return false;
             return true;
         }
 
@@ -197,14 +205,14 @@ namespace HyperqEngine
             // Re-centre the beat on its largest deflection.
             if (!GetQrs(sat, rWave + extremePos - halfQrs)) return false;
             rWave = rWave + extremePos - halfQrs;
-            templates[count % 10] = (double[])qrs.Clone();
+            templates[count % FirstBeatCount] = (double[])qrs.Clone();
             count++;
-            if (count >= 10)
+            if (count >= FirstBeatCount)
             {
                 int matches = 0;
-                for (int i = 0; i < 10; i++)
+                for (int i = 0; i < FirstBeatCount; i++)
                     if (XCorr.MaxCorrelation(templates[i], qrs, qrsLength) > P.ThrFirst) matches++;
-                if (matches >= 8 && CheckFirst())
+                if (matches >= FirstBeatMatches && CheckFirst())
                 {
                     templates[0] = (double[])qrs.Clone();
                     return true;
@@ -230,10 +238,10 @@ namespace HyperqEngine
         public void SetFirst(byte[] sat, int rWave)
         {
             GetQrs(sat, rWave);
-            for (int i = 0; i < 100; i++) templates[i] = (double[])qrs.Clone();
-            double hundred = N.F(100.0);
+            for (int i = 0; i < TemplateCount; i++) templates[i] = (double[])qrs.Clone();
+            double templateCountF = N.F(TemplateCount);
             templateSum = new double[qrsLength];
-            for (int i = 0; i < qrsLength; i++) templateSum[i] = N.F(hundred * qrs[i]);
+            for (int i = 0; i < qrsLength; i++) templateSum[i] = N.F(templateCountF * qrs[i]);
             count = 1;
         }
 
@@ -248,7 +256,7 @@ namespace HyperqEngine
         {
             if (!P.Fine) return 0.0;
             double num = 0.0, den = 0.0;
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < FitPoints; i++)
             {
                 int j = peak + fitOffsets[i];
                 num = N.F(num + fitNumWeights[i] * PyIndex(corrValues, j));
@@ -278,7 +286,7 @@ namespace HyperqEngine
 
         public void UpdateTemplate(byte[] sat, int rWave, double correction)
         {
-            count %= 100;
+            count %= TemplateCount;
             if (!GetQrs(sat, rWave)) return;
             if (P.Fine) qrs = Filters.FineAlign(qrs, correction);
             double corrValue = XCorr.MaxCorrelation(templateSum, qrs, qrsLength);
@@ -290,7 +298,7 @@ namespace HyperqEngine
                 var newSum = new double[qrsLength];
                 for (int i = 0; i < qrsLength; i++) newSum[i] = N.F(templateSum[i] + qrs[i] - oldest[i]);
                 templateSum = newSum;
-                count = (count + 1) % 100;
+                count = (count + 1) % TemplateCount;
             }
         }
     }
@@ -298,11 +306,14 @@ namespace HyperqEngine
     /// <summary><c>BspAlgorithm.AlignComplexes</c> state.</summary>
     internal sealed class AlignState
     {
-        public PeakAlignment[] Aligners;          // one per alignment lead (5)
+        private const int MinFirstBeatLeads = 3;  // alignment leads that must agree on the first beat
+        public const int AlignLeadCount = 5;      // leads used for alignment (AlignParams.Leads)
+        public const int CorrRingSize = 1000;     // beats remembered in CorrRing
+        public PeakAlignment[] Aligners;          // one per alignment lead
         public bool First;                        // the first beat has been found
         public int Total;
         public int Head;
-        public readonly double[] CorrRing = new double[1000];
+        public readonly double[] CorrRing = new double[CorrRingSize];
 
         /// <summary>Rewrites rWaves in place and returns the Aligned flags.</summary>
         public int[] AlignComplexes(double[][] bufs, byte[][] sats, int[] rWaves)
@@ -322,7 +333,7 @@ namespace HyperqEngine
                         int rWave = rWaves[j];
                         if (Aligners[i].DetectFirst(sats[p.Leads[i]], ref rWave)) { posSum += rWave; foundLeads++; }
                     }
-                    if (foundLeads >= 3)
+                    if (foundLeads >= MinFirstBeatLeads)
                     {
                         int meanPos = (int)((double)posSum / foundLeads);
                         First = true;
@@ -347,7 +358,7 @@ namespace HyperqEngine
                 int bestLead;
                 Arr.MaxArr(values, out bestValue, out bestLead);
                 rWaves[j] = positions[bestLead];
-                int slot = (Head + j) % 1000;
+                int slot = (Head + j) % CorrRingSize;
                 if (bestValue > p.AlignedThr)
                 {
                     aligned[j] = 1;

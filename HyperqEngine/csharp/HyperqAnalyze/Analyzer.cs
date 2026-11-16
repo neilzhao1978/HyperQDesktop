@@ -60,6 +60,8 @@ namespace HyperqEngine
     /// <summary>Stress report conclusion &lt;HQSummary&gt; (HyperQAnalysisCli.HQSummaryBuilder.Build; Python: analyze/summary.py).</summary>
     internal static class Summary
     {
+        private const int MinPostureLeads = 4;            // leads with a posture change before the summary says so
+
         private static readonly Dictionary<string, string> En = new Dictionary<string, string>
         {
             { "LabelHyperQPositive", "Significant HyperQ Changes" },
@@ -79,33 +81,36 @@ namespace HyperqEngine
             { "NoisyLeads", " Noisy " },
         };
 
-        public static void Build(int t, int[] status, out string title, out string description)
+        public static void Build(int code, int[] status, out string title, out string description)
         {
             Dictionary<string, string> T = En;
-            int noisy = status.Count(s => s == -1);
-            int posture = status.Count(s => s == -2);
+            int noisy = status.Count(s => s == LeadStatus.Noisy);
+            int posture = status.Count(s => s == LeadStatus.PostureChange);
             string lines = "";
-            if (t == 8 || t == 9 || t == 10 || t == 11 || t == 14 || t == 15)
-                title = t == 11 ? T["LabelHyperQPositive"] : t == 10 ? T["LabelHyperQNegative"]
-                      : t == 15 ? T["LabelHyperQNegative2"] : T["HyperQSummaryNotAvailable"];
-            else if (t == 12)
+            if (code == ResultCode.NotAvailable8 || code == ResultCode.NotAvailable9 || code == ResultCode.Negative
+                || code == ResultCode.Positive || code == ResultCode.NotAvailable14 || code == ResultCode.NegativeViewData)
+                title = code == ResultCode.Positive ? T["LabelHyperQPositive"] : code == ResultCode.Negative ? T["LabelHyperQNegative"]
+                      : code == ResultCode.NegativeViewData ? T["LabelHyperQNegative2"] : T["HyperQSummaryNotAvailable"];
+            else if (code == ResultCode.Equivocal)
             {
                 title = T["HyperQInconclusive"];
                 lines += T["SummaryEquivocal"] + "   \n";
             }
-            else if (t == 3 || t == 4)
+            else if (code == ResultCode.RestTooShort || code == ResultCode.RecoveryTooShort)
             {
                 title = T["HyperQSummaryNotAvailable"];
-                lines += (t == 3 ? T["SummaryRestECG"] : T["SummaryRecoveryECG"]) + "   \n";
+                lines += (code == ResultCode.RestTooShort ? T["SummaryRestECG"] : T["SummaryRecoveryECG"]) + "   \n";
             }
-            else if (t == 1 || t == 2 || t == 5 || t == 6 || t == 7 || t == 13)
+            else if (code == ResultCode.QrsTooWide || code == ResultCode.HrRiseTooLow || code == ResultCode.InvalidTimes
+                     || code == ResultCode.ExerciseTooShort || code == ResultCode.PoorSignal || code == ResultCode.NoTimeFrame)
             {
                 title = T["HyperQNotAvailable"];
-                string key = t == 1 ? "SummaryQRS" : t == 2 ? "SummaryHR" : t == 7 ? "SummaryECGInsufficient" : "SummaryInvalidTime";
+                string key = code == ResultCode.QrsTooWide ? "SummaryQRS" : code == ResultCode.HrRiseTooLow ? "SummaryHR"
+                           : code == ResultCode.PoorSignal ? "SummaryECGInsufficient" : "SummaryInvalidTime";
                 lines += T[key] + "   \n";
             }
             else title = "";
-            if (posture >= 4) lines += T["SummaryPostureChange"] + "\n";
+            if (posture >= MinPostureLeads) lines += T["SummaryPostureChange"] + "\n";
             bool hasText = lines.Trim() != "";
             if (noisy > 0 || posture > 0) lines += (noisy + posture).ToString(CultureInfo.InvariantCulture) + T["NoisyLeads"];
             description = hasText ? lines.Split('\n')[0].Trim() : null;
@@ -205,8 +210,8 @@ namespace HyperqEngine
 
         private static DataObject[] LeadResults(Generated g, string[] props, DateTime now)
         {
-            var leadObjects = new DataObject[12];
-            for (int i = 0; i < 12; i++)
+            var leadObjects = new DataObject[Leads.Count];
+            for (int i = 0; i < Leads.Count; i++)
             {
                 List<Elem> e = BspDocument.Common(now, now);
                 e.Add(new Elem("Name", "String", Leads.Tags[i]));

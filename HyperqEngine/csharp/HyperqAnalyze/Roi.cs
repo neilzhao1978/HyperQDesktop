@@ -20,13 +20,13 @@ namespace HyperqEngine
 
         public static RoiParams FromFields(IDictionary<int, double> F, double[] num, double[] den)
         {
-            int sampleRate = (int)F[1];
-            Func<int, int> ms = k => (int)((double)((int)F[k] * sampleRate) * 1.0 / 1000.0);
+            int sampleRate = (int)F[Param.SampleRate];
+            Func<int, int> ms = k => (int)((double)((int)F[k] * sampleRate) * 1.0 / Units.MsPerSecond);
             return new RoiParams
             {
-                BeatLength = (int)F[14], SampleRate = sampleRate, OnsetLevelPct = (int)F[150], OffsetLevelPct = (int)F[151],
-                OnsetMargin = ms(152), OffsetMargin = ms(153), SmoothWidth = ms(154), HeadSkip = ms(155), TailSkip = ms(156),
-                PreR = (int)F[15], Num = num, Den = den
+                BeatLength = (int)F[Param.BeatLength], SampleRate = sampleRate, OnsetLevelPct = (int)F[Param.OnsetLevelPct], OffsetLevelPct = (int)F[Param.OffsetLevelPct],
+                OnsetMargin = ms(Param.OnsetMarginMs), OffsetMargin = ms(Param.OffsetMarginMs), SmoothWidth = ms(Param.SlopeSmoothMs), HeadSkip = ms(Param.HeadSkipMs), TailSkip = ms(Param.TailSkipMs),
+                PreR = (int)F[Param.PreR], Num = num, Den = den
             };
         }
     }
@@ -34,6 +34,11 @@ namespace HyperqEngine
     /// <summary><c>QRSMarkers.GetLeadROI / GetGlobalROI</c> (Python: pyhq.exact.roi).</summary>
     internal static class Roi
     {
+        private const double DitherShare = 0.025;     // dither = 2.5 % of the slope's SD
+        private const double QuietFactor = 1.25;      // quiet = slope below 1.25 x its mean between the minima
+        private const int BelowLevelRun = 3;          // samples in a row at or below the onset/offset level
+        private const int AgreeSamples = 15;          // GetGlobalROI: two lead onsets (offsets) this close agree
+
         /// <summary>
         /// The QRS window [qrsStart, qrsEnd] of one average beat: the steepest point of the smoothed absolute slope,
         /// then where the slope falls back to a set level on each side.
@@ -47,7 +52,7 @@ namespace HyperqEngine
             double mean0, sd;
             Arr.MeanStd(slope, out mean0, out sd);
             // A small alternating dither on the skipped head and tail, then the absolute first difference.
-            double dither = N.F(0.025 * sd);
+            double dither = N.F(DitherShare * sd);
             for (int i = 0; i < p.HeadSkip; i++) slope[i] = N.F(slope[i] + dither * -1.0 * (double)(i % 2 * 2 - 1));
             for (int j = length - p.TailSkip; j < length; j++) slope[j] = N.F(slope[j] + dither * -1.0 * (double)(j % 2 * 2 - 1));
             for (int k = 0; k < length - 1; k++) slope[k] = Math.Abs(N.F(slope[k + 1] - slope[k]));
@@ -83,18 +88,18 @@ namespace HyperqEngine
             }
             int leftQuiet = leftMinPos;
             int l = leftMinPos;
-            while (l < peakPos && !(smoothed[l] >= quietMean * 1.25)) { leftQuiet = l; l++; }
+            while (l < peakPos && !(smoothed[l] >= quietMean * QuietFactor)) { leftQuiet = l; l++; }
             int rightQuiet = rightMinPos;
             int r = rightMinPos;
-            while (r > peakPos && !(smoothed[r] >= quietMean * 1.25)) { rightQuiet = r; r--; }
-            double onsetLevel = N.F(leftMinValue + (peakValue - leftMinValue) * (double)p.OnsetLevelPct / 100.0);
-            double offsetLevel = N.F(rightMinValue + (peakValue - rightMinValue) * (double)p.OffsetLevelPct / 100.0);
+            while (r > peakPos && !(smoothed[r] >= quietMean * QuietFactor)) { rightQuiet = r; r--; }
+            double onsetLevel = N.F(leftMinValue + (peakValue - leftMinValue) * (double)p.OnsetLevelPct / Units.Percent);
+            double offsetLevel = N.F(rightMinValue + (peakValue - rightMinValue) * (double)p.OffsetLevelPct / Units.Percent);
             int onset = 0;
-            for (int i = p.HeadSkip - halfSmooth + 2; i < leftQuiet; i++)
+            for (int i = p.HeadSkip - halfSmooth + (BelowLevelRun - 1); i < leftQuiet; i++)
                 if (smoothed[i] <= onsetLevel && smoothed[i - 1] <= onsetLevel && smoothed[i - 2] <= onsetLevel) onset = i;
             if (onset != 0) onset = onset - p.OnsetMargin + halfSmooth;
             int offset = 0;
-            for (int i = length - p.TailSkip + halfSmooth - 3; i > rightQuiet; i--)
+            for (int i = length - p.TailSkip + halfSmooth - BelowLevelRun; i > rightQuiet; i--)
                 if (smoothed[i] <= offsetLevel && smoothed[i + 1] <= offsetLevel && smoothed[i + 2] <= offsetLevel) offset = i;
             if (offset != 0) offset += p.OffsetMargin - halfSmooth;
             if (onset <= 0 || onset >= peakPos) onset = 0;
@@ -119,13 +124,13 @@ namespace HyperqEngine
             qrsStart = 0; qrsEnd = 0;
             if (count == 0) return false;
             int j = 0;
-            while (j < count - 1 && onsets[j + 1] - onsets[j] > 15) j++;
+            while (j < count - 1 && onsets[j + 1] - onsets[j] > AgreeSamples) j++;
             if (j >= count - 1)
                 throw new InvalidOperationException(string.Format(
                     "UB-1 QRSMarkers.GetGlobalROI: no pair of {0} valid lead onsets within 15 samples; the engine reads uninitialised memory", count));
             qrsStart = onsets[j];
             j = count - 1;
-            while (j > 0 && offsets[j] - offsets[j - 1] > 15) j--;
+            while (j > 0 && offsets[j] - offsets[j - 1] > AgreeSamples) j--;
             qrsEnd = offsets[j];
             return true;
         }

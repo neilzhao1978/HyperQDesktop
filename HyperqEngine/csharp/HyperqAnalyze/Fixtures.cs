@@ -65,13 +65,13 @@ namespace HyperqEngine
             var num = new double[coefCount];
             var den = new double[coefCount];
             for (int i = 0; i < coefCount; i++) { num[i] = values["num|" + i]; den[i] = values["den|" + i]; }
-            var leads = new int[5];
-            for (int i = 0; i < 5; i++) leads[i] = (int)values["mem|alignLead" + i];
-            int sampleRate = (int)F[1];
+            var leads = new int[AlignState.AlignLeadCount];
+            for (int i = 0; i < AlignState.AlignLeadCount; i++) leads[i] = (int)values["mem|alignLead" + i];
+            int sampleRate = (int)F[Param.SampleRate];
             return new AlignParams
             {
-                SampleRate = sampleRate, PlFreq = (int)F[3], History = (int)F[144], QrsLen = (int)F[84] + 1, ThrFirst = F[12],
-                ThrUpdate = F[20], Fine = F[190] != 0, AlignedThr = F[12], Leads = leads, Num = num, Den = den
+                SampleRate = sampleRate, PlFreq = (int)F[Param.PowerLineFreq], History = (int)F[Param.History], QrsLen = (int)F[Param.QrsCompareLength] + 1, ThrFirst = F[Param.MinBeatCorr],
+                ThrUpdate = F[Param.TemplateUpdateCorr], Fine = F[Param.FineAlign] != 0, AlignedThr = F[Param.MinBeatCorr], Leads = leads, Num = num, Den = den
             };
         }
 
@@ -112,7 +112,7 @@ namespace HyperqEngine
             };
             double[] hilNum, hilDen;
             if (tables.ContainsKey("hil_num")) { hilNum = vector("hil_num"); hilDen = vector("hil_den"); }
-            else Filters.BuildIir((int)F[200], F[201] / (int)F[1], 0.0, 1, out hilNum, out hilDen);
+            else Filters.BuildIir((int)F[Param.HilbertLowPassOrder], F[Param.HilbertLowPassHz] / (int)F[Param.SampleRate], 0.0, Filters.IirLowPass, out hilNum, out hilDen);
             double[] hqWeight = vector("A558");
             for (int i = 0; i < hqWeight.Length; i++) hqWeight[i] = N.F(hqWeight[i]);
             return new Constants { FftCos = vector("I2"), FftSin = vector("I3"), HqWeight = hqWeight, EnvFir = vector("env"), HilNum = hilNum, HilDen = hilDen };

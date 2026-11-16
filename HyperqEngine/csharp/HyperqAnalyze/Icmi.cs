@@ -106,6 +106,9 @@ namespace HyperqEngine
     /// <summary>ICMI path: HF filter, Hilbert envelope, EstimateRAZ, Rest CalcICMI and GetDiag (Python: pyhq.exact.icmi).</summary>
     internal static class Icmi
     {
+        // UB-7: past the HF buffer the original reads this many zero samples, then NaN (its heap layout).
+        private const int Ub7ZeroCount = 12;
+
         /// <summary><c>Math&lt;float&gt;.Sort</c>: Hoare quicksort (pivot in the middle), optionally permuting order.</summary>
         public static void EngineSort(double[] arr, int[] order)
         {
@@ -336,7 +339,7 @@ namespace HyperqEngine
             {
                 double v;
                 if (i < hfLength) v = hf[i];
-                else if (i - hfLength < 12) v = 0.0;
+                else if (i - hfLength < Ub7ZeroCount) v = 0.0;
                 else v = double.NaN;
                 sumSq = N.F(sumSq + v * v);
             }
@@ -350,11 +353,11 @@ namespace HyperqEngine
         public static double[] BuildAvgSignal(List<double[]> blockAvgs, List<int> beatCounts, int beatLength, int window)
         {
             int blockCount = blockAvgs.Count;
-            var ring = new double[60][];
-            for (int i = 0; i < 60; i++) ring[i] = new double[beatLength];
+            var ring = new double[BuildLeadData.RingBlocks][];
+            for (int i = 0; i < BuildLeadData.RingBlocks; i++) ring[i] = new double[beatLength];
             var windowSum = new double[beatLength];
-            var hasBeats = new int[60];
-            var ringBeats = new int[60];
+            var hasBeats = new int[BuildLeadData.RingBlocks];
+            var ringBeats = new int[BuildLeadData.RingBlocks];
             int storeIndex = blockCount / 2 - 1;
             int halfCount = (int)Math.Floor(blockCount / 2.0);
             int target = N.Mod(storeIndex + halfCount, blockCount);   // the block whose output lands in store[storeIndex]
@@ -362,7 +365,7 @@ namespace HyperqEngine
             double[] result = null;
             for (int block = 0; block <= target; block++)
             {
-                int slot = block % 60;
+                int slot = block % BuildLeadData.RingBlocks;
                 int beats = beatCounts[block];
                 hasBeats[slot] = beats > 0 ? 1 : 0;
                 ringBeats[slot] = beats;
@@ -370,14 +373,14 @@ namespace HyperqEngine
                 var weighted = new double[beatLength];
                 for (int i = 0; i < beatLength; i++) weighted[i] = N.F(blockAvgs[block][i] * beatsF);
                 ring[slot] = weighted;
-                int leavingSlot = (slot - window + 60) % 60;
+                int leavingSlot = (slot - window + BuildLeadData.RingBlocks) % BuildLeadData.RingBlocks;
                 for (int j = 0; j < beatLength; j++) windowSum[j] = N.F(windowSum[j] + ring[slot][j] - ring[leavingSlot][j]);
                 if (block == target)
                 {
                     int windowBeats = 0;
                     for (int i = 0; i < window; i++)
                     {
-                        int s = N.Mod(block - i + 60, 60);
+                        int s = N.Mod(block - i + BuildLeadData.RingBlocks, BuildLeadData.RingBlocks);
                         if (hasBeats[s] > 0) windowBeats += ringBeats[s];
                     }
                     double windowBeatsF = N.F(windowBeats);
@@ -396,30 +399,30 @@ namespace HyperqEngine
             double[] hf = HfFilter(avgBeat, K);
             double roiSumSq = 0.0;
             for (int i = roiStart; i < roiEnd; i++) roiSumSq = N.F(roiSumSq + hf[i] * hf[i]);
-            int tailLength = (int)F[86], tailGap = (int)F[88];
+            int tailLength = (int)F[Param.TailLength], tailGap = (int)F[Param.TailGap];
             double tailSumSq = TailSumSq(hf, roiEnd, tailLength, tailGap);
             double roiRms = N.F(Math.Sqrt(1.0 * roiSumSq / (roiEnd - roiStart)));
             double tailRms = N.F(Math.Sqrt(1.0 * tailSumSq / tailLength));
-            int edgeTrim = (int)F[208];
-            if (edgeTrim != 0) edgeTrim *= (int)(F[1] / 1000.0);
+            int edgeTrim = (int)F[Param.EnvelopeTrimMs];
+            if (edgeTrim != 0) edgeTrim *= (int)(F[Param.SampleRate] / 1000.0);
             int envStart = roiStart + edgeTrim - 1;
             int envLength = roiEnd - roiStart + 1 - edgeTrim * 2;
             double[] envelope = HilbertAbs(hf, K);
             double[] envelopeInRoi = Arr.Slice(envelope, envStart, envStart + envLength);
             double absRaz;
-            double relRaz = EstimateRaz(envelopeInRoi, F[219], F[202] != 0, false, out absRaz);
+            double relRaz = EstimateRaz(envelopeInRoi, F[Param.MinRazPeakRatio], F[Param.RazUseEdges] != 0, false, out absRaz);
             double snr = tailRms != 0.0 ? N.F(roiRms / tailRms) : double.PositiveInfinity;
             // F193 / F203: max tail noise; F204: min signal-to-noise; F205: min HF RMS.
-            bool valid = tailRms < F[193] && snr > F[204] && roiRms > F[205];
+            bool valid = tailRms < F[Param.MaxTailNoise] && snr > F[Param.MinRoiSnr] && roiRms > F[Param.MinRoiRms];
             result.RoiRms = roiRms;
             result.Tail = tailRms;
             result.Hf = hf;
             result.Env = envelope;
             if (!valid) return result;
             result.Valid = true;
-            bool reliable = tailRms < F[203] && N.F(roiRms / tailRms) > F[204] && roiRms >= F[205] && !double.IsNaN(relRaz);
+            bool reliable = tailRms < F[Param.MaxReliableTailNoise] && N.F(roiRms / tailRms) > F[Param.MinRoiSnr] && roiRms >= F[Param.MinRoiRms] && !double.IsNaN(relRaz);
             if (!reliable) return result;
-            result.RelPct = N.F(100.0 * relRaz);
+            result.RelPct = N.F(Units.Percent * relRaz);
             result.Abs = absRaz;
             result.Noise = tailRms;
             return result;
@@ -431,8 +434,8 @@ namespace HyperqEngine
         /// </summary>
         public static int GetDiag(double[] razPerLead, int roiStart, int roiEnd, int age, IDictionary<int, double> F)
         {
-            int ageCenter = (int)F[220], youngThreshold = (int)F[221], ageSlope = (int)F[222];
-            double threshold = N.F(youngThreshold - (N.F(youngThreshold) - N.F(F[212])) / (1.0 + N.Exp(-ageSlope * (age - ageCenter))));
+            int ageCenter = (int)F[Param.RazAgeCenter], youngThreshold = (int)F[Param.RazYoungThreshold], ageSlope = (int)F[Param.RazAgeSlope];
+            double threshold = N.F(youngThreshold - (N.F(youngThreshold) - N.F(F[Param.RazThreshold])) / (1.0 + N.Exp(-ageSlope * (age - ageCenter))));
             int positiveLeads = 0, validLeads = 0;
             foreach (double raz in razPerLead)
             {
@@ -441,11 +444,11 @@ namespace HyperqEngine
                 if (raz >= threshold) positiveLeads++;
             }
             int qrsWidth = roiEnd - roiStart + 1;
-            if (qrsWidth > (int)F[53]) return 1;                 // QRS too wide
-            if (positiveLeads >= (int)F[214]) return 11;         // positive
-            if (validLeads < (int)F[216]) return 7;              // too few valid leads
-            if (positiveLeads > (int)F[215]) return 12;          // equivocal
-            return 10;                                            // negative
+            if (qrsWidth > (int)F[Param.MaxQrsWidth]) return ResultCode.QrsTooWide;
+            if (positiveLeads >= (int)F[Param.MinPositiveLeads]) return ResultCode.Positive;
+            if (validLeads < (int)F[Param.MinValidLeads]) return ResultCode.PoorSignal;
+            if (positiveLeads > (int)F[Param.MaxPositiveForNegative]) return ResultCode.Equivocal;
+            return ResultCode.Negative;
         }
     }
 }

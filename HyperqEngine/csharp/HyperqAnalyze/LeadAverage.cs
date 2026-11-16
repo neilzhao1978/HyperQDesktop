@@ -37,19 +37,21 @@ namespace HyperqEngine
     /// <summary><c>BuildLeadData</c> segment averaging, 60-block ring (Python: leadavg.BuildLeadData).</summary>
     internal sealed class BuildLeadData
     {
+        public const int RingBlocks = 60;                         // block averages kept
+        public const int MaxWindowBlocks = RingBlocks - 1;        // longest running average
         private readonly AvgParams p;
-        private readonly double[][] ring = new double[60][];       // per block: sum of its averaged beats
-        private readonly double[][] longRing = new double[60][];   // per block: average of its long beats
+        private readonly double[][] ring = new double[RingBlocks][];       // per block: sum of its averaged beats
+        private readonly double[][] longRing = new double[RingBlocks][];   // per block: average of its long beats
         private readonly double[] sumA, sumB, sumL;                // running sums over the last WinA / WinB blocks
-        private readonly int[] blockOk = new int[60];
-        private readonly int[] blockBeats = new int[60];
+        private readonly int[] blockOk = new int[RingBlocks];
+        private readonly int[] blockBeats = new int[RingBlocks];
         private double lastBaseline;
         private int lastRw;
 
         public BuildLeadData(AvgParams prm)
         {
             p = prm;
-            for (int i = 0; i < 60; i++) { ring[i] = new double[p.BeatLength]; longRing[i] = new double[p.LongLen]; }
+            for (int i = 0; i < RingBlocks; i++) { ring[i] = new double[p.BeatLength]; longRing[i] = new double[p.LongLen]; }
             sumA = new double[p.BeatLength];
             sumB = new double[p.BeatLength];
             sumL = new double[p.LongLen];
@@ -127,7 +129,7 @@ namespace HyperqEngine
         /// <summary><c>BuildSegmentFromECG</c>: returns the number of beats averaged in this block.</summary>
         public int Build(double[] ecgIn, byte[] sat, int[] rWavesRaw, int[] correlatedLeads, double[] corr, double[] correction, int block)
         {
-            int slot = block % 60;
+            int slot = block % RingBlocks;
             int length = ecgIn.Length;
             var rWaves = new int[rWavesRaw.Length];
             for (int i = 0; i < rWaves.Length; i++) rWaves[i] = N.Mod(rWavesRaw[i], length);
@@ -176,8 +178,8 @@ namespace HyperqEngine
                 for (int k = 0; k < p.LongLen; k++) longSum[k] = N.F(longSum[k] / longBeatsF);
             }
             else longRing[slot] = new double[p.LongLen];
-            int leavingA = (slot - p.WinA + 60) % 60;
-            int leavingB = (slot - p.WinB + 60) % 60;
+            int leavingA = (slot - p.WinA + RingBlocks) % RingBlocks;
+            int leavingB = (slot - p.WinB + RingBlocks) % RingBlocks;
             for (int k = 0; k < p.BeatLength; k++)
             {
                 sumA[k] = N.F(sumA[k] + ring[slot][k] - ring[leavingA][k]);
@@ -194,7 +196,7 @@ namespace HyperqEngine
             int blocksA = 0, beatsA = 0;
             for (int i = 0; i < p.WinA; i++)
             {
-                int slot = N.Mod(block - i + 60, 60);
+                int slot = N.Mod(block - i + RingBlocks, RingBlocks);
                 if (blockOk[slot] > 0) { beatsA += blockBeats[slot]; blocksA++; }
             }
             if (blocksA < p.MinA)
@@ -215,7 +217,7 @@ namespace HyperqEngine
             int blocksB = 0, beatsB = 0;
             for (int i = 0; i < p.WinB; i++)
             {
-                int slot = N.Mod(block - i + 60, 60);
+                int slot = N.Mod(block - i + RingBlocks, RingBlocks);
                 if (blockOk[slot] > 0) { beatsB += blockBeats[slot]; blocksB++; }
             }
             if (blocksB < p.MinB)
@@ -230,7 +232,7 @@ namespace HyperqEngine
                 result.AvgB = new double[p.BeatLength];
                 for (int k = 0; k < p.BeatLength; k++) result.AvgB[k] = N.F(sumB[k] / beatsF);
             }
-            int current = block % 60;
+            int current = block % RingBlocks;
             if (blockOk[current] == 0)
             {
                 result.Cur = new double[p.BeatLength];

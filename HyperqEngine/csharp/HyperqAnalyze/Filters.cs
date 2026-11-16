@@ -8,6 +8,13 @@ namespace HyperqEngine
     /// </summary>
     internal static class Filters
     {
+        private const int EdgeFactor = 3;             // filtfilt extends each end by 3 x (taps - 1) samples
+        public const int IirLowPass = 1, IirBandPass = 2, IirHighPass = 3, IirBandStop = 4;   // BuildIir kinds
+        private const double HammingA = 0.54, HammingB = 0.46;
+        // FineAlign: a 512-tap low-pass (cut-off 1/160 of the sample rate) split into 64 phases of 8 taps.
+        private const int InterpTaps = 512, InterpPhases = 64, InterpTapsPerPhase = 8;
+        private const double InterpCutoff = 1.0 / 160.0;
+
         // ------------------------------------------------------------------ filtfilt
         //
         // Zero-phase filtering as the engine does it: the signal is extended at both ends by its point reflection
@@ -146,8 +153,8 @@ namespace HyperqEngine
         {
             int taps = num.Length;
             int length = x.Length;
-            if (length < 3 * (taps - 1) * 2 || taps < 2) return (double[])x.Clone();
-            int edgeLen = 3 * (taps - 1);
+            if (length < EdgeFactor * (taps - 1) * 2 || taps < 2) return (double[])x.Clone();
+            int edgeLen = EdgeFactor * (taps - 1);
             var inputRing = new double[taps];
             var edge = new double[Math.Max(edgeLen, taps)];
             var work = new double[Math.Max(edgeLen, taps)];
@@ -252,19 +259,19 @@ namespace HyperqEngine
             C zero = new C(0.0, 0.0);
             int poleCount = poles.Length;
             int zeroCount;
-            if (kind == 1)
+            if (kind == IirLowPass)
             {
                 for (int i = 0; i < poleCount; i++) poles[i] = Mul(poles[i], warped1);
                 zeroCount = 0;
             }
-            else if (kind == 3)
+            else if (kind == IirHighPass)
             {
                 for (int i = 0; i < poleCount; i++) poles[i] = Div(warped1, poles[i]);
                 zeros = new C[poleCount];
                 for (int i = 0; i < poleCount; i++) zeros[i] = zero;
                 zeroCount = poleCount;
             }
-            else if (kind == 2)
+            else if (kind == IirBandPass)
             {
                 C centre = Sqrt(Mul(warped1, warped2));
                 C bandwidth = Sub(warped2, warped1);
@@ -283,7 +290,7 @@ namespace HyperqEngine
                 for (int i = 0; i < poleCount; i++) zeros[i] = zero;
                 zeroCount = poleCount;
             }
-            else if (kind == 4)
+            else if (kind == IirBandStop)
             {
                 C centre = Sqrt(Mul(warped1, warped2));
                 C bandwidth = Sub(warped2, warped1);
@@ -314,11 +321,11 @@ namespace HyperqEngine
             C[] denPoly = Expand(zPoles, degree);
             // Gain at DC (low-pass, band-stop), Nyquist (high-pass) or the band centre (band-pass).
             double gain = 1.0;
-            if (kind == 1 || kind == 4)
+            if (kind == IirLowPass || kind == IirBandStop)
                 gain = CAbs(Div(ZTrans(numPoly, degree, new C(1.0, 0.0)), ZTrans(denPoly, degree, new C(1.0, 0.0))));
-            else if (kind == 3)
+            else if (kind == IirHighPass)
                 gain = CAbs(Div(ZTrans(numPoly, degree, new C(-1.0, 0.0)), ZTrans(denPoly, degree, new C(-1.0, 0.0))));
-            else if (kind == 2)
+            else if (kind == IirBandPass)
             {
                 C z = CExp(new C(0.0, Math.PI * (freq1 + freq2)));
                 gain = CAbs(Div(ZTrans(numPoly, degree, z), ZTrans(denPoly, degree, z)));
@@ -350,7 +357,7 @@ namespace HyperqEngine
             for (int i = 0; i < half + odd; i++)
             {
                 double t = N.F(1.0 * i + (double)((1 - odd) / 2));
-                double v = N.F(0.54 + 0.46 * N.Cos(Math.PI * 2.0 * t / (length - 1)));
+                double v = N.F(HammingA + HammingB * N.Cos(Math.PI * 2.0 * t / (length - 1)));
                 window[half + i] = v;
                 window[half - i - (1 - odd)] = v;
             }
@@ -400,14 +407,14 @@ namespace HyperqEngine
         {
             if (_interp == null)
             {
-                double[] prototype = BuildFir(512, 0.0, 1.0 / 160.0);
-                var matrix = new double[64][];
-                for (int i = 0; i < 64; i++)
+                double[] prototype = BuildFir(InterpTaps, 0.0, InterpCutoff);
+                var matrix = new double[InterpPhases][];
+                for (int i = 0; i < InterpPhases; i++)
                 {
                     double phaseSum = 0.0;
-                    for (int j = 0; j < 8; j++) phaseSum += prototype[j * 64 + i];
-                    matrix[i] = new double[8];
-                    for (int j = 0; j < 8; j++) matrix[i][j] = prototype[j * 64 + i] / phaseSum;
+                    for (int j = 0; j < InterpTapsPerPhase; j++) phaseSum += prototype[j * InterpPhases + i];
+                    matrix[i] = new double[InterpTapsPerPhase];
+                    for (int j = 0; j < InterpTapsPerPhase; j++) matrix[i][j] = prototype[j * InterpPhases + i] / phaseSum;
                 }
                 _interp = matrix;
             }
@@ -446,10 +453,10 @@ namespace HyperqEngine
         {
             int length = qrs.Length;
             int wholeShift = (int)Math.Floor(correction);
-            double fraction64 = (correction - N.F(wholeShift)) * 64.0;
+            double fraction64 = (correction - N.F(wholeShift)) * InterpPhases;
             int phaseStep = fraction64 > 0.0 ? (int)Math.Floor(fraction64) : (int)Math.Ceiling(fraction64);
-            int phase = 64 - phaseStep - 1;
-            double[] shifted = FirNoPhase(InterpMatrix()[N.Mod(phase, 64)], qrs);
+            int phase = InterpPhases - phaseStep - 1;
+            double[] shifted = FirNoPhase(InterpMatrix()[N.Mod(phase, InterpPhases)], qrs);
             if (wholeShift < 0)
             {
                 var delayed = (double[])qrs.Clone();

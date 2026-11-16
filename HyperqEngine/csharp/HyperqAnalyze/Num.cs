@@ -14,6 +14,14 @@ namespace HyperqEngine
     /// </summary>
     internal static class N
     {
+        // IEEE-754 double layout.
+        private const int MantissaBits = 52, ExponentBias = 1023, Precision = 53, MinNormalExponent = -1022;
+        private const long MantissaMask = 0xFFFFFFFFFFFFFL;
+        private const int ExponentMask = 0x7FF;
+        private const int Hundredths = 100;             // RoundHalfEven2 rounds to 2 decimals
+        private const int ScaleStep = 1000;             // Scale multiplies by 2^e in steps that cannot overflow
+        private const int BitsPerByte = 8;
+
         public const double NaN = double.NaN;
 
         /// <summary>double → float32 → double.</summary>
@@ -59,7 +67,7 @@ namespace HyperqEngine
         /// <summary>Python <c>int(x)</c> for a double (truncation); NaN/inf give int.MinValue like x86 (int)double.</summary>
         public static int Trunc(double x)
         {
-            if (double.IsNaN(x) || double.IsInfinity(x) || x >= 2147483648.0 || x <= -2147483649.0) return int.MinValue;
+            if (double.IsNaN(x) || double.IsInfinity(x) || x >= -(double)int.MinValue || x <= (double)int.MinValue - 1.0) return int.MinValue;
             return (int)x;
         }
 
@@ -75,18 +83,18 @@ namespace HyperqEngine
             if (double.IsNaN(x) || double.IsInfinity(x) || x == 0.0) return x;
             long bits = BitConverter.DoubleToInt64Bits(x);
             bool neg = bits < 0;
-            int exp = (int)((bits >> 52) & 0x7FF);
-            long man = bits & 0xFFFFFFFFFFFFFL;
-            if (exp == 0) exp = 1; else man |= 1L << 52;
-            exp -= 1075;                                     // |x| = man * 2^exp
-            BigInteger num = new BigInteger(man) * 100;
+            int exp = (int)((bits >> MantissaBits) & ExponentMask);
+            long man = bits & MantissaMask;
+            if (exp == 0) exp = 1; else man |= 1L << MantissaBits;
+            exp -= ExponentBias + MantissaBits;                                     // |x| = man * 2^exp
+            BigInteger num = new BigInteger(man) * Hundredths;
             BigInteger den = BigInteger.One;
             if (exp >= 0) num <<= exp; else den <<= -exp;
             BigInteger rem;
             BigInteger q = BigInteger.DivRem(num, den, out rem);
             int c = (rem * 2).CompareTo(den);
             if (c > 0 || (c == 0 && !q.IsEven)) q += 1;
-            double r = (double)q / 100.0;
+            double r = (double)q / Hundredths;
             return neg ? -r : r;
         }
 
@@ -132,15 +140,15 @@ namespace HyperqEngine
         private static double RatioToDouble(BigInteger num, BigInteger den)
         {
             // quotient with 54 or 55 significant bits, then round to 53 (half to even, with sticky bit)
-            int shift = 54 - (BitLength(num) - BitLength(den));
+            int shift = (Precision + 1) - (BitLength(num) - BitLength(den));
             BigInteger n = shift >= 0 ? num << shift : num;
             BigInteger d = shift >= 0 ? den : den << -shift;
             BigInteger rem;
             BigInteger q = BigInteger.DivRem(n, d, out rem);
             bool sticky = !rem.IsZero;
             int e2 = -shift;
-            if (BitLength(q) > 54) { if (!q.IsEven) sticky = true; q >>= 1; e2++; }
-            if (e2 + 53 < -1022) throw new FormatException("Subnormal fixture value is not supported");
+            if (BitLength(q) > Precision + 1) { if (!q.IsEven) sticky = true; q >>= 1; e2++; }
+            if (e2 + Precision < MinNormalExponent) throw new FormatException("Subnormal fixture value is not supported");
             bool guard = !q.IsEven;
             q >>= 1; e2++;
             if (guard && (sticky || !q.IsEven)) q += 1;
@@ -150,8 +158,8 @@ namespace HyperqEngine
         private static double Scale(double m, int e)
         {
             // m is an integer < 2^54, exact in double; multiply by 2^e in safe steps
-            while (e > 1000) { m *= Math.Pow(2, 1000); e -= 1000; }
-            while (e < -1000) { m *= Math.Pow(2, -1000); e += 1000; }
+            while (e > ScaleStep) { m *= Math.Pow(2, ScaleStep); e -= ScaleStep; }
+            while (e < -ScaleStep) { m *= Math.Pow(2, -ScaleStep); e += ScaleStep; }
             return m * Math.Pow(2, e);
         }
 
@@ -161,7 +169,7 @@ namespace HyperqEngine
             byte[] b = v.ToByteArray();                      // little endian, positive values may carry a 0 sign byte
             int top = b.Length - 1;
             while (top > 0 && b[top] == 0) top--;
-            int n = top * 8;
+            int n = top * BitsPerByte;
             int x = b[top];
             while (x != 0) { x >>= 1; n++; }
             return n;

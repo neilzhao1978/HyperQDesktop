@@ -44,6 +44,8 @@ namespace HyperqEngine
     {
         private const string Indent = "  ";
         private const string NewLine = "\r\n";
+        private const int ObjectDepth = 2, FieldDepth = 3;   // indent levels: <HyperQTest> / <Groups> / object / field
+        private static readonly byte[] Utf8Bom = { 0xEF, 0xBB, 0xBF };
         public string TestType;
         public readonly List<KeyValuePair<string, List<DataObject>>> Groups = new List<KeyValuePair<string, List<DataObject>>>();
 
@@ -96,9 +98,9 @@ namespace HyperqEngine
                 lines.Add(Indent + "<" + g.Key + "s>");
                 foreach (DataObject obj in g.Value)
                 {
-                    open(2, obj.Cls, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("type", "Persistence.DataObj." + obj.Cls) }, false);
-                    foreach (Elem e in obj.Elems) open(3, e.Name, e.Attrs(), true);
-                    foreach (var c in obj.Children) open(3, c.Key, c.Value, true);
+                    open(ObjectDepth, obj.Cls, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("type", "Persistence.DataObj." + obj.Cls) }, false);
+                    foreach (Elem e in obj.Elems) open(FieldDepth, e.Name, e.Attrs(), true);
+                    foreach (var c in obj.Children) open(FieldDepth, c.Key, c.Value, true);
                     lines.Add(Indent + Indent + "</" + obj.Cls + ">");
                 }
                 lines.Add(Indent + "</" + g.Key + "s>");
@@ -114,7 +116,7 @@ namespace HyperqEngine
             byte[] body = new UTF8Encoding(false).GetBytes(text);
             using (var fs = new FileStream(path, FileMode.Create, FileAccess.Write))
             {
-                if (rest) fs.Write(new byte[] { 0xEF, 0xBB, 0xBF }, 0, 3);
+                if (rest) fs.Write(Utf8Bom, 0, Utf8Bom.Length);
                 fs.Write(body, 0, body.Length);
             }
         }

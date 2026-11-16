@@ -58,13 +58,19 @@ namespace HyperqEngine
     /// <summary><c>PeakDetection.DetectQRSComplexes</c> and <c>HeartRate.ChkCoincident / DeleteShortRR</c>.</summary>
     internal static class PeakDetection
     {
+        private const int SmoothMedianWidth = 13;     // median filter of the detection signal
+        private const int SatCheckHalfWidth = 10;     // samples each side of a peak that must not be saturated
+        private const double ReplaceRatio = 0.5;      // within ShortRr a peak over twice the last replaces it
+        private const double ShortRrMinRatio = 0.75;  // within ShortRr a new beat must be 0.75 of the last
+        private const double MinPeakRatio = 0.3;      // beyond ShortRr a new beat must be 0.3 of the last
+
         /// <summary>R-wave positions in one lead's block.</summary>
         public static List<int> Detect(double[] ecg, byte[] sat, PeakParams p, ThresholdState st, double[] emgNum, double[] emgDen)
         {
             int length = ecg.Length;
             // Detection signal: baseline removed, 13-point median, EMG filter, absolute value.
             double[] signal = CMedian.SubtractMedian(ecg, p.BaselineLen);
-            signal = CMedian.MedianFilter(signal, 13);
+            signal = CMedian.MedianFilter(signal, SmoothMedianWidth);
             signal = Filters.FiltFilt(emgNum, emgDen, signal);
             for (int t = 0; t < signal.Length; t++) signal[t] = Math.Abs(signal[t]);
             int start = st.Init(signal);
@@ -90,8 +96,8 @@ namespace HyperqEngine
                     && value >= signal[i - 1] && value >= signal[i + 1])
                 {
                     candidates++;
-                    int lo = Math.Max(0, i - 10);
-                    int hi = i + 10 < length ? i + 10 : length;
+                    int lo = Math.Max(0, i - SatCheckHalfWidth);
+                    int hi = i + SatCheckHalfWidth < length ? i + SatCheckHalfWidth : length;
                     int unsaturated = 0;
                     for (int t = lo; t < hi; t++) unsaturated += sat[t];
                     if (unsaturated < hi - lo) { i++; continue; }
@@ -110,10 +116,10 @@ namespace HyperqEngine
                         }
                         else if (distance < p.ShortRr)
                         {
-                            if (lastPeakValue / value < 0.5) { peaks[peaks.Count - 1] = i; lastPeakValue = value; }
-                            else if (value / lastPeakValue > 0.75) { peaks.Add(i); lastPeakValue = value; }
+                            if (lastPeakValue / value < ReplaceRatio) { peaks[peaks.Count - 1] = i; lastPeakValue = value; }
+                            else if (value / lastPeakValue > ShortRrMinRatio) { peaks.Add(i); lastPeakValue = value; }
                         }
-                        else if (value / lastPeakValue > 0.3 || distance > p.SampleRate)
+                        else if (value / lastPeakValue > MinPeakRatio || distance > p.SampleRate)
                         {
                             peaks.Add(i);
                             lastPeakValue = value;
