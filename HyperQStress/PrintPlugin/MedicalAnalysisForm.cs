@@ -1062,8 +1062,12 @@ namespace PrintPlugin
                 c.HeaderCell.SortGlyphDirection = SortOrder.None;
 
             state.Table.Clear();
+            // ECG结论 rows belong to the Sprint_WH form's ECG conclusion list, not to the suggestions.
             foreach (var suggestion in suggestions)
+            {
+                if (suggestion.Type == SuggestionCatalog.ECG_CONCLUSION_TYPE) continue;
                 state.Table.Rows.Add(false, suggestion.Type, suggestion.Description);
+            }
             state.Binding.ResetBindings(false);
         }
 

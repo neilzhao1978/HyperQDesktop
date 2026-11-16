@@ -20,6 +20,13 @@ namespace PrintPlugin
         public const string STRESS = "STRESS";
         public const string REST = "REST";
 
+        /// <summary>
+        /// The TYPE of the STRESS rows that are the Sprint_WH form's 1、ECG运动负荷试验检测结论
+        /// list (its 显示结论), not suggestions: every other list leaves them out. The launcher
+        /// offers this type in 建议管理 and adds a starter list once (2026-11-15).
+        /// </summary>
+        public const string ECG_CONCLUSION_TYPE = "ECG结论";
+
         internal sealed class Suggestion
         {
             public string Type;

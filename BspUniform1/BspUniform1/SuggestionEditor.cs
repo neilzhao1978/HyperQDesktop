@@ -107,6 +107,12 @@ namespace BspUniform1
             typeBox.Items.Clear();
             typeBox.Items.AddRange(suggestions.Select(s => s.Type).Where(t => t.Length > 0)
                 .Distinct().Cast<object>().ToArray());
+            // Offered even with no such row: STRESS rows of this type are the ECG conclusions of
+            // the Sprint_WH print form (1、ECG运动负荷试验检测结论 → 显示结论).
+            if (!typeBox.Items.Contains(SuggestionCatalog.ECG_CONCLUSION_TYPE))
+            {
+                typeBox.Items.Add(SuggestionCatalog.ECG_CONCLUSION_TYPE);
+            }
             filling = false;
             suggestionCount.Text = string.Format(Res("SuggestionCount"), listed.Count);
             DataGridViewRow row = grid.Rows.Cast<DataGridViewRow>()

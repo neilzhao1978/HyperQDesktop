@@ -24,6 +24,9 @@ namespace BspUniform1
 
         public const string STRESS = "STRESS";
         public const string REST = "REST";
+        // STRESS rows of this type are the Sprint_WH print form's ECG conclusions (its 1、 card's
+        // 显示结论), not suggestions; the print plugins carry the same constant.
+        public const string ECG_CONCLUSION_TYPE = "ECG结论";
         public const int MAX_TYPE_LENGTH = 20;
         public const int MAX_DESCRIPTION_LENGTH = 500;
 
@@ -53,6 +56,7 @@ namespace BspUniform1
                     if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
                     {
                         UpdateUneditedRestList(connection, cmd);
+                        AddEcgConclusionsOnce(connection, cmd);
                         return;
                     }
                     List<Suggestion> stress = Import(STRESS, "HyperQPath", Util.StressCalcEngine, "Sdiagnosis.xlsx", DefaultStress);
@@ -71,6 +75,7 @@ namespace BspUniform1
                         }
                         transaction.Commit();
                     }
+                    AddEcgConclusionsOnce(connection, cmd);
                 }
             }
             catch (Exception ex)
@@ -78,6 +83,64 @@ namespace BspUniform1
                 _log.Error("Could not prepare the suggestion table in " + databaseFile, ex);
             }
         }
+
+        // The Sprint_WH print form's 1、ECG运动负荷试验检测结论 has a 显示结论 list (2026-11-15): the
+        // STRESS rows of type ECG结论. A starter list is added once, after the STRESS rows, and the
+        // table catalog_seed(NAME) records that, so a site that deletes the rows does not get them
+        // back. A site that already has ECG结论 rows gets none.
+        private const string EcgConclusionSeed = "STRESS_ECG_CONCLUSION";
+
+        private static void AddEcgConclusionsOnce(SQLiteConnection connection, SQLiteCommand cmd)
+        {
+            cmd.Transaction = null;
+            cmd.Parameters.Clear();
+            cmd.CommandText = "CREATE TABLE IF NOT EXISTS catalog_seed(NAME TEXT PRIMARY KEY)";
+            cmd.ExecuteNonQuery();
+            cmd.CommandText = "SELECT count(*) FROM catalog_seed WHERE NAME = @name";
+            cmd.Parameters.AddWithValue("@name", EcgConclusionSeed);
+            bool seeded = Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            cmd.Parameters.Clear();
+            if (seeded)
+            {
+                return;
+            }
+
+            using (SQLiteTransaction transaction = connection.BeginTransaction())
+            {
+                cmd.Transaction = transaction;
+                cmd.CommandText = "SELECT count(*) FROM suggestion WHERE TEST_TYPE = 'STRESS' AND TYPE = @type";
+                cmd.Parameters.AddWithValue("@type", ECG_CONCLUSION_TYPE);
+                bool present = Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+                cmd.Parameters.Clear();
+                int added = 0;
+                if (!present)
+                {
+                    cmd.CommandText = "SELECT ifnull(max(SORT_ORDER), 0) FROM suggestion WHERE TEST_TYPE = 'STRESS'";
+                    int order = Convert.ToInt32(cmd.ExecuteScalar());
+                    foreach (string description in DefaultEcgConclusions)
+                    {
+                        Insert(cmd, new Suggestion { Type = ECG_CONCLUSION_TYPE, Description = description, TestType = STRESS, SortOrder = ++order });
+                        cmd.Parameters.Clear();
+                        added++;
+                    }
+                }
+                cmd.CommandText = "INSERT INTO catalog_seed(NAME) VALUES (@name)";
+                cmd.Parameters.AddWithValue("@name", EcgConclusionSeed);
+                cmd.ExecuteNonQuery();
+                cmd.Parameters.Clear();
+                transaction.Commit();
+                cmd.Transaction = null;
+                _log.Info("Suggestion table: " + (present ? "ECG结论 rows already present, none added" : added + " ECG结论 rows added"));
+            }
+        }
+
+        private static readonly string[] DefaultEcgConclusions =
+        {
+            "运动负荷试验阴性。",
+            "运动负荷试验阳性。",
+            "运动负荷试验可疑阳性。",
+            "详情参见运动负荷检测报告相关页"
+        };
 
         // Replaces the Rest rows only when they are exactly the former shipped list, in its order.
         // Anything a site has changed is its own list and stays.

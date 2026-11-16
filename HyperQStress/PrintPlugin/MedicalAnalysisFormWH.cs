@@ -13,8 +13,10 @@ namespace PrintPlugin
     /// StressReportTemplate.SprintWH). It is the standard form with the conclusion part of the
     /// customer's dialog (the zhulihua branch) in place of the ST and 心肌缺血程度 cards:
     ///
-    ///   1、ECG运动负荷试验检测结论   free text, no 阳性 / 阴性 / 可疑阳性 choice   (sheet A26)
-    ///   2、高频QRS运动负荷试验检测结论 free text + 显示结论 (suggestions other than 检查建议) (A28)
+    ///   1、ECG运动负荷试验检测结论   free text + 显示结论 (the ECG结论 rows), no 阳性 / 阴性 /
+    ///                                 可疑阳性 choice                                (sheet A26)
+    ///   2、高频QRS运动负荷试验检测结论 free text + 显示结论 (suggestions other than 检查建议
+    ///                                 and ECG结论)                                 (A28)
     ///   3、建议                       free text + 显示建议 (the 检查建议 suggestions)      (A30)
     ///   操作人员 / 报告医师            the 操作人员 picked from the launcher's users (F31), the
     ///                                 报告医师 typed or filled from ENS (J31)
@@ -37,8 +39,10 @@ namespace PrintPlugin
         // Built in CreateConclusionCards, which the base constructor calls before this
         // constructor's body runs.
         private TextBox txtRecommendations;
+        private Button btnShowEcgConclusions;
         private Button btnShowConclusions;
         private Button btnShowRecommendations;
+        private SuggestionPicker _ecgConclusionPicker;
         private SuggestionPicker _conclusionPicker;
         private SuggestionPicker _recommendationPicker;
         private OperatorPicker _operatorPicker;
@@ -48,13 +52,18 @@ namespace PrintPlugin
         {
             this.Name = "MedicalAnalysisFormWH";
 
+            _ecgConclusionPicker = new SuggestionPicker(this, StConclusionBox, SuggestionCatalog.STRESS, "ECG结论",
+                type => string.Equals(type, SuggestionCatalog.ECG_CONCLUSION_TYPE, StringComparison.Ordinal));
             _conclusionPicker = new SuggestionPicker(this, FinalConclusionBox, SuggestionCatalog.STRESS, "结论",
-                type => !string.Equals(type, RECOMMENDATION_TYPE, StringComparison.Ordinal));
+                type => !string.Equals(type, RECOMMENDATION_TYPE, StringComparison.Ordinal)
+                    && !string.Equals(type, SuggestionCatalog.ECG_CONCLUSION_TYPE, StringComparison.Ordinal));
             _recommendationPicker = new SuggestionPicker(this, txtRecommendations, SuggestionCatalog.STRESS, "建议",
                 type => string.Equals(type, RECOMMENDATION_TYPE, StringComparison.Ordinal));
             // One list at a time beside the form.
-            btnShowConclusions.Click += (s, e) => { _recommendationPicker.Hide(); _conclusionPicker.Toggle(); };
-            btnShowRecommendations.Click += (s, e) => { _conclusionPicker.Hide(); _recommendationPicker.Toggle(); };
+            btnShowEcgConclusions.Click += (s, e) => { _conclusionPicker.Hide(); _recommendationPicker.Hide(); _ecgConclusionPicker.Toggle(); };
+            btnShowConclusions.Click += (s, e) => { _ecgConclusionPicker.Hide(); _recommendationPicker.Hide(); _conclusionPicker.Toggle(); };
+            btnShowRecommendations.Click += (s, e) => { _ecgConclusionPicker.Hide(); _conclusionPicker.Hide(); _recommendationPicker.Toggle(); };
+            _ecgConclusionPicker.ShownChanged += (s, e) => btnShowEcgConclusions.Text = _ecgConclusionPicker.Visible ? "隐藏结论" : "显示结论";
             _conclusionPicker.ShownChanged += (s, e) => btnShowConclusions.Text = _conclusionPicker.Visible ? "隐藏结论" : "显示结论";
             _recommendationPicker.ShownChanged += (s, e) => btnShowRecommendations.Text = _recommendationPicker.Visible ? "隐藏建议" : "显示建议";
         }
@@ -72,8 +81,10 @@ namespace PrintPlugin
             // The standard form's boxes, so everything that fills and prints them stays as it is.
             TextBox ecg = StConclusionBox;
             ecg.Height = 52;
+            // 显示结论: the ECG结论 rows of the launcher's 建议管理 (2026-11-15).
+            btnShowEcgConclusions = CreateSideButton("btnShowEcgConclusions", "显示结论");
             TableLayoutPanel ecgCard = PrintFormStyle.CreateCard(this.Font, "grpEcgConclusion", ECG_TITLE,
-                PrintFormStyle.CreateStack("ecgConclusion", ecg));
+                BoxWithButton("ecgConclusion", ecg, btnShowEcgConclusions));
 
             btnShowConclusions = CreateSideButton("btnShowConclusions", "显示结论");
             TableLayoutPanel qrsCard = PrintFormStyle.CreateCard(this.Font, "grpQrsConclusion", QRS_TITLE,

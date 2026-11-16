@@ -10,9 +10,10 @@ namespace PrintPlugin
     /// <summary>
     /// A list of the launcher's suggestions (SuggestionCatalog, 设置 → 建议管理) beside the print
     /// form, filtered by type, whose ticks add or remove a suggestion as a line of one text box.
-    /// Reopened, it ticks what that box already holds. The Sprint_WH form has two: 显示结论 (every
-    /// type but 检查建议) for the 高频QRS conclusion, 显示建议 (检查建议) for 3、建议; the Rprint_WH form
-    /// the same for 检查结论 and 建议. The same file is in both print plugins.
+    /// Reopened, it ticks what that box already holds. The Sprint_WH form has three: 显示结论 of
+    /// 1、ECG (type ECG结论) and of 2、高频QRS (every type but 检查建议 and ECG结论), and 显示建议
+    /// (检查建议) for 3、建议; the Rprint_WH form one each for 检查结论 and 建议. A list with no
+    /// matching row says where to add some. The same file is in both print plugins.
     /// </summary>
     internal sealed class SuggestionPicker
     {
@@ -145,6 +146,12 @@ namespace PrintPlugin
             if (suggestions == null)
             {
                 MessageBox.Show(_owner, "未找到建议列表，请在启动程序的“设置 → 数据管理 → 建议管理”中维护。", _title,
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return false;
+            }
+            if (!suggestions.Any(x => _acceptType(x.Type ?? string.Empty)))
+            {
+                MessageBox.Show(_owner, "列表中还没有可选的条目，请在启动程序的“设置 → 数据管理 → 建议管理”中添加。", _title,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return false;
             }
