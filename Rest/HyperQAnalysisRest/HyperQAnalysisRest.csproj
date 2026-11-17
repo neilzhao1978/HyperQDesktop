@@ -5,8 +5,8 @@
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>True</UseWindowsForms>
     <TargetFramework>net48</TargetFramework>
-    <PlatformTarget>x86</PlatformTarget>
-    <Platforms>AnyCPU;x86</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>AnyCPU;x64</Platforms>
     <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net48 -->
     <BaseOutputPath>..\bin\</BaseOutputPath>
   </PropertyGroup>
@@ -40,9 +40,8 @@
          AlgorithmInterface.dll + BSP_Engine_Algorithm.dll since 2026-11-16 -->
     <ProjectReference Include="..\..\HyperqEngine\csharp\AlgorithmInterface\AlgorithmInterface.csproj" />
     <Reference Include="System.Xml" />
-    <Reference Include="License">
-      <HintPath>..\libs\License.dll</HintPath>
-    </Reference>
+    <!-- Rest\License from source since 2026-11-16 (no HASP dongle; the prebuilt one was 32-bit only) -->
+    <ProjectReference Include="..\License\License.csproj" />
     <Reference Include="CommonUtils">
       <HintPath>..\libs\CommonUtils.dll</HintPath>
     </Reference>
@@ -66,25 +65,14 @@
     <Reference Include="System.Printing" />
   </ItemGroup>
   <!--
-    No native HASP runtime is copied any more (2026-11-16). hasp_windows_84934.dll (with
-    haspds_windows.dll / hdinst_windows.dll, which it loads) was imported only by the native
-    engine BSP_Engine_Algorithm.dll, replaced by the managed AlgorithmInterface. The dongle
-    licence goes through License.dll -> hasp_net_windows.dll, which carries its own HASP code
-    and arrives with the License reference. The three files stay in ..\libs\ for EngineOracle.
+    No HASP DLL at all since 2026-11-16, when the suite moved to x64. hasp_windows_84934.dll
+    (with haspds_windows.dll / hdinst_windows.dll) was imported only by the native engine, and
+    the dongle interop hasp_net_windows.dll is 32-bit mixed-mode: ..\License (built from source,
+    like Stress's) has the dongle removed and reports "no dongle". The files stay in ..\libs\
+    for EngineOracle.
+    No VC++ runtime is copied either: the x86 set in ..\libs\vcruntime\ was for the native
+    engine, and this exe's x64 natives (SQLite.Interop, libSkiaSharp) link it statically.
   -->
-  <!--
-    App-local x86 VC++ 2015-2022 runtime (2026-10-26): the native engine
-    (BSP_Engine_Algorithm.dll / AlgorithmInterface.dll, replaced 2026-11-16) imported
-    MSVCP140/VCRUNTIME140; the launcher's side tools still need them next to the exe.
-    See ..\libs\vcruntime\README.md.
-  -->
-  <ItemGroup>
-    <None Include="..\libs\vcruntime\*.dll">
-      <Link>%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Visible>false</Visible>
-    </None>
-  </ItemGroup>
   <!-- Free Spire.XLS, which draws the print plugin's report pages; see ..\libs\spire\README.md. -->
   <ItemGroup>
     <None Include="..\libs\spire\Spire.XLS.dll">
@@ -105,8 +93,8 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Visible>false</Visible>
     </None>
-    <None Include="..\libs\sqlite\x86\SQLite.Interop.dll">
-      <Link>x86\SQLite.Interop.dll</Link>
+    <None Include="..\libs\sqlite\x64\SQLite.Interop.dll">
+      <Link>x64\SQLite.Interop.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Visible>false</Visible>
     </None>

@@ -5,8 +5,8 @@
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>True</UseWindowsForms>
     <TargetFramework>net48</TargetFramework>
-    <PlatformTarget>x86</PlatformTarget>
-    <Platforms>AnyCPU;x86</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>AnyCPU;x64</Platforms>
     <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net48 -->
     <BaseOutputPath>..\bin\</BaseOutputPath>
   </PropertyGroup>
@@ -70,7 +70,9 @@
     the exception into EventLog before any window exists, so the process just
     exits silently. Only files that are ABSENT are copied, so live bsp.properties
     edits and generated report files are never overwritten.
-    Deliberately not seeded: x64\ and arm64\ (this process is x86), Spire.XLS
+    (The exe is x64 since 2026-11-16; its x64\libSkiaSharp.dll / libHarfBuzzSharp.dll come from
+    PrintPlugin's NuGet packages, which build into this folder. The seeded x86\ copy is unused.)
+    Deliberately not seeded: x64\ and arm64\ (NuGet brings them), Spire.XLS
     (referenced by nothing), hasp_net_windows.dll (the MANAGED dongle interop,
     unreferenced since 2026-08 — unlike the native hasp runtime above),
     libSkiaSharp.dylib, third-party .xml docs and .pdb, and the licenseInfo /
@@ -84,18 +86,11 @@
     <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed-&gt;'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
   <!--
-    App-local x86 VC++ 2015-2022 runtime (2026-10-26): BSPAccess.dll and the native
-    engine imported MSVCP140/VCRUNTIME140 until 2026-11-16 (both are gone now); the
-    launcher's side tools still need them next to the exe. See
-    ..\libs\vcruntime\README.md.
+    No VC++ runtime is copied any more (2026-11-16). The x86 set in ..\libs\vcruntime\ was for
+    BSPAccess.dll and the native engine, both gone; this exe is x64 now, and its x64 natives
+    (SQLite.Interop, libSkiaSharp, libHarfBuzzSharp) link the runtime statically. The launcher
+    still copies the x86 set for its 32-bit side tools.
   -->
-  <ItemGroup>
-    <None Include="..\libs\vcruntime\*.dll">
-      <Link>%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Visible>false</Visible>
-    </None>
-  </ItemGroup>
   <!-- Free Spire.XLS, which draws the print plugin's report pages; see ..\libs\spire\README.md. -->
   <ItemGroup>
     <None Include="..\libs\spire\Spire.XLS.dll">
@@ -116,8 +111,8 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Visible>false</Visible>
     </None>
-    <None Include="..\libs\sqlite\x86\SQLite.Interop.dll">
-      <Link>x86\SQLite.Interop.dll</Link>
+    <None Include="..\libs\sqlite\x64\SQLite.Interop.dll">
+      <Link>x64\SQLite.Interop.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Visible>false</Visible>
     </None>

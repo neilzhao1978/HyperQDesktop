@@ -13,12 +13,13 @@
 
 .DESCRIPTION
   Build order is Stress, Rest, BspUniform1, Stress again: BspUniform1's .sln builds the
-  Stress libraries as AnyCPU over the Stress x86 output, the last build puts them back.
+  Stress libraries as AnyCPU over the Stress x64 output, the last build puts them back.
+  Everything is x64 since 2026-11-16 (Release|x64, bin\x64\<Config>\net48).
   Config/Help/reports come from each analyzer's tracked runtime\ template, never from a
   live bin folder, and so do the exe folders' Resources\ (.lang) and Templates\ (report
   templates, logo), which a build does not refresh once they exist. Debug symbols and local logs are left out; the log folders are
-  created empty. Each exe folder carries the app-local x86 VC++ runtime from the
-  solutions' libs\vcruntime\, so no VC++ redistributable install is needed. Third-party side tools (bsp.exe, bsp_mi.exe,
+  created empty. System\ carries the app-local x86 VC++ runtime from libs\vcruntime\ for the
+  32-bit side tools, so no VC++ redistributable install is needed; the x64 exes need none. Third-party side tools (bsp.exe, bsp_mi.exe,
   model\, DongShengHisConnector\, ...; ecgview1.exe is replaced by ECGViewer.exe) are not built from this source:
   pass -ExtrasFrom <an existing package's System folder> to copy them in.
 
@@ -43,9 +44,9 @@ $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 
 $stressRoot = Join-Path $root 'HyperQStress'
 $restRoot = Join-Path $root 'Rest'
-$stressBin = Join-Path $stressRoot "bin\x86\$Configuration\net48"
-$restBin = Join-Path $restRoot "bin\x86\$Configuration\net48"
-$launcherBin = Join-Path $root "BspUniform1\BspUniform1\bin\x86\$Configuration\net48"
+$stressBin = Join-Path $stressRoot "bin\x64\$Configuration\net48"
+$restBin = Join-Path $restRoot "bin\x64\$Configuration\net48"
+$launcherBin = Join-Path $root "BspUniform1\BspUniform1\bin\x64\$Configuration\net48"
 
 if (-not $SkipBuild) {
     $msbuild = Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe'
@@ -57,8 +58,8 @@ if (-not $SkipBuild) {
         (Join-Path $stressRoot 'HyperQAnalysis.sln')
     )
     foreach ($sln in $solutions) {
-        Write-Host "Building $sln ($Configuration|x86)"
-        & $msbuild $sln -restore -p:RestorePackagesConfig=true "-p:Configuration=$Configuration" -p:Platform=x86 -m -v:minimal -nologo
+        Write-Host "Building $sln ($Configuration|x64)"
+        & $msbuild $sln -restore -p:RestorePackagesConfig=true "-p:Configuration=$Configuration" -p:Platform=x64 -m -v:minimal -nologo
         if ($LASTEXITCODE -ne 0) { throw "Build failed: $sln" }
     }
 }
@@ -76,7 +77,7 @@ function Copy-Tree([string]$From, [string]$To, [string[]]$ExcludeDirs = @(), [sw
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE): $From -> $To" }
 }
 
-$packageName = 'HyperQ-' + (Get-Date).ToString('yyyyMMdd-HHmmss') + "-$Configuration-x86"
+$packageName = 'HyperQ-' + (Get-Date).ToString('yyyyMMdd-HHmmss') + "-$Configuration-x64"
 $packageRoot = Join-Path $OutputDirectory $packageName
 $suite = Join-Path $packageRoot 'HyperBio HyperQ Analyzer'
 $logDirs = @('log', 'Log', 'Logs')
@@ -164,26 +165,27 @@ if ($ExtrasFrom) {
 
 # Files a released product has no use for, left in the exe folders by NuGet packages and the
 # runtime templates. The repo keeps them for development; only the package goes without.
-#  - arm64\ x64\: native DLLs for other processes; every exe that loads them is x86.
+#  - arm64\ x86\: native DLLs for other processes; every exe that loads them is x64.
 #  - *.dylib: macOS libraries.
 #  - <name>.xml beside <name>.dll: API documentation of a library.
 #  - Templates: replaced report layouts, and the Excel suggestion lists. The launcher's user.db
 #    holds the suggestions and fills them from its own list when there is no file to import.
 #  - Removed 2026-11-16, which an old bin or -ExtrasFrom may still carry: the native engine
 #    BSP_Engine_Algorithm.dll (replaced by the managed AlgorithmInterface.dll, HyperqEngine), its
-#    HASP runtime hasp_windows_84934.dll / haspds_windows.dll / hdinst_windows.dll (Rest's dongle
-#    check uses hasp_net_windows.dll, which needs none of them), and the acquisition drivers
-#    MortaraAccess.dll / BSPAccess.dll / BSPCardDriver.dll (no analyzer selects such a device).
+#    HASP runtime hasp_windows_84934.dll / haspds_windows.dll / hdinst_windows.dll, the 32-bit
+#    HASP interop hasp_net_windows.dll (Rest's dongle went with the move to x64; Rest\License is
+#    built from source without it), and the acquisition drivers MortaraAccess.dll /
+#    BSPAccess.dll / BSPCardDriver.dll (no analyzer selects such a device).
 $unusedTemplates = '*_prev.xlsx', '*_old.xlsx', '*_back.xlsx', 'Sdiagnosis.xlsx', 'Rdiagnosis.xlsx'
 foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'System\stresslib', 'System\restlib') {
     $folder = Join-Path $suite $exeDir
-    foreach ($native in 'arm64', 'x64') {
+    foreach ($native in 'arm64', 'x86') {
         $path = Join-Path $folder $native
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
     }
     Get-ChildItem -LiteralPath $folder -File -Filter '*.dylib' | Remove-Item -Force
     $engineLeftovers = @('BSP_Engine_Algorithm.dll', 'hasp_windows_84934.dll', 'haspds_windows.dll',
-        'hdinst_windows.dll', 'MortaraAccess.dll', 'BSPAccess.dll', 'BSPCardDriver.dll')
+        'hdinst_windows.dll', 'hasp_net_windows.dll', 'MortaraAccess.dll', 'BSPAccess.dll', 'BSPCardDriver.dll')
     foreach ($old in $engineLeftovers) {
         $path = Join-Path $folder $old
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
@@ -204,12 +206,13 @@ $required = @(
     'System\stresslib\Templates\Sprint_template.xlsx', 'System\restlib\Templates\Rprint_template.xlsx',
     'Analyzer Stress\bin\Templates\Sprint_WH_template.xlsx', 'System\stresslib\Templates\Sprint_WH_template.xlsx',
     'Analyzer Rest\bin\Templates\Rprint_WH_template.xlsx', 'System\restlib\Templates\Rprint_WH_template.xlsx',
-    'System\x86\SQLite.Interop.dll', 'Analyzer Stress\bin\x86\libSkiaSharp.dll', 'Analyzer Rest\bin\x86\libSkiaSharp.dll',
+    'System\x64\SQLite.Interop.dll', 'Analyzer Stress\bin\x64\libSkiaSharp.dll', 'Analyzer Rest\bin\x64\libSkiaSharp.dll',
+    'Analyzer Stress\bin\x64\SQLite.Interop.dll', 'Analyzer Rest\bin\x64\SQLite.Interop.dll',
     'Analyzer Stress\bin\HyperQAnalysis.exe', 'Analyzer Stress\bin\HyperQAnalysisCli.exe',
     'Analyzer Stress\bin\AlgorithmInterface.dll',
     'Analyzer Stress\bin\Resources\Resources.cn.lang', 'Analyzer Stress\Config\bsp.properties',
     'Analyzer Rest\bin\HyperQAnalysisRest.exe', 'Analyzer Rest\bin\HyperQAnalysisRestCli.exe',
-    'Analyzer Rest\bin\AlgorithmInterface.dll', 'Analyzer Rest\bin\hasp_net_windows.dll',
+    'Analyzer Rest\bin\AlgorithmInterface.dll', 'Analyzer Rest\bin\License.dll',
     'Analyzer Rest\bin\Resources\Resources.cn.lang', 'Analyzer Rest\Config\bsp.properties',
     'System\BspUniform1.exe', 'System\BspUniform1.exe.config',
     'System\Resources\Resources.cn.lang', 'System\AlgorithmInterface.dll',
@@ -221,11 +224,9 @@ $required = @(
     'System\EcgDataMasker.exe', 'System\EcgDataMasker.exe.config', 'System\DataMaskerLib\PdfSharp.dll',
     'System\ECGViewer.exe', 'System\ECGViewer.exe.config', 'System\ECGCpluginaECG.dll'
 )
-# App-local VC++ runtime (libs\vcruntime\ of each solution, copied by the exe projects):
-# every exe folder must carry it, so no VC++ redistributable has to be installed.
-foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'System\stresslib', 'System\restlib') {
-    $required += "$exeDir\msvcp140.dll", "$exeDir\vcruntime140.dll"
-}
+# App-local x86 VC++ runtime (BspUniform1\libs\vcruntime\, copied by the launcher project) for
+# the 32-bit side tools in System\. The x64 exes need none (their natives link it statically).
+$required += 'System\msvcp140.dll', 'System\vcruntime140.dll'
 # Free Spire.XLS draws the print plugin's report pages (each analyzer's libs\spire\).
 foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System\stresslib', 'System\restlib') {
     $required += "$exeDir\Spire.XLS.dll", "$exeDir\Spire.Pdf.dll"

@@ -31,7 +31,7 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="HyperQAnalysisRest, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
+    <Reference Include="HyperQAnalysisRest, Version=1.0.0.0, Culture=neutral">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\libs\HyperQAnalysisRest.exe</HintPath>
     </Reference>
@@ -188,7 +188,7 @@
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <PropertyGroup>
-    <PostBuildEvent>copy  "$(TargetDir)$(AssemblyName).dll"  "$(MSBuildProjectDirectory)\..\bin\x86\$(Configuration)\net48"  /Y
-copy  "$(TargetDir)$(AssemblyName).pdb"  "$(MSBuildProjectDirectory)\..\bin\x86\$(Configuration)\net48"  /Y</PostBuildEvent>
+    <PostBuildEvent>copy  "$(TargetDir)$(AssemblyName).dll"  "$(MSBuildProjectDirectory)\..\bin\x64\$(Configuration)\net48"  /Y
+copy  "$(TargetDir)$(AssemblyName).pdb"  "$(MSBuildProjectDirectory)\..\bin\x64\$(Configuration)\net48"  /Y</PostBuildEvent>
   </PropertyGroup>
 </Project>

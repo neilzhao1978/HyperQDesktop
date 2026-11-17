@@ -19,7 +19,7 @@
     <DebugSymbols>true</DebugSymbols>
     <DebugType>full</DebugType>
     <Optimize>false</Optimize>
-    <OutputPath>..\bin\x86\Debug\net48\</OutputPath>
+    <OutputPath>..\bin\x64\Debug\net48\</OutputPath>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
@@ -27,7 +27,7 @@
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <DebugType>pdbonly</DebugType>
     <Optimize>true</Optimize>
-    <OutputPath>..\bin\x86\Release\net48\</OutputPath>
+    <OutputPath>..\bin\x64\Release\net48\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
@@ -43,7 +43,7 @@
     <Reference Include="BouncyCastle.Cryptography, Version=2.0.0.0, Culture=neutral, PublicKeyToken=072edcf4a5328938, processorArchitecture=MSIL">
       <HintPath>..\packages\BouncyCastle.Cryptography.2.4.0\lib\net461\BouncyCastle.Cryptography.dll</HintPath>
     </Reference>
-    <Reference Include="CommonUtils, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
+    <Reference Include="CommonUtils, Version=1.0.0.0, Culture=neutral">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\libs\CommonUtils.dll</HintPath>
     </Reference>
@@ -53,7 +53,7 @@
     <Reference Include="GemBox.Spreadsheet, Version=49.0.0.1453, Culture=neutral, PublicKeyToken=b1b72c69714d4847, processorArchitecture=MSIL">
       <HintPath>..\packages\GemBox.Spreadsheet.49.0.1454\lib\net461\GemBox.Spreadsheet.dll</HintPath>
     </Reference>
-    <Reference Include="GUIUtils, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
+    <Reference Include="GUIUtils, Version=1.0.0.0, Culture=neutral">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\libs\GUIUtils.dll</HintPath>
       <!-- Do not copy: this project outputs straight into the shared bin, and the
@@ -63,17 +63,17 @@
     <Reference Include="HarfBuzzSharp, Version=1.0.0.0, Culture=neutral, PublicKeyToken=0738eb9f132ed756, processorArchitecture=MSIL">
       <HintPath>..\packages\HarfBuzzSharp.8.3.0.1\lib\net462\HarfBuzzSharp.dll</HintPath>
     </Reference>
-    <Reference Include="HyperQAnalysisRest, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
+    <Reference Include="HyperQAnalysisRest, Version=1.0.0.0, Culture=neutral">
       <SpecificVersion>False</SpecificVersion>
       <!-- Compile against the in-solution build output (shared bin), not the deployed
            HyperBio exe: PrintForm.Execute(List<Image>) only exists in the source build. -->
-      <HintPath>..\bin\x86\$(Configuration)\net48\HyperQAnalysisRest.exe</HintPath>
+      <HintPath>..\bin\x64\$(Configuration)\net48\HyperQAnalysisRest.exe</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="License, Version=0.0.0.0, Culture=neutral, processorArchitecture=x86">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\libs\License.dll</HintPath>
-    </Reference>
+    <!-- Rest\License from source since 2026-11-16 (no HASP dongle; the prebuilt one was 32-bit only) -->
+    <ProjectReference Include="..\License\License.csproj">
+      <Name>License</Name>
+    </ProjectReference>
     <Reference Include="Spire.XLS">
       <HintPath>..\libs\spire\Spire.XLS.dll</HintPath>
       <Private>False</Private>
@@ -118,7 +118,7 @@
     <Reference Include="Npgsql, Version=3.2.7.0, Culture=neutral, PublicKeyToken=5d8b90d52f46fda7, processorArchitecture=MSIL">
       <HintPath>..\packages\Npgsql.3.2.7\lib\net451\Npgsql.dll</HintPath>
     </Reference>
-    <Reference Include="Persistence, Version=1.0.7936.36443, Culture=neutral, processorArchitecture=x86">
+    <Reference Include="Persistence, Version=1.0.7936.36443, Culture=neutral">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\libs\Persistence.dll</HintPath>
       <!-- Same as GUIUtils above: Persistence.csproj builds into the shared bin. -->

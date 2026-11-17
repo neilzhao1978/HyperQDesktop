@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
-    <Platforms>AnyCPU;x86</Platforms>
+    <Platforms>AnyCPU;x64</Platforms>
     <Prefer32Bit>false</Prefer32Bit>
     <RootNamespace>StressExamSplitter</RootNamespace>
     <AssemblyName>StressExamSplitter</AssemblyName>

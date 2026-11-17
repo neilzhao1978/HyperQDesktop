@@ -27,11 +27,11 @@
 
 .PARAMETER Package
   The unzipped package: the "HyperBio HyperQ Analyzer" folder, or the folder that contains it
-  (package\HyperQ-<timestamp>-<Config>-x86). Default: the newest package folder under package\.
+  (package\HyperQ-<timestamp>-<Config>-x64). Default: the newest package folder under package\.
 
 .EXAMPLE
   .\tools\Update-HyperQPackageStress.ps1
-  .\tools\Update-HyperQPackageStress.ps1 -Package 'D:\Deploy\HyperQ-20261108-221231-Release-x86' -Zip
+  .\tools\Update-HyperQPackageStress.ps1 -Package 'D:\Deploy\HyperQ-20261116-221231-Release-x64' -Zip
   .\tools\Update-HyperQPackageStress.ps1 -SkipBuild -IncludeSystem
 #>
 [CmdletBinding()]
@@ -47,7 +47,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $stressRoot = Join-Path $root 'HyperQStress'
-$stressBin = Join-Path $stressRoot "bin\x86\$Configuration\net48"
+$stressBin = Join-Path $stressRoot "bin\x64\$Configuration\net48"
 $suiteName = 'HyperBio HyperQ Analyzer'
 
 # --- Find the package -------------------------------------------------------------------
@@ -87,8 +87,8 @@ if (-not $SkipBuild) {
     $msbuild = Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe'
     if (-not (Test-Path -LiteralPath $msbuild)) { $msbuild = (Get-Command MSBuild.exe -ErrorAction Stop).Source }
     $sln = Join-Path $stressRoot 'HyperQAnalysis.sln'
-    Write-Host "Building $sln ($Configuration|x86)"
-    & $msbuild $sln -restore -p:RestorePackagesConfig=true "-p:Configuration=$Configuration" -p:Platform=x86 -m -v:minimal -nologo
+    Write-Host "Building $sln ($Configuration|x64)"
+    & $msbuild $sln -restore -p:RestorePackagesConfig=true "-p:Configuration=$Configuration" -p:Platform=x64 -m -v:minimal -nologo
     if ($LASTEXITCODE -ne 0) { throw "Build failed: $sln" }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $stressBin 'HyperQAnalysis.exe'))) { throw "Build output not found: $stressBin" }
@@ -152,13 +152,13 @@ $required = @(
     'Analyzer Stress\bin\HyperQAnalysis.exe', 'Analyzer Stress\bin\HyperQAnalysisCli.exe',
     'Analyzer Stress\bin\AlgorithmInterface.dll',
     'Analyzer Stress\bin\Resources\Resources.cn.lang', 'Analyzer Stress\bin\Templates\Sprint_template.xlsx',
-    'Analyzer Stress\bin\Templates\report_logo.png', 'Analyzer Stress\bin\x86\libSkiaSharp.dll',
+    'Analyzer Stress\bin\Templates\report_logo.png', 'Analyzer Stress\bin\x64\libSkiaSharp.dll',
     'Analyzer Stress\Config\bsp.properties',
     'System\stresslib\HyperQAnalysis.exe', 'System\stresslib\Templates\Sprint_template.xlsx',
     'Analyzer Stress\bin\Templates\Sprint_WH_template.xlsx', 'System\stresslib\Templates\Sprint_WH_template.xlsx'
 )
 foreach ($exeDir in 'Analyzer Stress\bin', 'System\stresslib') {
-    $required += "$exeDir\msvcp140.dll", "$exeDir\vcruntime140.dll", "$exeDir\Spire.XLS.dll", "$exeDir\Spire.Pdf.dll"
+    $required += "$exeDir\Spire.XLS.dll", "$exeDir\Spire.Pdf.dll", "$exeDir\x64\SQLite.Interop.dll"
 }
 $missing = @($required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $suite $_)) })
 if ($missing.Count) { throw "Missing package files:`n  " + ($missing -join "`n  ") }

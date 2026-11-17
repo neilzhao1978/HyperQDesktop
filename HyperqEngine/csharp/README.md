@@ -31,7 +31,7 @@ HyperqAnalyze.exe A.XML a_bsp
 
 ## Build
 
-.NET Framework 4.8, **x64** (since 2026-11-16; the rest of the suite is x86), C# 7.3. No NuGet packages. It needs
+.NET Framework 4.8, **x64** (since 2026-11-16, like the rest of the suite), C# 7.3. No NuGet packages. It needs
 64-bit Windows.
 
 ```
@@ -41,8 +41,8 @@ msbuild HyperqEngine.sln -restore -p:Configuration=Release -p:Platform=x64
 Output: `HyperqAnalyze\bin\x64\Release\net48\HyperqAnalyze.exe`, a single file. The engine parameter
 snapshots in `..\fixtures\` are embedded in it (they hold no patient data).
 
-The solution also builds `AlgorithmInterface\AlgorithmInterface.csproj` (x86, see the next section), mapped to
-x86 in every solution configuration.
+The solution also builds `AlgorithmInterface\AlgorithmInterface.csproj` (x64 like the analyzers, see the next section), mapped to
+x64 in every solution configuration.
 
 ## `AlgorithmInterface.dll`: this engine inside the analyzers (2026-11-16)
 
@@ -53,8 +53,8 @@ from this port instead, with the same assembly name, namespace and public API (`
 `SegmentData`, `RCQData`, `RCQAvgECG`, `ICMIData`, `STData`, `EngineSettings`, `SettingName2AlgorithmIdConverter`;
 both analyzers' signatures, e.g. Rest's six-argument `CalcICMI`). The analyzers' decompiled code is unchanged:
 their projects (exe, CLI, DAQInterface, PrintPlugin, in both solutions) reference this project instead of
-`libs\AlgorithmInterface.dll`, and the native engine and its HASP DLLs are no longer shipped (Rest's dongle check
-uses `hasp_net_windows.dll`, which needs none of them). It is x86 like the analyzers; nothing in it is 32-bit specific.
+`libs\AlgorithmInterface.dll`, and the native engine and its HASP DLLs are no longer shipped (Rest dropped its
+dongle with the move to x64). It is x64 like the analyzers since 2026-11-16 (x86 before); nothing in it is 32-bit specific.
 
 - **Sources:** the project compiles `HyperqAnalyze\*.cs` (all but `Program.cs`) and the same embedded fixtures, plus
   `HyperQEngineAdaptor.cs` (the calls), `ECGData.cs`, `SegmentData.cs`, `Results.cs` (`RCQData`, `RCQAvgECG`,
@@ -151,7 +151,7 @@ ROI) stops with an error, UB-6 uses the "safe" length, UB-7 reads 12 zeros then 
 ## Comparison test
 
 `tools\Compare-WithOriginal.ps1` runs the analyzers' command-line tools
-(`Rest\bin\x86\Release\net48\HyperQAnalysisRestCli.exe`, `HyperQStress\bin\x86\Release\net48\HyperQAnalysisCli.exe`,
+(`Rest\bin\x64\Release\net48\HyperQAnalysisRestCli.exe`, `HyperQStress\bin\x64\Release\net48\HyperQAnalysisCli.exe`,
 `-hqlab -force -lang en`) and `HyperqAnalyze.exe` on the same copies of real recordings, and compares the two
 (since 2026-11-16 the analyzers run on this engine's managed `AlgorithmInterface.dll`, so the test checks the
 analyzers' application code on top of it; the original native engine is compared block by block with the
@@ -165,10 +165,10 @@ powershell -File tools\Compare-WithOriginal.ps1 -Recordings $env:USERPROFILE\Des
 ```
 
 It runs two configurations: `Default` (the Python defaults written into the analyzers' `bsp.properties`) and
-`Site` (the analyzers' own `bin\x86\Release\Config\bsp.properties`, passed to `HyperqAnalyze` with `--set`).
+`Site` (the analyzers' own `bin\x64\Release\Config\bsp.properties`, passed to `HyperqAnalyze` with `--set`).
 Everything is written under `%TEMP%\hyperq-compare` (copies of the two analyzers, the recordings renamed
 `r01`/`s01`…, both `_bsp` and `compare.txt`); nothing goes into the repository. Build the original analyzers
-(Release x86) and this solution (Release x64) first.
+(Release x64) and this solution (Release x64) first.
 
 `HyperqCompare.exe generated_bsp reference_bsp [--ignore Name,...]` can also be used on its own.
 

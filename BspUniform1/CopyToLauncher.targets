@@ -2,13 +2,13 @@
   <!--
     Imported by the launcher's helper tools (HyperQBatch, StressExamSplitter, PdfMerger).
     After every build the tool's exe and .exe.config are copied next to BspUniform1.exe,
-    in the launcher's own output folder bin\x86\<Configuration>\net48\, which is also what
+    in the launcher's own output folder bin\x64\<Configuration>\net48\, which is also what
     tools\New-HyperQPackage.ps1 packs as System\. A tool whose libraries would clash with
     the launcher's names a private folder (LauncherPrivateFolder) in its output; that folder
     is copied along with it. Set LauncherOutDir to copy elsewhere.
   -->
   <PropertyGroup>
-    <LauncherOutDir Condition="'$(LauncherOutDir)' == ''">$(MSBuildThisFileDirectory)BspUniform1\bin\x86\$(Configuration)\net48\</LauncherOutDir>
+    <LauncherOutDir Condition="'$(LauncherOutDir)' == ''">$(MSBuildThisFileDirectory)BspUniform1\bin\x64\$(Configuration)\net48\</LauncherOutDir>
   </PropertyGroup>
 
   <Target Name="CopyToLauncher" AfterTargets="Build">

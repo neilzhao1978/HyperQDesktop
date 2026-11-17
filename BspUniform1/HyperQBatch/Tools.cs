@@ -62,7 +62,7 @@ namespace HyperQBatch
                 Path.Combine(exeDir, "..", lib),
                 Path.Combine(exeDir, "..", "..", analyzer, "bin"),
                 // BspUniform1\HyperQBatch\bin\<Config>\net48 in a development checkout, or the
-                // launcher's BspUniform1\BspUniform1\bin\x86\<Config>\net48 it is copied to
+                // launcher's BspUniform1\BspUniform1\bin\x64\<Config>\net48 it is copied to
                 Path.Combine(exeDir, "..", "..", "..", "..", "..", repo, "bin", "x86", "Release", "net48"),
                 Path.Combine(exeDir, "..", "..", "..", "..", "..", repo, "bin", "x86", "Debug", "net48"),
                 Path.Combine(exeDir, "..", "..", "..", "..", "..", "..", repo, "bin", "x86", "Release", "net48"),

@@ -5,8 +5,8 @@
     <!-- Retargeted net40 -> net48 (matching HyperQAnalysis.exe) so this project can
          reference Npgsql 3.2.7 (needs net451+) and host the ENS database reader. -->
     <TargetFramework>net48</TargetFramework>
-    <PlatformTarget>x86</PlatformTarget>
-    <Platforms>AnyCPU;x86</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>AnyCPU;x64</Platforms>
   </PropertyGroup>
   <PropertyGroup>
     <LangVersion>7.3</LangVersion>

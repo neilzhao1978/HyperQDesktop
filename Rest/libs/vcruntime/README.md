@@ -2,8 +2,8 @@
 
 Microsoft Visual C++ 2015-2022 redistributable DLLs, version 14.51.36247.0, x86.
 Copied from C:\Windows\SysWOW64 on 2026-10-26 (installed by the Microsoft VC++ x86 redistributable).
-The exe project copies every DLL here into the exe folder, so the deployment needs no
-VC++ redistributable installation. Until 2026-11-16 BSP_Engine_Algorithm.dll, AlgorithmInterface.dll
+Since 2026-11-16 (x64) the exe project no longer copies them: the analyzer is x64 and needs
+none. Kept for reference; the launcher (BspUniform1\libs\vcruntime) still ships the set for its side tools. Until 2026-11-16 BSP_Engine_Algorithm.dll, AlgorithmInterface.dll
 and BSPAccess.dll imported MSVCP140/VCRUNTIME140; all three are gone, and the set is for the launcher's side tools.
 The Universal CRT (api-ms-win-crt-*, ucrtbase.dll) is part of Windows 10/11 and is not included.
 To update: replace these files with the x86 set from a newer redistributable (all from one version).

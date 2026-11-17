@@ -7,49 +7,35 @@
     <StartupObject>BspUniform1.Program</StartupObject>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationIcon>Resources\withName.ico</ApplicationIcon>
-    <Platforms>AnyCPU;x64;x86</Platforms>
+    <Platforms>AnyCPU;x64</Platforms>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
     <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
     <Prefer32Bit>false</Prefer32Bit>
-    <PlatformTarget>x86</PlatformTarget>
-    <Optimize>False</Optimize>
-    <DebugType>full</DebugType>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x86'">
-    <Prefer32Bit>false</Prefer32Bit>
-    <PlatformTarget>x86</PlatformTarget>
+    <PlatformTarget>x64</PlatformTarget>
     <Optimize>False</Optimize>
     <DebugType>full</DebugType>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Prefer32Bit>false</Prefer32Bit>
-    <PlatformTarget>x86</PlatformTarget>
+    <PlatformTarget>x64</PlatformTarget>
     <Optimize>False</Optimize>
     <DebugType>full</DebugType>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
     <Prefer32Bit>false</Prefer32Bit>
-    <PlatformTarget>x86</PlatformTarget>
-    <Optimize>False</Optimize>
-    <DebugType>full</DebugType>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x86'">
-    <Prefer32Bit>false</Prefer32Bit>
-    <PlatformTarget>x86</PlatformTarget>
+    <PlatformTarget>x64</PlatformTarget>
     <Optimize>False</Optimize>
     <DebugType>full</DebugType>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Prefer32Bit>false</Prefer32Bit>
-    <PlatformTarget>x86</PlatformTarget>
+    <PlatformTarget>x64</PlatformTarget>
     <Optimize>False</Optimize>
     <DebugType>full</DebugType>
   </PropertyGroup>
@@ -167,9 +153,9 @@
   </ItemGroup>
 
   <!--
-    App-local x86 VC++ 2015-2022 runtime (2026-10-26) for the in-process Stress engine
-    and the side tools started from this folder (bsp.exe, bsp_mi.exe, ...), so no VC++
-    redistributable has to be installed. See ..\libs\vcruntime\README.md.
+    App-local x86 VC++ 2015-2022 runtime (2026-10-26) for the side tools started from this
+    folder (bsp.exe, bsp_mi.exe, ...), so no VC++ redistributable has to be installed. The
+    launcher itself is x64 since 2026-11-16 and needs none (its x64 natives link it statically). See ..\libs\vcruntime\README.md.
   -->
   <ItemGroup>
     <None Include="..\libs\vcruntime\*.dll">
