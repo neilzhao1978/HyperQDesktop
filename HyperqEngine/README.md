@@ -25,6 +25,12 @@ python analyze A.XML a_bsp
 
 用现版本原软件生成的 20 份 `_bsp`（10 位受检者，静息 + 运动）验证：生成的 `_bsp` 与原软件**逐行一致**。只有 UniqueId 和 Created / Modified 例外，它们每次生成都不同。
 
+## 分析软件的引擎（2026-11-16）
+
+C# 移植版（`csharp\`）同时编译成托管的 `AlgorithmInterface.dll`（`csharp\AlgorithmInterface\`），接口与原 C++/CLI 封装相同，
+运动、静息两个分析软件及其命令行工具改用它，不再需要 `BSP_Engine_Algorithm.dll`（运动版也不再需要 `hasp_windows_84934.dll`）。
+详见 `csharp\README.md`。
+
 ## 目录
 
 ```

@@ -26,9 +26,9 @@
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
-    <Reference Include="AlgorithmInterface">
-      <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
-    </Reference>
+    <!-- The HyperQ engine: the managed AlgorithmInterface (HyperqEngine C# port), replacing the native
+         AlgorithmInterface.dll + BSP_Engine_Algorithm.dll since 2026-11-16 -->
+    <ProjectReference Include="..\..\HyperqEngine\csharp\AlgorithmInterface\AlgorithmInterface.csproj" />
     <Reference Include="System.Xml" />
     <Reference Include="Newtonsoft.Json">
       <HintPath>..\libs\Newtonsoft.Json.dll</HintPath>
@@ -59,11 +59,7 @@
       ..\runtime\net48\*  -> next to the exe itself (Resources\*.lang, Templates\,
                              x86\libSkiaSharp.dll, and the transitive DLLs no
                              ProjectReference or HintPath brings in:
-                             BSP_Engine_Algorithm + hasp_windows_84934 (the
-                             engine still has a STATIC native import on the HASP
-                             runtime even though managed dongle support was
-                             removed in 2026-08 — without it AlgorithmInterface
-                             fails to load and Main dies), ECGConversion, the
+                             ECGConversion, the
                              ChartFX runtime satellites, PdfSharp.Charting,
                              GemBox, SkiaSharp/HarfBuzz, BouncyCastle,
                              System.* facades)
@@ -88,8 +84,8 @@
     <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed-&gt;'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
   <!--
-    App-local x86 VC++ 2015-2022 runtime (2026-10-26): BSP_Engine_Algorithm.dll,
-    AlgorithmInterface.dll and BSPAccess.dll import MSVCP140/VCRUNTIME140, so without
+    App-local x86 VC++ 2015-2022 runtime (2026-10-26): BSPAccess.dll imports
+    MSVCP140/VCRUNTIME140 (the native engine did too until 2026-11-16), so without
     these next to the exe a PC needs the VC++ redistributable installed. See
     ..\libs\vcruntime\README.md.
   -->

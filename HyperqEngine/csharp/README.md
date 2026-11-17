@@ -41,6 +41,58 @@ msbuild HyperqEngine.sln -restore -p:Configuration=Release -p:Platform=x64
 Output: `HyperqAnalyze\bin\x64\Release\net48\HyperqAnalyze.exe`, a single file. The engine parameter
 snapshots in `..\fixtures\` are embedded in it (they hold no patient data).
 
+The solution also builds `AlgorithmInterface\AlgorithmInterface.csproj` (x86, see the next section), mapped to
+x86 in every solution configuration.
+
+## `AlgorithmInterface.dll`: this engine inside the analyzers (2026-11-16)
+
+Both analyzers (`HyperQAnalysis.exe`, `HyperQAnalysisRest.exe`), their CLIs and the launcher's in-process Stress
+analysis used the original engine: `AlgorithmInterface.dll` (C++/CLI wrapper) → `BSP_Engine_Algorithm.dll` →
+`hasp_windows_84934.dll`, 32-bit native code. `AlgorithmInterface\` builds a **managed `AlgorithmInterface.dll`**
+from this port instead, with the same assembly name, namespace and public API (`HyperQEngineAdaptor`, `ECGData`,
+`SegmentData`, `RCQData`, `RCQAvgECG`, `ICMIData`, `STData`, `EngineSettings`, `SettingName2AlgorithmIdConverter`;
+both analyzers' signatures, e.g. Rest's six-argument `CalcICMI`). The analyzers' decompiled code is unchanged:
+their projects (exe, CLI, DAQInterface, PrintPlugin, in both solutions) reference this project instead of
+`libs\AlgorithmInterface.dll`, and the native engine and its HASP DLL are no longer shipped (Rest keeps the HASP
+DLLs for its dongle licence). It is x86 like the analyzers; nothing in it is 32-bit specific.
+
+- **Sources:** the project compiles `HyperqAnalyze\*.cs` (all but `Program.cs`) and the same embedded fixtures, plus
+  `HyperQEngineAdaptor.cs` (the calls), `ECGData.cs`, `SegmentData.cs`, `Results.cs` (`RCQData`, `RCQAvgECG`,
+  `ICMIData`, `STData`), `EngineSettings.cs` (ids and the two name tables, read from the original DLLs) and
+  `NativeBuffer.cs` (the API hands out `float*` / `float**`: unmanaged memory that does not move).
+- **Block engine:** `SetData` hands over any number of samples (`Engine.Append`), `GetAnalyzedData` analyses the
+  next whole 10 s block (`Engine.TryAnalyzeNext`) and fills the reused `SegmentData`: block average and beat count
+  per lead, long average, HR and noisy HR, and (Stress) the block's HQ envelope as the map row. A block without
+  enough beats gives what the generators assume: an empty average, HR 0, the previous long average and map.
+  For this, `Preprocess` became incremental: it keeps the streaming median (`CMedian.Streamer`) and only the samples
+  the next block reads; `Engine.Run` (HyperqAnalyze) appends the whole recording and takes the blocks, so its
+  output is byte-identical to before (38 test XMLs, `_bsp` and `HQ_TRACE`).
+- **Parameters:** the snapshot of the test type (Stress, or Rest after `SetTestType(3)`) with every `SetParam`
+  value over it; `StartTest` starts a new engine with them, `RecalcRCQ` / `CalcICMI` use the current ones.
+- **Stress:** `RecalcRCQWithNoiseRed` = `IcmiStress.Calculate` (the window made absolute when it is relative, as
+  `SetROI(qrs, false)`), `RecalcRCQ` = `Rcq.Recalc`, which now also reports the drop's baseline / nadir segment
+  (`GetMaxDiffInd` / `GetMinDiffInd`, the arrow on the trend graph) and the thresholds used (`GetMinRelReduction`
+  / `GetMinAbsReduction`). The per-block HF RMS (`GetRMSData`) is NaN: `HQHandler.RecalcDataNoiseRedAlg` replaces
+  all of it before anything is saved or judged.
+- **Rest:** `CalcICMI` = `Icmi.BuildAvgSignal` + `Icmi.CalcLead` (HF, envelope inside the window, RAZ, abs, noise,
+  MinNoiseIndx), `GetICMIDiagnosis` = `Icmi.GetDiag` over the last `CalcICMI` window. The lead status from
+  `GetICMIStatus` is 0: `HQHandler.Save` sets it from the RAZ.
+- **Not ported** (no analyzer path calls them; they throw `NotSupportedException`): the ST analysis (`RecalcST`),
+  `RepeatAnalysis`, the filter calls for live display (`FilterData`, `GetProcessedData`), `IsValidLead`,
+  `GetLeadStatus(bool*)`, `BuildMultiCycleAveECG`, `SetRelROI`, `PlayAudioSignal`. No arrhythmia detection.
+- **Speed:** the analyzers get the port's threads too: in the comparison run below, a stress recording took
+  2.8-3.8 s through `HyperQAnalysisCli` (x86, managed engine), against 1.5-2.2 s with `HyperqAnalyze` (x64).
+- **The original engine** stays in each analyzer's `libs\` (`AlgorithmInterface.dll`, `BSP_Engine_Algorithm.dll`,
+  `hasp_windows_84934.dll`) for `tools\Build-EngineOracle.ps1` and `HyperQStress\tools\StressTrace`, which now take
+  it from there. Its decompiled source is in `HyperQStress\AlgorithmInterface.Decompiled\`.
+- **Checked (2026-11-16):** `tools\Compare-WithOriginal.ps1` on the 23 recordings in `Desktop\TestData`,
+  `TestData\OUTBOX` and `TestData-old-20261102`, both configurations: the analyzers' CLIs on the managed engine
+  wrote `_bsp` files identical to `HyperqAnalyze`'s for all 9 rest and 11 stress recordings (40 of 40); the 3
+  non-recordings are rejected by both. Since `HyperqAnalyze` equals the original analyzers on these files (see
+  Validation), so do the analyzers now. Not run: the GUIs, reopening a test, the launcher's batch analysis,
+  Schiller recordings, and recordings longer than 60 min (the analyzers grow their own buffers there; the engine's
+  trend buffers hold 1000 blocks, about 2.8 h).
+
 ## Layout
 
 | File | Python counterpart | What |
@@ -98,9 +150,12 @@ ROI) stops with an error, UB-6 uses the "safe" length, UB-7 reads 12 zeros then 
 
 ## Comparison test
 
-`tools\Compare-WithOriginal.ps1` runs the original analyzers' command-line tools
+`tools\Compare-WithOriginal.ps1` runs the analyzers' command-line tools
 (`Rest\bin\x86\Release\net48\HyperQAnalysisRestCli.exe`, `HyperQStress\bin\x86\Release\net48\HyperQAnalysisCli.exe`,
 `-hqlab -force -lang en`) and `HyperqAnalyze.exe` on the same copies of real recordings, and compares the two
+(since 2026-11-16 the analyzers run on this engine's managed `AlgorithmInterface.dll`, so the test checks the
+analyzers' application code on top of it; the original native engine is compared block by block with the
+engine oracle below)
 `_bsp` with `HyperqCompare.exe`. Only `UniqueId`, `Created` and `Modified` are ignored; everything else is
 compared byte for byte (encoding, BOM, layout, every number) and then field by field, so a difference is
 reported by field and array position.
@@ -161,7 +216,9 @@ Set `HQ_TRACE=<file>` to have `HyperqAnalyze` write, for every 10 s block, the R
 counts, block averages and long averages. The same lines can be produced from the original engine with a small
 harness on `AlgorithmInterface.dll` (`HyperQEngineAdaptor.SetData` / `GetAnalyzedData` / `GetRelROI`, set up
 like `DataManager.RunECGAnalysis`; `HyperQStress\tools\StressTrace` shows the calls), so the first differing
-block can be found with a plain diff.
+block can be found with a plain diff. `tools\Build-EngineOracle.ps1` builds that harness against the original
+DLLs kept in each analyzer's `libs\`. An analyzer itself writes the same trace when `HQ_TRACE` is set, since
+2026-11-16 its engine is this code.
 
 ## Validation (2026-11-15)
 

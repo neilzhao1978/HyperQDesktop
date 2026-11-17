@@ -11,7 +11,7 @@ content of a 12-lead ECG: a lead is suspicious when its HF-QRS amplitude drops
 | `HyperQStress\` | `HyperQAnalysis.sln` | **Stress analyzer**, `HyperQAnalysis.exe`, for exercise/stress ECG | ILSpy-decompiled (repo was called `StressILSpy`), plus original CLI/print/license tools | `HyperQStress\CLAUDE.md`, `AGENTS.md`, `doc\`, `*.Decompiled\README.md`, `LicenseGenerator\README.md`, `tools\README.md` |
 | `Rest\` | `HyperQAnalysisRest.sln` | **Rest analyzer**, `HyperQAnalysisRest.exe`, for resting ECG | ILSpy-decompiled (repo was called `RestILSpy`), plus original CLI/print tools | `Rest\CLAUDE.md`, `Rest\Persistence\README.md`, `HyperQAnalysisRest\SelfDevIndex.md`, `tools\menu-buttons\README.md` |
 | `BspUniform1\` | `BspUniform1.sln` | **Unified launcher/workstation front end**, `BspUniform1.exe`. It browses the data folder, starts the two analyzers, runs batch analysis/export and handles login and licensing | Original hand-written source (no CLAUDE.md of its own; documented below) | this file |
-| `HyperqEngine\` | `csharp\HyperqEngine.sln` | **Stand-alone engine**: the Python port of the HyperQ engine (`analyze\`, `python analyze <xml> <out_bsp>`) and its C# port `HyperqAnalyze.exe`, a console exe with the same command line that writes the original `_bsp` with no GUI, license or launcher | Python: line-by-line port of `BSP_Engine_Algorithm.dll` + app layer; C#: port of the Python (2026-11-15) | `HyperqEngine\README.md` (Chinese), `HyperqEngine\csharp\README.md`, section below |
+| `HyperqEngine\` | `csharp\HyperqEngine.sln` | **Stand-alone engine**: the Python port of the HyperQ engine (`analyze\`, `python analyze <xml> <out_bsp>`) and its C# port `HyperqAnalyze.exe`, a console exe with the same command line that writes the original `_bsp` with no GUI, license or launcher; since 2026-11-16 also the analyzers' engine, the managed `AlgorithmInterface.dll` (`csharp\AlgorithmInterface`) | Python: line-by-line port of `BSP_Engine_Algorithm.dll` + app layer; C#: port of the Python (2026-11-15) | `HyperqEngine\README.md` (Chinese), `HyperqEngine\csharp\README.md`, section below |
 
 Path aliases: the per-solution docs were written when the code sat elsewhere.
 - `E:\git\StressILSpy` = `HyperQStress\`, `E:\git\RestILSpy` = `Rest\`.
@@ -27,9 +27,9 @@ Path aliases: the per-solution docs were written when the code sat elsewhere.
  stresslib\HyperQAnalysis.exe       restlib\HyperQAnalysisRest.exe     TestManager (ProjectReference
    (-edan|-bio [-p] [-h] <xml>)      (<xml> [<ful>] [-p] [-h])          to the Stress exe; used for
                  │                               │                       Schiller batch runs)
-                 └──────────► AlgorithmInterface.dll (C++/CLI wrapper, HyperQEngineAdaptor)
-                                   └─► BSP_Engine_Algorithm.dll (mixed-mode; HyperQ logic is IL)
-                                         └─► hasp_windows_84934.dll (static native import, mandatory)
+                 └──────────► AlgorithmInterface.dll (managed, HyperQEngineAdaptor; since 2026-11-16 built
+                               from HyperqEngine\csharp\AlgorithmInterface = the C# engine port. Until then:
+                               C++/CLI wrapper → BSP_Engine_Algorithm.dll → hasp_windows_84934.dll)
  Results: <name>_bsp (XML <HyperQTest>) next to the input; PrintPlugin.dll → reports\*.xlsx / PDF
  Extra side tools started by the launcher: bsp.exe (ACD wave JSON), bsp_mi.exe (AI ischemia, _mi.json),
  rest_data_wave_recog.exe, ECGViewer.exe (心电图查看器, replaces ecgview1.exe, 2026-10-31)
@@ -46,7 +46,7 @@ Path aliases: the per-solution docs were written when the code sat elsewhere.
 - **Rest custom index:** "自研指数", `SelfDevIndex` (dent area of the HF envelope). When `USE_CUSTOM_ICMI` is on, it replaces the engine's relative ICMI.
 - **Input formats:** Schiller (`.xml` + `.ful`; stress if `<rectype>EXERCISE_ECG</rectype>`) and Edan HL7 aECG / FDA-XML (one `AnnotatedECG` XML; stress if `<exerciseTime value="onset recovery">` has onset > 0, `"0 0"` = rest). Stress also reads GE, Norav, Beecardia, Biomedical, LandCom, Mortara and HAD. `HyperQStress\doc\EDAN_DAT_READER_SPEC.md` documents the encrypted Edan SE-1515 `.dat` format.
 - **Shared `Patients.csv`:** both analyzers read and write the same index in the data folder. Its `testType` field (`Stress`/`Rest`) decides which product lists a test in 打开测试 (Open test).
-- **Licensing (analyzers):** a registry soft license under `HKCU\Software\BSP\HyperQ Stress-emu` / `HyperQ Rest-emu`. Tests are counted down with `StringCipher`-encrypted counters. The 18-char machine id (product `B` = Stress, `C` = Rest) is turned into a `XXXX-XXXX-XXXX-XXXX` key by `HyperQStress\LicenseGenerator`, an internal tool that must never ship. Stress removed HASP dongle support (2026-08); Rest still has it. `hasp_windows_84934.dll` remains mandatory for both, because the engine imports it.
+- **Licensing (analyzers):** a registry soft license under `HKCU\Software\BSP\HyperQ Stress-emu` / `HyperQ Rest-emu`. Tests are counted down with `StringCipher`-encrypted counters. The 18-char machine id (product `B` = Stress, `C` = Rest) is turned into a `XXXX-XXXX-XXXX-XXXX` key by `HyperQStress\LicenseGenerator`, an internal tool that must never ship. Stress removed HASP dongle support (2026-08); Rest still has it. `hasp_windows_84934.dll` was mandatory for both while the native engine imported it; since 2026-11-16 (managed engine) only Rest ships it, for the dongle.
 - **Headless tools (original source):** `HyperQAnalysisCli` / `HyperQAnalysisRestCli` take `[-force] [-parallel N] [-lang en|cn] <file|folder>`, recurse into folders and run one child process per file, each with its own engine directory. `HyperQReportCli` / `HyperQReportRestCli` produce xlsx + PDF from `_bsp`. The undocumented `-hqlab` switch skips the license check; keep it out of customer docs.- **Menu button captions** are painted into PNGs in `Properties\Resources.resx`, not stored as strings. To change one, follow the `tools` README.
 - **ENS database:** PostgreSQL on `localhost`, database `ENS`. It belongs to the Edan ECG workstation and is read by PrintPlugin (`PostgreSQLReader`), the Rest exe (`EnsDbReader`) and BspUniform1. Schema docs: `HyperQStress\doc\ENS数据库结构说明书.docx` and the dump `ens_dump_*.sql`.
 
@@ -145,8 +145,23 @@ The top-level `BspUniform1\*.cs` and `BspUniform1\BspUniform1.csproj` (FreeSql/D
   copies, and compares. Configurations: `Default` (the Python defaults written into both analyzers'
   `bsp.properties`) and `Site` (the analyzers' own `bin\x86\Release\Config\bsp.properties`, passed with `--set`).
   Nothing is written into the repo.
-- **Engine oracle:** `tools\Build-EngineOracle.ps1` builds `EngineOracle.exe` against each analyzer's engine
-  (outside the repo). It drives `AlgorithmInterface.dll` block by block, set up like `DataManager`, and writes the
+- **The analyzers' engine since 2026-11-16: managed `AlgorithmInterface.dll`** (`HyperqEngine\csharp\AlgorithmInterface`,
+  x86, in all four .sln files). It compiles this port (all of `HyperqAnalyze\*.cs` but `Program.cs`) behind the
+  original API (`HyperQEngineAdaptor`, `ECGData`, `SegmentData`, `RCQData`, `RCQAvgECG`, `ICMIData`, ...; both
+  analyzers' signatures), so the decompiled analyzer code is unchanged. Every project that referenced
+  `libs\AlgorithmInterface.dll` (both analyzers' exe, CLI, DAQInterface and PrintPlugin) has a ProjectReference
+  instead; Rest's PrintPlugin also dropped its unused `BSP_Engine_Algorithm` reference. `BSP_Engine_Algorithm.dll`
+  and `hasp_windows_84934.dll` are no longer shipped for Stress (Stress moved them from `runtime\net48\` to `libs\`;
+  Rest keeps the HASP DLLs for its dongle licence); the original DLLs stay in each `libs\` for the oracle and
+  `StressTrace`. `Preprocess` / `Engine` take the samples incrementally (`Append` / `TryAnalyzeNext`), as the
+  analyzers feed 10 s at a time; `HyperqAnalyze`'s output is unchanged (byte-identical on the 38 test XMLs).
+  Checked with `Compare-WithOriginal.ps1` on 23 recordings, both configurations: the analyzers' CLIs on the new
+  engine wrote `_bsp` identical to `HyperqAnalyze`'s for all 20 recordings (40 of 40), the 3 non-recordings
+  rejected by both. Not run: the GUIs, reopening a test, launcher batch runs, Schiller, recordings over 60 min.
+  The ST analysis, `RepeatAnalysis` and the live-display filter calls are not ported (no analyzer path calls them;
+  they throw `NotSupportedException`). Details: `HyperqEngine\csharp\README.md`.
+- **Engine oracle:** `tools\Build-EngineOracle.ps1` builds `EngineOracle.exe` against each analyzer's original
+  engine, taken from its `libs\` (outside the repo). It drives `AlgorithmInterface.dll` block by block, set up like `DataManager`, and writes the
   same per-block lines (ROI, HR, beat counts, block and long averages; Rest also `CalcICMI`) as `HyperqAnalyze`
   with the environment variable `HQ_TRACE=<file>`, so a difference is located with a plain diff.
 - **Validation (2026-11-15):** 115 XMLs from `Desktop\TestData` and `Desktop\TestData-old-20261102` (62 Edan rest,
@@ -204,7 +219,7 @@ Project-file fixes needed to get there (2026-10-25):
   - **导出Excel (2026-11-09):** HyperQBatch's 导出Excel button exports the `_bsp` results of a folder (运动 or 静息, test-time range, file-name wildcards) to one xlsx, with the columns chosen per group or per lead. The column list is HyperQBatch's own two templates (`HyperQBatch\Export\Templates\export_stress.xlsx` / `export_rest.xlsx`: the 南华大学附属二医院 layout, a group row merged over a lead row, header rows only); the code maps each header to its value. 导出方式 保持模板格式 writes every column in the template's own layout, values as Chinese text (`7分36秒`, `290s`, 三峰). HyperQBatch is now **x86**, because six stress groups need the Stress engine's data, loaded in-process from `HyperQAnalysis.exe` beside it (the launcher folder). It shares the launcher's `_bsp` models as linked source. The launcher's own batch export is still in place.
 - **Passwords:** the connectors' `appsettings.json` files in the repo contain real passwords: a cloud SQL Server login and a report-storage password. The script blanks every `Password=` / `"Password"` value in the packaged copies and fails if any remain. Each site enters its own credentials. The Zoe connector's `Interop.Certificate` value is shipped as-is.
 - **App-local VC++ runtime (2026-10-26):** each solution vendors the x86 VC++ 2015–2022 runtime in `libs\vcruntime\`. That is 9 DLLs (`msvcp140*`, `vcruntime140*`, `concrt140`, `vcomp140`), version 14.51.36247, copied from `SysWOW64`; the README there has the details. Each exe project (`HyperQAnalysis`, `HyperQAnalysisRest`, `BspUniform1`) copies them next to the exe, so every exe folder in the package (`Analyzer *\bin`, `System`, `stresslib`, `restlib`) can run without the VC++ redistributable, and the script fails if one is missing.
-  - The engine, `AlgorithmInterface` and Stress's `BSPAccess` need only `MSVCP140`/`VCRUNTIME140`. The rest of the set is for the side tools.
+  - Stress's `BSPAccess` needs only `MSVCP140`/`VCRUNTIME140` (so did the native engine and `AlgorithmInterface` until 2026-11-16; the engine is managed now). The rest of the set is for the side tools.
   - The Universal CRT (`api-ms-win-crt-*`) is built into Windows 10 and 11 and is not included.
   - Still unresolved: Rest's `BSPAccess.dll` needs `MSVCR100.dll` (VC++ 2010), which is not on this PC, and `MortaraAccess.dll` needs the debug CRT `MSVCR90D.dll`, which Microsoft does not allow to be redistributed. Both are needed only for hardware acquisition, not for file analysis.
 

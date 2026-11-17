@@ -98,21 +98,40 @@ namespace HyperqEngine
             return Filter(x, length, true);
         }
 
-        /// <summary><c>SetMedianLength(length)</c> + per-sample <c>CalcNext</c> (median index (length−1)/2), not centred.</summary>
+        /// <summary><c>SetMedianLength(length)</c> + per-sample <c>CalcNext</c> (median index (length-1)/2), not centred.</summary>
         public static float[] Stream(float[] input, int window)
         {
-            int mid = (window - 1) / 2;
-            var sorted = new double[window];
-            var slotAt = new int[window];
-            var sortedPos = new int[window];
-            for (int i = 0; i < window; i++) { slotAt[i] = i; sortedPos[i] = i; }
+            var streamer = new Streamer(window);
             var result = new float[input.Length];
-            for (int m = 0; m < input.Length; m++)
-            {
-                Next(m % window, input[m], window, sorted, sortedPos, slotAt);
-                result[m] = (float)sorted[mid];
-            }
+            for (int m = 0; m < input.Length; m++) result[m] = streamer.Push(input[m]);
             return result;
+        }
+
+        /// <summary>The state of <see cref="Stream"/>, fed one sample at a time.</summary>
+        public sealed class Streamer
+        {
+            private readonly int window, mid;
+            private readonly double[] sorted;
+            private readonly int[] slotAt, sortedPos;
+            private int step;
+
+            public Streamer(int window)
+            {
+                this.window = window;
+                mid = (window - 1) / 2;
+                sorted = new double[window];
+                slotAt = new int[window];
+                sortedPos = new int[window];
+                for (int i = 0; i < window; i++) { slotAt[i] = i; sortedPos[i] = i; }
+            }
+
+            /// <summary>Adds a sample and returns the median of the last <c>window</c> samples (zeros before the first).</summary>
+            public float Push(float value)
+            {
+                Next(step % window, value, window, sorted, sortedPos, slotAt);
+                step++;
+                return (float)sorted[mid];
+            }
         }
     }
 }

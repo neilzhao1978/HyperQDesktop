@@ -169,6 +169,9 @@ if ($ExtrasFrom) {
 #  - <name>.xml beside <name>.dll: API documentation of a library.
 #  - Templates: replaced report layouts, and the Excel suggestion lists. The launcher's user.db
 #    holds the suggestions and fills them from its own list when there is no file to import.
+#  - BSP_Engine_Algorithm.dll: the native engine, replaced 2026-11-16 by the managed
+#    AlgorithmInterface.dll (HyperqEngine); an old bin or -ExtrasFrom may still carry it. Its
+#    HASP import hasp_windows_84934.dll goes too, except in the Rest folders (dongle licence).
 $unusedTemplates = '*_prev.xlsx', '*_old.xlsx', '*_back.xlsx', 'Sdiagnosis.xlsx', 'Rdiagnosis.xlsx'
 foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'System\stresslib', 'System\restlib') {
     $folder = Join-Path $suite $exeDir
@@ -177,6 +180,12 @@ foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'Syste
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
     }
     Get-ChildItem -LiteralPath $folder -File -Filter '*.dylib' | Remove-Item -Force
+    $engineLeftovers = @('BSP_Engine_Algorithm.dll')
+    if ($exeDir -notmatch 'Rest|restlib') { $engineLeftovers += 'hasp_windows_84934.dll' }
+    foreach ($old in $engineLeftovers) {
+        $path = Join-Path $folder $old
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+    }
     Get-ChildItem -LiteralPath $folder -File -Filter '*.xml' |
         Where-Object { Test-Path -LiteralPath (Join-Path $folder ($_.BaseName + '.dll')) } | Remove-Item -Force
     $templates = Join-Path $folder 'Templates'
@@ -195,13 +204,13 @@ $required = @(
     'Analyzer Rest\bin\Templates\Rprint_WH_template.xlsx', 'System\restlib\Templates\Rprint_WH_template.xlsx',
     'System\x86\SQLite.Interop.dll', 'Analyzer Stress\bin\x86\libSkiaSharp.dll', 'Analyzer Rest\bin\x86\libSkiaSharp.dll',
     'Analyzer Stress\bin\HyperQAnalysis.exe', 'Analyzer Stress\bin\HyperQAnalysisCli.exe',
-    'Analyzer Stress\bin\BSP_Engine_Algorithm.dll', 'Analyzer Stress\bin\hasp_windows_84934.dll',
+    'Analyzer Stress\bin\AlgorithmInterface.dll',
     'Analyzer Stress\bin\Resources\Resources.cn.lang', 'Analyzer Stress\Config\bsp.properties',
     'Analyzer Rest\bin\HyperQAnalysisRest.exe', 'Analyzer Rest\bin\HyperQAnalysisRestCli.exe',
-    'Analyzer Rest\bin\BSP_Engine_Algorithm.dll', 'Analyzer Rest\bin\hasp_windows_84934.dll',
+    'Analyzer Rest\bin\AlgorithmInterface.dll', 'Analyzer Rest\bin\hasp_windows_84934.dll',
     'Analyzer Rest\bin\Resources\Resources.cn.lang', 'Analyzer Rest\Config\bsp.properties',
     'System\BspUniform1.exe', 'System\BspUniform1.exe.config',
-    'System\Resources\Resources.cn.lang', 'System\BSP_Engine_Algorithm.dll',
+    'System\Resources\Resources.cn.lang', 'System\AlgorithmInterface.dll',
     'System\stresslib\HyperQAnalysis.exe', 'System\restlib\HyperQAnalysisRest.exe',
     'System\DongShengHisConnector\DongshengHisConnector.exe', 'System\DongShengHisConnector\appsettings.json',
     'System\ZoeHisConnector\ZoeHisConnector.exe',

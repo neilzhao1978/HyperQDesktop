@@ -36,9 +36,9 @@
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
-    <Reference Include="AlgorithmInterface">
-      <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
-    </Reference>
+    <!-- The HyperQ engine: the managed AlgorithmInterface (HyperqEngine C# port), replacing the native
+         AlgorithmInterface.dll + BSP_Engine_Algorithm.dll since 2026-11-16 -->
+    <ProjectReference Include="..\..\HyperqEngine\csharp\AlgorithmInterface\AlgorithmInterface.csproj" />
     <Reference Include="System.Xml" />
     <Reference Include="License">
       <HintPath>..\libs\License.dll</HintPath>
@@ -66,12 +66,10 @@
     <Reference Include="System.Printing" />
   </ItemGroup>
   <!--
-    Native (unmanaged) runtime dependencies, so no <Reference> can pull them in:
-    BSP_Engine_Algorithm.dll imports hasp_windows_84934.dll directly, and the HASP
-    runtime LoadLibrary's haspds_windows.dll / hdinst_windows.dll. Without them the
-    engine fails as "Could not load ... 'AlgorithmInterface.dll' or one of its
-    dependencies" (ERROR_MOD_NOT_FOUND), which names the managed wrapper rather
-    than the native DLL actually missing.
+    Native (unmanaged) HASP runtime for the dongle licence (Rest still supports it):
+    hasp_windows_84934.dll, which LoadLibrary's haspds_windows.dll / hdinst_windows.dll.
+    No <Reference> can pull them in. (Until 2026-11-16 the native engine,
+    BSP_Engine_Algorithm.dll, also imported hasp_windows_84934.dll directly.)
   -->
   <ItemGroup>
     <None Include="..\libs\hasp_windows_84934.dll;..\libs\haspds_windows.dll;..\libs\hdinst_windows.dll">
@@ -80,9 +78,10 @@
     </None>
   </ItemGroup>
   <!--
-    App-local x86 VC++ 2015-2022 runtime (2026-10-26): BSP_Engine_Algorithm.dll and
-    AlgorithmInterface.dll import MSVCP140/VCRUNTIME140, so without these next to the
-    exe a PC needs the VC++ redistributable installed. See ..\libs\vcruntime\README.md.
+    App-local x86 VC++ 2015-2022 runtime (2026-10-26): the native engine
+    (BSP_Engine_Algorithm.dll / AlgorithmInterface.dll, replaced 2026-11-16) imported
+    MSVCP140/VCRUNTIME140; the launcher's side tools still need them next to the exe.
+    See ..\libs\vcruntime\README.md.
   -->
   <ItemGroup>
     <None Include="..\libs\vcruntime\*.dll">

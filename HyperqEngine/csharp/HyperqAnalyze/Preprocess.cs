@@ -89,105 +89,182 @@ namespace HyperqEngine
             }
         }
 
+        // Incremental input: the analyzers hand over the recording 10 s at a time (SetData), HyperqAnalyze all at
+        // once. Raw samples (x gain) and their median baseline are kept from the first sample the next block reads.
+        private int _leadCount;
+        private float[][] _raw, _baseline;
+        private int _origin;                     // absolute sample index of _raw[l][0]
+        private int _length;                     // samples held; the next sample's absolute index is _origin + _length
+        private CMedian.Streamer[] _medians;     // per lead: the streaming median of the raw samples
+        private int _nextBlock;
+        private double[][] _prevDet, _prevAvg;   // the previous block, whose last History samples lead the next one
+        private byte[][] _prevSat;
+        private double[][] _cosTables, _sinTables;
+
+        /// <summary>Samples received so far (per lead).</summary>
+        public int SamplesReceived { get { return _origin + _length; } }
+
+        private void Init(int leadCount)
+        {
+            _leadCount = leadCount;
+            int capacity = 2 * _blockLength;
+            _raw = new float[leadCount][];
+            _baseline = new float[leadCount][];
+            _medians = new CMedian.Streamer[leadCount];
+            for (int l = 0; l < leadCount; l++)
+            {
+                _raw[l] = new float[capacity];
+                _baseline[l] = new float[capacity];
+                if (_baselineLen != 0) _medians[l] = new CMedian.Streamer(_baselineLen);
+            }
+            _cosTables = PowerlineTables(_sampleRate, _plFreq, _plHarmonics, _plWindow, out _sinTables);
+        }
+
+        /// <summary>Adds <paramref name="count"/> samples of every lead (float32 digits, before the gain).</summary>
+        public void Append(float[][] data, int count)
+        {
+            if (count <= 0) return;
+            if (_raw == null) Init(data.Length);
+            int needed = _length + count;
+            if (_raw[0].Length < needed)
+            {
+                int capacity = Math.Max(needed, 2 * _raw[0].Length);
+                for (int l = 0; l < _leadCount; l++)
+                {
+                    Array.Resize(ref _raw[l], capacity);
+                    Array.Resize(ref _baseline[l], capacity);
+                }
+            }
+            double gain = N.F(_gain);
+            int medianDelay = (_baselineLen - 1) / 2;   // the median is centred: its value belongs this many samples back
+            int first = _origin + _length;               // absolute index of the first new sample
+            int held = _length, origin = _origin;
+            Workers.ForEach(_leadCount, l =>
+            {
+                float[] input = data[l], raw = _raw[l], baseline = _baseline[l];
+                for (int t = 0; t < count; t++)
+                {
+                    float value = (float)((double)input[t] * gain);
+                    raw[held + t] = value;
+                    if (_baselineLen == 0) continue;
+                    float median = _medians[l].Push(value);
+                    int target = first + t - medianDelay;
+                    if (target >= origin) baseline[target - origin] = median;
+                }
+            });
+            _length += count;
+        }
+
         /// <summary>Splits the 12-lead input (float32 digits) into processing blocks with history.</summary>
         public IEnumerable<Block> Run(float[][] data)
         {
-            int leadCount = data.Length;
-            int sampleCount = data[0].Length;
-            double gain = N.F(_gain);
-            var raw = new float[leadCount][];
-            // Streaming median baseline, shifted back by half its length so it is centred.
+            Append(data, data[0].Length);
+            Block block;
+            while (TryNext(out block)) yield return block;
+        }
+
+        /// <summary>The next processing block, once all of its samples have been received.</summary>
+        public bool TryNext(out Block block)
+        {
+            block = null;
+            int blockLength = _blockLength;
+            if (_raw == null || (_nextBlock + 1) * blockLength > SamplesReceived) return false;
+            int leadCount = _leadCount;
+            int history = _history;
+            int heldEnd = SamplesReceived;
             int medianDelay = (_baselineLen - 1) / 2;
-            var baseline = new float[leadCount][];
+            double satThreshold = N.F(SatShare * N.F(_satMax));
+            double[][] cosTables = _cosTables, sinTables = _sinTables;
+            int start = _nextBlock * blockLength - _sampleRate / 2;
+            var result = new Block { Det = new double[leadCount][], Avg = new double[leadCount][], Sat = new byte[leadCount][] };
+            var blockSat = new byte[leadCount][];
+            var rawBlocks = new double[leadCount][];
+            var baseBlocks = new double[leadCount][];
             Workers.ForEach(leadCount, l =>
             {
-                raw[l] = new float[sampleCount];
-                for (int t = 0; t < sampleCount; t++) raw[l][t] = (float)((double)data[l][t] * gain);
-                baseline[l] = new float[sampleCount];
-                if (_baselineLen != 0)
-                {
-                    float[] median = CMedian.Stream(raw[l], _baselineLen);
-                    Array.Copy(median, medianDelay, baseline[l], 0, sampleCount - medianDelay);
-                }
-            });
-            double satThreshold = N.F(SatShare * N.F(_satMax));
-            double[][] sinTables;
-            double[][] cosTables = PowerlineTables(_sampleRate, _plFreq, _plHarmonics, _plWindow, out sinTables);
-            int blockOffset = _sampleRate / 2;
-            int blockLength = _blockLength;
-            int history = _history;
-            double[][] prevDet = null, prevAvg = null;
-            byte[][] prevSat = null;
-            for (int blockIndex = 0; (blockIndex + 1) * blockLength <= sampleCount; blockIndex++)
-            {
-                int start = blockIndex * blockLength - blockOffset;
-                var block = new Block { Det = new double[leadCount][], Avg = new double[leadCount][], Sat = new byte[leadCount][] };
-                var blockSat = new byte[leadCount][];
-                var rawBlocks = new double[leadCount][];
-                var baseBlocks = new double[leadCount][];
-                Workers.ForEach(leadCount, l =>
-                {
-                    var rawBlock = new double[blockLength];
-                    var baseBlock = new double[blockLength];
-                    for (int t = 0; t < blockLength; t++)
-                    {
-                        int sampleIndex = start + t;
-                        if (sampleIndex >= 0) { rawBlock[t] = raw[l][sampleIndex]; baseBlock[t] = baseline[l][sampleIndex]; }
-                    }
-                    var sat = new byte[blockLength];
-                    int unsaturated = 0;
-                    for (int t = 0; t < blockLength; t++)
-                    {
-                        sat[t] = (byte)(Math.Abs(rawBlock[t]) <= satThreshold ? 1 : 0);
-                        unsaturated += sat[t];
-                    }
-                    double meanBefore, sdBefore, meanAfter, sdAfter;
-                    Arr.MeanStd(rawBlock, out meanBefore, out sdBefore);
-                    ClearPowerline(rawBlock, cosTables, sinTables, _plWindow);
-                    Arr.MeanStd(rawBlock, out meanAfter, out sdAfter);
-                    double sdRatio = sdBefore != 0.0 ? sdAfter / sdBefore
-                        : ((sdAfter == 0.0 || double.IsNaN(sdAfter)) ? double.NaN : double.PositiveInfinity);
-                    if ((_clearOnPowerLineLoss && sdRatio < PowerLineLossRatio) || unsaturated < MinUnsaturatedShare * blockLength)
-                        for (int t = 0; t < blockLength; t++) sat[t] = 0;
-                    blockSat[l] = sat;
-                    rawBlocks[l] = rawBlock;
-                    baseBlocks[l] = baseBlock;
-                });
-                // III, aVR, aVL and aVF are derived from I and II, so they are usable only where both are.
+                var rawBlock = new double[blockLength];
+                var baseBlock = new double[blockLength];
                 for (int t = 0; t < blockLength; t++)
                 {
-                    byte bothLimbOk = (byte)(blockSat[0][t] & blockSat[1][t]);
-                    for (int l = Leads.III; l <= Leads.AVF && l < leadCount; l++) blockSat[l][t] &= bothLimbOk;
+                    int sampleIndex = start + t;
+                    if (sampleIndex < 0) continue;
+                    rawBlock[t] = _raw[l][sampleIndex - _origin];
+                    // The last medianDelay samples received have no centred median yet (0, as at the end of the data).
+                    if (_baselineLen != 0 && sampleIndex < heldEnd - medianDelay) baseBlock[t] = _baseline[l][sampleIndex - _origin];
                 }
-                double[][] prevDetBlock = prevDet, prevAvgBlock = prevAvg;
-                byte[][] prevSatBlock = prevSat;
-                Workers.ForEach(leadCount, l =>
+                var sat = new byte[blockLength];
+                int unsaturated = 0;
+                for (int t = 0; t < blockLength; t++)
                 {
-                    var det = new double[history + blockLength];
-                    var avg = new double[history + blockLength];
-                    var sat = new byte[history + blockLength];
-                    if (prevDetBlock != null)
-                    {
-                        int prevLength = prevDetBlock[l].Length;
-                        Array.Copy(prevDetBlock[l], prevLength - history, det, 0, history);
-                        Array.Copy(prevAvgBlock[l], prevLength - history, avg, 0, history);
-                        Array.Copy(prevSatBlock[l], prevLength - history, sat, 0, history);
-                    }
-                    for (int t = 0; t < blockLength; t++)
-                    {
-                        det[history + t] = N.F(rawBlocks[l][t] - baseBlocks[l][t]);
-                        avg[history + t] = N.F(rawBlocks[l][t] - 0.0);
-                        sat[history + t] = blockSat[l][t];
-                    }
-                    block.Det[l] = det;
-                    block.Avg[l] = avg;
-                    block.Sat[l] = sat;
-                });
-                prevDet = block.Det;
-                prevAvg = block.Avg;
-                prevSat = block.Sat;
-                yield return block;
+                    sat[t] = (byte)(Math.Abs(rawBlock[t]) <= satThreshold ? 1 : 0);
+                    unsaturated += sat[t];
+                }
+                double meanBefore, sdBefore, meanAfter, sdAfter;
+                Arr.MeanStd(rawBlock, out meanBefore, out sdBefore);
+                ClearPowerline(rawBlock, cosTables, sinTables, _plWindow);
+                Arr.MeanStd(rawBlock, out meanAfter, out sdAfter);
+                double sdRatio = sdBefore != 0.0 ? sdAfter / sdBefore
+                    : ((sdAfter == 0.0 || double.IsNaN(sdAfter)) ? double.NaN : double.PositiveInfinity);
+                if ((_clearOnPowerLineLoss && sdRatio < PowerLineLossRatio) || unsaturated < MinUnsaturatedShare * blockLength)
+                    for (int t = 0; t < blockLength; t++) sat[t] = 0;
+                blockSat[l] = sat;
+                rawBlocks[l] = rawBlock;
+                baseBlocks[l] = baseBlock;
+            });
+            // III, aVR, aVL and aVF are derived from I and II, so they are usable only where both are.
+            for (int t = 0; t < blockLength; t++)
+            {
+                byte bothLimbOk = (byte)(blockSat[0][t] & blockSat[1][t]);
+                for (int l = Leads.III; l <= Leads.AVF && l < leadCount; l++) blockSat[l][t] &= bothLimbOk;
             }
+            double[][] prevDetBlock = _prevDet, prevAvgBlock = _prevAvg;
+            byte[][] prevSatBlock = _prevSat;
+            Workers.ForEach(leadCount, l =>
+            {
+                var det = new double[history + blockLength];
+                var avg = new double[history + blockLength];
+                var sat = new byte[history + blockLength];
+                if (prevDetBlock != null)
+                {
+                    int prevLength = prevDetBlock[l].Length;
+                    Array.Copy(prevDetBlock[l], prevLength - history, det, 0, history);
+                    Array.Copy(prevAvgBlock[l], prevLength - history, avg, 0, history);
+                    Array.Copy(prevSatBlock[l], prevLength - history, sat, 0, history);
+                }
+                for (int t = 0; t < blockLength; t++)
+                {
+                    det[history + t] = N.F(rawBlocks[l][t] - baseBlocks[l][t]);
+                    avg[history + t] = N.F(rawBlocks[l][t] - 0.0);
+                    sat[history + t] = blockSat[l][t];
+                }
+                result.Det[l] = det;
+                result.Avg[l] = avg;
+                result.Sat[l] = sat;
+            });
+            _prevDet = result.Det;
+            _prevAvg = result.Avg;
+            _prevSat = result.Sat;
+            _nextBlock++;
+            Discard(_nextBlock * blockLength - _sampleRate / 2);
+            block = result;
+            return true;
+        }
+
+        /// <summary>Drops the samples before <paramref name="keepFrom"/> (absolute index): no later block reads them.</summary>
+        private void Discard(int keepFrom)
+        {
+            int drop = keepFrom - _origin;
+            if (drop <= 0) return;
+            if (drop > _length) drop = _length;
+            for (int l = 0; l < _leadCount; l++)
+            {
+                Array.Copy(_raw[l], drop, _raw[l], 0, _length - drop);
+                Array.Copy(_baseline[l], drop, _baseline[l], 0, _length - drop);
+                Array.Clear(_raw[l], _length - drop, drop);
+                Array.Clear(_baseline[l], _length - drop, drop);
+            }
+            _origin += drop;
+            _length -= drop;
         }
     }
 }

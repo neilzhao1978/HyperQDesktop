@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    AlgorithmInterface.dll built from the C# HyperQ engine (HyperqAnalyze's sources), as a drop-in replacement for
+    the original mixed-mode AlgorithmInterface.dll + BSP_Engine_Algorithm.dll (+ hasp_windows_84934.dll). Same
+    assembly name, namespace, types and method signatures (HyperQEngineAdaptor, ECGData, SegmentData, ...), so the
+    analyzers' decompiled code compiles and runs unchanged. x86 like the analyzers that load it; the code itself
+    has no native dependency and would also run in an x64 process.
+  -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Platforms>x86</Platforms>
+    <LangVersion>7.3</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>AlgorithmInterface</RootNamespace>
+    <AssemblyName>AlgorithmInterface</AssemblyName>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <AssemblyTitle>HyperQ engine adaptor (managed, HyperqEngine C# port)</AssemblyTitle>
+    <Product>HyperQ</Product>
+    <Version>2.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+
+  <!-- The engine: HyperqAnalyze's sources, compiled in (its command line, Program.cs, is not) -->
+  <ItemGroup>
+    <Compile Include="..\HyperqAnalyze\*.cs" Exclude="..\HyperqAnalyze\Program.cs" LinkBase="Engine" />
+  </ItemGroup>
+
+  <!-- Engine parameter snapshots (no patient data), as in HyperqAnalyze -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\fixtures\stages\params_full_rest_case01.csv" LogicalName="fixtures.params_full_rest_case01.csv" />
+    <EmbeddedResource Include="..\..\fixtures\stress\params_full_stress.csv" LogicalName="fixtures.params_full_stress.csv" />
+    <EmbeddedResource Include="..\..\fixtures\stages\align_params_rest_case01.csv" LogicalName="fixtures.align_params_rest_case01.csv" />
+    <EmbeddedResource Include="..\..\fixtures\stages\s5\case01\coef.csv" LogicalName="fixtures.s5_coef.csv" />
+    <EmbeddedResource Include="..\..\fixtures\stages\s7\s7_const_case01.csv" LogicalName="fixtures.s7_const_case01.csv" />
+    <EmbeddedResource Include="..\..\fixtures\stages\s7\s7_const_stress_case01.csv" LogicalName="fixtures.s7_const_stress_case01.csv" />
+  </ItemGroup>
+
+</Project>

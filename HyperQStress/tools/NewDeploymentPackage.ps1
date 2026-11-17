@@ -46,8 +46,7 @@ $required = @(
     'net48\HyperQAnalysisCli.exe', 'net48\HyperQAnalysisCli.exe.config',
     'net48\HyperQReportCli.exe', 'net48\HyperQReportCli.exe.config',
     'net48\PrintPlugin.dll', 'net48\GUIUtils.dll',
-    'net48\AlgorithmInterface.dll', 'net48\BSP_Engine_Algorithm.dll',
-    'net48\hasp_windows_84934.dll', 'net48\x86\libSkiaSharp.dll',
+    'net48\AlgorithmInterface.dll', 'net48\x86\libSkiaSharp.dll',
     'net48\Resources\Resources.cn.lang', 'net48\Resources\Resources.en.lang',
     'net48\Templates\Sprint_template.xlsx', 'net48\Templates\Sdiagnosis.xlsx',
     'Config\bsp.properties', 'Help\HyperQ AN-S UserManual.pdf'

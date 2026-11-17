@@ -150,7 +150,7 @@ foreach ($folder in $targets) {
 # --- Checks -----------------------------------------------------------------------------
 $required = @(
     'Analyzer Stress\bin\HyperQAnalysis.exe', 'Analyzer Stress\bin\HyperQAnalysisCli.exe',
-    'Analyzer Stress\bin\BSP_Engine_Algorithm.dll', 'Analyzer Stress\bin\hasp_windows_84934.dll',
+    'Analyzer Stress\bin\AlgorithmInterface.dll',
     'Analyzer Stress\bin\Resources\Resources.cn.lang', 'Analyzer Stress\bin\Templates\Sprint_template.xlsx',
     'Analyzer Stress\bin\Templates\report_logo.png', 'Analyzer Stress\bin\x86\libSkiaSharp.dll',
     'Analyzer Stress\Config\bsp.properties',

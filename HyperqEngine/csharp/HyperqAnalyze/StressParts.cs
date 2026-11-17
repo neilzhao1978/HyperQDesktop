@@ -218,6 +218,13 @@ namespace HyperqEngine
         private readonly int[] aboveAbs = new int[Leads.Count];
         public int[] Status = new int[Leads.Count];
         public int Code = -1;
+        // RCQSummary's other outputs (AlgorithmInterface.RCQData): per lead the baseline and nadir segment of the
+        // drop (0 when there is none), the thresholds used (minRel after CalcRelThreshold), and the time frame.
+        public int[] MaxDiffInd = new int[Leads.Count], MinDiffInd = new int[Leads.Count];
+        public double MinRelUsed { get { return minRel; } }
+        public double MinAbsUsed { get { return minAbs; } }
+        public int StartSeg { get { return startSeg; } }
+        public int EndSeg { get { return endSeg; } }
 
         // Fixed constants of RCQ.
         private const double LowHrReference = 0.85;      // CalcRelThreshold: peak HR is compared with 85 % of MPHR
@@ -419,11 +426,15 @@ namespace HyperqEngine
                     double nadirRms = N.F(baselineRms - drops[baselineOffset]);
                     Diff[lead] = N.F(baselineRms - nadirRms);
                     Rel[lead] = N.F(1.0 - nadirRms / baselineRms);
+                    MaxDiffInd[lead] = startSeg + baselineOffset;
+                    MinDiffInd[lead] = nadirIndex[baselineOffset];
                 }
                 else
                 {
                     Diff[lead] = 0.0;
                     Rel[lead] = 0.0;
+                    MaxDiffInd[lead] = 0;
+                    MinDiffInd[lead] = 0;
                 }
                 int nanCount = 0;
                 for (int i = startSeg; i < endSeg; i++) if (double.IsNaN(rms[lead][i])) nanCount++;

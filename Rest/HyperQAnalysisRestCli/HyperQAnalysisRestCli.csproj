@@ -57,9 +57,9 @@
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
-    <Reference Include="AlgorithmInterface">
-      <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
-    </Reference>
+    <!-- The HyperQ engine: the managed AlgorithmInterface (HyperqEngine C# port), replacing the native
+         AlgorithmInterface.dll + BSP_Engine_Algorithm.dll since 2026-11-16 -->
+    <ProjectReference Include="..\..\HyperqEngine\csharp\AlgorithmInterface\AlgorithmInterface.csproj" />
     <Reference Include="Persistence">
       <HintPath>..\libs\Persistence.dll</HintPath>
     </Reference>
