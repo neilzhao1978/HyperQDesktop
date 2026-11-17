@@ -9,8 +9,8 @@
     <OutputType>Exe</OutputType>
     <UseWindowsForms>True</UseWindowsForms>
     <TargetFramework>net48</TargetFramework>
-    <PlatformTarget>x86</PlatformTarget>
-    <Platforms>AnyCPU;x86</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>AnyCPU;x64</Platforms>
     <!-- Output to the shared solution bin at repo root: bin\<Platform>\<Configuration>\net48 -->
     <BaseOutputPath>..\bin\</BaseOutputPath>
   </PropertyGroup>
@@ -57,15 +57,14 @@
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
-    <Reference Include="AlgorithmInterface">
-      <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
-    </Reference>
+    <!-- The HyperQ engine: the managed AlgorithmInterface (HyperqEngine C# port), replacing the native
+         AlgorithmInterface.dll + BSP_Engine_Algorithm.dll since 2026-11-16 -->
+    <ProjectReference Include="..\..\HyperqEngine\csharp\AlgorithmInterface\AlgorithmInterface.csproj" />
     <Reference Include="Persistence">
       <HintPath>..\libs\Persistence.dll</HintPath>
     </Reference>
-    <Reference Include="License">
-      <HintPath>..\libs\License.dll</HintPath>
-    </Reference>
+    <!-- Rest\License from source since 2026-11-16 (no HASP dongle; the prebuilt one was 32-bit only) -->
+    <ProjectReference Include="..\License\License.csproj" />
     <Reference Include="CommonUtils">
       <HintPath>..\libs\CommonUtils.dll</HintPath>
     </Reference>

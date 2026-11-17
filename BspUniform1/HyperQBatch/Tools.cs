@@ -62,11 +62,11 @@ namespace HyperQBatch
                 Path.Combine(exeDir, "..", lib),
                 Path.Combine(exeDir, "..", "..", analyzer, "bin"),
                 // BspUniform1\HyperQBatch\bin\<Config>\net48 in a development checkout, or the
-                // launcher's BspUniform1\BspUniform1\bin\x86\<Config>\net48 it is copied to
-                Path.Combine(exeDir, "..", "..", "..", "..", "..", repo, "bin", "x86", "Release", "net48"),
-                Path.Combine(exeDir, "..", "..", "..", "..", "..", repo, "bin", "x86", "Debug", "net48"),
-                Path.Combine(exeDir, "..", "..", "..", "..", "..", "..", repo, "bin", "x86", "Release", "net48"),
-                Path.Combine(exeDir, "..", "..", "..", "..", "..", "..", repo, "bin", "x86", "Debug", "net48")
+                // launcher's BspUniform1\BspUniform1\bin\x64\<Config>\net48 it is copied to
+                Path.Combine(exeDir, "..", "..", "..", "..", "..", repo, "bin", "x64", "Release", "net48"),
+                Path.Combine(exeDir, "..", "..", "..", "..", "..", repo, "bin", "x64", "Debug", "net48"),
+                Path.Combine(exeDir, "..", "..", "..", "..", "..", "..", repo, "bin", "x64", "Release", "net48"),
+                Path.Combine(exeDir, "..", "..", "..", "..", "..", "..", repo, "bin", "x64", "Debug", "net48")
             };
             return candidates.Select(Path.GetFullPath).FirstOrDefault(c => IsToolFolder(c, kind)) ?? "";
         }
@@ -140,15 +140,31 @@ namespace HyperQBatch
             {
                 settings.DataFolder = Tools.LauncherDataFolder();
             }
-            if (!Tools.IsToolFolder(settings.StressTools, TestKind.Stress))
-            {
-                settings.StressTools = Tools.FindToolFolder(TestKind.Stress);
-            }
-            if (!Tools.IsToolFolder(settings.RestTools, TestKind.Rest))
-            {
-                settings.RestTools = Tools.FindToolFolder(TestKind.Rest);
-            }
+            // The tool folders are checked, and looked for when the saved ones are gone, by
+            // ResolveToolFolders, off the UI thread (BatchForm.ResolveToolFoldersAsync): a saved
+            // path on a slow, network or removed drive held up the window's start.
             return settings;
+        }
+
+        /// <summary>
+        /// The tool folders to use: each saved folder if it still holds the analyzer's CLIs, else
+        /// the one found by FindToolFolder, else the saved value (so the window shows what is
+        /// missing). Touches the disk; call it off the UI thread.
+        /// </summary>
+        public static void ResolveToolFolders(string savedStress, string savedRest, out string stress, out string rest)
+        {
+            stress = Resolve(savedStress, TestKind.Stress);
+            rest = Resolve(savedRest, TestKind.Rest);
+        }
+
+        private static string Resolve(string saved, TestKind kind)
+        {
+            if (Tools.IsToolFolder(saved, kind))
+            {
+                return saved;
+            }
+            string found = Tools.FindToolFolder(kind);
+            return found.Length > 0 ? found : saved;
         }
 
         public void Save()

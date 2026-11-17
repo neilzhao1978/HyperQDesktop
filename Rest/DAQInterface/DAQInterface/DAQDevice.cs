@@ -1,8 +1,6 @@
 using System;
 using CommonUtils;
 using DAQInterface.Edan;
-using DAQInterface.HAD;
-using DAQInterface.Mortara;
 using DAQInterface.Norav;
 using DAQInterface.Schiller;
 using DAQInterface.Simulator;
@@ -135,8 +133,6 @@ namespace DAQInterface
 		{
 			switch (type)
 			{
-			case DEVICE_TYPES.Mortara:
-				return new MortaraECGInterface(accessRate);
 			case DEVICE_TYPES.Norav1200S:
 				return NoravECGInterface.ConstructNorav1200S(accessRate);
 			case DEVICE_TYPES.Norav1200HR:
@@ -145,15 +141,8 @@ namespace DAQInterface
 				return new SchillerECGInterface(accessRate);
 			case DEVICE_TYPES.Edan:
 				return new EdanECGInterface(accessRate);
-			case DEVICE_TYPES.HAD:
-				try
-				{
-					return new HADECGInterface(accessRate);
-				}
-				catch (Exception)
-				{
-					return new SimulatorECGInterface(accessRate);
-				}
+			// Mortara and HAD (the live USB devices behind MortaraAccess.dll / BSPAccess.dll) were removed
+			// on 2026-11-16: no analyzer path selects them, so they get the simulator like any unknown type.
 			default:
 				return new SimulatorECGInterface(accessRate);
 			}

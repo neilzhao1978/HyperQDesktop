@@ -3,8 +3,8 @@
     <AssemblyName>DAQInterface</AssemblyName>
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
     <TargetFramework>net48</TargetFramework>
-    <PlatformTarget>x86</PlatformTarget>
-    <Platforms>AnyCPU;x86</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>AnyCPU;x64</Platforms>
   </PropertyGroup>
   <PropertyGroup>
     <LangVersion>7.3</LangVersion>
@@ -23,17 +23,11 @@
     <Reference Include="log4net">
       <HintPath>..\libs\log4net.dll</HintPath>
     </Reference>
-    <Reference Include="AlgorithmInterface">
-      <HintPath>..\libs\AlgorithmInterface.dll</HintPath>
-    </Reference>
+    <!-- The HyperQ engine: the managed AlgorithmInterface (HyperqEngine C# port), replacing the native
+         AlgorithmInterface.dll + BSP_Engine_Algorithm.dll since 2026-11-16 -->
+    <ProjectReference Include="..\..\HyperqEngine\csharp\AlgorithmInterface\AlgorithmInterface.csproj" />
     <Reference Include="CommonUtils">
       <HintPath>..\libs\CommonUtils.dll</HintPath>
-    </Reference>
-    <Reference Include="BSPAccess">
-      <HintPath>..\libs\BSPAccess.dll</HintPath>
-    </Reference>
-    <Reference Include="MortaraAccess">
-      <HintPath>..\libs\MortaraAccess.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

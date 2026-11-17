@@ -128,87 +128,111 @@ namespace HyperqEngine
             return e;
         }
 
+        /// <summary>The whole recording at once (HyperqAnalyze): one output per 10 s block.</summary>
         public IEnumerable<BlockOut> Run(float[][] data)
         {
-            int blockLength = preprocess.BlockLength;
-            int history = preprocess.History;
-            int blockIndex = 0;
             IEnumerator<Preprocess.Block> blocks = preprocess.Run(data).GetEnumerator();
             while (true)
             {
                 bool more;
                 using (Profile.Stage("preprocess")) more = blocks.MoveNext();
                 if (!more) break;
-                Preprocess.Block block = blocks.Current;
-                double[][] detect = block.Det;
-                byte[][] sat = block.Sat;
-                // 1. R waves: detect per lead, then merge the leads.
-                var allPeaks = new List<int>();
-                var candidates = new int[Leads.Count];
-                using (Profile.Stage("peak detection"))
-                {
-                    var leadPeaks = new List<int>[Leads.Count];
-                    Workers.ForEach(Leads.Count, lead =>
-                    {
-                        leadPeaks[lead] = PeakDetection.Detect(detect[lead], sat[lead], peakParams, thresholds[lead], emgNum, emgDen);
-                        candidates[lead] = thresholds[lead].Candidates;
-                    });
-                    for (int lead = 0; lead < Leads.Count; lead++) allPeaks.AddRange(leadPeaks[lead]);
-                }
-                allPeaks.Sort();
-                List<int> merged = allPeaks;
-                if (allPeaks.Count >= 2)
-                {
-                    merged = PeakDetection.ChkCoincident(allPeaks, (int)F[Param.CoincidenceDistance], (int)F[Param.MinCoincidentLeads], coincidentState);
-                    merged = PeakDetection.DeleteShortRR(merged, (int)F[Param.MinRr]);
-                }
-                int lo = history / 2, hi = blockLength + history / 2;
-                int[] rWaves = merged.Where(r => lo <= r && r < hi).ToArray();
-                var result = new BlockOut { Block = blockIndex };
-                if (rWaves.Length < 2)
-                {
-                    Trace.Block(blockIndex, RoiOk ? 1 : (roiStOk ? -1 : 0), Roi0 - (int)F[Param.PreR], Roi1 - (int)F[Param.PreR], result);
-                    yield return result;
-                    blockIndex++;
-                    continue;
-                }
-                // 2. Align, 3. classify, 4. average.
-                int[] aligned;
-                using (Profile.Stage("align")) aligned = align.AlignComplexes(detect, sat, rWaves);
-                int[] correlatedLeads, beatClass;
-                double[][] corr;
-                using (Profile.Stage("classify")) corr = classify.Build(detect, sat, rWaves, aligned, blockIndex, blockLength, align.First, Roi0, Roi1, candidates,
-                                                 out correlatedLeads, out beatClass);
-                var segs = new SegOut[Leads.Count];
-                var correction = new double[rWaves.Length];
-                for (int j = 0; j < rWaves.Length; j++) correction[j] = align.CorrRing[(align.Head + j) % AlignState.CorrRingSize];
-                using (Profile.Stage("average"))
-                    Workers.ForEach(Leads.Count, lead =>
-                    {
-                        int beats = leadAverages[lead].Build(block.Avg[lead], sat[lead], rWaves, correlatedLeads, corr[lead], correction, blockIndex);
-                        classify.SegCount[lead] = beats;
-                        segs[lead] = leadAverages[lead].Segment(blockIndex);
-                    });
-                // 5. QRS window, 6. heart rate, 7. stress HQ envelope.
-                using (Profile.Stage("QRS window")) DetectMarkers(segs, blockIndex);
-                if (!align.First) for (int j = 0; j < beatClass.Length; j++) beatClass[j] = BeatClass.Normal;
-                double hr, noisyHr;
-                heartRate.Calc(rWaves, beatClass, out hr, out noisyHr);
-                result.Hr = hr;
-                result.NoisyHr = noisyHr;
-                result.HasHq = true;
-                result.Hq = new double[Leads.Count][];
-                if (computeHq)
-                    using (Profile.Stage("HQ envelope"))
-                    for (int lead = 0; lead < Leads.Count; lead++)
-                        if (RoiOk && segs[lead].OkB) result.Hq[lead] = IcmiStress.HqEnvelope(segs[lead].AvgB, Roi0, Roi1, K);
-                align.Head = (align.Head + rWaves.Length) % AlignState.CorrRingSize;
-                result.HasSegs = true;
-                result.Segs = segs;
-                Trace.Block(blockIndex, RoiOk ? 1 : (roiStOk ? -1 : 0), Roi0 - (int)F[Param.PreR], Roi1 - (int)F[Param.PreR], result);
-                yield return result;
-                blockIndex++;
+                yield return Analyze(blocks.Current);
             }
+        }
+
+        /// <summary>Samples received so far (per lead).</summary>
+        public int SamplesReceived { get { return preprocess.SamplesReceived; } }
+
+        /// <summary><c>BspAlgorithm.SetData</c>: adds <paramref name="count"/> samples of the 12 leads.</summary>
+        public void Append(float[][] samples, int count)
+        {
+            using (Profile.Stage("preprocess")) preprocess.Append(samples, count);
+        }
+
+        /// <summary><c>BspAlgorithm.AnalyzeData</c>: analyses the next 10 s block once all of its samples are in.</summary>
+        public bool TryAnalyzeNext(out BlockOut result)
+        {
+            Preprocess.Block block;
+            bool ready;
+            using (Profile.Stage("preprocess")) ready = preprocess.TryNext(out block);
+            result = ready ? Analyze(block) : null;
+            return ready;
+        }
+
+        private int blockIndex;                              // the next block's number
+
+        private BlockOut Analyze(Preprocess.Block block)
+        {
+            int blockLength = preprocess.BlockLength;
+            int history = preprocess.History;
+            double[][] detect = block.Det;
+            byte[][] sat = block.Sat;
+            // 1. R waves: detect per lead, then merge the leads.
+            var allPeaks = new List<int>();
+            var candidates = new int[Leads.Count];
+            using (Profile.Stage("peak detection"))
+            {
+                var leadPeaks = new List<int>[Leads.Count];
+                Workers.ForEach(Leads.Count, lead =>
+                {
+                    leadPeaks[lead] = PeakDetection.Detect(detect[lead], sat[lead], peakParams, thresholds[lead], emgNum, emgDen);
+                    candidates[lead] = thresholds[lead].Candidates;
+                });
+                for (int lead = 0; lead < Leads.Count; lead++) allPeaks.AddRange(leadPeaks[lead]);
+            }
+            allPeaks.Sort();
+            List<int> merged = allPeaks;
+            if (allPeaks.Count >= 2)
+            {
+                merged = PeakDetection.ChkCoincident(allPeaks, (int)F[Param.CoincidenceDistance], (int)F[Param.MinCoincidentLeads], coincidentState);
+                merged = PeakDetection.DeleteShortRR(merged, (int)F[Param.MinRr]);
+            }
+            int lo = history / 2, hi = blockLength + history / 2;
+            int[] rWaves = merged.Where(r => lo <= r && r < hi).ToArray();
+            var result = new BlockOut { Block = blockIndex };
+            if (rWaves.Length < 2)
+            {
+                Trace.Block(blockIndex, RoiOk ? 1 : (roiStOk ? -1 : 0), Roi0 - (int)F[Param.PreR], Roi1 - (int)F[Param.PreR], result);
+                blockIndex++;
+                return result;
+            }
+            // 2. Align, 3. classify, 4. average.
+            int[] aligned;
+            using (Profile.Stage("align")) aligned = align.AlignComplexes(detect, sat, rWaves);
+            int[] correlatedLeads, beatClass;
+            double[][] corr;
+            using (Profile.Stage("classify")) corr = classify.Build(detect, sat, rWaves, aligned, blockIndex, blockLength, align.First, Roi0, Roi1, candidates,
+                                             out correlatedLeads, out beatClass);
+            var segs = new SegOut[Leads.Count];
+            var correction = new double[rWaves.Length];
+            for (int j = 0; j < rWaves.Length; j++) correction[j] = align.CorrRing[(align.Head + j) % AlignState.CorrRingSize];
+            using (Profile.Stage("average"))
+                Workers.ForEach(Leads.Count, lead =>
+                {
+                    int beats = leadAverages[lead].Build(block.Avg[lead], sat[lead], rWaves, correlatedLeads, corr[lead], correction, blockIndex);
+                    classify.SegCount[lead] = beats;
+                    segs[lead] = leadAverages[lead].Segment(blockIndex);
+                });
+            // 5. QRS window, 6. heart rate, 7. stress HQ envelope.
+            using (Profile.Stage("QRS window")) DetectMarkers(segs, blockIndex);
+            if (!align.First) for (int j = 0; j < beatClass.Length; j++) beatClass[j] = BeatClass.Normal;
+            double hr, noisyHr;
+            heartRate.Calc(rWaves, beatClass, out hr, out noisyHr);
+            result.Hr = hr;
+            result.NoisyHr = noisyHr;
+            result.HasHq = true;
+            result.Hq = new double[Leads.Count][];
+            if (computeHq)
+                using (Profile.Stage("HQ envelope"))
+                for (int lead = 0; lead < Leads.Count; lead++)
+                    if (RoiOk && segs[lead].OkB) result.Hq[lead] = IcmiStress.HqEnvelope(segs[lead].AvgB, Roi0, Roi1, K);
+            align.Head = (align.Head + rWaves.Length) % AlignState.CorrRingSize;
+            result.HasSegs = true;
+            result.Segs = segs;
+            Trace.Block(blockIndex, RoiOk ? 1 : (roiStOk ? -1 : 0), Roi0 - (int)F[Param.PreR], Roi1 - (int)F[Param.PreR], result);
+            blockIndex++;
+            return result;
         }
 
         /// <summary><c>DetectQRSMarkers</c>: per-lead windows from AvgB until 10 leads have one (or 7 after block 15), then the global window.</summary>

@@ -4,8 +4,8 @@
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
     <UseWindowsForms>True</UseWindowsForms>
     <TargetFramework>net48</TargetFramework>
-    <PlatformTarget>x86</PlatformTarget>
-    <Platforms>AnyCPU;x86</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>AnyCPU;x64</Platforms>
   </PropertyGroup>
   <PropertyGroup>
     <LangVersion>11.0</LangVersion>
@@ -98,7 +98,7 @@
   </ItemGroup>
   <!--
     Copy the build output to the solution's shared bin, path derived from the
-    current Platform/Configuration/TargetFramework (e.g. bin\x86\Debug\net48),
+    current Platform/Configuration/TargetFramework (e.g. bin\x64\Debug\net48),
     matching where HyperQAnalysisRest.exe and PrintPlugin.dll are produced.
   -->
   <Target Name="CopyToSharedBin" AfterTargets="Build">

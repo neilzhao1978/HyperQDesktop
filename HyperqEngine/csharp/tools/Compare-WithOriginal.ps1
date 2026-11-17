@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     For every recording (Edan XML, or Schiller XML with its .ful) the original analyzer's command-line
-    tool (Rest\...\HyperQAnalysisRestCli.exe or HyperQStress\...\HyperQAnalysisCli.exe, Release x86 builds)
+    tool (Rest\...\HyperQAnalysisRestCli.exe or HyperQStress\...\HyperQAnalysisCli.exe, Release x64 builds)
     writes the reference _bsp, HyperqAnalyze.exe writes its own, and HyperqCompare.exe compares the two
     (UniqueId, Created and Modified ignored; everything else byte for byte and field by field).
 
@@ -18,7 +18,7 @@
     Configurations:
       Default  the Python tool's defaults (analyze/config.py) written into both analyzers' bsp.properties;
                HyperqAnalyze runs without options.
-      Site     the analyzers' own bin\x86\Release\Config\bsp.properties as they are on this PC;
+      Site     the analyzers' own bin\x64\Release\Config\bsp.properties as they are on this PC;
                HyperqAnalyze gets the same values through --set / --protocol.
 
 .PARAMETER Recordings
@@ -44,12 +44,12 @@ $exe = Join-Path $csharp 'HyperqAnalyze\bin\x64\Release\net48\HyperqAnalyze.exe'
 $cmp = Join-Path $csharp 'HyperqCompare\bin\x64\Release\net48\HyperqCompare.exe'
 foreach ($p in @($exe, $cmp)) { if (-not (Test-Path $p)) { throw "Build HyperqEngine.sln (Release|x64) first: $p is missing" } }
 $origin = @{
-    Rest   = Join-Path $repo 'Rest\bin\x86\Release'
-    Stress = Join-Path $repo 'HyperQStress\bin\x86\Release'
+    Rest   = Join-Path $repo 'Rest\bin\x64\Release'
+    Stress = Join-Path $repo 'HyperQStress\bin\x64\Release'
 }
 $cliName = @{ Rest = 'HyperQAnalysisRestCli.exe'; Stress = 'HyperQAnalysisCli.exe' }
 foreach ($k in $origin.Keys) {
-    if (-not (Test-Path (Join-Path $origin[$k] "net48\$($cliName[$k])"))) { throw "Build the original $k analyzer (Release|x86) first" }
+    if (-not (Test-Path (Join-Path $origin[$k] "net48\$($cliName[$k])"))) { throw "Build the original $k analyzer (Release|x64) first" }
 }
 
 # ---- recordings ---------------------------------------------------------------------------------------

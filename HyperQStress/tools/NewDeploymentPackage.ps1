@@ -10,18 +10,18 @@ if (-not $OutputDirectory) {
     $OutputDirectory = Join-Path $repoRoot 'bin\deployment'
 }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
-$buildDirectory = Join-Path $repoRoot 'bin\x86\Release\net48'
+$buildDirectory = Join-Path $repoRoot 'bin\x64\Release\net48'
 
 if (-not $SkipBuild) {
     $msbuild = Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe'
     if (-not (Test-Path -LiteralPath $msbuild)) {
         $msbuild = (Get-Command MSBuild.exe -ErrorAction Stop).Source
     }
-    & $msbuild (Join-Path $repoRoot 'HyperQAnalysis.sln') -restore -t:Rebuild -p:Configuration=Release -p:Platform=x86 -v:minimal -nologo
-    if ($LASTEXITCODE -ne 0) { throw 'Release/x86 build failed.' }
+    & $msbuild (Join-Path $repoRoot 'HyperQAnalysis.sln') -restore -t:Rebuild -p:Configuration=Release -p:Platform=x64 -v:minimal -nologo
+    if ($LASTEXITCODE -ne 0) { throw 'Release/x64 build failed.' }
 }
 
-$packageName = 'HyperQAnalysis-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '-win-x86'
+$packageName = 'HyperQAnalysis-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '-win-x64'
 $packageDirectory = Join-Path $OutputDirectory $packageName
 if (Test-Path -LiteralPath $packageDirectory) { throw "Package already exists: $packageDirectory" }
 $null = New-Item -ItemType Directory -Path $packageDirectory -Force
@@ -46,8 +46,7 @@ $required = @(
     'net48\HyperQAnalysisCli.exe', 'net48\HyperQAnalysisCli.exe.config',
     'net48\HyperQReportCli.exe', 'net48\HyperQReportCli.exe.config',
     'net48\PrintPlugin.dll', 'net48\GUIUtils.dll',
-    'net48\AlgorithmInterface.dll', 'net48\BSP_Engine_Algorithm.dll',
-    'net48\hasp_windows_84934.dll', 'net48\x86\libSkiaSharp.dll',
+    'net48\AlgorithmInterface.dll', 'net48\x64\libSkiaSharp.dll',
     'net48\Resources\Resources.cn.lang', 'net48\Resources\Resources.en.lang',
     'net48\Templates\Sprint_template.xlsx', 'net48\Templates\Sdiagnosis.xlsx',
     'Config\bsp.properties', 'Help\HyperQ AN-S UserManual.pdf'
@@ -59,7 +58,7 @@ foreach ($relativePath in $required) {
 }
 
 $readme = @'
-# HyperQ Stress deployment - Release/x86
+# HyperQ Stress deployment - Release/x64
 
 This package contains the current Stress analyzer GUI, headless analysis CLI,
 report/PDF CLI, matching print plugin, native engine, dependencies, Chinese and
@@ -83,7 +82,7 @@ English language files, report/advice templates, and the user manual.
    Keep the executables and DLLs from this package together.
 
 The application requires Windows and .NET Framework 4.8. PDF generation requires
-the Windows "Microsoft Print to PDF" printer. The x86 application also runs on
+the Windows "Microsoft Print to PDF" printer. The application is x64 and needs
 64-bit Windows. Existing licensing and database connections remain applicable;
 machine-specific licenses and database services are not installed by this ZIP.
 
@@ -128,7 +127,7 @@ $files = @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File | Sort-Ob
 $manifest = [ordered]@{
     package = $packageName
     configuration = 'Release'
-    platform = 'x86'
+    platform = 'x64'
     framework = '.NET Framework 4.8'
     builtAtUtc = [DateTime]::UtcNow.ToString('o')
     sourceRevision = $revision

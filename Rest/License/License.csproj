@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Rest's License.dll from source (2026-11-16). The prebuilt ..\libs\License.dll is byte-identical
+    to the binary HyperQStress\License was decompiled from; this is a copy of that source, with the
+    HASP dongle removed in the same way (HaspAdaptor reports "no dongle"). The prebuilt binary bound
+    hasp_net_windows.dll, a 32-bit mixed-mode HASP interop that an x64 process cannot load.
+    Built against Rest's own CommonUtils (..\libs), not Stress's.
+  -->
+  <PropertyGroup>
+    <AssemblyName>License</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>7.3</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="log4net">
+      <HintPath>..\libs\log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="CommonUtils">
+      <HintPath>..\libs\CommonUtils.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Core" />
+    <Reference Include="Microsoft.VisualC" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+</Project>
