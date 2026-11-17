@@ -53,8 +53,8 @@ from this port instead, with the same assembly name, namespace and public API (`
 `SegmentData`, `RCQData`, `RCQAvgECG`, `ICMIData`, `STData`, `EngineSettings`, `SettingName2AlgorithmIdConverter`;
 both analyzers' signatures, e.g. Rest's six-argument `CalcICMI`). The analyzers' decompiled code is unchanged:
 their projects (exe, CLI, DAQInterface, PrintPlugin, in both solutions) reference this project instead of
-`libs\AlgorithmInterface.dll`, and the native engine and its HASP DLL are no longer shipped (Rest keeps the HASP
-DLLs for its dongle licence). It is x86 like the analyzers; nothing in it is 32-bit specific.
+`libs\AlgorithmInterface.dll`, and the native engine and its HASP DLLs are no longer shipped (Rest's dongle check
+uses `hasp_net_windows.dll`, which needs none of them). It is x86 like the analyzers; nothing in it is 32-bit specific.
 
 - **Sources:** the project compiles `HyperqAnalyze\*.cs` (all but `Program.cs`) and the same embedded fixtures, plus
   `HyperQEngineAdaptor.cs` (the calls), `ECGData.cs`, `SegmentData.cs`, `Results.cs` (`RCQData`, `RCQAvgECG`,

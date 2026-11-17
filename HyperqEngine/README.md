@@ -28,7 +28,7 @@ python analyze A.XML a_bsp
 ## 分析软件的引擎（2026-11-16）
 
 C# 移植版（`csharp\`）同时编译成托管的 `AlgorithmInterface.dll`（`csharp\AlgorithmInterface\`），接口与原 C++/CLI 封装相同，
-运动、静息两个分析软件及其命令行工具改用它，不再需要 `BSP_Engine_Algorithm.dll`（运动版也不再需要 `hasp_windows_84934.dll`）。
+运动、静息两个分析软件及其命令行工具改用它，不再需要 `BSP_Engine_Algorithm.dll` 和 `hasp_windows_84934.dll`（静息版的加密狗检查走 `hasp_net_windows.dll`，不需要它）。
 详见 `csharp\README.md`。
 
 ## 目录

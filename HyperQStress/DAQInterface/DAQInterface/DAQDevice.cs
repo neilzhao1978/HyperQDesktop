@@ -4,9 +4,7 @@ using DAQInterface.Beecardia;
 using DAQInterface.Biomedical;
 using DAQInterface.Edan;
 using DAQInterface.GE;
-using DAQInterface.HAD;
 using DAQInterface.LandCom;
-using DAQInterface.Mortara;
 using DAQInterface.Norav;
 using DAQInterface.NoravReader;
 using DAQInterface.Schiller;
@@ -192,8 +190,6 @@ namespace DAQInterface
 		{
 			switch (type)
 			{
-			case DEVICE_TYPES.Mortara:
-				return new MortaraECGInterface(accessRate);
 			case DEVICE_TYPES.Norav1200S:
 				return DAQInterface.Norav.NoravECGInterface.ConstructNorav1200S(accessRate);
 			case DEVICE_TYPES.Norav1200HR:
@@ -212,15 +208,8 @@ namespace DAQInterface
 				return new BiomedicalECGInterface(accessRate);
 			case DEVICE_TYPES.Edan:
 				return new EdanECGInterface(accessRate);
-			case DEVICE_TYPES.HAD:
-				try
-				{
-					return new HADECGInterface(accessRate);
-				}
-				catch
-				{
-					return new SimulatorECGInterface(accessRate);
-				}
+			// Mortara and HAD (the live USB devices behind MortaraAccess.dll / BSPAccess.dll) were removed
+			// on 2026-11-16: no analyzer path selects them, so they get the simulator like any unknown type.
 			default:
 				return new SimulatorECGInterface(accessRate);
 			}

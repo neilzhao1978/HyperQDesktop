@@ -31,12 +31,6 @@
     <!-- The HyperQ engine: the managed AlgorithmInterface (HyperqEngine C# port), replacing the native
          AlgorithmInterface.dll + BSP_Engine_Algorithm.dll since 2026-11-16 -->
     <ProjectReference Include="..\..\HyperqEngine\csharp\AlgorithmInterface\AlgorithmInterface.csproj" />
-    <Reference Include="MortaraAccess">
-      <HintPath>..\libs\MortaraAccess.dll</HintPath>
-    </Reference>
-    <Reference Include="BSPAccess">
-      <HintPath>..\libs\BSPAccess.dll</HintPath>
-    </Reference>
     <Reference Include="Newtonsoft.Json">
       <HintPath>..\libs\Newtonsoft.Json.dll</HintPath>
     </Reference>

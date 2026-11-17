@@ -84,9 +84,9 @@
     <Copy SourceFiles="@(RuntimeSeed)" DestinationFiles="@(RuntimeSeed-&gt;'$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="!Exists('$(OutDir)..\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
   <!--
-    App-local x86 VC++ 2015-2022 runtime (2026-10-26): BSPAccess.dll imports
-    MSVCP140/VCRUNTIME140 (the native engine did too until 2026-11-16), so without
-    these next to the exe a PC needs the VC++ redistributable installed. See
+    App-local x86 VC++ 2015-2022 runtime (2026-10-26): BSPAccess.dll and the native
+    engine imported MSVCP140/VCRUNTIME140 until 2026-11-16 (both are gone now); the
+    launcher's side tools still need them next to the exe. See
     ..\libs\vcruntime\README.md.
   -->
   <ItemGroup>

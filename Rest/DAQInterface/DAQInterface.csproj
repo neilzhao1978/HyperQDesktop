@@ -29,11 +29,5 @@
     <Reference Include="CommonUtils">
       <HintPath>..\libs\CommonUtils.dll</HintPath>
     </Reference>
-    <Reference Include="BSPAccess">
-      <HintPath>..\libs\BSPAccess.dll</HintPath>
-    </Reference>
-    <Reference Include="MortaraAccess">
-      <HintPath>..\libs\MortaraAccess.dll</HintPath>
-    </Reference>
   </ItemGroup>
 </Project>

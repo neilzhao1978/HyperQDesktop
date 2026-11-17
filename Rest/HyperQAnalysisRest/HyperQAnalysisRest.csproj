@@ -66,17 +66,12 @@
     <Reference Include="System.Printing" />
   </ItemGroup>
   <!--
-    Native (unmanaged) HASP runtime for the dongle licence (Rest still supports it):
-    hasp_windows_84934.dll, which LoadLibrary's haspds_windows.dll / hdinst_windows.dll.
-    No <Reference> can pull them in. (Until 2026-11-16 the native engine,
-    BSP_Engine_Algorithm.dll, also imported hasp_windows_84934.dll directly.)
+    No native HASP runtime is copied any more (2026-11-16). hasp_windows_84934.dll (with
+    haspds_windows.dll / hdinst_windows.dll, which it loads) was imported only by the native
+    engine BSP_Engine_Algorithm.dll, replaced by the managed AlgorithmInterface. The dongle
+    licence goes through License.dll -> hasp_net_windows.dll, which carries its own HASP code
+    and arrives with the License reference. The three files stay in ..\libs\ for EngineOracle.
   -->
-  <ItemGroup>
-    <None Include="..\libs\hasp_windows_84934.dll;..\libs\haspds_windows.dll;..\libs\hdinst_windows.dll">
-      <Link>%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
   <!--
     App-local x86 VC++ 2015-2022 runtime (2026-10-26): the native engine
     (BSP_Engine_Algorithm.dll / AlgorithmInterface.dll, replaced 2026-11-16) imported
