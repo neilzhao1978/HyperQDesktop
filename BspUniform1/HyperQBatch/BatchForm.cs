@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Drawing.Printing;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace HyperQBatch
@@ -30,6 +31,14 @@ namespace HyperQBatch
         private BatchRunner _runner;
         private readonly Stopwatch _elapsed = new Stopwatch();
         private readonly Timer _clock = new Timer { Interval = 1000 };
+
+        // Disk work runs off the UI thread (a data folder of large XMLs, or a path on a slow or
+        // missing drive, kept the window from opening). Each run gets a number; a result that is
+        // no longer the newest is dropped.
+        private int _scanVersion;
+        private bool _scanning;
+        private int _toolCheckVersion;
+        private bool _resolvingTools = true;   // until the start-up search is done the hints say so
 
         private TextBox _dataFolder;
         private CheckBox _subfolders;
@@ -65,56 +74,125 @@ namespace HyperQBatch
             _stressTools.Text = _settings.StressTools;
             _restTools.Text = _settings.RestTools;
             _clock.Tick += (s, e) => UpdateProgress();
-            Shown += (s, e) => Scan();
+            Shown += (s, e) =>
+            {
+                ResolveToolFoldersAsync();
+                Scan();
+            };
         }
 
         // ---------------------------------------------------------------- scanning
 
-        private void Scan()
+        private sealed class ScanOutcome
+        {
+            public bool FolderExists;
+            public RecordingScanner.Result Result;
+            public List<bool> Analyzed;   // per recording: its _bsp exists
+            public Exception Error;
+        }
+
+        /// <summary>
+        /// Lists the recordings of the data folder on a worker thread (the scan opens the header of
+        /// every XML) and fills the grid when it is done. The window stays usable meanwhile; a
+        /// newer scan (重新扫描, another folder, 包含子文件夹) replaces a running one.
+        /// </summary>
+        private async void Scan()
         {
             if (_runner != null && _runner.IsRunning)
             {
                 return;
             }
             string folder = _dataFolder.Text.Trim();
+            bool subfolders = _subfolders.Checked;
+            int version = ++_scanVersion;
             _grid.Rows.Clear();
             _jobs = new List<BatchJob>();
-            if (!Directory.Exists(folder))
+            _progress.Value = 0;
+            _progressText.Text = "";
+            if (folder.Length == 0)
             {
-                _summary.Text = folder.Length == 0 ? "请选择数据文件夹。" : "数据文件夹不存在：" + folder;
+                _scanning = false;
+                _summary.Text = "请选择数据文件夹。";
                 UpdateButtons();
                 return;
             }
-            Cursor = Cursors.WaitCursor;
-            try
-            {
-                RecordingScanner.Result result = RecordingScanner.Scan(folder, _subfolders.Checked);
-                foreach (Recording recording in result.Recordings)
-                {
-                    BatchJob job = new BatchJob
-                    {
-                        Recording = recording,
-                        Index = _jobs.Count,
-                        Message = recording.IsAnalyzed ? "已分析" : "待分析"
-                    };
-                    _jobs.Add(job);
-                    _grid.Rows.Add(recording.DisplayName, recording.Kind == TestKind.Stress ? "运动" : "静息", "等待", job.Message);
-                }
-                int stress = _jobs.Count(j => j.Recording.Kind == TestKind.Stress);
-                int pending = _jobs.Count(j => !j.Recording.IsAnalyzed);
-                _summary.Text = _jobs.Count == 0
-                    ? "该文件夹中没有心电记录。"
-                    : string.Format("共 {0} 个心电记录（运动 {1}，静息 {2}），其中 {3} 个待分析。", _jobs.Count, stress, _jobs.Count - stress, pending)
-                      + (result.Skipped.Count > 0 ? "  有 " + result.Skipped.Count + " 个文件夹无法读取。" : "");
-                BatchLog.Info("Scanned " + folder + ": " + _jobs.Count + " recordings, " + pending + " not analyzed");
-            }
-            finally
-            {
-                Cursor = Cursors.Default;
-            }
-            _progress.Value = 0;
-            _progressText.Text = "";
+            _scanning = true;
+            _summary.Text = "正在扫描数据文件夹…";
+            Cursor = Cursors.AppStarting;
             UpdateButtons();
+
+            ScanOutcome outcome = await Task.Run(() =>
+            {
+                ScanOutcome o = new ScanOutcome();
+                try
+                {
+                    o.FolderExists = Directory.Exists(folder);
+                    if (o.FolderExists)
+                    {
+                        o.Result = RecordingScanner.Scan(folder, subfolders);
+                        o.Analyzed = o.Result.Recordings.Select(r => r.IsAnalyzed).ToList();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    o.Error = ex;
+                }
+                return o;
+            });
+
+            if (IsDisposed || version != _scanVersion)
+            {
+                return;   // the window closed, or a newer scan has started
+            }
+            _scanning = false;
+            Cursor = Cursors.Default;
+            if (outcome.Error != null)
+            {
+                BatchLog.Error("Cannot scan " + folder, outcome.Error);
+                _summary.Text = "无法扫描数据文件夹：" + outcome.Error.Message;
+            }
+            else if (!outcome.FolderExists)
+            {
+                _summary.Text = "数据文件夹不存在：" + folder;
+            }
+            else
+            {
+                ShowScanResult(folder, outcome);
+            }
+            UpdateButtons();
+        }
+
+        private void ShowScanResult(string folder, ScanOutcome outcome)
+        {
+            RecordingScanner.Result result = outcome.Result;
+            var rows = new List<DataGridViewRow>(result.Recordings.Count);
+            int pending = 0;
+            for (int i = 0; i < result.Recordings.Count; i++)
+            {
+                Recording recording = result.Recordings[i];
+                bool analyzed = outcome.Analyzed[i];
+                if (!analyzed)
+                {
+                    pending++;
+                }
+                BatchJob job = new BatchJob
+                {
+                    Recording = recording,
+                    Index = _jobs.Count,
+                    Message = analyzed ? "已分析" : "待分析"
+                };
+                _jobs.Add(job);
+                DataGridViewRow row = new DataGridViewRow();
+                row.CreateCells(_grid, recording.DisplayName, recording.Kind == TestKind.Stress ? "运动" : "静息", "等待", job.Message);
+                rows.Add(row);
+            }
+            _grid.Rows.AddRange(rows.ToArray());
+            int stress = _jobs.Count(j => j.Recording.Kind == TestKind.Stress);
+            _summary.Text = _jobs.Count == 0
+                ? "该文件夹中没有心电记录。"
+                : string.Format("共 {0} 个心电记录（运动 {1}，静息 {2}），其中 {3} 个待分析。", _jobs.Count, stress, _jobs.Count - stress, pending)
+                  + (result.Skipped.Count > 0 ? "  有 " + result.Skipped.Count + " 个文件夹无法读取。" : "");
+            BatchLog.Info("Scanned " + folder + ": " + _jobs.Count + " recordings, " + pending + " not analyzed");
         }
 
         // ---------------------------------------------------------------- 导出Excel
@@ -132,9 +210,9 @@ namespace HyperQBatch
 
         private void StartBatch()
         {
-            if (_runner != null && _runner.IsRunning)
+            if ((_runner != null && _runner.IsRunning) || _scanning)
             {
-                return;   // Enter (开始 is the accept button) while a batch runs
+                return;   // Enter (开始 is the accept button) while a batch or a scan runs
             }
             string problem = CheckBeforeStart();
             if (problem != null)
@@ -295,9 +373,11 @@ namespace HyperQBatch
             _settingsPanel.Enabled = !running;
             _scan.Enabled = !running;
             _exportExcel.Enabled = !running;
-            _start.Enabled = !running && _jobs.Count > 0;
+            _start.Enabled = !running && !_scanning && _jobs.Count > 0;
             _stop.Enabled = running;
-            _openOutput.Enabled = Directory.Exists(_outputFolder.Text.Trim());
+            // Only whether a folder is given: Directory.Exists here ran on every keystroke and at
+            // start, and blocks on a slow or missing drive. The click checks that it exists.
+            _openOutput.Enabled = _outputFolder.Text.Trim().Length > 0;
         }
 
         private void BeginInvokeSafe(Action action)
@@ -329,15 +409,84 @@ namespace HyperQBatch
             _settings.Save();
         }
 
-        private void UpdateToolHints()
+        /// <summary>
+        /// At start: checks the saved tool folders and, where they no longer hold the CLIs, looks
+        /// for the analyzers (Tools.FindToolFolder), on a worker thread. A folder the user has
+        /// typed or picked in the meantime is kept.
+        /// </summary>
+        private async void ResolveToolFoldersAsync()
         {
-            ShowToolHint(_stressHint, _stressTools.Text.Trim(), TestKind.Stress);
-            ShowToolHint(_restHint, _restTools.Text.Trim(), TestKind.Rest);
+            string savedStress = _stressTools.Text.Trim();
+            string savedRest = _restTools.Text.Trim();
+            string stress = savedStress, rest = savedRest;
+            try
+            {
+                await Task.Run(() => BatchSettings.ResolveToolFolders(savedStress, savedRest, out stress, out rest));
+            }
+            catch (Exception ex)
+            {
+                BatchLog.Warn("Cannot look for the analyzers: " + ex.Message);
+            }
+            if (IsDisposed)
+            {
+                return;
+            }
+            _resolvingTools = false;
+            bool changed = false;
+            if (_stressTools.Text.Trim() == savedStress && stress != savedStress)
+            {
+                _stressTools.Text = stress;   // TextChanged checks it again
+                changed = true;
+            }
+            if (_restTools.Text.Trim() == savedRest && rest != savedRest)
+            {
+                _restTools.Text = rest;
+                changed = true;
+            }
+            if (!changed)
+            {
+                UpdateToolHints();
+            }
         }
 
-        private static void ShowToolHint(Label hint, string folder, TestKind kind)
+        /// <summary>Checks both tool folders on a worker thread and shows the result under each box.</summary>
+        private async void UpdateToolHints()
         {
-            bool ok = Tools.IsToolFolder(folder, kind);
+            int version = ++_toolCheckVersion;
+            if (_resolvingTools)
+            {
+                ShowToolHintChecking(_stressHint);
+                ShowToolHintChecking(_restHint);
+                return;
+            }
+            string stress = _stressTools.Text.Trim();
+            string rest = _restTools.Text.Trim();
+            bool[] ok;
+            try
+            {
+                ok = await Task.Run(() => new[] { Tools.IsToolFolder(stress, TestKind.Stress), Tools.IsToolFolder(rest, TestKind.Rest) });
+            }
+            catch (Exception ex)
+            {
+                BatchLog.Warn("Cannot check the analyzer folders: " + ex.Message);
+                ok = new[] { false, false };
+            }
+            if (IsDisposed || version != _toolCheckVersion)
+            {
+                return;   // the window closed, or a box changed again meanwhile
+            }
+            ShowToolHint(_stressHint, ok[0], TestKind.Stress);
+            ShowToolHint(_restHint, ok[1], TestKind.Rest);
+        }
+
+        private static void ShowToolHintChecking(Label hint)
+        {
+            hint.ForeColor = HintText;
+            hint.Text = "正在查找分析程序…";
+        }
+
+        private static void ShowToolHint(Label hint, bool ok, TestKind kind)
+        {
             hint.ForeColor = ok ? DoneText : FailedText;
             hint.Text = ok
                 ? "已找到 " + Tools.AnalysisCli(kind) + " 和 " + Tools.ReportCli(kind)
@@ -522,7 +671,16 @@ namespace HyperQBatch
                 _stop.Enabled = false;
                 _progressText.Text = "正在停止：等待正在处理的记录完成…";
             };
-            _openOutput.Click += (s, e) => Process.Start("explorer.exe", "\"" + _outputFolder.Text.Trim() + "\"");
+            _openOutput.Click += (s, e) =>
+            {
+                string output = _outputFolder.Text.Trim();
+                if (!Directory.Exists(output))
+                {
+                    MessageBox.Show(this, "输出文件夹不存在：\n" + output, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                Process.Start("explorer.exe", "\"" + output + "\"");
+            };
             _close.Click += (s, e) => Close();
             layout.Controls.Add(bar, 0, 3);
 
