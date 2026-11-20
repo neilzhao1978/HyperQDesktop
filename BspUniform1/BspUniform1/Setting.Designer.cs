@@ -12,7 +12,6 @@ namespace BspUniform1
         private TextBox textBoxEdanPath;
         private TextBox textBoxStressHyperQPath;
         private TextBox textBoxRestHyperQPath;
-        private TextBox textBoxAcdPath;
         private TextBox textBoxFilePath;
         private TextBox textBoxStressDataPath;
         private TextBox textBoxRestDataPath;
@@ -119,7 +118,6 @@ namespace BspUniform1
             AddPathField(pathsCard, "textBoxEdanPath", resources.GetString("WorkstationPath"), PathKind.File, resources, this.EdanPath_Click, out this.textBoxEdanPath);
             AddPathField(pathsCard, "textBoxStressHyperQPath", resources.GetString("StressPath"), PathKind.File, resources, this.HyperQPath_Click, out this.textBoxStressHyperQPath);
             AddPathField(pathsCard, "textBoxRestHyperQPath", resources.GetString("RestPath"), PathKind.File, resources, this.restPathSetting, out this.textBoxRestHyperQPath);
-            AddPathField(pathsCard, "textBoxAcdPath", resources.GetString("AcdPath"), PathKind.AcdFile, resources, this.button5_Click, out this.textBoxAcdPath);
             AddToPage(pathsPage, pathsCard);
 
             TableLayoutPanel dataPage = CreatePage("dataPage", resources.GetString("NavData"), resources.GetString("NavDataDescription"));
@@ -240,8 +238,6 @@ namespace BspUniform1
         {
             File,
             Folder,
-            // The ACD tool: empty means bsp.exe / bsp_mi.exe next to the launcher.
-            AcdFile,
             // An analyzer's data folder: empty means the data folder (FilePath) above.
             AnalyzerDataFolder
         }

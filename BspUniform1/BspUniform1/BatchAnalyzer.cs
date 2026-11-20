@@ -28,17 +28,9 @@ namespace BspUniform1
         private Configuration cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
 
         static int totalFiles = 0;
-        static int totalFilesWave = 0;
-        static int totalFilesMi = 0;
         static int finished = 0;
-        static int finishedWave = 0;
-        static int finishedMi = 0;
         static int fileCount = 0;
-        static int fileCountWave = 0;
-        static int fileCountMi = 0;
         static object locker = new object();
-        static object lockerWave = new object();
-        static object lockerMi = new object();
         private void button1_Click(object sender, EventArgs e)
         {
             disableAllButton(sender, e);
@@ -64,8 +56,6 @@ namespace BspUniform1
             }
 
             finished = 0;
-            finishedWave = 0;
-            finishedMi = 0;
             this.progressBar1.Value = 0;
             string filePath = Util.DataFolder(cfg.AppSettings.Settings["FilePath"].Value);
             Stopwatch stopwatch = Stopwatch.StartNew();
@@ -73,35 +63,6 @@ namespace BspUniform1
             this.labelInfo.Text = "正在产生BSP文件。";
             batchBspFileGenerate(filePath);
             _log.Info("Batch phase 1 (_bsp results) done after " + stopwatch.Elapsed.TotalSeconds.ToString("0") + " s");
-
-            String path = Util.DataFolder(this.cfg.AppSettings.Settings["FilePath"].Value);
-            DirectoryInfo info = new DirectoryInfo(path);
-            var bspFiles = info.GetFiles()
-            .Where(x => (x.FullName.ToLower().Contains("bsp")))
-            .Where(x => (x.Length >= MainForm.BSP_EXERCISE_FILE_SIZE_THRESHOLD))
-            .ToList();
-
-            if (File.Exists(Util.Instance.StressWaveExeFile))
-            {
-                this.labelInfo.Text = "正在产生波形文件。";
-                _log.Info("Batch phase 2 (wave .json, " + Util.Instance.StressWaveExeFile + ") for " + bspFiles.Count + " stress result(s)");
-                batchWaveAnalysis(bspFiles);
-            }
-            else
-            {
-                _log.Info("Batch phase 2 skipped: " + Util.Instance.StressWaveExeFile + " not found");
-            }
-
-            if (File.Exists(Util.Instance.MiAnnExeFile))
-            {
-                this.labelInfo.Text = "正在使用人工智能分析缺血。";
-                _log.Info("Batch phase 3 (AI ischemia _mi.json, " + Util.Instance.MiAnnExeFile + ") for " + bspFiles.Count + " stress result(s)");
-                batchMiAnalysis(bspFiles);
-            }
-            else
-            {
-                _log.Info("Batch phase 3 skipped: " + Util.Instance.MiAnnExeFile + " not found");
-            }
 
             _log.Info("Batch analysis finished in " + stopwatch.Elapsed.TotalSeconds.ToString("0") + " s");
             this.labelInfo.Text = "搞完哒。";
@@ -152,60 +113,6 @@ namespace BspUniform1
                 for(int i =0; i< bspFiles.Count; i++)
                 {
                     bspFiles[i].Delete();
-                }
-            }
-        }
-
-        private void clearWaveFile(string filePath)
-        {
-            DirectoryInfo info = new DirectoryInfo(filePath);
-            bool hasFile = info.GetFiles().Length != 0;
-
-            List<FileInfo> waveFiles = new List<FileInfo>();
-            if (hasFile)
-            {
-                waveFiles = info.GetFiles()
-                    .Where(x => (x.FullName.ToLower().Contains("_bsp.json")))
-                    .ToList();
-            }
-            else
-            {
-                MessageBox.Show("没有数据文件,请确认路径是否正确。");
-                return;
-            }
-
-            if (waveFiles.Count > 0)
-            {
-                for (int i = 0; i < waveFiles.Count; i++)
-                {
-                    waveFiles[i].Delete();
-                }
-            }
-        }
-
-        private void clearMiFile(string filePath)
-        {
-            DirectoryInfo info = new DirectoryInfo(filePath);
-            bool hasFile = info.GetFiles().Length != 0;
-
-            List<FileInfo> miFiles = new List<FileInfo>();
-            if (hasFile)
-            {
-                miFiles = info.GetFiles()
-                    .Where(x => (x.FullName.ToLower().Contains("_bsp_mi.json")))
-                    .ToList();
-            }
-            else
-            {
-                MessageBox.Show("没有数据文件,请确认路径是否正确。");
-                return;
-            }
-
-            if (miFiles.Count > 0)
-            {
-                for (int i = 0; i < miFiles.Count; i++)
-                {
-                    miFiles[i].Delete();
                 }
             }
         }
@@ -280,37 +187,6 @@ namespace BspUniform1
             }
 
             return ECG_TYPE.ALL;
-        }
-
-        private void batchWaveAnalysis(List<FileInfo> bspFiles)
-        {
-            try
-            {
-                totalFilesWave = bspFiles.Count;
-                fileCountWave = bspFiles.Count;
-                ThreadPool.SetMaxThreads(5, 5);
-                foreach (FileInfo bspFile in bspFiles)
-                {
-                    ThreadPool.QueueUserWorkItem(new WaitCallback(startWaveAnalysis), bspFile);
-                }
-
-            }
-            catch (Exception ex)
-            {
-                _log.Error("Batch wave analysis failed to queue", ex);
-            }
-            lock (lockerWave)
-            {
-                while (totalFilesWave > 0)
-                {
-                    Monitor.Wait(lockerWave);
-                }
-            }
-        }
-
-        private string createExeArguments(string input, string output)
-        {
-            return string.Format(" -i \"{0}\" -o \"{1}\"", input, output);
         }
 
         private void batchBspFileGenerate(string filePath)
@@ -430,135 +306,6 @@ namespace BspUniform1
             }
         }
 
-        private void batchMiAnalysis(List<FileInfo> bspFiles)
-        {
-            try
-            {
-                totalFilesMi = bspFiles.Count;
-
-                fileCountMi = bspFiles.Count;
-                ThreadPool.SetMaxThreads(5, 5);
-                foreach (FileInfo bspFile in bspFiles)
-                {
-                    ThreadPool.QueueUserWorkItem(new WaitCallback(startMiAnalysis), bspFile);
-                }
-            }
-            catch (Exception ex)
-            {
-                _log.Error("Batch AI ischemia analysis failed to queue", ex);
-            }
-
-            lock (lockerMi)
-            {
-                while (totalFilesMi > 0)
-                {
-                    Monitor.Wait(lockerMi);
-                }
-            }
-        }
-
-        private void startMiAnalysis(object inputfileObj)
-        {
-
-            if (!File.Exists(Util.Instance.MiAnnExeFile))
-            {
-                return;
-            }
-
-            string miAnalysisPath = Util.Instance.MiAnnExeFile;
-            FileInfo inputfile = (FileInfo)inputfileObj;
-            var miJsonFileName = Util.Instance.ChangeInputFilenameSuffix(inputfile.FullName, "_mi.json");
-            if(File.Exists(miJsonFileName))
-            {
-                lock (lockerMi)
-                {
-                    finishedMi++;
-                    this.progressBar1.Value = ((finishedMi) * 100) / fileCountMi;
-                    totalFilesMi--;
-                    Monitor.Pulse(lockerMi);
-                }
-                return;
-            }
-
-            Process pro = new Process();//打开程序B
-            string workpath = Util.WorkingFolderOf(miAnalysisPath);
-
-            pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
-            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = miAnalysisPath; //启动的程序路径
-            // pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = createExeArguments(inputfile.FullName, miJsonFileName);
-            try
-            {
-                Util.StartProcess(pro, true);
-            }
-            catch (Exception ex)
-            {
-                _log.Error("AI ischemia analysis of " + inputfile.FullName + " failed", ex);
-            }
-
-            lock (lockerMi)
-            {
-                finishedMi++;
-                this.progressBar1.Value = ((finishedMi) * 100) / fileCountMi;
-                totalFilesMi--;
-                Monitor.Pulse(lockerMi);
-            }
-        }
-        private void startWaveAnalysis(object inputfileObj)
-        {
-            string acdAnalysisPath = Util.Instance.StressWaveExeFile;
-
-            FileInfo inputfile = (FileInfo)inputfileObj;
-            var wavejsonFileName = Util.Instance.ChangeInputFilenameSuffix(inputfile.FullName, ".json");
-
-            if (File.Exists(wavejsonFileName))
-            {
-                lock (lockerWave)
-                {
-                    finishedWave++;
-                    this.progressBar1.Value = ((finishedWave) * 100) / fileCountWave;
-                    totalFilesWave--;
-                    Monitor.Pulse(lockerWave);
-                }
-                return;
-            }
-
-            Process pro = new Process();
-            string workpath = Util.WorkingFolderOf(acdAnalysisPath);
-
-            pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
-            pro.StartInfo.CreateNoWindow = true;
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = acdAnalysisPath; //启动的程序路径
-            // pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = createExeArguments(inputfile.FullName, wavejsonFileName);
-            try
-            {
-                Util.StartProcess(pro, true);
-            }
-            catch (Exception ex)
-            {
-                _log.Error("Wave analysis of " + inputfile.FullName + " failed", ex);
-            }
-            lock (lockerWave)
-            {
-                finishedWave++;
-                this.progressBar1.Value = ((finishedWave) * 100) / fileCountWave;
-                totalFilesWave--;
-                Monitor.Pulse(lockerWave);
-            }
-        }
-
         private void startStressAnalyze(string hyperQStressPath, string targetFile)
         {
             bool isEdan = this.radioButton1.Checked;
@@ -629,10 +376,8 @@ namespace BspUniform1
             string filePath = Util.DataFolder(cfg.AppSettings.Settings["FilePath"].Value);
 
             int filesBefore = Directory.Exists(filePath) ? Directory.GetFiles(filePath).Length : 0;
-            _log.Warn("Deleting all generated files (_bsp results, wave / AI .json, converted new_* files) in " + filePath);
+            _log.Warn("Deleting all generated files (_bsp results, converted new_* files) in " + filePath);
             clearBspFile(filePath);
-            clearWaveFile(filePath);
-            clearMiFile(filePath);
             clearCoventedFile(filePath);
             int filesAfter = Directory.Exists(filePath) ? Directory.GetFiles(filePath).Length : 0;
             _log.Info("Deleted " + (filesBefore - filesAfter) + " generated file(s) from " + filePath);

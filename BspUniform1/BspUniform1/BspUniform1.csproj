@@ -152,19 +152,6 @@
     <Folder Include="License\" />
   </ItemGroup>
 
-  <!--
-    App-local x86 VC++ 2015-2022 runtime (2026-10-26) for the side tools started from this
-    folder (bsp.exe, bsp_mi.exe, ...), so no VC++ redistributable has to be installed. The
-    launcher itself is x64 since 2026-11-16 and needs none (its x64 natives link it statically). See ..\libs\vcruntime\README.md.
-  -->
-  <ItemGroup>
-    <None Include="..\libs\vcruntime\*.dll">
-      <Link>%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Visible>false</Visible>
-    </None>
-  </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\..\HyperQStress\HyperQAnalysis\HyperQAnalysis.csproj" />
     <ProjectReference Include="..\ECGViewer\ECGViewer.csproj" />

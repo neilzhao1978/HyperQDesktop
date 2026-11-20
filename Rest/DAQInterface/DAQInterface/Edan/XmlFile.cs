@@ -7,6 +7,12 @@ namespace DAQInterface.Edan
 	{
 		public static float[][] ReadFile(string filename)
 		{
+			// Edan's own recording: the samples are in the encrypted .dat beside the small <root> XML.
+			string datFile = EdanDatFile.FindDatFile(filename);
+			if (datFile != null)
+			{
+				return EdanDatFile.ReadAnalyzerLeads(datFile);
+			}
 			float[][] leads = new float[8][];
 			int leadInd = -1;
 			XmlTextReader _textReader = new XmlTextReader(filename);

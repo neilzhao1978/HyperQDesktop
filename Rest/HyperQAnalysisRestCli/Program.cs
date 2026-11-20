@@ -17,7 +17,7 @@ namespace HyperQAnalysisRestCli
 {
 	// Headless (no WinForms) analyzer front end. Runs the exact analysis
 	// pipeline of HyperQAnalysisRest.exe <file.xml> [file.ful] -h and writes the
-	// same <name>_bsp result plus the <name>_vis.xml visualization file, without
+	// same <name>_bsp result, without
 	// creating a window or a message loop.
 	//
 	// Usage:
@@ -147,7 +147,7 @@ namespace HyperQAnalysisRestCli
 		// Same pre-window initialization as Program.Main in the GUI exe:
 		// .lang resources, bsp.properties, log4net. The language is
 		// -lang, else Chinese, like the GUI, so
-		// localized texts (the HQ result written into the _vis.xml) match what
+		// localized texts (the HQ result printed on the console) match what
 		// the GUI would produce next to it.
 		private static void InitEnvironment(string language)
 		{
@@ -254,6 +254,11 @@ namespace HyperQAnalysisRestCli
 							files.Add(file);
 						}
 					}
+				}
+				else if (input.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(input, ".xml")))
+				{
+					// An Edan .dat recording is opened through the XML Edan writes beside it.
+					files.Add(Path.ChangeExtension(input, ".xml"));
 				}
 				else
 				{
@@ -436,10 +441,10 @@ namespace HyperQAnalysisRestCli
 			Console.WriteLine();
 			Console.WriteLine("  <file.xml>    test metadata file; Edan FDA-XML carries the waveform data");
 			Console.WriteLine("                itself, a Schiller .xml is paired with the .ful next to it.");
-			Console.WriteLine("                The <name>_bsp result and <name>_vis.xml are written next to it");
+			Console.WriteLine("                The <name>_bsp result is written next to it");
 			Console.WriteLine("  <file.ful>    optional explicit waveform file for a single Schiller .xml");
 			Console.WriteLine("  <folder>      analyze every .xml file in the folder and its subfolders");
-			Console.WriteLine("                (_vis.xml files and stress recordings are skipped)");
+			Console.WriteLine("                (old _vis.xml files and stress recordings are skipped)");
 			Console.WriteLine("  -force        re-analyze even if a _bsp result already exists");
 			Console.WriteLine("  -parallel N   with multiple files: run N analyses concurrently");
 			Console.WriteLine("                (one process per file; each consumes one license test)");

@@ -470,10 +470,6 @@ namespace HyperQAnalysisRest
 					_dataLoaded = DATA_LOADED.None;
 				}
 			}
-			if (_dataLoaded == DATA_LOADED.Full)
-			{
-				CreateVisualizationFile(_patientMetaFile);
-			}
 			if (AutoPrintMode)
 			{
 				if (base.InvokeRequired)
@@ -787,10 +783,6 @@ namespace HyperQAnalysisRest
 						BSPMessageBox.Show(Texts.NoDatFileMsg, Texts.NoDatFileTitle, BSPMessageBox.MessageBoxButtons.OK, BSPMessageBox.MessageBoxIcon.Error);
 					}
 				}
-				if (_dataLoaded == DATA_LOADED.Full)
-				{
-					CreateVisualizationFile(testsSelectWin.TestFilename);
-				}
 				iterationCount++;
 			}
 		}
@@ -833,79 +825,7 @@ namespace HyperQAnalysisRest
 			}
 		}
 
-		private string GetHyperQResult()
-		{
-			if (patientTestInfoControl.Result.HQResult == Texts.HyperQSummaryNeg)
-			{
-				return Texts.VisualizationHQResultNormal;
-			}
-			if (patientTestInfoControl.Result.HQResult == Texts.HyperQSummaryPos)
-			{
-				return Texts.VisualizationHQResultSignificant;
-			}
-			return Texts.VisualizationHQResultNotAvailable;
-		}
-
-		private void CreateVisualizationFile(string inputFilename)
-		{
-			try
-			{
-				string visualizationFilename = GetVisualizationFilename(inputFilename);
-				if (string.IsNullOrEmpty(visualizationFilename))
-				{
-					return;
-				}
-				if (StoreTests.GetLastAnalysisTime(_currBspFile, out var lastAnalysisDate))
-				{
-					inputFilename = inputFilename.Trim();
-					StringBuilder xmlBuilder = new StringBuilder();
-					xmlBuilder.Append("<HyperQ.BSP.Visualization>");
-					xmlBuilder.Append("<source>" + inputFilename + "</source>");
-					xmlBuilder.Append("<analysistime>" + string.Format("<date>{0:yyyyMMdd}</date><time>{0:HHmmss}</time>", lastAnalysisDate) + "</analysistime>");
-					xmlBuilder.Append("<hyperqresult>" + GetHyperQResult() + "</hyperqresult>");
-					xmlBuilder.Append("<suspectedregions>");
-					if (IsHyperQPositive)
-					{
-						SuspectedRegions.Region[] suspectedRegions = SuspectedRegions.GetSuspectedRegions(_handlerGUIHQ.PositiveLeads.ToArray());
-						for (int regionIndex = 0; regionIndex < suspectedRegions.Length; regionIndex++)
-						{
-							SuspectedRegions.Region region = suspectedRegions[regionIndex];
-							xmlBuilder.Append("<suspectedregion>" + region.ToString() + "</suspectedregion>");
-						}
-					}
-					else
-					{
-						xmlBuilder.Append("<suspectedregion>" + SuspectedRegions.Region.None.ToString() + "</suspectedregion>");
-					}
-					xmlBuilder.Append("</suspectedregions>");
-					xmlBuilder.Append("</HyperQ.BSP.Visualization>");
-					XmlDocument xmlDocument = new XmlDocument();
-					xmlDocument.LoadXml(xmlBuilder.ToString());
-					xmlDocument.Save(visualizationFilename);
-				}
-				else
-				{
-					_log.Error("Couldn't find last analysis date in history");
-				}
-			}
-			catch (Exception ex)
-			{
-				_log.Error("Error creating visualization file: " + ex.Message);
-			}
-		}
-
-		private string GetVisualizationFilename(string patientfilename)
-		{
-			if (!string.IsNullOrEmpty(patientfilename))
-			{
-				// Case-insensitive: a plain LastIndexOf(".xml") returns -1 for an
-				// upper-case .XML input, which made Substring throw and no
-				// _vis.xml get written.
-				int num = patientfilename.LastIndexOf(".xml", StringComparison.OrdinalIgnoreCase);
-				return ((num < 0) ? patientfilename : patientfilename.Substring(0, num)) + "_vis.xml";
-			}
-			return "";
-		}
+		// CreateVisualizationFile (<name>_vis.xml) removed 2026-11-18: nothing reads the file.
 
 		public bool GetNewLicense()
 		{

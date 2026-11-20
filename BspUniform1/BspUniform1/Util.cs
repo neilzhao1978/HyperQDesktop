@@ -28,9 +28,6 @@ namespace BspUniform1
     {
         public const string BoyingExeFileName = "TeleECGU.exe";
         public const string EdanExeFileName = "ECG Workstation.exe";
-        public const string StressWaveAnalysisExeFileName = "bsp.exe";
-        public const string MiAnalysisExeFileName = "bsp_mi.exe";
-        public const string RestDataWaveRecog = "rest_data_wave_recog.exe";
         public const string RestCalcEngine = "./restlib/HyperQAnalysisRest.exe";
         public const string StressCalcEngine = "./stresslib/HyperQAnalysis.exe";
         public const int THRESHOLD_OF_REST_ECG_FILE_SIZE = 3 * 1024 * 1024;
@@ -40,7 +37,7 @@ namespace BspUniform1
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(Util));
 
-        // The path settings (HyperQPath, HyperQRestPath, AcdAnalysisPath, HisConnectorPath) may be
+        // The path settings (HyperQPath, HyperQRestPath, HisConnectorPath) may be
         // relative to the launcher's own folder, e.g. "..\Analyzer Stress\bin\HyperQAnalysis.exe" in
         // the shipped package, so a copied package works wherever it is unpacked. Resolved against
         // the exe folder, never the working directory, which depends on how the launcher was started.
@@ -124,17 +121,15 @@ namespace BspUniform1
 
         /// <summary>
         /// Deletes what an analysis generated beside this recording (the file list's 重分析): the
-        /// _bsp, the _vis.xml, the placeholder .json and the side tools' wave and AI .json. Exact
-        /// names only; the recording, its .ful and printed reports stay. hadWave / hadMi: whether
-        /// the side tools' files were there. A file that cannot be deleted throws, the _bsp first,
+        /// _bsp, and the _vis.xml, placeholder .json and wave / AI .json files older versions
+        /// wrote. Exact names only; the recording, its .ful and printed reports stay. A file that
+        /// cannot be deleted throws, the _bsp first,
         /// so that a test still open elsewhere leaves everything as it was.
         /// </summary>
-        internal void DeleteAnalysisResults(string xmlFile, out bool hadWave, out bool hadMi)
+        internal void DeleteAnalysisResults(string xmlFile)
         {
             string bspFile = getRestBspFileName(xmlFile);
             string baseName = Path.Combine(Path.GetDirectoryName(xmlFile), Path.GetFileNameWithoutExtension(xmlFile));
-            hadWave = File.Exists(bspFile + ".json");
-            hadMi = File.Exists(bspFile + "_mi.json");
             foreach (string file in Directory.GetFiles(Path.GetDirectoryName(xmlFile), Path.GetFileName(bspFile) + "*.tmp"))
             {
                 File.Delete(file);
@@ -148,43 +143,6 @@ namespace BspUniform1
                     _log.Info("Deleted " + file);
                 }
             }
-        }
-
-        /// <summary>
-        /// After a re-analysis, runs the side tools again for the files DeleteAnalysisResults
-        /// removed, in the background as they can take a while. Names as in the batch analysis.
-        /// </summary>
-        internal void RegenerateSideResults(string xmlFile, bool wave, bool mi)
-        {
-            string bspFile = getRestBspFileName(xmlFile);
-            string waveTool = StressWaveExeFile;
-            string miTool = MiAnnExeFile;
-            wave = wave && File.Exists(waveTool);
-            mi = mi && File.Exists(miTool);
-            if (!File.Exists(bspFile) || (!wave && !mi))
-            {
-                return;
-            }
-            Thread thread = new Thread(() =>
-            {
-                try
-                {
-                    if (wave)
-                    {
-                        startAcdAnalysis(waveTool, bspFile, bspFile + ".json");
-                    }
-                    if (mi)
-                    {
-                        startAcdAnalysis(miTool, bspFile, bspFile + "_mi.json");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _log.Error("Side tools for " + bspFile + " failed", ex);
-                }
-            });
-            thread.IsBackground = true;
-            thread.Start();
         }
 
         private static void SetFilePath(Configuration configuration, string folder)
@@ -383,6 +341,32 @@ namespace BspUniform1
             }
         }
 
+        // The XML Edan writes beside its encrypted .dat recording: root element <root>.
+        public static bool IsEdanDatRecording(string xmlFile)
+        {
+            try
+            {
+                if (!File.Exists(Path.ChangeExtension(xmlFile, ".dat")))
+                {
+                    return false;
+                }
+                using (var reader = new XmlTextReader(xmlFile) { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null })
+                {
+                    while (reader.Read())
+                    {
+                        if (reader.NodeType == XmlNodeType.Element)
+                        {
+                            return reader.Name == "root";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is XmlException)
+            {
+            }
+            return false;
+        }
+
         public ECG_TYPE GetFileType(string latestFile)
         {
             FileInfo fileInfo = new FileInfo(latestFile);
@@ -404,6 +388,13 @@ namespace BspUniform1
                 {
                     return ECG_TYPE.REST;
                 }
+            }
+
+            // Edan's own recording: a small <root> XML beside the encrypted .dat. The XML's
+            // DataMode is STRESS for an exercise test (the analyzers read the phases from the .dat).
+            if (IsEdanDatRecording(latestFile))
+            {
+                return CheckForStringInXmlFile(latestFile, "<DataMode>STRESS</DataMode>") ? ECG_TYPE.STRESS : ECG_TYPE.REST;
             }
 
             // A recording that says it has no exercise phase is a rest recording at any size, such
@@ -1031,83 +1022,6 @@ namespace BspUniform1
             // pro.Close();
         }
 
-        //public Thread StartAcdThread( string bspFilname, string jsonFileName)
-        //{
-        //    if(File.Exists(StressWaveExeFile) == false)
-        //    {
-        //        // MessageBox.Show("请将acd.exe放到可执行文件目录下");
-        //        return null;
-        //    }
-
-        //    Thread thread = new Thread(() => startAcdAnalysis(StressWaveExeFile, bspFilname, jsonFileName));
-        //    thread.Start();
-        //    return thread;
-        //}
-
-        //public Thread StartRestWaveRecgThread(string bspFilname, out string jsonFileName)
-        //{
-        //    // remove path from bspFilename
-        //    string bspFilenameTemp = Path.GetFileName(bspFilname);
-        //    string waveTypeJsonFileName = Path.GetDirectoryName(bspFilname) + "\\" + "rest_wave_result-" + Path.GetFileNameWithoutExtension(bspFilenameTemp) + ".json";
-        //    jsonFileName = waveTypeJsonFileName;
-        //    //test if the json file exists
-        //    if (File.Exists(waveTypeJsonFileName))
-        //    {
-        //        return null;
-        //    }
-
-        //    if (File.Exists(RestDataWaveRecog) == false)
-        //    {
-        //        MessageBox.Show("请将rest_data_wave_recog.exe放到可执行文件目录下");
-        //        return null;
-        //    }
-
-        //    Thread thread = new Thread(() => startRestWaveRecgAnalysis(RestDataWaveRecog, bspFilname));
-        //    thread.Start();
-        //    return thread;
-        //}
-
-        private void startRestWaveRecgAnalysis(string restWaveAnalysisPath, string inputfile)
-        {
-            Process pro = new Process();//打开程序B
-            string workpath = Util.WorkingFolderOf(restWaveAnalysisPath);
-
-            pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
-            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = restWaveAnalysisPath; //启动的程序路径
-            // pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = string.Format(" --bspfile \"{0}\"", inputfile);
-            StartProcess(pro, true);
-        }
-
-        private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
-        {
-            Process pro = new Process();//打开程序B
-            string workpath = Util.WorkingFolderOf(acdAnalysisPath);
-
-            pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
-            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = acdAnalysisPath; //启动的程序路径
-            // pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = createExeArguments(inputfile, output);
-            StartProcess(pro, true);
-        }
-        
-        private string createExeArguments(string input, string output)
-        {
-            return string.Format(" -i \"{0}\" -o \"{1}\"", input, output);
-        }
-
         // The analyzer writes a _bsp more than once after it first appears, swapping in a new file
         // each time, and during a swap Windows refuses to open it. So: FileShare.Delete, which leaves
         // the swap free to go ahead, and a few tries. Not FileShare.Write: Rest writes its _bsp in
@@ -1403,13 +1317,6 @@ namespace BspUniform1
             {
                 throw new Exception("将XML转换成实体对象异常", ex);
             }
-        }
-
-        void parseStressWaveType(string fullJsonFileName, out  StressWaveTypeResult stressWaveTypeResult)
-        {
-            string jsonContent = File.ReadAllText(fullJsonFileName);
-            stressWaveTypeResult = JsonConvert.DeserializeObject<StressWaveTypeResult>(jsonContent);
-            return;
         }
 
         private class HyperQAnalysisDllReader
@@ -1879,67 +1786,15 @@ namespace BspUniform1
             exportExcelItem.V5MinTimeInRecover =  hyperQTest.getRecoveryMinVoltageTime(LeadName.V5) + "";
             exportExcelItem.V6MinTimeInRecover =  hyperQTest.getRecoveryMinVoltageTime(LeadName.V6) + "";
 
-            // change input file name to json
-            var inputJsonFileName = fullName + ".json";
-
-            if(File.Exists(inputJsonFileName))
-            {
-                StressWaveTypeResult stressWaveTypeResult;
-                parseStressWaveType(inputJsonFileName, out stressWaveTypeResult);
-                exportExcelItem.IWaveType = stressWaveTypeResult.I[0];
-                exportExcelItem.IiWaveType = stressWaveTypeResult.II[0];
-                exportExcelItem.IiiWaveType = stressWaveTypeResult.III[0];
-                exportExcelItem.AvlWaveType = stressWaveTypeResult.aVL[0];
-                exportExcelItem.AvrWaveType = stressWaveTypeResult.aVR[0];
-                exportExcelItem.AvfWaveType = stressWaveTypeResult.aVF[0];
-                exportExcelItem.V1WaveType = stressWaveTypeResult.V1[0];
-                exportExcelItem.V2WaveType = stressWaveTypeResult.V2[0];
-                exportExcelItem.V3WaveType = stressWaveTypeResult.V3[0];
-                exportExcelItem.V4WaveType = stressWaveTypeResult.V4[0];
-                exportExcelItem.V5WaveType = stressWaveTypeResult.V5[0];
-                exportExcelItem.V6WaveType = stressWaveTypeResult.V6[0];
-            }
-            else
-            {
-                Console.WriteLine("no wave file found.");
-            }
-            
-            var inputMiJsonFileName = fullName + "_mi.json";
-            if (File.Exists(inputMiJsonFileName))
-            {
-                // read inputMiJsonFileName into string
-                var inputMiJsonString = File.ReadAllText(inputMiJsonFileName);
-                exportExcelItem.MiResultOfAnn = inputMiJsonString;
-            }
-            else
-            {
-                exportExcelItem.MiResultOfAnn = "";
-                Console.WriteLine("no wave file found.");
-            }
+            exportExcelItem.MiResultOfAnn = "";
             return exportExcelItem;
         }
-        public bool AcdPathConfiged()
-        {
-            if (this.cfg.AppSettings.Settings["AcdAnalysisPath"] == null) return false;
-            string acdPath = this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
-            return acdPath != null && acdPath.Length > 0;
-        }
-
         public void ExecuteReg(string regPath)
         {
             if (File.Exists(regPath))
             {
                 regPath = @"""" + regPath + @"""";
                 Process.Start("regedit", string.Format(" /s {0}", regPath));
-            }
-        }
-
-        public string StressWaveExeFile
-        {
-            get {
-                string acdPath = AcdPathConfiged() ?
-                    ResolveAppPath(this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value) : getCurrentExeFilePath() + Util.StressWaveAnalysisExeFileName;
-                return acdPath;
             }
         }
 
@@ -2074,15 +1929,6 @@ namespace BspUniform1
             return ""; // Return null if heart rate is not found or in case of an error
         }
 
-        public string MiAnnExeFile
-        {
-            get
-            {
-                string miPath = Util.Instance.AcdPathConfiged() ?
-                    ResolveAppPath(this.cfg.AppSettings.Settings["AcdAnalysisPath"].Value) : getCurrentExeFilePath() + Util.MiAnalysisExeFileName;
-                return miPath;
-            }
-        }
         public string getCurrentExeFilePath()
         {
             return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) + "\\";

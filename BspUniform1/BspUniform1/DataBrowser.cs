@@ -191,11 +191,7 @@ namespace BspUniform1
                 Util.Instance.WaitForFileReadyWithTimeLimitation(bspFileNameAfterConversion, timeLimitation);
                 Program.mdiHyperQ.CurrentBspFileName = bspFileNameAfterConversion;
                 
-                // TODO analysis rest wave type.
-                // string waveTypeJsonFile;
-                // Thread thread2 = Util.Instance.StartRestWaveRecgThread(bspFileNameAfterConversion, out waveTypeJsonFile);
-
-                File.WriteAllText(wantedJsonFileName, "{}");
+                // No placeholder <name>.json any more (2026-11-18): nothing reads it.
 
                 Program.mdiHyperQ.CurrentJsonFileName = wantedJsonFileName;
                 BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null;
@@ -207,11 +203,6 @@ namespace BspUniform1
                 hyperqRestWave.SourceFileName = abosulteFilePath;
                 hyperqRestWave.MdiParent = this.MdiParent;
                 hyperqRestWave.Show();
-                /*
-                if (thread2 != null)
-                {
-                    thread2.Join();
-                }*/
             }
             else if (type == ECG_TYPE.STRESS)
             {

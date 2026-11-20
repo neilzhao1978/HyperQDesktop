@@ -31,8 +31,7 @@ Path aliases: the per-solution docs were written when the code sat elsewhere.
                                from HyperqEngine\csharp\AlgorithmInterface = the C# engine port. Until then:
                                C++/CLI wrapper → BSP_Engine_Algorithm.dll → hasp_windows_84934.dll)
  Results: <name>_bsp (XML <HyperQTest>) next to the input; PrintPlugin.dll → reports\*.xlsx / PDF
- Extra side tools started by the launcher: bsp.exe (ACD wave JSON), bsp_mi.exe (AI ischemia, _mi.json),
- rest_data_wave_recog.exe, ECGViewer.exe (心电图查看器, replaces ecgview1.exe, 2026-10-31)
+ Extra side tool: ECGViewer.exe (心电图查看器, replaces ecgview1.exe, 2026-10-31)
 ```
 
 ## Shared concepts (true for both analyzers)
@@ -44,7 +43,7 @@ Path aliases: the per-solution docs were written when the code sat elsewhere.
 - **Settings:** `..\Config\bsp.properties` relative to the exe (`BSPAppSettings`). Stress keys: `HQ_ABS_REDUCTION`, `HQ_REL_REDUCTION`, `HQ_MAX_QRS`, `HQ_MIN_POS_LEADS`, `HQ_MIN_VALID_LEADS` (never read by the engine), `HQ_ONSET`/`HQ_OFFSET`, `FILTER_POWERLINE`, `FILES_DIRECTORY`. Rest keys: `HQ_RAZ_THRESHOLD`, `HQ_BORDERLINE`, `USE_CUSTOM_ICMI`, ... A test's lead status is **recomputed from the current properties every time the test is opened**.
 - **Stress decision rule:** see `HyperQStress\BSP_Engine_Algorithm.Decompiled\README.md`. A lead is Positive when its HF-QRS drops by at least 1.0 µV **and** by at least a per-test relative threshold (50 %, lowered toward 40 % for a low peak HR and raised for patients under ~40). The patient is 阳性 (positive) with at least 3 positive leads.
 - **Rest custom index:** "自研指数", `SelfDevIndex` (dent area of the HF envelope). When `USE_CUSTOM_ICMI` is on, it replaces the engine's relative ICMI.
-- **Input formats:** Schiller (`.xml` + `.ful`; stress if `<rectype>EXERCISE_ECG</rectype>`) and Edan HL7 aECG / FDA-XML (one `AnnotatedECG` XML; stress if `<exerciseTime value="onset recovery">` has onset > 0, `"0 0"` = rest). Stress also reads GE, Norav, Beecardia, Biomedical and LandCom. (The Mortara and HAD live-device readers were removed on 2026-11-16; no analyzer path selected them.) `HyperQStress\doc\EDAN_DAT_READER_SPEC.md` documents the encrypted Edan SE-1515 `.dat` format.
+- **Input formats:** Schiller (`.xml` + `.ful`; stress if `<rectype>EXERCISE_ECG</rectype>`) and Edan HL7 aECG / FDA-XML (one `AnnotatedECG` XML; stress if `<exerciseTime value="onset recovery">` has onset > 0, `"0 0"` = rest). Stress also reads GE, Norav, Beecardia, Biomedical and LandCom. (The Mortara and HAD live-device readers were removed on 2026-11-16; no analyzer path selected them.) `HyperQStress\doc\EDAN_DAT_READER_SPEC.md` documents the encrypted Edan SE-1515 `.dat` format, which both analyzers read since 2026-11-17 (`.dat` + its `<root>` `.xml`; see "Edan .dat recordings").
 - **Shared `Patients.csv`:** both analyzers read and write the same index in the data folder. Its `testType` field (`Stress`/`Rest`) decides which product lists a test in 打开测试 (Open test).
 - **Licensing (analyzers):** a registry soft license under `HKCU\Software\BSP\HyperQ Stress-emu` / `HyperQ Rest-emu`. Tests are counted down with `StringCipher`-encrypted counters. The 18-char machine id (product `B` = Stress, `C` = Rest) is turned into a `XXXX-XXXX-XXXX-XXXX` key by `HyperQStress\LicenseGenerator`, an internal tool that must never ship. Stress removed HASP dongle support (2026-08), Rest on 2026-11-16 with the move to x64 (its HASP interop `hasp_net_windows.dll` is 32-bit only; see "x64" below). `hasp_windows_84934.dll` (and `haspds_windows.dll` / `hdinst_windows.dll`, which it loads) was mandatory for both only because the native engine imported it; since 2026-11-16 neither analyzer ships them.
 - **Headless tools (original source):** `HyperQAnalysisCli` / `HyperQAnalysisRestCli` take `[-force] [-parallel N] [-lang en|cn] <file|folder>`, recurse into folders and run one child process per file, each with its own engine directory. `HyperQReportCli` / `HyperQReportRestCli` produce xlsx + PDF from `_bsp`. The undocumented `-hqlab` switch skips the license check; keep it out of customer docs.- **Menu button captions** are painted into PNGs in `Properties\Resources.resx`, not stored as strings. To change one, follow the `tools` README.
@@ -70,7 +69,7 @@ The top-level `BspUniform1\*.cs` and `BspUniform1\BspUniform1.csproj` (FreeSql/D
 
 **App settings** (`App.config` / `BspUniform1.exe.config`):
 - `HyperQPath` / `HyperQRestPath`: analyzer exe paths, used only when `NewUI=false`. With `NewUI=true` the launcher uses `.\stresslib\HyperQAnalysis.exe` and `.\restlib\HyperQAnalysisRest.exe` next to itself, so the deployment layout is `BspUniform1.exe` + `stresslib\` + `restlib\`.
-- **Defaults since 2026-10-26** (`App.config` and the 默认值 button), following the package layout: `NewUI=false`, `HyperQPath=..\Analyzer Stress\bin\HyperQAnalysis.exe`, `HyperQRestPath=..\Analyzer Rest\bin\HyperQAnalysisRest.exe`, and an empty `AcdAnalysisPath`, which means `bsp.exe` / `bsp_mi.exe` next to the launcher.
+- **Defaults since 2026-10-26** (`App.config` and the 默认值 button), following the package layout: `NewUI=false`, `HyperQPath=..\Analyzer Stress\bin\HyperQAnalysis.exe`, `HyperQRestPath=..\Analyzer Rest\bin\HyperQAnalysisRest.exe`.
   - Relative paths are resolved against the launcher's folder by `Util.ResolveAppPath`; absolute paths still work.
   - At startup the launcher also sets its working directory to its own folder, because log4net 1.2.10 resolves its file paths against the working directory.
   - `FilePath` (default `D:\testData`) and `EdanPath` (empty) are site settings, not part of the package.
@@ -79,12 +78,12 @@ The top-level `BspUniform1\*.cs` and `BspUniform1\BspUniform1.csproj` (FreeSql/D
   - Targets: `<exe folder>\..\Config\bsp.properties` of the `HyperQPath` / `HyperQRestPath` exes and of `.\stresslib` / `.\restlib`. Only existing files are changed; only that one line is replaced or appended, and comments stay. `stresslib` and `restlib` share `System\Config`, so if that file exists it can hold only one folder: Stress wins, with a warning in the log.
   - A file that cannot be written gets a message after saving. The launcher's own lists (data browser, batch) still use `FilePath`.
 - `EdanPath`: the acquisition software; `ECG Workstation.exe` means Edan (`-edan`), `TeleECGU.exe` means Boying/Biomedical (`-bio`).
-- `AcdAnalysisPath`: overrides the side-tool path; otherwise `bsp.exe` / `bsp_mi.exe` next to the launcher are used.
+- **No bsp.exe / bsp_mi.exe (2026-11-18):** the launcher no longer starts the side tools `bsp.exe` (wave `.json`) and `bsp_mi.exe` (AI ischemia `_mi.json`): batch phases 2 and 3, 重分析's rerun, the AI button of `AcdResultForm` and the `AcdAnalysisPath` setting (设置 field, app configs) are gone. Exports keep their columns: the launcher's 波形 / AI columns and HyperQBatch's 结论 and 高频QRS趋势图（波形） are written empty. 重分析 still deletes old `.json` / `_mi.json` files, and the package script deletes the two exes if `-ExtrasFrom` brings them. `rest_data_wave_recog.exe` (never started; its caller had been commented out) and `bsp_mi.exe`'s `model\` folder went the same day, so the package has no side tools and no VC++ runtime; the script deletes them if `-ExtrasFrom` brings them.
 - log4net writes to `Logs\`.
 
 **Main features** (`MDIParent1` menus):
 - `DataBrowser` (数据浏览分析, data browsing and analysis): lists the data folder and opens `HyperqTrends` (stress) or `HyperqRestWave` (rest) for the selected file.
-- `BatchAnalyzer` (运动数据批量分析, batch stress analysis) has three phases. (1) It produces `_bsp` for every stress/rest XML: Schiller in-process through `TestManager.Run`, other formats through `stresslib\HyperQAnalysis.exe -x <xml>` / the rest flow, on a 10-thread pool. (2) If `bsp.exe` exists, it writes a wave `.json` per file. (3) If `bsp_mi.exe` exists, it writes `_mi.json` (AI ischemia result). The side tools take `-i <in> -o <out>`.
+- `BatchAnalyzer` (运动数据批量分析, batch stress analysis) produces `_bsp` for every stress/rest XML: Schiller in-process through `TestManager.Run`, other formats through `stresslib\HyperQAnalysis.exe -x <xml>` / the rest flow, on a 10-thread pool. (Until 2026-11-18 two more phases ran `bsp.exe` and `bsp_mi.exe`.)
 - `FileExtractor` (运动数据批量分割, batch stress-data splitting): cuts an Edan stress XML into `_rest` / `_exe` / `_rec` copies (sample rate 1000, by `effectiveTime`) so each phase can be analyzed separately.
 - Rest flow (`Util.openRest`): the original XML goes straight to the Rest exe (`cn "<xml>" ["<ful>"] [-h [-p]]`, `buildRestEngineArguments`). The Rest exe reads Edan XML itself, and a Schiller file gets its `.ful` from `GetFulFile`. There is no conversion step.
 - `AcdResultForm` and `exportExcelItem*.cs`: a combined report and Excel export (templates `Resources\*template*.xlsx`, HTML→PDF). `bspFileFormat\` holds `XmlSerializer` models of the `_bsp` file (`HyperQTest`, `HyperQRestTest`, ...).
@@ -187,6 +186,39 @@ The top-level `BspUniform1\*.cs` and `BspUniform1\BspUniform1.csproj` (FreeSql/D
   `restlib\DAQInterface.dll` of package `HyperQ-20261115-184249` differs from `Rest\bin`'s; not investigated.
 - **Python:** Python 3.12 is installed on this PC, but without numpy, so the Python tool itself was not run.
 
+## Edan .dat recordings (2026-11-17)
+
+Both analyzers read Edan SE-1515's own recording directly: `<name>.dat` (encrypted, all samples) with
+`<name>.xml` beside it (root element `<root>`: patient, exam and Edan's measurements, no samples). The
+format and the evidence are in `HyperQStress\doc\EDAN_DAT_READER_SPEC.md` (section 12 for stress).
+- **Entry point is the `.xml`**, so the data folder lists, 打开测试, the CLIs' folder inputs, the launcher
+  and HyperQBatch need no new file type. A `.dat` given on a command line (GUI or CLI) is mapped to its
+  `.xml`. An XML with root `<root>` but no `.dat` beside it is not a recording.
+- **Reader:** `DAQInterface\Edan\EdanDatFile.cs`, the same file in Stress and Rest. `XmlFile.ReadFile`
+  hands a `<root>` XML with a `.dat` to it, so `EdanECGInterface` and the rest of the Edan path are
+  unchanged. The int16 counts are the HL7 export's `<digits>`. Anything not as verified (other
+  version markers, lead count, bits, 1000 Hz, 0.1575 µV) is refused. A 47 MB stress `.dat` decodes in
+  about 0.5 s.
+- **Metadata:** Stress `EdanMetaDataParser.ParseDatCompanion`, Rest `EdanMetaData.ParseDatCompanion`
+  fill the test as the HL7 export would: id `1.<PatientID>.<yyyyMMdd>.<HHmmss>` of `ExamDateTime`, start
+  = `ExamDateTime`, end = start + `SamplingPeriod / SamplingFreq`, name, sex, age, height, weight. The
+  exercise phases (`EdanDatFile.ReadExercisePhases`, field `003B,3215`) play the role of
+  `exerciseTime`: Stress analyzes the whole recording with them, Rest the 150 s before the onset (as for
+  an HL7 stress file; its CLI skips such files in folders). Stress's protocol is the `.dat`'s
+  (女(30-70)), and since the XML is not `AnnotatedECG`, `TestManager.RecordingProtocol` treats it as the
+  recording's own.
+- **Detection:** Stress `Devices.GetDeviceTypeFromXml` (root `root` + `.dat` → `DeviceType.Edan`), Rest
+  `EdanMetaData.IsEdanFile` / `TestFileType.IsStressFile`, launcher `Util.GetFileType` /
+  `Util.IsEdanDatRecording` and HyperQBatch `RecordingScanner.TryClassify` (`DataMode` `STRESS` = stress).
+- **ENS:** `EnsExamKey` (both) also reads `ExamID` (the exam id) and `InstitutionName` from that XML.
+- **Verified (Debug x64, 2026-11-17)** on the two recordings in `Desktop\edanData`, copied to a scratch
+  folder: rest (300 s) with the Rest CLI, stress (798 s, exercise 180–612 s) with the Stress CLI; on
+  every sample III = II − I and the augmented leads match. Stress `_bsp`: protocol 女(30-70), phases
+  180 / 612, peak HR 163.6 in 610–620 s (Edan: 164). Rest CLI skipped the stress file in a folder.
+  HyperQBatch classified both. No HL7 export of either exists, so no `_bsp` comparison with the HL7
+  path. Not run: the GUIs, reports, the launcher's own windows, the side tools (`bsp.exe` etc. expect
+  HL7 XML and get the `<root>` XML), HyperqEngine's `HyperqAnalyze` (does not read `.dat`).
+
 ## x64 (2026-11-16)
 
 The whole suite (both analyzers, their CLIs and report CLIs, the launcher, HyperQBatch and the other launcher
@@ -208,9 +240,8 @@ every solution platform maps to x64 (`-p:Platform=x64`; output `bin\x64\<Config>
   `x86\` one in both analyzers; SkiaSharp/HarfBuzz `x64\` natives come from the print plugins' NuGet packages; the
   launcher's LibGit2 and SQLite x64 natives from NuGet. None of them imports the VC++ runtime (statically linked).
 - **VC++ runtime:** the analyzers no longer copy `libs\vcruntime\` (the x86 set was for the native engine and
-  `BSPAccess`, both gone). The launcher still copies the x86 set into `System\` for the 32-bit side tools (`bsp.exe`,
-  `bsp_mi.exe`, ...; separate processes, so their bitness doesn't matter). A report run from a copy of the Rest bin
-  with that x86 set beside it worked, so the set does not disturb the x64 process.
+  `BSPAccess`, both gone). The launcher copied the x86 set into `System\` for its 32-bit side tools until those were removed on 2026-11-18;
+  since then no project copies it.
 - **Paths:** `bin\x86` became `bin\x64` in the projects (`PrintPlugin` output paths and HintPaths),
   `BspUniform1\CopyToLauncher.targets`, the package scripts (which now prune `x86\` and `arm64\` and require the `x64\`
   natives, and name the package `HyperQ-<timestamp>-<Config>-x64`) and `Compare-WithOriginal.ps1`. The `Site`
@@ -258,12 +289,12 @@ Project-file fixes needed to get there (2026-10-25):
   - **`HyperQBatch.exe`** (HyperQ 批量分析): a standalone GUI over the analyzers' CLIs. It analyzes every recording in a data folder that has no `_bsp` yet, N at a time, and optionally writes xlsx + PDF reports to a chosen output folder (the `_bsp` stays beside the XML and is copied there too). It finds the CLIs in `System\stresslib` / `System\restlib`. Details in `BspUniform1\CLAUDE.md`.
   - **导出Excel (2026-11-09):** HyperQBatch's 导出Excel button exports the `_bsp` results of a folder (运动 or 静息, test-time range, file-name wildcards) to one xlsx, with the columns chosen per group or per lead. The column list is HyperQBatch's own two templates (`HyperQBatch\Export\Templates\export_stress.xlsx` / `export_rest.xlsx`: the 南华大学附属二医院 layout, a group row merged over a lead row, header rows only); the code maps each header to its value. 导出方式 保持模板格式 writes every column in the template's own layout, values as Chinese text (`7分36秒`, `290s`, 三峰). HyperQBatch has the Stress analyzer's bitness (x86 then, **x64** since 2026-11-16), because six stress groups need the Stress engine's data, loaded in-process from `HyperQAnalysis.exe` beside it (the launcher folder). It shares the launcher's `_bsp` models as linked source. The launcher's own batch export is still in place.
 - **Passwords:** the connectors' `appsettings.json` files in the repo contain real passwords: a cloud SQL Server login and a report-storage password. The script blanks every `Password=` / `"Password"` value in the packaged copies and fails if any remain. Each site enters its own credentials. The Zoe connector's `Interop.Certificate` value is shipped as-is.
-- **App-local VC++ runtime (2026-10-26):** each solution vendors the x86 VC++ 2015–2022 runtime in `libs\vcruntime\`. That is 9 DLLs (`msvcp140*`, `vcruntime140*`, `concrt140`, `vcomp140`), version 14.51.36247, copied from `SysWOW64`; the README there has the details. Since 2026-11-16 (x64) only the launcher project copies them, into `System\`, for the 32-bit side tools; the x64 exes need none, and the script requires them only in `System\`.
-  - Until 2026-11-16 Stress's `BSPAccess` and the native engine imported `MSVCP140`/`VCRUNTIME140`; both are gone, so the set is now for the side tools only.
+- **App-local VC++ runtime (2026-10-26):** each solution vendors the x86 VC++ 2015–2022 runtime in `libs\vcruntime\`. That is 9 DLLs (`msvcp140*`, `vcruntime140*`, `concrt140`, `vcomp140`), version 14.51.36247, copied from `SysWOW64`; the README there has the details. Since 2026-11-16 (x64) the analyzers copy none, and since 2026-11-18 the launcher neither: its 32-bit side tools are gone, `BspUniform1\libscruntime\` is deleted, and the package script removes any copy an old bin still holds. Stress's and Rest's `libscruntime\` stay for `StressTrace` / `EngineOracle`, which load the original 32-bit engine.
+  - Until 2026-11-16 Stress's `BSPAccess` and the native engine imported `MSVCP140`/`VCRUNTIME140`.
   - The Universal CRT (`api-ms-win-crt-*`) is built into Windows 10 and 11 and is not included.
   - **Acquisition drivers removed (2026-11-16):** `BSPAccess.dll` (B.S.P.'s HAD card, via `BSPCardDriver.dll`; Rest's copy needed `MSVCR100.dll`) and `MortaraAccess.dll` (Mortara USB device; needed the non-redistributable debug CRT `MSVCR90D.dll`) were used only by the `HAD\` and `Mortara\` readers of both `DAQInterface`s, which no analyzer selects (Stress maps only Schiller, GE, Norav, LandCom, Beecardia, Biomedical and Edan; Rest only Schiller and Edan). The readers, the references and the `libs\` copies are gone; `DAQDevice.CreateDAQDevice` gives those two types the simulator, like any unknown type, and the enum values stay. The package script deletes the drivers and the HASP natives if an old bin or `-ExtrasFrom` brings them. Checked: both analyzer CLIs wrote byte-identical `_bsp` (one rest, one stress recording) from bins without the five DLLs. `BspUniform1\HrOutput` and the unused `HyperQStressEngine` / `dataMasker\HyperQAnalysis.csproj` still name `BSPAccess` by paths outside the repo.
 
-Options: `-SkipBuild`, `-Configuration Debug`, `-NoZip`, `-ExtrasFrom <existing System folder>`. The launcher's side tools are not built from this source: `bsp.exe`, `bsp_mi.exe`, `rest_data_wave_recog.exe`, `model\`, `DongShengHisConnector\` and `image\`. `-ExtrasFrom` copies whatever the package lacks from an existing deployment, and never copies `License\` (the runtime Git clone), logs or `Reports\`. Without it, the script lists the missing side tools.
+Options: `-SkipBuild`, `-Configuration Debug`, `-NoZip`, `-ExtrasFrom <existing System folder>`. Not built from this source: `DongShengHisConnector\` and `image\`. `-ExtrasFrom` copies whatever the package lacks from an existing deployment, and never copies `License\` (the runtime Git clone), logs, `Reports\` or `model\`.
 
 **Left out of the package (2026-11-05):** before its checks, the script removes from each exe folder (`Analyzer *\bin`, `System`, `System\stresslib`, `System\restlib`): `arm64\` and `x86\` (every exe that loads those natives is x64 since 2026-11-16; it removed `x64\` before), `*.dylib`, library docs (`<name>.xml` beside `<name>.dll`), and in `Templates\` the `*_prev`, `*_old` and `*_back` xlsx and `Sdiagnosis.xlsx` / `Rdiagnosis.xlsx`. The repo's `runtime\` keeps them. Without the Excel files the launcher fills the `suggestion` table from its own list in `SuggestionCatalog`, and a print form that cannot read the table says so instead of falling back. The script now also requires the current templates, `report_logo.png`, `System\x64\SQLite.Interop.dll` and each analyzer's `x64\libSkiaSharp.dll` and `x64\SQLite.Interop.dll` (x86 before 2026-11-16).
 

@@ -122,8 +122,6 @@ namespace HyperQBatch.Export
     {
         public readonly StressTest Test;
         private readonly Lazy<StressEngineValues> _engine;
-        private readonly Lazy<Dictionary<string, object>> _waveTypes;
-        private readonly Lazy<string> _miResult;
         private readonly Lazy<string> _sharpDecline;
 
         public StressSource(string bspPath, string text) : base(bspPath)
@@ -134,16 +132,6 @@ namespace HyperQBatch.Export
                 Test.FillLeadResultForOldVersion();
             }
             _engine = new Lazy<StressEngineValues>(() => StressEngineValues.Read(BspPath));
-            _waveTypes = new Lazy<Dictionary<string, object>>(() =>
-            {
-                string json = BspPath + ".json";
-                return File.Exists(json) ? ReadJson(json) : null;
-            });
-            _miResult = new Lazy<string>(() =>
-            {
-                string json = BspPath + "_mi.json";
-                return File.Exists(json) ? File.ReadAllText(json) : "";
-            });
             _sharpDecline = new Lazy<string>(() => SharpDecline.Detect(Test) ? "是" : "否");
         }
 
@@ -179,21 +167,7 @@ namespace HyperQBatch.Export
         }
 
         public StressEngineValues Engine => _engine.Value;
-        public string MiResult => _miResult.Value;
         public string SharpDeclineText => _sharpDecline.Value;
-
-        /// <summary>The first wave type of the lead in &lt;name&gt;_bsp.json (bsp.exe), or "" without the file.</summary>
-        public string WaveType(LeadName lead)
-        {
-            Dictionary<string, object> types = _waveTypes.Value;
-            object value;
-            if (types == null || !types.TryGetValue(lead.ToString(), out value))
-            {
-                return "";
-            }
-            IList list = value as IList;
-            return list != null ? (list.Count > 0 ? Convert.ToString(list[0]) : "") : Convert.ToString(value);
-        }
 
         public static string TimeDifference(int a, int b)
         {

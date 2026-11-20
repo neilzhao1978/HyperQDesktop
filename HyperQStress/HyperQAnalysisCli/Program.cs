@@ -200,6 +200,11 @@ namespace HyperQAnalysisCli
 						orderby f
 						select f);
 				}
+				else if (input.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(input, ".xml")))
+				{
+					// An Edan .dat recording is opened through the XML Edan writes beside it.
+					files.Add(Path.ChangeExtension(input, ".xml"));
+				}
 				else
 				{
 					files.Add(input);

@@ -10,7 +10,7 @@ namespace HyperQAnalysisRestCli
 {
 	// One-file analysis pipeline. Mirrors the GUI flow
 	// HyperQWin.CalcAnalysisWork -> CalcAnalysis -> TestManager.Run followed by
-	// UpdateHQSummary and CreateVisualizationFile (HyperQWin.cs:387), minus
+	// UpdateHQSummary (HyperQWin.cs:387), minus
 	// every WinForms dependency. Uses the synchronous engine path
 	// (RunECGAnalysisSync), which is the same loop without the
 	// ProgressWin/BackgroundWorker plumbing.
@@ -79,7 +79,6 @@ namespace HyperQAnalysisRestCli
 				return EXIT_ANALYSIS_FAILED;
 			}
 			ResultSummary summary = ResultSummary.Build(DataManager.GetInstance().HQHandler, testManager.GetQRSDuration());
-			summary.WriteVisualizationFile(metaFile, bspFile);
 			_log.Info("Headless analysis completed, results saved to " + bspFile);
 			Console.WriteLine(string.Format("OK ({0:0.0}s): {1}  [{2}]", stopwatch.Elapsed.TotalSeconds, bspFile, summary.HQResult));
 			return EXIT_OK;
