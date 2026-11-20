@@ -606,7 +606,51 @@ validate framing and sample counts and compare against an independent export
 when available. Do not reject a different recording merely because its samples
 or file size differ.
 
-## 12. Guidance for an implementing AI agent
+## 12. Stress recordings and the analyzers (2026-11-17)
+
+Two more SE-1515 recordings (`EDAN:125` / `KEP:101`) were read with the reader
+above, both with every check passing: a resting one (300 s, 349 records) and a
+stress one (798.37 s, 144 records, 46,953,135 bytes). There is no HL7 export of
+either, so the samples were checked against Einthoven's law instead: on every
+sample, III = II − I exactly and aVR / aVL / aVF match −(I+II)/2, I − II/2 and
+II − I/2 to within the 0.5-count rounding. The six limb leads are stored
+separately, so a wrong decode would break this. Amplitudes agree with Edan's own
+measurements in the companion XML. The duplicate rhythm set was byte-identical in
+both.
+
+**Recording mode.** `003B,0012` is `STRESS` for an exercise test (`AUTO` in the
+resting one). The companion XML's `Waveform/DataMode` carries the same word.
+
+**Exercise phases.** `003B,3215`, present only in the stress recording (50 bytes):
+
+| Offset | Bytes | Meaning | Value in the stress sample |
+| --- | --- | --- | --- |
+| 0 | 30 | Protocol name, UTF-8, zero-padded | `女(30-70)` |
+| 30 | 4 | int32 LE, pre-exercise seconds | 180 |
+| 34 | 4 | int32 LE, exercise seconds | 432 |
+| 38 | 4 | int32 LE, recovery seconds | 186 |
+| 42 | 8 | Not identified (int32 432, then `00 00 00 01`) | |
+
+Evidence: 180 + 432 + 186 = 798 s recorded; 432 = the XML's `ExerciseTotalTime`;
+the per-second heart-rate trend `003B,0017` (ASCII, `/`-separated) stays near 87
+until about 190 s, rises steadily and peaks at 167 at 613 s; `003B,321C` holds 90
+(rest HR), 164 (max HR) and 612. The HL7 export's `exerciseTime` would therefore
+be `"180 612"` (onset = pre-exercise, recovery start = pre-exercise + exercise).
+Only one stress recording was available, so this layout is verified once.
+
+Other stress-only fields seen, not used: `003B,390A` (the Chinese summary text),
+`003B,3212` (blood-pressure readings, 16 bytes each: seconds, 0, seconds,
+SBP/DBP as uint16), `003B,3213` (six int64 sample positions), `003B,3201` /
+`3202` / `3205`… (averaged beats), `003C,0041`…`004C` (a third 12-lead set).
+
+**In the analyzers.** `DAQInterface\Edan\EdanDatFile.cs` (the same file in Stress
+and Rest) implements this reader (`ReadAnalyzerLeads`) and the phases
+(`ReadExercisePhases`, which seeks past the waveforms and decrypts only the
+mode, sample count, rate and phase fields). A stress recording whose phases are
+missing or do not add up to its length within 2 s is refused. Both analyzers take
+the pair through its `.xml`; see the root `CLAUDE.md`, "Edan .dat recordings".
+
+## 13. Guidance for an implementing AI agent
 
 Treat the record framing, key, byte swaps, lead mapping, and tested decoder above
 as the implementation basis. Use a maintained cryptographic library for AES.

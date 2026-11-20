@@ -64,14 +64,6 @@ namespace BspUniform1
             EnsureSetting(AnalyzerDataFolders.RestDataPathKey, "");
             this.textBoxRestDataPath.Text = cfg.AppSettings.Settings[AnalyzerDataFolders.RestDataPathKey].Value;
 
-            bool hasAcdAnalysisPathKey = cfg.AppSettings.Settings["AcdAnalysisPath"] != null;
-            if (!hasAcdAnalysisPathKey)
-            {
-                cfg.AppSettings.Settings.Add("AcdAnalysisPath", "");
-            }
-            string AcdAnalysisPath = cfg.AppSettings.Settings["AcdAnalysisPath"].Value;
-            this.textBoxAcdPath.Text = AcdAnalysisPath;
-
             EnsureSetting(UiTypeKey, Program.UiTypeChangsha);
             this.comboBoxUiType.SelectedItem = NormalizeUiType(cfg.AppSettings.Settings[UiTypeKey].Value);
 
@@ -95,7 +87,6 @@ namespace BspUniform1
                 this.textBoxFilePath,
                 this.textBoxStressDataPath,
                 this.textBoxRestDataPath,
-                this.textBoxAcdPath,
                 this.textBoxHisConnectorPath,
                 this.textBoxPdfFilesPath
             };
@@ -141,7 +132,7 @@ namespace BspUniform1
                     hint.Text = string.Format(this.settingResources.GetString("AnalyzerDataPathDefault"), this.textBoxFilePath.Text.Trim());
                     return;
                 }
-                hint.Text = this.settingResources.GetString(kind == PathKind.AcdFile ? "AcdPathDefault" : "PathNotSet");
+                hint.Text = this.settingResources.GetString("PathNotSet");
                 return;
             }
             string fullPath = text;
@@ -230,7 +221,6 @@ namespace BspUniform1
             cfg.AppSettings.Settings["HyperQPath"].Value = this.textBoxStressHyperQPath.Text;
             cfg.AppSettings.Settings["FilePath"].Value = this.textBoxFilePath.Text;
             cfg.AppSettings.Settings["HyperQRestPath"].Value = this.textBoxRestHyperQPath.Text;
-            cfg.AppSettings.Settings["AcdAnalysisPath"].Value = this.textBoxAcdPath.Text;
             EnsureSetting(UiTypeKey, Program.UiTypeChangsha);
             cfg.AppSettings.Settings[UiTypeKey].Value = NormalizeUiType(this.comboBoxUiType.SelectedItem as string);
             EnsureSetting(HisConnectorPathKey, "");
@@ -247,7 +237,7 @@ namespace BspUniform1
             _log.Info("Settings saved by '" + Program.currentUser.TelNum + "': EdanPath=" + this.textBoxEdanPath.Text
                 + ", HyperQPath=" + this.textBoxStressHyperQPath.Text + ", HyperQRestPath=" + this.textBoxRestHyperQPath.Text
                 + ", FilePath=" + this.textBoxFilePath.Text + ", StressDataPath=" + this.textBoxStressDataPath.Text
-                + ", RestDataPath=" + this.textBoxRestDataPath.Text + ", AcdAnalysisPath=" + this.textBoxAcdPath.Text
+                + ", RestDataPath=" + this.textBoxRestDataPath.Text
                 + ", UiType=" + this.comboBoxUiType.SelectedItem + ", HisConnectorPath=" + this.textBoxHisConnectorPath.Text
                 + ", PdfFilesPath=" + this.textBoxPdfFilesPath.Text);
             // The analyzers read their data folder from their own bsp.properties.
@@ -359,7 +349,6 @@ namespace BspUniform1
             this.textBoxStressHyperQPath.Text = @"..\Analyzer Stress\bin\HyperQAnalysis.exe";
             this.textBoxFilePath.Text = @"C:\SE-1515\Export";
             this.textBoxRestHyperQPath.Text = @"..\Analyzer Rest\bin\HyperQAnalysisRest.exe";
-            this.textBoxAcdPath.Text = @".\bsp.exe";
             this.comboBoxUiType.SelectedItem = Program.UiTypeChangsha;
             this.textBoxHisConnectorPath.Text = @".\DongShengHisConnector\DongshengHisConnector.exe";
             this.textBoxPdfFilesPath.Text = @"C:\SE-1515\Export";
@@ -393,16 +382,6 @@ namespace BspUniform1
             {
                 this.textBoxRestHyperQPath.Text = hyperQPath;
                 cfg.AppSettings.Settings["HyperQRestPath"].Value = hyperQPath;
-            }
-        }
-
-        private void button5_Click(object sender, EventArgs e)
-        {
-            string AcdAnalysiserPath = SelectFile();
-            if (AcdAnalysiserPath.Length > 0)
-            {
-                this.textBoxAcdPath.Text = AcdAnalysiserPath;
-                cfg.AppSettings.Settings["AcdAnalysisPath"].Value = AcdAnalysiserPath;
             }
         }
 

@@ -157,6 +157,16 @@ namespace DAQInterface.Edan
 							ExamId = (reader.GetAttribute("code") ?? string.Empty).Trim();
 							inTimepointEvent = false;
 						}
+						else if (name == "ExamID" && ExamId.Length == 0)
+						{
+							// The <root> XML beside an Edan .dat recording: ExamInfo/ExamID.
+							ExamId = reader.ReadElementContentAsString().Trim();
+						}
+						else if (name == "InstitutionName" && SiteName.Length == 0)
+						{
+							// The same XML: Hardware/InstitutionName.
+							SiteName = reader.ReadElementContentAsString().Trim();
+						}
 						else if (name == "trialSite" || name == "testingSite")
 						{
 							inSiteLocation = true;

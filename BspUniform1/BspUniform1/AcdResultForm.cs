@@ -1541,58 +1541,6 @@ namespace BspUniform1
         
         }
         
-        private void annCorect_Click(object sender, EventArgs e)
-        {
-            string latestFile = Util.Instance.getLatestEcgFile(ECG_TYPE.ALL);
-            string bspFilname = Util.Instance.ChangeInputFilenameSuffix(latestFile, "_bsp");
-            string jsonFileName = Util.Instance.ChangeInputFilenameSuffix(latestFile, "_mi.json");
-            if(File.Exists(Util.Instance.MiAnnExeFile))
-            {
-                startMiThread(Util.Instance.MiAnnExeFile, bspFilname, jsonFileName);
-            }
-
-        }
-
-        private void startMiThread(string exePath, string bspFilname, string jsonFileName)
-        {
-            new Thread(() =>
-            {
-                try
-                {
-                    startMiAnalysis(exePath, bspFilname, jsonFileName);
-                    this.result.AnnConclusion = File.ReadAllText(jsonFileName);
-                    //this.textBoxAnnConclusion.Text = this.result.AnnConclusion;
-                }catch(Exception e )
-                {
-                    //this.textBoxAnnConclusion.Text = "服务暂不可用：" + e.Message;
-                }
-
-            }).Start();
-        }
-
-        private void startMiAnalysis(string miAnalysisPath, string inputfile, string output)
-        {
-            Process pro = new Process();//打开程序B
-            string workpath = Util.WorkingFolderOf(miAnalysisPath);
-
-            pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
-            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = miAnalysisPath; //启动的程序路径
-            // pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = createExeArguments(inputfile, output);
-            Util.StartProcess(pro, true);
-        }
-
-        private string createExeArguments(string input, string output)
-        {
-            return string.Format(" -i \"{0}\" -o \"{1}\"", input, output);
-        }
-
         private string generateForthConclution()
         {
             return "";
@@ -1682,7 +1630,7 @@ namespace BspUniform1
 
         private void AnnCorrectBtn_Click(object sender, EventArgs e)
         {
-            annCorect_Click( sender, e);
+            // The AI ischemia analysis was removed 2026-11-18.
         }
 
         private void AllRadioButtonNarrow_CheckedChanged(object sender, EventArgs e)

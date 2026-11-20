@@ -380,9 +380,7 @@ namespace BspUniform1
             this.dataGridView1.Enabled = false;
             try
             {
-                bool hadWave;
-                bool hadMi;
-                Util.Instance.DeleteAnalysisResults(xmlFile, out hadWave, out hadMi);
+                Util.Instance.DeleteAnalysisResults(xmlFile);
                 _log.Info("Re-analysis of " + xmlFile + " requested by '" + Program.currentUser?.TelNum + "'");
                 OpenRecording(fileName, false);
                 // Counted once there is a new result: one that failed consumed no analysis.
@@ -390,7 +388,6 @@ namespace BspUniform1
                 {
                     ReanalysisCounts.Add(xmlFile, Program.currentUser?.TelNum);
                 }
-                Util.Instance.RegenerateSideResults(xmlFile, hadWave, hadMi);
             }
             catch (Exception ex)
             {
@@ -432,19 +429,11 @@ namespace BspUniform1
                 
                 Program.mainForm.CurrentBspFileName = bspFileNameAfterConversion;
 
-                // TODO analysis rest wave type.
-                string waveTypeJsonFile;
-                //Thread thread2 = Util.Instance.StartRestWaveRecgThread(bspFileNameAfterConversion, out waveTypeJsonFile);
-
-                File.WriteAllText(wantedJsonFileName, "{}");
+                // No placeholder <name>.json any more (2026-11-18): nothing reads it.
 
                 Program.mainForm.CurrentJsonFileName = wantedJsonFileName;
                 BspUniform1.bspFileFormat.HyperQTest hyperQRestTest = null;
                 Program.mainForm.CurrentExportExcelItem = Util.Instance.parseRestBspfile(bspFileNameAfterConversion, out hyperQRestTest);
-                //if (thread2 != null)
-                //{
-                //    thread2.Join();
-                //}
             }
             else
             {

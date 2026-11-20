@@ -123,7 +123,6 @@
   <data name="WorkstationPath" xml:space="preserve"><value>心电工作站路径</value></data>
   <data name="StressPath" xml:space="preserve"><value>运动 HyperQ 路径</value></data>
   <data name="RestPath" xml:space="preserve"><value>静息 HyperQ 路径</value></data>
-  <data name="AcdPath" xml:space="preserve"><value>Acd 分析器路径</value></data>
   <data name="StorageTitle" xml:space="preserve"><value>数据与系统连接</value></data>
   <data name="DataPath" xml:space="preserve"><value>数据文件路径</value></data>
   <data name="StressDataPath" xml:space="preserve"><value>运动数据路径（运动分析程序）</value></data>
@@ -164,7 +163,6 @@
   <data name="PathNotSet" xml:space="preserve"><value>未设置</value></data>
   <data name="PathFound" xml:space="preserve"><value>{0}</value></data>
   <data name="PathMissing" xml:space="preserve"><value>未找到：{0}</value></data>
-  <data name="AcdPathDefault" xml:space="preserve"><value>留空：使用本程序目录下的 bsp.exe 和 bsp_mi.exe</value></data>
   <data name="Browse" xml:space="preserve"><value>浏览…</value></data>
   <data name="RestoreDefaults" xml:space="preserve"><value>恢复默认</value></data>
   <data name="Cancel" xml:space="preserve"><value>取消</value></data>

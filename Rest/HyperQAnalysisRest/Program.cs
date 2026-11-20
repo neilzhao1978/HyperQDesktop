@@ -178,6 +178,11 @@ namespace HyperQAnalysisRest
 				{
 					nArgs[1] = arg;
 				}
+				else if (arg.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(arg, ".xml")))
+				{
+					// An Edan .dat recording is opened through the XML Edan writes beside it.
+					nArgs[0] = Path.ChangeExtension(arg, ".xml");
+				}
 			}
 		}
 	}

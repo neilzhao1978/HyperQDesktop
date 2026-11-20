@@ -42,6 +42,18 @@ namespace HyperQAnalysisRest
 			detail = null;
 			try
 			{
+				// Edan's own .dat recording: the .dat says whether it is an exercise test.
+				string datFile = DAQInterface.Edan.EdanDatFile.FindDatFile(filePath);
+				if (datFile != null)
+				{
+					DAQInterface.Edan.EdanDatFile.ExercisePhases phases = DAQInterface.Edan.EdanDatFile.ReadExercisePhases(datFile);
+					if (phases != null && phases.StressOnsetSeconds > 0)
+					{
+						detail = "Edan .dat exercise " + phases.StressOnsetSeconds + " " + phases.RecoveryStartSeconds;
+						return true;
+					}
+					return false;
+				}
 				using (XmlTextReader reader = new XmlTextReader(filePath))
 				{
 					reader.WhitespaceHandling = WhitespaceHandling.None;

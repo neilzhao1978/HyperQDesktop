@@ -18,10 +18,9 @@
   Config/Help/reports come from each analyzer's tracked runtime\ template, never from a
   live bin folder, and so do the exe folders' Resources\ (.lang) and Templates\ (report
   templates, logo), which a build does not refresh once they exist. Debug symbols and local logs are left out; the log folders are
-  created empty. System\ carries the app-local x86 VC++ runtime from libs\vcruntime\ for the
-  32-bit side tools, so no VC++ redistributable install is needed; the x64 exes need none. Third-party side tools (bsp.exe, bsp_mi.exe,
-  model\, DongShengHisConnector\, ...; ecgview1.exe is replaced by ECGViewer.exe) are not built from this source:
-  pass -ExtrasFrom <an existing package's System folder> to copy them in.
+  created empty. Every exe is x64 and needs no VC++ runtime (their natives link it statically).
+  Not built from this source: DongShengHisConnector\ and image\ (ecgview1.exe is replaced by
+  ECGViewer.exe); pass -ExtrasFrom <an existing package's System folder> to copy them in.
 
 .EXAMPLE
   .\tools\New-HyperQPackage.ps1
@@ -160,7 +159,7 @@ Get-ChildItem -LiteralPath $system -Recurse -File -Filter 'appsettings*.json' | 
 if ($ExtrasFrom) {
     if (-not (Test-Path -LiteralPath $ExtrasFrom)) { throw "ExtrasFrom not found: $ExtrasFrom" }
     # Only what the build did not produce; never the license clone, logs or old reports.
-    Copy-Tree $ExtrasFrom $system -ExcludeDirs ($logDirs + 'License', '.git', 'Reports', 'back') -OnlyNew
+    Copy-Tree $ExtrasFrom $system -ExcludeDirs ($logDirs + 'License', '.git', 'Reports', 'back', 'model') -OnlyNew
 }
 
 # Files a released product has no use for, left in the exe folders by NuGet packages and the
@@ -176,16 +175,22 @@ if ($ExtrasFrom) {
 #    HASP interop hasp_net_windows.dll (Rest's dongle went with the move to x64; Rest\License is
 #    built from source without it), and the acquisition drivers MortaraAccess.dll /
 #    BSPAccess.dll / BSPCardDriver.dll (no analyzer selects such a device).
+#  - Removed 2026-11-18: the side tools bsp.exe (wave .json), bsp_mi.exe (AI _mi.json) with its
+#    model\ folder, and rest_data_wave_recog.exe, which the launcher no longer starts, and the
+#    x86 VC++ runtime that was there for them (a bin built before may still hold it).
 $unusedTemplates = '*_prev.xlsx', '*_old.xlsx', '*_back.xlsx', 'Sdiagnosis.xlsx', 'Rdiagnosis.xlsx'
 foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'System\stresslib', 'System\restlib') {
     $folder = Join-Path $suite $exeDir
-    foreach ($native in 'arm64', 'x86') {
+    foreach ($native in 'arm64', 'x86', 'model') {
         $path = Join-Path $folder $native
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
     }
     Get-ChildItem -LiteralPath $folder -File -Filter '*.dylib' | Remove-Item -Force
     $engineLeftovers = @('BSP_Engine_Algorithm.dll', 'hasp_windows_84934.dll', 'haspds_windows.dll',
-        'hdinst_windows.dll', 'hasp_net_windows.dll', 'MortaraAccess.dll', 'BSPAccess.dll', 'BSPCardDriver.dll')
+        'hdinst_windows.dll', 'hasp_net_windows.dll', 'MortaraAccess.dll', 'BSPAccess.dll', 'BSPCardDriver.dll',
+        'bsp.exe', 'bsp_mi.exe', 'rest_data_wave_recog.exe',
+        'concrt140.dll', 'msvcp140.dll', 'msvcp140_1.dll', 'msvcp140_2.dll', 'msvcp140_atomic_wait.dll',
+        'msvcp140_codecvt_ids.dll', 'vcomp140.dll', 'vcruntime140.dll', 'vcruntime140_threads.dll')
     foreach ($old in $engineLeftovers) {
         $path = Join-Path $folder $old
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
@@ -224,9 +229,6 @@ $required = @(
     'System\EcgDataMasker.exe', 'System\EcgDataMasker.exe.config', 'System\DataMaskerLib\PdfSharp.dll',
     'System\ECGViewer.exe', 'System\ECGViewer.exe.config', 'System\ECGCpluginaECG.dll'
 )
-# App-local x86 VC++ runtime (BspUniform1\libs\vcruntime\, copied by the launcher project) for
-# the 32-bit side tools in System\. The x64 exes need none (their natives link it statically).
-$required += 'System\msvcp140.dll', 'System\vcruntime140.dll'
 # Free Spire.XLS draws the print plugin's report pages (each analyzer's libs\spire\).
 foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System\stresslib', 'System\restlib') {
     $required += "$exeDir\Spire.XLS.dll", "$exeDir\Spire.Pdf.dll"
@@ -242,9 +244,6 @@ $secrets = @(Get-ChildItem -LiteralPath $suite -Recurse -File -Filter 'appsettin
     Select-String -LiteralPath $_.FullName -Pattern '(?i)\b(Password|Pwd)=[^;"]+|"(Password|Pwd)"\s*:\s*"[^"]+"' -Quiet })
 if ($secrets.Count) { throw "Passwords left in package:`n  " + ($secrets.FullName -join "`n  ") }
 
-$sideTools = 'bsp.exe', 'bsp_mi.exe', 'rest_data_wave_recog.exe'
-$absent = @($sideTools | Where-Object { -not (Test-Path -LiteralPath (Join-Path $system $_)) })
-
 $archive = $null
 if (-not $NoZip) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -256,7 +255,6 @@ if (-not $NoZip) {
     Package = $suite
     Archive = $archive
     Files = (Get-ChildItem -LiteralPath $suite -Recurse -File).Count
-    MissingSideTools = $absent -join ', '
     PasswordsBlanked = $scrubbed -join ', '
 }
 exit 0  # robocopy leaves 1 ("files copied") in $LASTEXITCODE

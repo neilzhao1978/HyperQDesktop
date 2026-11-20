@@ -202,10 +202,7 @@ namespace BspUniform1
 
             Util.Instance.WaitForFileReadyWithTimeLimitation(bspFile, TimeLimitation);
 
-            // 3. Wave recognition
-            // _ = Util.Instance.StartRestWaveRecgThread(bspFile, out var waveJson);
-
-            // 4. BSP parsing
+            // 3. BSP parsing
             BspUniform1.bspFileFormat.HyperQTest restTest;
             CurrentExportExcelItem = Util.Instance.parseRestBspfile(bspFile, out restTest);
         }
@@ -265,29 +262,6 @@ namespace BspUniform1
             this.acdResultForm.parseJsonFile(CurrentJsonFileName);
             this.acdResultForm.MyParentForm = this;
             this.acdResultForm.Show();
-        }
-
-        private void startAcdAnalysis(string acdAnalysisPath, string inputfile, string output)
-        {
-            Process pro = new Process();//打开程序B
-            string workpath = Util.WorkingFolderOf(acdAnalysisPath);
-
-            pro.StartInfo.UseShellExecute = false; //关闭Shell的使用  
-            pro.StartInfo.CreateNoWindow = true; // 设置不显示窗口 
-            pro.StartInfo.ErrorDialog = false;
-            pro.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-
-            pro.StartInfo.WorkingDirectory = workpath;///需要更改新线程的工作目录 不更改目录的话会出现一些意外的错误
-            pro.StartInfo.FileName = acdAnalysisPath; //启动的程序路径
-            // pro.StartInfo.UseShellExecute = true;
-            pro.StartInfo.Verb = "runas";
-            pro.StartInfo.Arguments = createExeArguments(inputfile, output);
-            Util.StartProcess(pro, true);
-        }
-
-        private string createExeArguments(string input, string output)
-        {
-            return string.Format(" -i \"{0}\" -o \"{1}\"", input, output);
         }
 
         private void waitWhenFileLocked(string latestFile)

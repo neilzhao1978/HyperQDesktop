@@ -43,6 +43,14 @@ namespace CommonUtils
 				}
 				return DeviceType.Biomedical;
 			}
+			case "root":
+				// Edan's own recording: this XML beside the encrypted <name>.dat with the samples
+				// (DAQInterface.Edan.EdanDatFile).
+				if (System.IO.File.Exists(System.IO.Path.ChangeExtension(xmlFilename, ".dat")))
+				{
+					return DeviceType.Edan;
+				}
+				return DeviceType.Unknown;
 			default:
 				if (LANDCOM_XML_ROOT_ELEMENT.Contains(rootElement))
 				{

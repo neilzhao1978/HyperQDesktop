@@ -144,6 +144,24 @@ namespace HyperQBatch
                             first = false;
                             // Edan FDA-XML; a Schiller recording is recognised by its patient data.
                             isRecording = Is(name, "AnnotatedECG");
+                            // Edan's own recording: <root> XML beside an encrypted .dat. Its
+                            // Waveform/DataMode is STRESS for an exercise test.
+                            if (name == "root" && File.Exists(Path.ChangeExtension(file, ".dat")))
+                            {
+                                kind = TestKind.Rest;
+                                while (reader.Read())
+                                {
+                                    if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "DataMode")
+                                    {
+                                        if (Is(reader.ReadElementContentAsString().Trim(), "STRESS"))
+                                        {
+                                            kind = TestKind.Stress;
+                                        }
+                                        break;
+                                    }
+                                }
+                                return true;
+                            }
                         }
                         if (Is(name, "PATDATA") || Is(name, "examdescript") || Is(name, "rectype"))
                         {

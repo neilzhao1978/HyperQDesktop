@@ -44,6 +44,11 @@ namespace HyperQAnalysisRest
 		// Schiller patient files have a different root element.
 		public static bool IsEdanFile(string filePath)
 		{
+			// Edan's own recording: <name>.xml (root element <root>) with the samples in <name>.dat.
+			if (IsEdanDatRecording(filePath))
+			{
+				return true;
+			}
 			try
 			{
 				using (XmlTextReader reader = new XmlTextReader(filePath))
@@ -65,8 +70,18 @@ namespace HyperQAnalysisRest
 			return false;
 		}
 
+		// The XML Edan writes beside its encrypted .dat recording (DAQInterface.Edan.EdanDatFile).
+		public static bool IsEdanDatRecording(string filePath)
+		{
+			return DAQInterface.Edan.EdanDatFile.FindDatFile(filePath) != null;
+		}
+
 		public bool Parse()
 		{
+			if (IsEdanDatRecording(_filePath))
+			{
+				return ParseDatCompanion();
+			}
 			_testInfo.StartTime = System.IO.File.GetCreationTime(_filePath);
 			_testInfo.TestType = "Rest";
 			bool parseSucceeded = true;
@@ -278,6 +293,100 @@ namespace HyperQAnalysisRest
 				}
 			}
 			return parseSucceeded;
+		}
+
+		// The <root> XML of an Edan .dat recording, filled in so the test matches what the HL7 aECG
+		// export of the same recording gives (the samples are identical, see EdanDatFile):
+		//   id         "1.<PatientID>.<yyyyMMdd>.<HHmmss>" of ExamDateTime, as the export's first id
+		//              (EnsExamKey and the Edan id checks read the exam time from it)
+		//   start/end  ExamDateTime, plus SamplingPeriod / SamplingFreq seconds (the export's low/high)
+		//   patient    Name, Sex, Age (birth date = start - age, as for the export), Stature, Weight
+		//   phases     a stress recording's exercise phases come from the .dat (EdanDatFile.ReadExercisePhases)
+		//              and are used like the export's exerciseTime
+		private bool ParseDatCompanion()
+		{
+			try
+			{
+				XmlDocument doc = new XmlDocument();
+				doc.XmlResolver = null;
+				doc.Load(_filePath);
+				DAQInterface.Edan.EdanDatFile.ExercisePhases phases = DAQInterface.Edan.EdanDatFile.ReadExercisePhases(DAQInterface.Edan.EdanDatFile.FindDatFile(_filePath));
+				DateTime startTime;
+				if (!DateTime.TryParseExact(DatText(doc, "/root/ExamInfo/ExamDateTime"), "yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out startTime))
+				{
+					startTime = System.IO.File.GetCreationTime(_filePath);
+					_log.Warn("No ExamDateTime in " + _filePath + "; using the file time");
+				}
+				int durationSeconds = 0;
+				int samplingPeriod;
+				int samplingFreq;
+				if (int.TryParse(DatText(doc, "/root/Waveform/SamplingPeriod"), out samplingPeriod) && int.TryParse(DatText(doc, "/root/Waveform/SamplingFreq"), out samplingFreq) && samplingFreq > 0)
+				{
+					durationSeconds = samplingPeriod / samplingFreq;
+				}
+				string patientId = DatText(doc, "/root/PatientInfo/PatientID");
+				_patientInfo.Id = "1." + patientId + "." + startTime.ToString("yyyyMMdd") + "." + startTime.ToString("HHmmss");
+				_patientInfo.FirstName = DatText(doc, "/root/PatientInfo/Name");
+				_patientInfo.IsMale = DatText(doc, "/root/PatientInfo/Sex") == "M";
+				int height;
+				if (int.TryParse(DatText(doc, "/root/ExamInfo/Stature"), out height))
+				{
+					_patientInfo.Height = height;
+				}
+				int weight;
+				if (int.TryParse(DatText(doc, "/root/ExamInfo/Weight"), out weight))
+				{
+					_patientInfo.Weight = weight;
+				}
+				int ageYears;
+				string ageUnit = DatText(doc, "/root/ExamInfo/AgeUnit");
+				if (int.TryParse(DatText(doc, "/root/ExamInfo/Age"), out ageYears) && ageYears > 0 && (ageUnit.Length == 0 || ageUnit == "Y"))
+				{
+					_patientInfo.BirthDate = startTime.AddYears(ageYears * -1);
+				}
+				else
+				{
+					DateTime birthDate;
+					if (DateTime.TryParse(DatText(doc, "/root/PatientInfo/BirthDate"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out birthDate))
+					{
+						_patientInfo.BirthDate = birthDate;
+					}
+				}
+				_testInfo.TestType = "Rest";
+				_testInfo.StartTime = startTime;
+				_testInfo.EndTime = startTime.AddSeconds(durationSeconds);
+				if (phases != null && phases.StressOnsetSeconds > 0)
+				{
+					// As Parse does for an export with a stress onset: the resting window before it.
+					_testInfo.TestType = "Stress";
+					_testInfo.StartStress = phases.StressOnsetSeconds;
+					_testInfo.StartRecovery = phases.RecoveryStartSeconds;
+					_startTimeInFile = _testInfo.StartStress - REST_TIME;
+					_startTimeInFile = Math.Max(0, _startTimeInFile);
+					_testInfo.StartTime = _testInfo.StartTime.AddSeconds(_startTimeInFile);
+					_testInfo.StartStress -= _startTimeInFile;
+					_testInfo.StartRecovery -= _startTimeInFile;
+				}
+				else
+				{
+					_startTimeInFile = 0;
+					_testInfo.StartStress = 0;
+					_testInfo.StartRecovery = durationSeconds;
+				}
+				_testInfo.Created = _testInfo.StartTime;
+				return true;
+			}
+			catch (Exception ex)
+			{
+				_log.Error(ex);
+				return false;
+			}
+		}
+
+		private static string DatText(XmlDocument doc, string xpath)
+		{
+			XmlNode node = doc.SelectSingleNode(xpath);
+			return (node == null) ? string.Empty : node.InnerText.Trim();
 		}
 	}
 }

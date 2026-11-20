@@ -62,6 +62,11 @@ namespace HyperQAnalysis
 		private static void Main(string[] args)
 		{
 			args = LauncherGate.StripBypass(args, out bool skipLauncherCheck);
+			// An Edan .dat recording is opened through the XML Edan writes beside it.
+			if (args != null)
+			{
+				args = args.Select((string a) => (a.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(a, ".xml"))) ? Path.ChangeExtension(a, ".xml") : a).ToArray();
+			}
 			try
 			{
 				string language = BSPAppSettings.GetLanguage();

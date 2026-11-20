@@ -55,7 +55,7 @@ namespace HyperQBatch.Export
             { "临界导联", S(s => s.Test.getBorderLeads()) },
             { "丢失导联", S(s => s.Test.getNoiseLeads()) },
             { "HyperQ结论", S(s => s.Test.getHyperQConclusions()) },
-            { "结论", S(s => s.MiResult) },               // bsp_mi.exe's AI result, <name>_bsp_mi.json as it is
+            { "结论", S(s => "") },                       // was the AI result of a side tool removed 2026-11-18
             { "急剧下降", S(s => s.SharpDeclineText) }
         };
 
@@ -102,7 +102,7 @@ namespace HyperQBatch.Export
             // wrote |exercise max time - rest min time| here, which is not what the header names.
             { "静息期最高电压至运动期最低电压时间", SL((s, l) => StressSource.TimeDifference(s.Test.getExerciseMinVoltageTime(l), s.Test.getRestMaxVoltageTime(l))) },
             { "运动期最低电压至恢复期最高电压时间", SL((s, l) => StressSource.TimeDifference((int)s.Test.getRecoveryMaxVoltageTime(l), s.Test.getExerciseMinVoltageTime(l))) },
-            { "高频QRS趋势图（波形）", SL((s, l) => s.WaveType(l)) }
+            { "高频QRS趋势图（波形）", SL((s, l) => "") }        // was the wave type of a side tool removed 2026-11-18
         };
 
         private static readonly HashSet<string> StressEngineMeasures = new HashSet<string>
