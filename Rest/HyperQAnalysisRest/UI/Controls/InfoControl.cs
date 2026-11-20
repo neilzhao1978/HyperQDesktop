@@ -79,7 +79,7 @@ namespace HyperQAnalysis.UI.Controls
 			AddField(new Label { Text = "ID" }, patientId, 0, 0);
 			AddField(new Label { Text = EnsTexts.PatientName }, displayName, 1, 0);
 			AddField(new Label { Text = EnsTexts.ExaminationTime }, examinationTime, 4, 0);
-			AddField(new Label { Text = "当前用户:" }, currentUser, 5, 0);
+			AddField(new Label { Text = "当前用户" }, currentUser, 5, 0);
 			currentUser.Text = LauncherGate.CurrentUser ?? string.Empty;
 			testPatientInfoControl.AttachInformationFields(this);
 			AddField(new Label { Text = EnsTexts.ExaminationResult }, resultSummary, 0, 3);
@@ -95,6 +95,9 @@ namespace HyperQAnalysis.UI.Controls
 		{
 			ConfigureLabel(caption, true);
 			ConfigureLabel(value, false);
+			// The .lang captions come as "年龄: ", the others without a colon: one form for all
+			// (as in Stress's InfoControl).
+			caption.Text = caption.Text.Trim().TrimEnd(':', '：') + ":";
 			if (string.IsNullOrEmpty(caption.Name)) caption.Name = value.Name + "Caption";
 			tableLayoutPanel.Controls.Add(caption, column * 2, row);
 			tableLayoutPanel.Controls.Add(value, column * 2 + 1, row);
