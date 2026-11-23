@@ -33,10 +33,6 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="AlgorithmInterface, Version=1.0.7936.34612, Culture=neutral, processorArchitecture=x86">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\AlgorithmInterface.dll</HintPath>
-    </Reference>
     <Reference Include="BSPAccess, Version=1.0.7830.32133, Culture=neutral, processorArchitecture=x86">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\BSPAccess.dll</HintPath>
@@ -44,10 +40,6 @@
     <Reference Include="BSPResources, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\BSPResources.dll</HintPath>
-    </Reference>
-    <Reference Include="BSP_Engine_Algorithm, Version=0.0.0.0, Culture=neutral, processorArchitecture=x86">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>C:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin\BSP_Engine_Algorithm.dll</HintPath>
     </Reference>
     <Reference Include="CommonUtils, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
       <SpecificVersion>False</SpecificVersion>

@@ -40,19 +40,12 @@
   </PropertyGroup>
   <PropertyGroup />
   <ItemGroup>
-    <Reference Include="AlgorithmInterface, Version=1.0.7936.34612, Culture=neutral, processorArchitecture=x86">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\AlgorithmInterface.dll</HintPath>
-    </Reference>
     <Reference Include="BSPAccess">
       <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\BSPAccess.dll</HintPath>
     </Reference>
     <Reference Include="BSPResources, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\BSPResources.dll</HintPath>
-    </Reference>
-    <Reference Include="BSP_Engine_Algorithm">
-      <HintPath>..\..\BspUniform1\BspUniform1\bin\Debug\net48\stresslib\BSP_Engine_Algorithm.dll</HintPath>
     </Reference>
     <Reference Include="CommonUtils, Version=1.0.0.0, Culture=neutral, processorArchitecture=x86">
       <SpecificVersion>False</SpecificVersion>

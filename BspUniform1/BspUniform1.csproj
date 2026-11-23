@@ -49,9 +49,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="AlgorithmInterface">
-      <HintPath>..\DAQInterface\bin\Debug\AlgorithmInterface.dll</HintPath>
-    </Reference>
     <Reference Include="ChartFX.Designer">
       <HintPath>..\dll\ChartFX.Designer.dll</HintPath>
     </Reference>

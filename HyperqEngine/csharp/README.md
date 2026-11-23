@@ -82,9 +82,10 @@ dongle with the move to x64). It is x64 like the analyzers since 2026-11-16 (x86
   `GetLeadStatus(bool*)`, `BuildMultiCycleAveECG`, `SetRelROI`, `PlayAudioSignal`. No arrhythmia detection.
 - **Speed:** the analyzers get the port's threads too: in the comparison run below, a stress recording took
   2.8-3.8 s through `HyperQAnalysisCli` (x86, managed engine), against 1.5-2.2 s with `HyperqAnalyze` (x64).
-- **The original engine** stays in each analyzer's `libs\` (`AlgorithmInterface.dll`, `BSP_Engine_Algorithm.dll`,
-  `hasp_windows_84934.dll`) for `tools\Build-EngineOracle.ps1` and `HyperQStress\tools\StressTrace`, which now take
-  it from there. Its decompiled source is in `HyperQStress\AlgorithmInterface.Decompiled\`.
+- **The original engine** (`AlgorithmInterface.dll`, `BSP_Engine_Algorithm.dll`, `hasp_windows_84934.dll`) is no
+  longer in the repo (deleted from both analyzers' `libs\` on 2026-11-22). `tools\Build-EngineOracle.ps1`
+  (`-RestEngineDir` / `-StressEngineDir`) and `HyperQStress\tools\StressTrace` (`-EngineDir`) take it from the `bin\`
+  of an original pre-2026-11-16 deployment. Its decompiled source is in `HyperQStress\AlgorithmInterface.Decompiled\`.
 - **Checked (2026-11-16):** `tools\Compare-WithOriginal.ps1` on the 23 recordings in `Desktop\TestData`,
   `TestData\OUTBOX` and `TestData-old-20261102`, both configurations: the analyzers' CLIs on the managed engine
   wrote `_bsp` files identical to `HyperqAnalyze`'s for all 9 rest and 11 stress recordings (40 of 40); the 3
@@ -217,7 +218,7 @@ counts, block averages and long averages. The same lines can be produced from th
 harness on `AlgorithmInterface.dll` (`HyperQEngineAdaptor.SetData` / `GetAnalyzedData` / `GetRelROI`, set up
 like `DataManager.RunECGAnalysis`; `HyperQStress\tools\StressTrace` shows the calls), so the first differing
 block can be found with a plain diff. `tools\Build-EngineOracle.ps1` builds that harness against the original
-DLLs kept in each analyzer's `libs\`. An analyzer itself writes the same trace when `HQ_TRACE` is set, since
+DLLs of an original deployment (`-RestEngineDir` / `-StressEngineDir`). An analyzer itself writes the same trace when `HQ_TRACE` is set, since
 2026-11-16 its engine is this code.
 
 ## Validation (2026-11-15)

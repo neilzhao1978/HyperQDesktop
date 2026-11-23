@@ -151,16 +151,16 @@ The top-level `BspUniform1\*.cs` and `BspUniform1\BspUniform1.csproj` (FreeSql/D
   `libs\AlgorithmInterface.dll` (both analyzers' exe, CLI, DAQInterface and PrintPlugin) has a ProjectReference
   instead; Rest's PrintPlugin also dropped its unused `BSP_Engine_Algorithm` reference. `BSP_Engine_Algorithm.dll`
   and `hasp_windows_84934.dll` are no longer shipped (Stress moved them from `runtime\net48\` to `libs\`; Rest
-  stopped copying its three HASP natives, see Licensing); the original DLLs stay in each `libs\` for the oracle and
-  `StressTrace`. `Preprocess` / `Engine` take the samples incrementally (`Append` / `TryAnalyzeNext`), as the
+  stopped copying its three HASP natives, see Licensing); the original DLLs stayed in each `libs\` for the oracle and
+  `StressTrace` until 2026-11-22, when they were deleted from the repo (see "Original engine DLLs removed" below). `Preprocess` / `Engine` take the samples incrementally (`Append` / `TryAnalyzeNext`), as the
   analyzers feed 10 s at a time; `HyperqAnalyze`'s output is unchanged (byte-identical on the 38 test XMLs).
   Checked with `Compare-WithOriginal.ps1` on 23 recordings, both configurations: the analyzers' CLIs on the new
   engine wrote `_bsp` identical to `HyperqAnalyze`'s for all 20 recordings (40 of 40), the 3 non-recordings
   rejected by both. Not run: the GUIs, reopening a test, launcher batch runs, Schiller, recordings over 60 min.
   The ST analysis, `RepeatAnalysis` and the live-display filter calls are not ported (no analyzer path calls them;
   they throw `NotSupportedException`). Details: `HyperqEngine\csharp\README.md`.
-- **Engine oracle:** `tools\Build-EngineOracle.ps1` builds `EngineOracle.exe` against each analyzer's original
-  engine, taken from its `libs\` (outside the repo). It drives `AlgorithmInterface.dll` block by block, set up like `DataManager`, and writes the
+- **Engine oracle:** `tools\Build-EngineOracle.ps1 -RestEngineDir <dir> -StressEngineDir <dir>` builds `EngineOracle.exe` against each analyzer's original
+  engine, taken from the `bin\` of an original (pre-2026-11-16) deployment (output outside the repo). It drives `AlgorithmInterface.dll` block by block, set up like `DataManager`, and writes the
   same per-block lines (ROI, HR, beat counts, block and long averages; Rest also `CalcICMI`) as `HyperqAnalyze`
   with the environment variable `HQ_TRACE=<file>`, so a difference is located with a plain diff.
 - **Validation (2026-11-15):** 115 XMLs from `Desktop\TestData` and `Desktop\TestData-old-20261102` (62 Edan rest,
@@ -185,6 +185,21 @@ The top-level `BspUniform1\*.cs` and `BspUniform1\BspUniform1.csproj` (FreeSql/D
   `readPos + 10000 >= total` rule on a recording of whole blocks), so they are not a reference for rest. The
   `restlib\DAQInterface.dll` of package `HyperQ-20261115-184249` differs from `Rest\bin`'s; not investigated.
 - **Python:** Python 3.12 is installed on this PC, but without numpy, so the Python tool itself was not run.
+
+## Original engine DLLs removed (2026-11-22)
+
+No project references the original engine any more: the analyzers use the managed `AlgorithmInterface.dll`
+built from `HyperqEngine\csharp\AlgorithmInterface` (since 2026-11-16). The prebuilt originals were deleted from
+the repo: `AlgorithmInterface.dll`, `BSP_Engine_Algorithm.dll`, `hasp_windows_84934.dll` and
+`hasp_net_windows.dll` from `HyperQStress\libs\` and `Rest\libs\`, plus Rest's `haspds_windows.dll` /
+`hdinst_windows.dll`. Stale `AlgorithmInterface` / `BSP_Engine_Algorithm` `<Reference>`s with HintPaths outside the
+repo were removed from `BspUniform1\HrOutput` (in the .sln; its code used neither) and the unused
+`BspUniform1\BspUniform1.csproj`, `HyperQStressEngine\HyperQAnalysis.csproj` and `dataMasker\HyperQAnalysis.csproj`.
+The two developer tools that load the original engine now take it from an original deployment's `bin\`:
+`HyperqEngine\csharp	ools\Build-EngineOracle.ps1 -RestEngineDir … -StressEngineDir …` and
+`HyperQStress	ools\StressTrace\Build-StressTrace.ps1 -EngineDir …` (e.g. `E:\HyperBio\HyperBio HyperQ AnalyzerAnalyzer Stressin`). `libscruntime\` stays for them. The decompiled sources (`AlgorithmInterface.Decompiled\`,
+`BSP_Engine_Algorithm.Decompiled\`) stay as reference. The package script still deletes these DLLs if an old bin or
+`-ExtrasFrom` brings them.
 
 ## Edan .dat recordings (2026-11-17)
 

@@ -111,8 +111,8 @@ the spec and prints the difference to the engine. Use it to check a spec change 
 port of the engine against the real thing.
 
 ```powershell
-# after building HyperQAnalysis.sln (x86); copies the engine DLLs next to the exe
-tools\StressTrace\Build-StressTrace.ps1 [-Configuration Debug]
+# copies the ORIGINAL engine DLLs from an original Stress deployment's bin (no longer in the repo) next to the exe
+tools\StressTrace\Build-StressTrace.ps1 -EngineDir 'E:\HyperBio\HyperBio HyperQ Analyzer\Analyzer Stress\bin'
 
 tools\StressTrace\bin\StressTrace.exe <recording.xml> <outDir> [HQ_MAX_QRS]
 ```
