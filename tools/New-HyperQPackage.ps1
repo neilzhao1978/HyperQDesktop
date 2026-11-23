@@ -33,7 +33,8 @@ param(
     [string]$Configuration = 'Release',
     [string]$ExtrasFrom,
     [switch]$SkipBuild,
-    [switch]$NoZip
+    [switch]$NoZip,
+    [switch]$NoObfuscate
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,6 +91,80 @@ function Copy-RuntimeData([string]$ExeData, [string]$ExeFolder) {
     foreach ($sub in $exeDataDirs) {
         $src = Join-Path $ExeData $sub
         if (Test-Path -LiteralPath $src) { Copy-Tree $src (Join-Path $ExeFolder $sub) }
+    }
+}
+
+# Obfuscation (Obfuscar). Only the two first-party "crown jewel" assemblies are renamed: the
+# managed engine AlgorithmInterface.dll (the HF-QRS algorithm, HyperqEngine\csharp port) and
+# License.dll (the soft-license logic). Every third-party DLL is left untouched, and public API
+# is kept (KeepPublicApi) so the analyzer exes/CLIs, DAQInterface and PrintPlugin that call the
+# engine's public types (HyperQEngineAdaptor, ECGData, ...) still bind - only the internal
+# HyperqEngine.* implementation and private members are renamed, with string literals hidden.
+# Neither assembly is strong-named or has InternalsVisibleTo, so nothing needs re-signing.
+# Both DLLs appear in five exe folders; each copy is obfuscated in place (Stress and Rest build
+# their own License.dll). Pass -NoObfuscate for a readable diagnostic package.
+$crownJewels = @('AlgorithmInterface.dll', 'License.dll')
+$script:obfuscar = $null
+function Resolve-Obfuscar {
+    if ($script:obfuscar) { return $script:obfuscar }
+    $cmd = Get-Command 'obfuscar.console' -ErrorAction SilentlyContinue
+    if (-not $cmd) {
+        $probe = Join-Path $env:USERPROFILE '.dotnet\tools\obfuscar.console.exe'
+        if (Test-Path -LiteralPath $probe) { $cmd = [pscustomobject]@{ Source = $probe } }
+    }
+    if (-not $cmd) {
+        Write-Host 'Obfuscar not found; installing Obfuscar.GlobalTool...'
+        & dotnet tool install --global Obfuscar.GlobalTool | Write-Host
+        $probe = Join-Path $env:USERPROFILE '.dotnet\tools\obfuscar.console.exe'
+        if (Test-Path -LiteralPath $probe) {
+            $cmd = [pscustomobject]@{ Source = $probe }
+        } else {
+            $cmd = Get-Command 'obfuscar.console' -ErrorAction SilentlyContinue
+        }
+    }
+    if (-not $cmd) { throw "Obfuscar.console not found. Install it with: dotnet tool install --global Obfuscar.GlobalTool (or pass -NoObfuscate)." }
+    $script:obfuscar = $cmd.Source
+    return $script:obfuscar
+}
+function Protect-Assemblies([string]$Folder) {
+    $targets = @($crownJewels | Where-Object { Test-Path -LiteralPath (Join-Path $Folder $_) })
+    if (-not $targets.Count) { return }
+    $exe = Resolve-Obfuscar
+    $outDir = Join-Path ([IO.Path]::GetTempPath()) ('obf-' + [Guid]::NewGuid().ToString('N'))
+    $null = New-Item -ItemType Directory -Path $outDir -Force
+    try {
+        # KeepPublicApi: rename only non-public members, so external callers keep binding.
+        # HidePrivateApi + HideStrings: rename internals and move string literals into a decoder.
+        # AssemblySearchPath = the exe folder so Cecil resolves the suite's other assemblies.
+        $modules = ($targets | ForEach-Object { "  <Module file=`"`$(InPath)\$_`" />" }) -join "`n"
+        $cfg = @"
+<?xml version="1.0" encoding="utf-8"?>
+<Obfuscator>
+  <Var name="InPath" value="$Folder" />
+  <Var name="OutPath" value="$outDir" />
+  <Var name="KeepPublicApi" value="true" />
+  <Var name="HidePrivateApi" value="true" />
+  <Var name="HideStrings" value="true" />
+  <Var name="RenameProperties" value="false" />
+  <Var name="RenameEvents" value="false" />
+  <Var name="ReuseNames" value="true" />
+  <Var name="SuppressIldasm" value="true" />
+  <AssemblySearchPath path="$Folder" />
+$modules
+</Obfuscator>
+"@
+        $cfgPath = Join-Path $outDir 'obfuscar.xml'
+        [IO.File]::WriteAllText($cfgPath, $cfg, (New-Object Text.UTF8Encoding($false)))
+        & $exe $cfgPath | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Obfuscar failed ($LASTEXITCODE) on $Folder" }
+        foreach ($dll in $targets) {
+            $obf = Join-Path $outDir $dll
+            if (-not (Test-Path -LiteralPath $obf)) { throw "Obfuscar produced no $dll for $Folder" }
+            Copy-Item -LiteralPath $obf -Destination (Join-Path $Folder $dll) -Force
+        }
+        Write-Host ("Obfuscated " + ($targets -join ', ') + " in " + $Folder.Substring($suite.Length + 1))
+    } finally {
+        Remove-Item -LiteralPath $outDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
@@ -202,6 +277,13 @@ foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'Syste
         foreach ($pattern in $unusedTemplates) {
             Get-ChildItem -LiteralPath $templates -File -Filter $pattern | Remove-Item -Force
         }
+    }
+}
+
+# Obfuscate the crown-jewel assemblies in every exe folder of the package (see Protect-Assemblies).
+if (-not $NoObfuscate) {
+    foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'System\stresslib', 'System\restlib') {
+        Protect-Assemblies (Join-Path $suite $exeDir)
     }
 }
 
