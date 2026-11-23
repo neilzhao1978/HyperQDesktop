@@ -10,3 +10,5 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+# ConfuserEx CLI downloaded by New-HyperQPackage.ps1 (pinned v1.6.0; vendored binaries)
+/tools/ConfuserEx/

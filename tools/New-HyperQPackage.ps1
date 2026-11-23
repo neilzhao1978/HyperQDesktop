@@ -94,75 +94,81 @@ function Copy-RuntimeData([string]$ExeData, [string]$ExeFolder) {
     }
 }
 
-# Obfuscation (Obfuscar). Only the two first-party "crown jewel" assemblies are renamed: the
+# Protection (ConfuserEx). Only the two first-party "crown jewel" assemblies are protected: the
 # managed engine AlgorithmInterface.dll (the HF-QRS algorithm, HyperqEngine\csharp port) and
-# License.dll (the soft-license logic). Every third-party DLL is left untouched, and public API
-# is kept (KeepPublicApi) so the analyzer exes/CLIs, DAQInterface and PrintPlugin that call the
-# engine's public types (HyperQEngineAdaptor, ECGData, ...) still bind - only the internal
-# HyperqEngine.* implementation and private members are renamed, with string literals hidden.
-# Neither assembly is strong-named or has InternalsVisibleTo, so nothing needs re-signing.
-# Both DLLs appear in five exe folders; each copy is obfuscated in place (Stress and Rest build
-# their own License.dll). Pass -NoObfuscate for a readable diagnostic package.
+# License.dll (the soft-license logic). Every third-party DLL is left untouched. ConfuserEx
+# applies renaming, control-flow mangling, constant/resource encryption, reference proxies,
+# anti-ILDasm / invalid-metadata (break decompilers), anti-debug and anti-tamper. Public members
+# are NOT renamed (ConfuserEx default renPublic=false), so the analyzer exes/CLIs, DAQInterface
+# and PrintPlugin that call the engine's public types (HyperQEngineAdaptor, ECGData, ...) still
+# bind. Anti-tamper encrypts method bodies and decrypts them at load time, so the IL runs
+# unchanged and the engine's _bsp output stays byte-identical. Neither assembly is strong-named,
+# so nothing is re-signed (anti-tamper would break if the PE were modified afterwards, e.g. by
+# Authenticode signing, so sign before protecting if that is ever added). Both DLLs appear in
+# five exe folders; each copy is protected in place (Stress and Rest build their own License.dll).
+# Pass -NoObfuscate for a readable, unprotected diagnostic package.
 $crownJewels = @('AlgorithmInterface.dll', 'License.dll')
-$script:obfuscar = $null
-function Resolve-Obfuscar {
-    if ($script:obfuscar) { return $script:obfuscar }
-    $cmd = Get-Command 'obfuscar.console' -ErrorAction SilentlyContinue
-    if (-not $cmd) {
-        $probe = Join-Path $env:USERPROFILE '.dotnet\tools\obfuscar.console.exe'
-        if (Test-Path -LiteralPath $probe) { $cmd = [pscustomobject]@{ Source = $probe } }
-    }
-    if (-not $cmd) {
-        Write-Host 'Obfuscar not found; installing Obfuscar.GlobalTool...'
-        & dotnet tool install --global Obfuscar.GlobalTool | Write-Host
-        $probe = Join-Path $env:USERPROFILE '.dotnet\tools\obfuscar.console.exe'
-        if (Test-Path -LiteralPath $probe) {
-            $cmd = [pscustomobject]@{ Source = $probe }
-        } else {
-            $cmd = Get-Command 'obfuscar.console' -ErrorAction SilentlyContinue
+# ConfuserEx community fork (mkaring) v1.6.0 CLI, pinned by URL + SHA256. Pre-place the extracted
+# CLI in tools\ConfuserEx\ to build offline; otherwise it is downloaded there on first use.
+$confuserDir = Join-Path $PSScriptRoot 'ConfuserEx'
+$confuserUrl = 'https://github.com/mkaring/ConfuserEx/releases/download/v1.6.0/ConfuserEx-CLI.zip'
+$confuserSha = 'A00DE7CDDC740F7EDB1BAAB4C6C9073553DCC88F7E873D15B7FD34DDD33753D7'
+$script:confuser = $null
+function Resolve-Confuser {
+    if ($script:confuser) { return $script:confuser }
+    $cli = Join-Path $confuserDir 'Confuser.CLI.exe'
+    if (-not (Test-Path -LiteralPath $cli)) {
+        Write-Host "ConfuserEx not found; downloading $confuserUrl ..."
+        $tmpZip = Join-Path ([IO.Path]::GetTempPath()) ('ConfuserEx-CLI-' + [Guid]::NewGuid().ToString('N') + '.zip')
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -Uri $confuserUrl -OutFile $tmpZip -UseBasicParsing
+            $got = (Get-FileHash -LiteralPath $tmpZip -Algorithm SHA256).Hash
+            if ($got -ne $confuserSha) { throw "ConfuserEx download hash mismatch: expected $confuserSha got $got" }
+            if (Test-Path -LiteralPath $confuserDir) { Remove-Item -LiteralPath $confuserDir -Recurse -Force }
+            Expand-Archive -LiteralPath $tmpZip -DestinationPath $confuserDir -Force
+        } finally {
+            Remove-Item -LiteralPath $tmpZip -Force -ErrorAction SilentlyContinue
         }
     }
-    if (-not $cmd) { throw "Obfuscar.console not found. Install it with: dotnet tool install --global Obfuscar.GlobalTool (or pass -NoObfuscate)." }
-    $script:obfuscar = $cmd.Source
-    return $script:obfuscar
+    if (-not (Test-Path -LiteralPath $cli)) { throw "Confuser.CLI.exe not found in $confuserDir (download failed; pre-place it there, or pass -NoObfuscate)." }
+    $script:confuser = $cli
+    return $script:confuser
 }
 function Protect-Assemblies([string]$Folder) {
     $targets = @($crownJewels | Where-Object { Test-Path -LiteralPath (Join-Path $Folder $_) })
     if (-not $targets.Count) { return }
-    $exe = Resolve-Obfuscar
-    $outDir = Join-Path ([IO.Path]::GetTempPath()) ('obf-' + [Guid]::NewGuid().ToString('N'))
+    $cli = Resolve-Confuser
+    $outDir = Join-Path ([IO.Path]::GetTempPath()) ('cfx-' + [Guid]::NewGuid().ToString('N'))
     $null = New-Item -ItemType Directory -Path $outDir -Force
     try {
-        # KeepPublicApi: rename only non-public members, so external callers keep binding.
-        # HidePrivateApi + HideStrings: rename internals and move string literals into a decoder.
-        # AssemblySearchPath = the exe folder so Cecil resolves the suite's other assemblies.
-        $modules = ($targets | ForEach-Object { "  <Module file=`"`$(InPath)\$_`" />" }) -join "`n"
-        $cfg = @"
-<?xml version="1.0" encoding="utf-8"?>
-<Obfuscator>
-  <Var name="InPath" value="$Folder" />
-  <Var name="OutPath" value="$outDir" />
-  <Var name="KeepPublicApi" value="true" />
-  <Var name="HidePrivateApi" value="true" />
-  <Var name="HideStrings" value="true" />
-  <Var name="RenameProperties" value="false" />
-  <Var name="RenameEvents" value="false" />
-  <Var name="ReuseNames" value="true" />
-  <Var name="SuppressIldasm" value="true" />
-  <AssemblySearchPath path="$Folder" />
+        # baseDir = the exe folder so ConfuserEx resolves the suite's other assemblies; only the
+        # listed modules are protected. rename keeps public names (renPublic default false).
+        $modules = ($targets | ForEach-Object { "  <module path=`"$_`" />" }) -join "`n"
+        $crproj = @"
+<project outputDir="$outDir" baseDir="$Folder" xmlns="http://confuser.codeplex.com">
+  <rule pattern="true" inherit="false">
+    <protection id="anti ildasm" />
+    <protection id="constants" />
+    <protection id="ctrl flow" />
+    <protection id="ref proxy" />
+    <protection id="rename" />
+    <protection id="anti debug" />
+    <protection id="anti tamper" />
+  </rule>
 $modules
-</Obfuscator>
+</project>
 "@
-        $cfgPath = Join-Path $outDir 'obfuscar.xml'
-        [IO.File]::WriteAllText($cfgPath, $cfg, (New-Object Text.UTF8Encoding($false)))
-        & $exe $cfgPath | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "Obfuscar failed ($LASTEXITCODE) on $Folder" }
+        $crprojPath = Join-Path $outDir 'protect.crproj'
+        [IO.File]::WriteAllText($crprojPath, $crproj, (New-Object Text.UTF8Encoding($false)))
+        $log = & $cli -n $crprojPath 2>&1
+        if ($LASTEXITCODE -ne 0) { throw ("ConfuserEx failed ($LASTEXITCODE) on ${Folder}:`n" + ($log | Select-Object -Last 15 | Out-String)) }
         foreach ($dll in $targets) {
             $obf = Join-Path $outDir $dll
-            if (-not (Test-Path -LiteralPath $obf)) { throw "Obfuscar produced no $dll for $Folder" }
+            if (-not (Test-Path -LiteralPath $obf)) { throw "ConfuserEx produced no $dll for $Folder" }
             Copy-Item -LiteralPath $obf -Destination (Join-Path $Folder $dll) -Force
         }
-        Write-Host ("Obfuscated " + ($targets -join ', ') + " in " + $Folder.Substring($suite.Length + 1))
+        Write-Host ("Protected " + ($targets -join ', ') + " in " + $Folder.Substring($suite.Length + 1))
     } finally {
         Remove-Item -LiteralPath $outDir -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -280,7 +286,7 @@ foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'Syste
     }
 }
 
-# Obfuscate the crown-jewel assemblies in every exe folder of the package (see Protect-Assemblies).
+# Protect the crown-jewel assemblies in every exe folder of the package (see Protect-Assemblies).
 if (-not $NoObfuscate) {
     foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'System\stresslib', 'System\restlib') {
         Protect-Assemblies (Join-Path $suite $exeDir)
