@@ -24,6 +24,7 @@
 
 .EXAMPLE
   .\tools\New-HyperQPackage.ps1
+  .\tools\New-HyperQPackage.ps1 -Obfuscate    # protect AlgorithmInterface.dll and License.dll (ConfuserEx)
   .\tools\New-HyperQPackage.ps1 -SkipBuild -ExtrasFrom 'E:\HyperBio\HyperBio HyperQ Analyzer\System'
 #>
 [CmdletBinding()]
@@ -34,7 +35,7 @@ param(
     [string]$ExtrasFrom,
     [switch]$SkipBuild,
     [switch]$NoZip,
-    [switch]$NoObfuscate
+    [switch]$Obfuscate
 )
 
 $ErrorActionPreference = 'Stop'
@@ -106,7 +107,7 @@ function Copy-RuntimeData([string]$ExeData, [string]$ExeFolder) {
 # so nothing is re-signed (anti-tamper would break if the PE were modified afterwards, e.g. by
 # Authenticode signing, so sign before protecting if that is ever added). Both DLLs appear in
 # five exe folders; each copy is protected in place (Stress and Rest build their own License.dll).
-# Pass -NoObfuscate for a readable, unprotected diagnostic package.
+# Off by default (a readable, unprotected package); pass -Obfuscate to protect.
 $crownJewels = @('AlgorithmInterface.dll', 'License.dll')
 # ConfuserEx community fork (mkaring) v1.6.0 CLI, pinned by URL + SHA256. Pre-place the extracted
 # CLI in tools\ConfuserEx\ to build offline; otherwise it is downloaded there on first use.
@@ -131,7 +132,7 @@ function Resolve-Confuser {
             Remove-Item -LiteralPath $tmpZip -Force -ErrorAction SilentlyContinue
         }
     }
-    if (-not (Test-Path -LiteralPath $cli)) { throw "Confuser.CLI.exe not found in $confuserDir (download failed; pre-place it there, or pass -NoObfuscate)." }
+    if (-not (Test-Path -LiteralPath $cli)) { throw "Confuser.CLI.exe not found in $confuserDir (download failed; pre-place it there, or leave out -Obfuscate)." }
     $script:confuser = $cli
     return $script:confuser
 }
@@ -286,8 +287,8 @@ foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'Syste
     }
 }
 
-# Protect the crown-jewel assemblies in every exe folder of the package (see Protect-Assemblies).
-if (-not $NoObfuscate) {
+# With -Obfuscate, protect the crown-jewel assemblies in every exe folder of the package (see Protect-Assemblies).
+if ($Obfuscate) {
     foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System', 'System\stresslib', 'System\restlib') {
         Protect-Assemblies (Join-Path $suite $exeDir)
     }
