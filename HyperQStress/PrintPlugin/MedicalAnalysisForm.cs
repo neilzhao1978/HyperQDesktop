@@ -109,6 +109,7 @@ namespace PrintPlugin
 
         private readonly PrintForm _hostPrintForm;
         private ComboBox cmbPrinters;          // the printer for 打印 (PrinterChoice)
+        private CheckBox chkSaveExcel;         // 保存PDF also saves the Excel report beside the PDF (ExcelCopyChoice)
         private TextBox txtHeight;
         private TextBox txtWeight;
 
@@ -570,6 +571,9 @@ namespace PrintPlugin
                 action.Margin = new Padding(8, 0, 0, 0);
                 actions.Controls.Add(action);
             }
+            // 同时保存Excel: left of the buttons (the panel flows right to left).
+            chkSaveExcel = ExcelCopyChoice.CreateBox();
+            actions.Controls.Add(chkSaveExcel);
 
             var footer = new TableLayoutPanel
             {
@@ -2462,7 +2466,24 @@ namespace PrintPlugin
                     return false;
                 }
                 _log.Info($"PDF saved: {pdfOutputPath}");
-                MessageBox.Show($"PDF 已保存：\n{pdfOutputPath}",
+                string savedMessage = $"PDF 已保存：\n{pdfOutputPath}";
+                try
+                {
+                    string excelCopy = ExcelCopyChoice.CopyNextToPdf(chkSaveExcel, outputPath, pdfOutputPath);
+                    if (excelCopy != null)
+                    {
+                        savedMessage += $"\n\nExcel 已保存：\n{excelCopy}";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _log.Error("Saving the Excel report with the PDF failed", ex);
+                    MessageBox.Show($"PDF 已保存，但Excel报告保存失败：\n{ex.Message}",
+                                    "保存Excel失败",
+                                    MessageBoxButtons.OK,
+                                    MessageBoxIcon.Warning);
+                }
+                MessageBox.Show(savedMessage,
                                 "保存PDF",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Information);

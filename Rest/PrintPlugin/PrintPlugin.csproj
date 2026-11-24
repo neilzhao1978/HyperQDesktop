@@ -216,6 +216,7 @@
     <Compile Include="MedicineSuggest.cs" />
     <Compile Include="PinyinInitials.cs" />
     <Compile Include="PrintFormStyle.cs" />
+    <Compile Include="ExcelCopyChoice.cs" />
     <Compile Include="PrinterChoice.cs" />
     <Compile Include="ReportDirectory.cs" />
     <Compile Include="ReportFont.cs" />
