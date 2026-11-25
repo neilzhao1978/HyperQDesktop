@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -48,11 +49,25 @@ namespace License
 
 		public static bool Validate(ProductKey productKey, MachineId machineId)
 		{
-			if (!IsMasterKey(productKey.Value))
+			if (IsMasterKey(productKey.Value))
+			{
+				return true;
+			}
+			// A mistyped key is simply invalid: a wrong length (e.g. a '-' typed into a box) or a
+			// character outside the key alphabets made Match throw IndexOutOfRange / Format exceptions,
+			// which crashed the licence dialog with an unhandled-exception box.
+			if (productKey.Value == null || productKey.Value.Length != ProductKeyLength)
+			{
+				return false;
+			}
+			try
 			{
 				return Match(productKey, machineId);
 			}
-			return true;
+			catch (Exception ex) when (ex is FormatException || ex is OverflowException || ex is IndexOutOfRangeException || ex is ArgumentException)
+			{
+				return false;
+			}
 		}
 
 		public static bool Match(ProductKey productKey, MachineId machineId)
