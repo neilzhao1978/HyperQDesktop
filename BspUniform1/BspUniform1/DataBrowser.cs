@@ -230,7 +230,8 @@ namespace BspUniform1
             }
             if (!isAnalyzed)
             {
-                License.Instance.UseLicense();
+                // Once per recording: one analysed before (its _bsp since deleted) uses no point.
+                RecordingCharge.ChargeOnce(abosulteFilePath);
             }
             Program.mdiHyperQ.CurrentXmlFileName = abosulteFilePath;
         }

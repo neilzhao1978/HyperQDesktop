@@ -133,7 +133,7 @@ namespace License
 			return new MachineId(builder.ToString());
 		}
 
-		private static string GetNetworkKey()
+		internal static string GetNetworkKey()
 		{
 			IPGlobalProperties.GetIPGlobalProperties();
 			NetworkInterface[] allNetworkInterfaces = NetworkInterface.GetAllNetworkInterfaces();

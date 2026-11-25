@@ -367,7 +367,7 @@ namespace BspUniform1
             }
             DialogResult answer = MessageBox.Show(this,
                 "将删除“" + fileName + "”已生成的结果文件（BSP、VIS、JSON），其中包括已保存的检查信息，" +
-                "并按当前配置重新分析。\n\n重新分析会消耗分析点数，确定要继续吗？",
+                "并按当前配置重新分析。\n\n重新分析不会消耗分析点数。确定要继续吗？",
                 "重分析", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
             if (answer != DialogResult.OK)
             {
@@ -451,8 +451,8 @@ namespace BspUniform1
             }
             if (!isAnalyzed)
             {
-                License.Instance.UseLicense();
-                _log.Info("License point used for " + abosulteFilePath);
+                // Once per recording: 重分析 of an analysed recording uses no point.
+                RecordingCharge.ChargeOnce(abosulteFilePath);
             }
             Program.mainForm.CurrentXmlFileName = abosulteFilePath;
         }

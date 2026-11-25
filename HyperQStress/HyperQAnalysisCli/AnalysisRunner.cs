@@ -66,7 +66,7 @@ namespace HyperQAnalysisCli
 			}
 			TestMetaData metadata = testManager.Metadata;
 			testManager.DeviceType = metadata.DeviceType;
-			if (!ConsumeLicenseTest(skipLicense))
+			if (!ConsumeLicenseTest(skipLicense, metaFile, metadata.EcgDataFile))
 			{
 				return EXIT_LICENSE;
 			}
@@ -142,7 +142,7 @@ namespace HyperQAnalysisCli
 		// returns false since dongle support was removed); otherwise one test is
 		// consumed from the registry soft license. The GUI's fallback is an
 		// interactive LicenseWin dialog, which a console tool cannot show.
-		private static bool ConsumeLicenseTest(bool skipLicense)
+		private static bool ConsumeLicenseTest(bool skipLicense, string metaFile, string ecgFile)
 		{
 			if (skipLicense)
 			{
@@ -168,12 +168,20 @@ namespace HyperQAnalysisCli
 					{
 						acquired = true;
 					}
+					// A recording is charged once: analysing it again (-force, a lost _bsp) is free.
+					string recording = AnalyzedRecordings.Fingerprint(metaFile, ecgFile);
+					if (AnalyzedRecordings.IsCharged(AnalyzedRecordings.StressLedger, recording))
+					{
+						_log.Info("No license test used for " + metaFile + ": this recording was already charged");
+						return true;
+					}
 					int numberOfTests;
 					if (!RegistryHelper.UseTest(ProductType.Stress, version, out numberOfTests))
 					{
 						Console.WriteLine("ERROR: no license tests remaining (run the HyperQAnalysis GUI to enter a new license key)");
 						return false;
 					}
+					AnalyzedRecordings.RecordCharge(AnalyzedRecordings.StressLedger, recording);
 					return true;
 				}
 				finally

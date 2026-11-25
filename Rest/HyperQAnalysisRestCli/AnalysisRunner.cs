@@ -67,7 +67,7 @@ namespace HyperQAnalysisRestCli
 					return EXIT_FILE_ERROR;
 				}
 			}
-			if (!ConsumeLicenseTest(skipLicense))
+			if (!ConsumeLicenseTest(skipLicense, metaFile, ecgFile))
 			{
 				return EXIT_LICENSE;
 			}
@@ -175,7 +175,7 @@ namespace HyperQAnalysisRestCli
 		// registry counter; otherwise one test is consumed from the registry
 		// soft license. The GUI's fallback is an interactive LicenseWin dialog,
 		// which a console tool cannot show.
-		private static bool ConsumeLicenseTest(bool skipLicense)
+		private static bool ConsumeLicenseTest(bool skipLicense, string metaFile, string ecgFile)
 		{
 			if (skipLicense)
 			{
@@ -202,12 +202,20 @@ namespace HyperQAnalysisRestCli
 					{
 						acquired = true;
 					}
+					// A recording is charged once: analysing it again (-force, a lost _bsp) is free.
+					string recording = AnalyzedRecordings.Fingerprint(metaFile, ecgFile);
+					if (AnalyzedRecordings.IsCharged(AnalyzedRecordings.RestLedger, recording))
+					{
+						_log.Info("No license test used for " + metaFile + ": this recording was already charged");
+						return true;
+					}
 					int numberOfTests;
 					if (!RegistryHelper.UseTest(ProductType.Rest, version, out numberOfTests))
 					{
 						Console.WriteLine("ERROR: no license tests remaining (run the HyperQAnalysisRest GUI to enter a new license key)");
 						return false;
 					}
+					AnalyzedRecordings.RecordCharge(AnalyzedRecordings.RestLedger, recording);
 					return true;
 				}
 				finally

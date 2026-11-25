@@ -521,7 +521,15 @@ namespace HyperQAnalysisRest
 				return;
 			}
 			int numberOfTests = (haspValid ? 1000 : 0);
-			if (!haspValid)
+			// A recording is charged once: analysing it again (重分析, a lost _bsp) is free.
+			string recording = AnalyzedRecordings.Fingerprint(filename, datFile);
+			if (!haspValid && AnalyzedRecordings.IsCharged(AnalyzedRecordings.RestLedger, recording))
+			{
+				numberOfTests = RegistryHelper.GetTestCounter(ProductType.Rest, Version, out var counterRead);
+				numberOfTests = (!counterRead) ? 0 : ((numberOfTests < 0) ? 1000 : numberOfTests);
+				_log.Info("No license test used for " + filename + ": this recording was already charged; tests remaining: " + numberOfTests);
+			}
+			else if (!haspValid)
 			{
 				while (!RegistryHelper.UseTest(ProductType.Rest, Version, out numberOfTests))
 				{
@@ -531,6 +539,7 @@ namespace HyperQAnalysisRest
 						return;
 					}
 				}
+				AnalyzedRecordings.RecordCharge(AnalyzedRecordings.RestLedger, recording);
 				_log.Info("License test used for " + filename + "; tests remaining: " + numberOfTests);
 			}
 			else
