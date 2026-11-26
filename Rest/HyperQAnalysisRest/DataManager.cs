@@ -65,6 +65,11 @@ namespace HyperQAnalysisRest
 			SetECGDevice(DAQDevice.DEVICE_TYPES.Schiller);
 			_ecgData = new ECGData(_ecgDevice.SamplingRate * EngineSettings.ES_ANALYSIS_SEGMENT_DURATION);
 			_hyperQEngine = HyperQEngineAdaptor.GetInstance();
+			// The managed engine starts on its Stress parameter table; this process only does
+			// Rest, so it switches to the Rest table at once, not only when an analysis starts.
+			// Opening a saved test (Load) recalculates ICMI, the diagnosis and the age-adjusted
+			// lead threshold (parameters 212, 220-222) and needs the Rest table too.
+			_hyperQEngine.SetTestType(REST_TESTTYPE);
 			_hqHandler = new HQHandler();
 			_aveECGHandler = new AveECGHandler();
 			_leadResultHandler = new LeadResultHandler();
@@ -196,8 +201,9 @@ namespace HyperQAnalysisRest
 
 		public void Load(ref RestHQData restHQData, ref LongAveECGData longAveECGData, int[] qrs, RestTestHistory restTestHistory, bool bStartTime, ref List<LeadResult> leadResult)
 		{
+			_hyperQEngine.SetTestType(REST_TESTTYPE);   // see the constructor
 			_hqHandler.Init();
-			_hqHandler.CurrSettings = ((restTestHistory == null) ? BSPAppSettings.GetCurrHistorySetting(-1) : restTestHistory);
+			_hqHandler.CurrSettings =((restTestHistory == null) ? BSPAppSettings.GetCurrHistorySetting(-1) : restTestHistory);
 			_hqHandler.RelQRSPos = qrs;
 			_hqHandler.RestHQData = restHQData;
 			_hqHandler.LongAveECGData = longAveECGData;
