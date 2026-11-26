@@ -570,6 +570,18 @@ namespace HyperQAnalysis.UI.Dialogs
 			return true;
 		}
 
+		/// <summary>
+		/// The number a described field's editor holds, as Validate reads it; false when the key
+		/// is not described or its editor holds no number.
+		/// </summary>
+		public bool TryNumber(string key, out double value, out Control editor)
+		{
+			PropertyField field = _fields.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
+			editor = field?.Editor;
+			value = 0;
+			return field != null && field.Editor != null && double.TryParse(Current(field), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+		}
+
 		/// <summary>What saving changed.</summary>
 		public sealed class SaveResult
 		{

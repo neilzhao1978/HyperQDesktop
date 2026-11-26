@@ -158,14 +158,15 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			InitializeComponent();
 			_limitDate = DateTime.Today.AddDays(1.0);
 			Recalculate = false;
-			razThreshold.LostFocus += razThreshold_LostFocus;
 			LoadResources();
 			LayoutDialog();
 		}
 
 		// The keys the dialog's own fields edit (through UpdateSettingParam), and those it must
 		// never show; every other key of bsp.properties is on a page (PropertySettings).
-		private static readonly string[] FormKeys = new string[5] { "HQ_RAZ_THRESHOLD", "HQ_MIN_POS_LEADS", "DATE_FORMAT", "FILTER_POWERLINE", "HQ_MAX_QRS" };
+		// HQ_RAZ_THRESHOLD (一级关注导联阈值) is a described field since 2026-11-25; the
+		// designer's razThreshold box stays hidden and unused.
+		private static readonly string[] FormKeys = new string[4] { "HQ_MIN_POS_LEADS", "DATE_FORMAT", "FILTER_POWERLINE", "HQ_MAX_QRS" };
 
 		private static readonly string[] HiddenKeys = new string[6] { "LANGUAGE", "LICENSE", "PASSWORD", "USERNAME", "LONG_DATE_FORMAT", "PDF_DIRECTORY" };
 
@@ -178,6 +179,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		// folder, hospital, database, password, user.db) are left as they are.
 		private static readonly Dictionary<string, string> PropertyDefaults = new Dictionary<string, string>
 		{
+			{ "HQ_RAZ_THRESHOLD", "8" },
 			{ "HQ_BORDERLINE", "5" },
 			{ "USE_CUSTOM_ICMI", "0" },
 			{ "HQ_MAX_PEAK_RATIO", "3.0" },
@@ -214,6 +216,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		private static IEnumerable<PropertyField> DescribedFields()
 		{
+			yield return new PropertyField { Key = "HQ_RAZ_THRESHOLD", Caption = "一级关注导联阈值", Page = PageAnalysis, Kind = PropertyKind.Decimal, Min = 0, Max = 100, Default = "8", Hint = "HFMI 大于等于此值的导联为一级关注（阳性导联）。", Comment = "一级关注阈值：导联的高频QRS指数（HFMI）大于等于此值为一级关注（阳性导联）。" };
 			yield return new PropertyField { Key = "HQ_BORDERLINE", Caption = "二级关注下限", Page = PageAnalysis, Kind = PropertyKind.Decimal, Min = 0, Max = 100, Default = "5", AddWhenMissing = false, Hint = "HFMI 在此值和一级关注阈值之间为二级关注。", Comment = "二级关注下限：HFMI 在此值和一级关注阈值之间为二级关注。默认 5。" };
 			yield return new PropertyField { Key = "USE_CUSTOM_ICMI", Caption = "使用自研指数", Page = PageAnalysis, Kind = PropertyKind.Switch, Default = "0", AddWhenMissing = false, Hint = "用自研指数（凹陷面积）代替分析引擎的相对 ICMI。", Comment = "使用自研指数代替引擎的相对 ICMI：1 = 使用，0 = 不使用（默认）。" };
 			yield return new PropertyField { Key = "HQ_MAX_PEAK_RATIO", Caption = "自研指数最大峰值比", Page = PageAnalysis, Kind = PropertyKind.Decimal, Min = 1, Max = 100, Default = "3.0", Comment = "自研指数（凹陷面积）计算参数：最大峰值比。" };
@@ -235,7 +238,6 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		private void LayoutDialog()
 		{
 			_props = new PropertySettings(BSPAppSettings.GetPropFile(), BSPAppSettings.ReadProperty, BSPAppSettings.SaveProperty, DescribedFields());
-			_props.AddRow(PageAnalysis, bspLabel3, razThreshold, bspLabel2);
 			_props.AddRow(PageAnalysis, bspLabel1, cbMinPosLeads, null);
 			_props.AddRow(PageAnalysis, bspLabel4, cbDateFormat, null);
 			_props.AddRow(PageAnalysis, bspLabel5, cbPowerLine, null);
@@ -245,7 +247,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			// Shown by LoadSettingsFromFile when the file lacks keys the dialog shows.
 			lblMissingKeys = new Label { Visible = false };
 			layout.Text(lblMissingKeys, Color.FromArgb(166, 77, 0));
-			foreach (Control control in new Control[5] { razThreshold, cbMinPosLeads, cbDateFormat, cbPowerLine, textBox2 })
+			foreach (Control control in new Control[4] { cbMinPosLeads, cbDateFormat, cbPowerLine, textBox2 })
 			{
 				control.Width = 140;
 			}
@@ -268,32 +270,20 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			buttonCancel.Text = Texts.Cancel;
 		}
 
-		private bool validateRazThreashold(out float value)
+		// 二级关注 is HQ_BORDERLINE <= HFMI < HQ_RAZ_THRESHOLD (LeadConcerns, HQHandler), so the
+		// lower bound must stay below the threshold or there would be no 二级关注 at all. A
+		// missing HQ_BORDERLINE shows the program's default (5) and is checked the same way.
+		private bool validateConcernBounds(out string message, out Control focus)
 		{
-			return validateFloatBetween(razThreshold.Text, -1f, 50f, out value);
-		}
-
-		private bool validateFloatBetween(string value, float from, float to, out float output)
-		{
-			if (float.TryParse(value, out output))
+			message = null;
+			focus = null;
+			if (_props.TryNumber("HQ_RAZ_THRESHOLD", out double threshold, out Control thresholdBox) && _props.TryNumber("HQ_BORDERLINE", out double borderline, out Control borderlineBox) && borderline >= threshold)
 			{
-				if (output > from)
-				{
-					return output < to;
-				}
+				message = "二级关注下限（" + borderline.ToString(System.Globalization.CultureInfo.InvariantCulture) + "）必须小于一级关注导联阈值（" + threshold.ToString(System.Globalization.CultureInfo.InvariantCulture) + "）：HFMI 在两者之间的导联为二级关注。请调小二级关注下限或调大一级关注导联阈值。";
+				focus = borderlineBox ?? thresholdBox;
 				return false;
 			}
-			return false;
-		}
-
-		private void razThreshold_LostFocus(object sender, EventArgs e)
-		{
-			if (!validateRazThreashold(out var _))
-			{
-				BSPMessageBox.Show(Texts.SettingsRazError, Texts.SettingsErrorTitle, BSPMessageBox.MessageBoxButtons.OK, BSPMessageBox.MessageBoxIcon.Error);
-				razThreshold.Text = _razThreshold;
-				razThreshold.Focus();
-			}
+			return true;
 		}
 
 		private void SettingsWin_Load(object sender, EventArgs e)
@@ -323,10 +313,10 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		private bool validateParams()
 		{
-			if (!validateRazThreashold(out var _))
+			if (!validateConcernBounds(out string message, out Control focus))
 			{
-				razThreshold.Text = _razThreshold;
-				BSPMessageBox.Show(Texts.SettingsRazError, Texts.SettingsErrorTitle, BSPMessageBox.MessageBoxButtons.OK, BSPMessageBox.MessageBoxIcon.Error);
+				BSPMessageBox.Show(message, Texts.SettingsErrorTitle, BSPMessageBox.MessageBoxButtons.OK, BSPMessageBox.MessageBoxIcon.Error);
+				focus?.Focus();
 				return false;
 			}
 			return true;
@@ -344,12 +334,6 @@ namespace HyperQAnalysisRest.UI.Dialogs
 			{
 				base.DialogResult = DialogResult.OK;
 				bool settingsChanged = false;
-				if (_razThreshold != razThreshold.Text)
-				{
-					settingsChanged = true;
-					_razThreshold = razThreshold.Text;
-					BSPAppSettings.UpdateSettingParam(_razThreshold, 1);
-				}
 				if (_minPosLeads != cbMinPosLeads.SelectedIndex + 1)
 				{
 					settingsChanged = true;
@@ -411,7 +395,6 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		public void LoadSettingsFromFile()
 		{
 			NumLeads = BSPAppSettings.NUM_LEADS;
-			RazThreshold = BSPAppSettings.HQ_RAZThreshold.ToString();
 			MinPosLeads = BSPAppSettings.HQ_MinPosLeads;
 			DateFormat = BSPAppSettings.DATE_FORMAT;
 			PowerLineFilter = BSPAppSettings.FILTER_Powerline;
@@ -427,7 +410,6 @@ namespace HyperQAnalysisRest.UI.Dialogs
 
 		public void LoadDefaults()
 		{
-			razThreshold.Text = 8f.ToString();
 			cbMinPosLeads.SelectedIndex = 3;
 			cbDateFormat.SelectedItem = "yyyy-MM-dd";
 			cbPowerLine.SelectedIndex = PowerLineIndex(50);

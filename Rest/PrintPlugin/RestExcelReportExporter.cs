@@ -199,6 +199,26 @@ public class RestExcelReportExporter : IRestReportWriter
             {
                 Set(ws, cols[m] + row, arr[m]);
             }
+            WriteConcernRange(ws, row);
+        }
+    }
+
+    // The templates caption the 一级关注 / 二级关注 rows with fixed ranges,
+    // "（高频形态指数≥8%）" and "(高频形态指数5～8%)". The leads in those rows follow
+    // HQ_RAZ_THRESHOLD and HQ_BORDERLINE (LeadConcerns), so the caption is rewritten with
+    // the values in use; with the defaults (8, 5) it stays as the template has it.
+    private static void WriteConcernRange(ExcelWorksheet ws, int row)
+    {
+        string threshold = HyperQAnalysisRest.Settings.BSPAppSettings.HQ_RAZThreshold.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        string borderline = HyperQAnalysisRest.Settings.BSPAppSettings.HQ_Borderline.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        foreach (ExcelCell cell in ws.Rows[row - 1].AllocatedCells)
+        {
+            if (!(cell.Value is string caption) || caption.IndexOf("高频形态指数", StringComparison.Ordinal) < 0)
+                continue;
+            string updated = System.Text.RegularExpressions.Regex.Replace(caption, @"高频形态指数\s*[\d.]+\s*[～~\-－]\s*[\d.]+\s*%", "高频形态指数" + borderline + "～" + threshold + "%");
+            updated = System.Text.RegularExpressions.Regex.Replace(updated, @"高频形态指数\s*[≥>＞]=?\s*[\d.]+\s*%", "高频形态指数≥" + threshold + "%");
+            if (updated != caption)
+                cell.Value = updated;
         }
     }
 
