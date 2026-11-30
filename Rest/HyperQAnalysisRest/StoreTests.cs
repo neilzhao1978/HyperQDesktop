@@ -34,15 +34,15 @@ namespace HyperQAnalysisRest
 			return bspFile + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
 		}
 
-		public static bool Save(AnalysisTestInfo testInfo, PatientInfo patientInfo, RestHQData restHQData, LongAveECGData longAveECGData, string patientMetaFile, List<RestTestHistory> restTestHistorys, List<LeadResult> leadResults, out string bspFile)
+		public static bool Save(AnalysisTestInfo testInfo, PatientInfo patientInfo, RestHQData restHQData, HRTrend hrTrend, LongAveECGData longAveECGData, string patientMetaFile, List<RestTestHistory> restTestHistorys, List<LeadResult> leadResults, out string bspFile)
 		{
 			lock (_fileLock)
 			{
-				return SaveLocked(testInfo, patientInfo, restHQData, longAveECGData, patientMetaFile, restTestHistorys, leadResults, out bspFile);
+				return SaveLocked(testInfo, patientInfo, restHQData, hrTrend, longAveECGData, patientMetaFile, restTestHistorys, leadResults, out bspFile);
 			}
 		}
 
-		private static bool SaveLocked(AnalysisTestInfo testInfo, PatientInfo patientInfo, RestHQData restHQData, LongAveECGData longAveECGData, string patientMetaFile, List<RestTestHistory> restTestHistorys, List<LeadResult> leadResults, out string bspFile)
+		private static bool SaveLocked(AnalysisTestInfo testInfo, PatientInfo patientInfo, RestHQData restHQData, HRTrend hrTrend, LongAveECGData longAveECGData, string patientMetaFile, List<RestTestHistory> restTestHistorys, List<LeadResult> leadResults, out string bspFile)
 		{
 			bool success = true;
 			bspFile = string.Empty;
@@ -89,6 +89,14 @@ namespace HyperQAnalysisRest
 						{
 							xmlWriter.WriteStartElement(typeof(RestHQData).Name + "s");
 							restHQData.Export(xmlWriter);
+							xmlWriter.WriteEndElement();
+						}
+						// The heart rate per 10 s block, as the Stress analyzer writes it (HRHandler). A
+						// _bsp written before 2026-11-29 has none; it is read back as null and not written.
+						if (hrTrend != null)
+						{
+							xmlWriter.WriteStartElement(typeof(HRTrend).Name + "s");
+							hrTrend.Export(xmlWriter);
 							xmlWriter.WriteEndElement();
 						}
 						if (longAveECGData != null)
@@ -362,11 +370,12 @@ namespace HyperQAnalysisRest
 			return success;
 		}
 
-		public static bool Load(string filename, out AnalysisTestInfo testInfo, out PatientInfo patientInfo, out RestHQData restHQData, out LongAveECGData longAveECGData, out List<RestTestHistory> restTestHistorys, out List<LeadResult> leadResults)
+		public static bool Load(string filename, out AnalysisTestInfo testInfo, out PatientInfo patientInfo, out RestHQData restHQData, out HRTrend hrTrend, out LongAveECGData longAveECGData, out List<RestTestHistory> restTestHistorys, out List<LeadResult> leadResults)
 		{
 			bool success = true;
 			testInfo = null;
 			restHQData = null;
+			hrTrend = null;
 			longAveECGData = null;
 			patientInfo = null;
 			restTestHistorys = new List<RestTestHistory>();
@@ -400,6 +409,10 @@ namespace HyperQAnalysisRest
 								else if (dataObj is RestHQData)
 								{
 									restHQData = (RestHQData)dataObj;
+								}
+								else if (dataObj is HRTrend)
+								{
+									hrTrend = (HRTrend)dataObj;
 								}
 								else if (dataObj is LongAveECGData)
 								{

@@ -247,26 +247,15 @@ namespace HyperQAnalysisRest
 
 		private void UpdateHeartRateLabel()
 		{
-			// Match the report's average of the first 100 valid analyzed HR samples.
-			var trend = DataManager.GetInstance()._hRHandler?.HRTrend;
-			double sum = 0;
-			int count = 0;
-			if (trend?.ValData != null)
+			// The average heart rate of the analysis (HRHandler.GetAverageHR, also the print
+			// form's 静息心率); the trend is saved in the _bsp, so a reopened test has it too.
+			float averageHR = DataManager.GetInstance()._hRHandler?.GetAverageHR() ?? 0f;
+			if (averageHR > 0f)
 			{
-				int length = Math.Min(100, Math.Min(trend.NumOfSamples, trend.ValData.Length));
-				for (int i = 0; i < length; i++)
-				{
-					float value = trend.ValData[i];
-					if (float.IsNaN(value) || float.IsInfinity(value) || value < 30 || value > 230) continue;
-					sum += value;
-					count++;
-				}
-			}
-			if (count > 0)
-			{
-				patientTestInfoControl.Info.HeartRate = Math.Round(sum / count).ToString() + " bpm";
+				patientTestInfoControl.Info.HeartRate = Math.Round(averageHR).ToString() + " bpm";
 				return;
 			}
+			// No HR trend (a _bsp written before 2026-11-29): ENS's heart_rate.
 			// Read only the already completed lookup for this test; never block the UI.
 			var lookup = TestManager.GetInstance().GetLoadedEnsExam();
 			int ensRate = lookup != null && lookup.Status == System.Threading.Tasks.TaskStatus.RanToCompletion

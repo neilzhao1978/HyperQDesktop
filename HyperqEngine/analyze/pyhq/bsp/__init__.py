@@ -38,8 +38,10 @@ def generate(xml_path: str, inp: BspInputs, edit_qrs: Optional[Tuple[int, int]] 
     if meta.age is None:
         raise ValueError("文件头部没有年龄或出生日期：%s" % xml_path)
     if inp.test_type == "Rest":
+        # HQ_AGE_THRESHOLD is not in RestTestHistory; the reference _bsp files were written with it off
+        # (2026-08-16 to 2026-11-25), so off unless the caller puts HQ_AGE_THRESHOLD into inp.params.
         body = generate_rest(src.data, src.energy_factor, meta.age, float(inp.params.get("RazThreshlod", HQ_RAZ_THRESHOLD)),
-                             edit_qrs=edit_qrs)
+                             edit_qrs=edit_qrs, age_threshold=bool(inp.params.get("HQ_AGE_THRESHOLD", 0)))
     elif inp.test_type == "Stress":
         body = generate_stress(src.data, src.energy_factor, meta.age, meta.start_stress, meta.start_recovery, inp.params,
                                edit_qrs=edit_qrs)

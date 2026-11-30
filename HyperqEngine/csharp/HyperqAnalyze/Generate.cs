@@ -31,12 +31,20 @@ namespace HyperqEngine
         private const int HfDataLen = 500;
         private const int LongAveLen = 375;
         private const int RestAnalysisCount = 6;
+        private const int MaxDataLen = 360;                     // HRHandler's initial HR trend capacity (BaseDataHandler.MAX_DATA_LEN)
         public const double HqBorderline = 5.0;
+        private const double FixedAgeCentre = 1.0;              // NewThreshold's centre with HQ_AGE_THRESHOLD off
 
-        /// <summary>The age-corrected RAZ threshold for ICMIClassType: F221 for the young, falling to the RAZ threshold.</summary>
-        private static double NewThreshold(double razThr, int age, IDictionary<int, double> F)
+        /// <summary>
+        /// The age-corrected RAZ threshold for ICMIClassType: F221 for the young, falling to the RAZ threshold around
+        /// the centre age (Rest analyzer LeadThreshold.LeadStatus). ageThreshold (HQ_AGE_THRESHOLD, default on): the
+        /// centre is F220 (50 years), the original analyzer's curve, so 15 below 50 and the RAZ threshold from 51;
+        /// off: the centre is 1 year (the analyzer from 2026-08-16 to 2026-11-25), the RAZ threshold from age 2.
+        /// </summary>
+        private static double NewThreshold(double razThr, int age, bool ageThreshold, IDictionary<int, double> F)
         {
-            double ageSlope = N.F(F[Param.RazAgeSlope]), youngThreshold = N.F(F[Param.RazYoungThreshold]), ageOffset = 1.0;
+            double ageSlope = N.F(F[Param.RazAgeSlope]), youngThreshold = N.F(F[Param.RazYoungThreshold]);
+            double ageOffset = ageThreshold ? N.F(F[Param.RazAgeCenter]) : FixedAgeCentre;
             double razThreshold = N.F(razThr);
             double expTerm = N.F(N.Exp(N.F(ageSlope * N.F(ageOffset - N.F(age)))));
             double threshold = N.F(youngThreshold - N.F(N.F(youngThreshold - razThreshold) / N.F(1.0 + expTerm)));
@@ -54,7 +62,7 @@ namespace HyperqEngine
         /// history: the RestTestHistory values. BSPAppSettings.SetPropertyToEngine sends HQ_RAZ_THRESHOLD, HQ_MAX_QRS and
         /// FILTER_POWERLINE to engine parameters 212, 53 and 3; the defaults (8, 200, 50) equal the parameter snapshot.
         /// </summary>
-        public static Generated Generate(float[][] data, double energyFactor, int age, IDictionary<string, double> history)
+        public static Generated Generate(float[][] data, double energyFactor, int age, IDictionary<string, double> history, bool ageThreshold)
         {
             double razThr = history["RazThreshlod"];
             Dictionary<int, double> F0 = Fixtures.LoadFields(Fixtures.RestParams);
@@ -72,9 +80,13 @@ namespace HyperqEngine
             var longAve = new double[Leads.Count][];
             for (int lead = 0; lead < Leads.Count; lead++) longAve[lead] = new double[LongAveLen];
             int roiConfirmed = 0, blocksSinceSample = 0, sampleCount = 0, blockCount = 0;
+            var hrList = new List<double>();                       // HRHandler.AddData: one heart rate per block, 0 = none
+            var noisyList = new List<double>();
             foreach (BlockOut block in engine.Run(data))
             {
                 blockCount++;
+                hrList.Add(block.HasSegs ? block.Hr : 0.0);
+                noisyList.Add(block.HasSegs ? block.NoisyHr : 0.0);
                 for (int lead = 0; lead < Leads.Count; lead++)
                 {
                     if (block.HasSegs)
@@ -130,7 +142,7 @@ namespace HyperqEngine
                 minNoise.Add(double.IsNaN(result.RelPct) ? "-1" : "0");
             }
             double[] razPerLead = leadResults.Select(r => r.RelPct).ToArray();
-            double classThreshold = NewThreshold(razThr, age, F);
+            double classThreshold = NewThreshold(razThr, age, ageThreshold, F);
             var g = new Generated();
             g.Set("AnalysisTestInfo.QRSPos1", N.Int(qrsPos1));
             g.Set("AnalysisTestInfo.QRSPos2", N.Int(qrsPos2));
@@ -144,6 +156,14 @@ namespace HyperqEngine
             g.Set("RestHQData.ICMIMinNoiseIndx", minNoise);
             g.Set("RestHQData.ICMIClassType", razPerLead.Select(v => N.Int(ClassType(v, classThreshold, HqBorderline))));
             g.Set("RestHQData.ICMIDiagCode", N.Int(Icmi.GetDiag(razPerLead, engine.Roi0, engine.Roi1, age, F)));
+            // HRTrend (the Rest analyzer writes it since 2026-11-29): as the Stress generator, one sample per block plus
+            // the HRHandler's initial count of 1. Capacity MaxDataLen, doubled as HRHandler.AddData does should a
+            // recording have more blocks (over an hour).
+            int hrCapacity = MaxDataLen;
+            while (hrCapacity < blockCount) hrCapacity *= 2;
+            g.Set("HRTrend.NumOfSamples", N.Int(blockCount + 1));
+            g.Set("HRTrend.ValData", Generated.Tokens(StressGenerator.PadNaN(hrList.Select(v => v == 0 ? double.NaN : v), hrCapacity)));
+            g.Set("HRTrend.NoisyData", Generated.Tokens(StressGenerator.PadNaN(noisyList.Select(v => v == 0 ? double.NaN : v), hrCapacity)));
             g.Set("LongAveECGData.Segment", "0");
             g.Set("LongAveECGData.Data", Generated.Tokens(longAve.SelectMany(a => a)));
             g.Set("LeadResult.Name", Leads.Tags);
@@ -336,7 +356,7 @@ namespace HyperqEngine
             return interleaved;
         }
 
-        private static double[] PadNaN(IEnumerable<double> values, int length)
+        internal static double[] PadNaN(IEnumerable<double> values, int length)
         {
             double[] padded = Arr.Filled(length, double.NaN);
             int i = 0;

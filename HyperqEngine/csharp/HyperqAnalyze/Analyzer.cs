@@ -34,12 +34,21 @@ namespace HyperqEngine
             Tuple.Create("AbsReductionThr", "FLOAT", 1.0),
         };
 
+        // HQ_AGE_THRESHOLD (Rest bsp.properties, default 1): the rest 一级关注 threshold follows the patient's age
+        // (RestGenerator.NewThreshold). Not a RestTestHistory value, so it is not written into the _bsp.
+        public bool RestAgeThreshold = true;
+
         public string StressProtocol = "";                   // BSPAppSettings.PROTOCOL_NAME (empty on site)
         public string SummaryLanguage = "en";
 
         /// <summary>Overrides a history value by name in whichever history has it.</summary>
         public void Set(string name, double value)
         {
+            if (string.Equals(name, "HQ_AGE_THRESHOLD", StringComparison.OrdinalIgnoreCase))
+            {
+                RestAgeThreshold = value != 0;
+                return;
+            }
             bool found = false;
             foreach (var list in new[] { RestHistory, StressHistory })
                 for (int i = 0; i < list.Count; i++)
@@ -250,7 +259,7 @@ namespace HyperqEngine
         private static BspDocument Rest(Input src, TestMeta meta, DateTime now, Config cfg)
         {
             Generated g = RestGenerator.Generate(src.Data, src.EnergyFactor, meta.Age.Value,
-                                                 cfg.RestHistory.ToDictionary(t => t.Item1, t => t.Item3));
+                                                 cfg.RestHistory.ToDictionary(t => t.Item1, t => t.Item3), cfg.RestAgeThreshold);
             HeaderFields(g, meta);
             List<Elem> e = BspDocument.Common(now, now);
             e.Add(Array(g, "RestHQData.ECGHFData"));
@@ -263,10 +272,15 @@ namespace HyperqEngine
             e.Add(Array(g, "RestHQData.ICMIMinNoiseIndx"));
             e.Add(Array(g, "RestHQData.ICMIClassType"));
             e.Add(Scalar(g, "RestHQData.ICMIDiagCode", "INTEGER"));
+            List<Elem> he = BspDocument.Common(now, now);
+            he.Add(Scalar(g, "HRTrend.NumOfSamples", "INTEGER"));
+            he.Add(Array(g, "HRTrend.ValData"));
+            he.Add(Array(g, "HRTrend.NoisyData"));
             var doc = new BspDocument { TestType = "Rest" };
             doc.Add("AnalysisTestInfo", AnalysisTestInfo(meta, g, meta.StartTime, now, null));   // Rest: Created = StartTime
             doc.Add("PatientInfo", PatientInfo(meta, now));
             doc.Add("RestHQData", new DataObject("RestHQData", e));
+            doc.Add("HRTrend", new DataObject("HRTrend", he));            // since 2026-11-29, after RestHQData as in StoreTests
             doc.Add("LongAveECGData", LongAve(g, now));
             doc.Add("RestTestHistory", History("RestTestHistory", cfg.RestHistory, now));
             doc.Add("LeadResult", LeadResults(g, new[] { "RAZ" }, now));

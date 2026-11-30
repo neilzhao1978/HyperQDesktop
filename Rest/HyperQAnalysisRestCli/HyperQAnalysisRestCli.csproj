@@ -43,6 +43,8 @@
     <Compile Include="..\HyperQAnalysisRest\BaseDataHandler.cs" Link="Core\BaseDataHandler.cs" />
     <Compile Include="..\HyperQAnalysisRest\IDataHandler.cs" Link="Core\IDataHandler.cs" />
     <Compile Include="..\HyperQAnalysisRest\HQHandler.cs" Link="Core\HQHandler.cs" />
+    <!-- HQHandler's lead-status threshold (HQ_AGE_THRESHOLD: age curve or fixed). -->
+    <Compile Include="..\HyperQAnalysisRest\LeadThreshold.cs" Link="Core\LeadThreshold.cs" />
     <Compile Include="..\HyperQAnalysisRest\HRHandler.cs" Link="Core\HRHandler.cs" />
     <Compile Include="..\HyperQAnalysisRest\AveECGHandler.cs" Link="Core\AveECGHandler.cs" />
     <Compile Include="..\HyperQAnalysisRest\LeadResultHandler.cs" Link="Core\LeadResultHandler.cs" />
