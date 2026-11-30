@@ -1715,32 +1715,12 @@ namespace PrintPlugin
             dgvIndicators.Refresh();
         }
 
-        private float GetAverageHR_ByProbing(int startIndex = 0, int maxScan = 100)
+        // The analysis's average heart rate (HRHandler.GetAverageHR, also the main window's
+        // 心率). The HR trend is saved in the _bsp, so a reopened test has it too; 0 for a _bsp
+        // written before 2026-11-29, and the cache below is used instead.
+        private float GetAverageHR_ByProbing()
         {
-            double sum = 0;
-            int count = 0;
-
-            for (int i = startIndex; i < startIndex + maxScan; i++)
-            {
-                try
-                {
-                    float v = dataManager._hRHandler.GetHRData(i);
-                    if (float.IsNaN(v) || float.IsInfinity(v)) continue;
-                    if (v == 0f || v < 30f || v > 230f) continue;
-                    sum += v;
-                    count++;
-                }
-                catch (IndexOutOfRangeException)
-                {
-                    break;
-                }
-                catch (ArgumentOutOfRangeException)
-                {
-                    break;
-                }
-            }
-
-            return count == 0 ? 0f : (float)(sum / count);
+            return dataManager._hRHandler.GetAverageHR();
         }
 
         private async void RestMedicalAnalysisForm_Shown(object sender, EventArgs e)

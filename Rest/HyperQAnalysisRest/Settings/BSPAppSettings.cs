@@ -17,6 +17,7 @@ namespace HyperQAnalysisRest.Settings
 			public const float HQ_RAZThreshold = 8f;
 			public const float HQ_Borderline = 5f;
 			public const bool HQ_ColorCurves = true;
+			public const bool HQ_AgeThreshold = true;
 			public const bool UseCustomICMI = false;
 			public const float MaxPeakRatio = 3f;
 			public const int HQ_MinPosLeads = 4;
@@ -39,6 +40,9 @@ namespace HyperQAnalysisRest.Settings
 		public static float HQ_RAZThreshold;
 		public static float HQ_Borderline;
 		public static bool HQ_ColorCurves;
+		// HQ_AGE_THRESHOLD: 1 (default) = the 一级关注 threshold follows the patient's age (the original
+		// analyzer's curve, LeadConcerns.PrimaryThreshold); 0 = HQ_RAZ_THRESHOLD for every age.
+		public static bool HQ_AgeThreshold;
 		public static bool UseCustomICMI;
 		public static float MaxPeakRatio;
 		public static int HQ_MinPosLeads;
@@ -625,6 +629,10 @@ namespace HyperQAnalysisRest.Settings
 							{
 								HQ_Borderline = float.Parse(settingValue);
 							}
+							else if (settingName.ToUpper().Equals("HQ_AGE_THRESHOLD"))
+							{
+								HQ_AgeThreshold = settingValue.Trim() != "0" && !settingValue.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
+							}
 							else if (settingName.ToUpper().Equals("HQ_COLOR_CURVES"))
 							{
 								HQ_ColorCurves = settingValue.Trim() != "0" && !settingValue.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
@@ -727,6 +735,7 @@ namespace HyperQAnalysisRest.Settings
 			HQ_RAZThreshold = 8f;
 			HQ_Borderline = 5f;
 			HQ_ColorCurves = true;
+			HQ_AgeThreshold = true;
 			UseCustomICMI = false;
 			MaxPeakRatio = 3f;
 			HQ_MinPosLeads = 4;

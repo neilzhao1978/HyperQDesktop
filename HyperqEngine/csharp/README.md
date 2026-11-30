@@ -11,6 +11,8 @@ HyperqAnalyze.exe A.XML a_bsp
   Schiller rest recording (metadata `*.xml` with the same-name `*.ful` beside it).
 - **Output:** the `_bsp` in the original format. Rest: UTF-8 with BOM, one attribute per line. Stress:
   attributes on one line, no BOM. CRLF, no newline at the end.
+  Since 2026-11-29 the Rest `_bsp` also has `HRTrends` (after `RestHQDatas`, as the Stress one: one heart rate per
+  10 s block, capacity 360), because the Rest analyzer now saves its HR trend; a Rest `_bsp` written before has none.
 - **Settings:** the Python tool's defaults (`..\analyze\config.py`). Rest: threshold 8, at least 4 positive
   leads, MaxQRS 200. Stress: OnSet −100, OffSet 20, MaxQRS 119, relative / absolute drop 50 / 1, at least 3
   positive and 9 valid leads. Power line 50 Hz.
@@ -18,6 +20,8 @@ HyperqAnalyze.exe A.XML a_bsp
   before 2026-11-16). The output is byte-identical for every N (see Threads below).
 - **Options**, for comparing with `_bsp` files written under other site settings:
   - `--set Name=Value` changes a `RestTestHistory` / `StressTestHistory` value, for example `--set MaxQRS=110`.
+    `--set HQ_AGE_THRESHOLD=0` gives the Rest analyzer's fixed 一级关注 threshold (default 1: the age curve, 15 below
+    50 years, `HQ_RAZ_THRESHOLD` from 51; 2026-11-26).
     It is written to the history and sent to the engine parameter it feeds, as the analyzers'
     `BSPAppSettings.SetPropertyToEngine` does (Rest: `RazThreshlod`, `maxQRS`, `PowerLine` → `Param.RazThreshold`,
     `MaxQrsWidth`, `PowerLineFreq`; Stress: `OnSet`, `OffSet`, `MaxQRS`, `RelReduction`, `AbsReduction`,

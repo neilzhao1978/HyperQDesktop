@@ -479,53 +479,11 @@ namespace HyperQAnalysisRest
 			}
 		}
 
-		// Logged once per run: the age curve could not be computed and the plain threshold was used.
-		private static bool _thresholdFallbackLogged;
-
-		private float TryGetParam(int key, int defaultVal)
-		{
-			try
-			{
-				// The managed engine answers NaN, not an exception, for a parameter its current
-				// table lacks (the Stress table has no 220-222): use the default then as well.
-				float value = HyperQEngineAdaptor.GetInstance().GetParam(key);
-				if (float.IsNaN(value) || float.IsInfinity(value))
-				{
-					LogThresholdFallback("engine parameter " + key + " is " + value + ", using " + defaultVal);
-					return defaultVal;
-				}
-				return value;
-			}
-			catch
-			{
-				return defaultVal;
-			}
-		}
-
+		// The lead-status threshold for this patient: LeadThreshold.LeadStatus (the age
+		// curve when HQ_AGE_THRESHOLD is on, else the plain threshold as since 2026-08-16).
 		private float GetNewThreshold(float razThreshold)
 		{
-			float steepness = TryGetParam(222, 10);
-			float highThreshlod = TryGetParam(221, 12);
-			float transitonAga = 1; // TryGetParam(220, 45);
-			int patientAge = TestManager.GetInstance().GetPatientAge();
-			float threshold = Math.Max(highThreshlod - (highThreshlod - razThreshold) / (1f + (float)Math.Exp(steepness * (transitonAga - (float)patientAge))), razThreshold);
-			// Math.Max passes a NaN through, and "rel >= NaN" is false for every lead, which made
-			// every 一级关注 lead a 二级关注 one (orange, never red) on a reopened test.
-			if (float.IsNaN(threshold) || float.IsInfinity(threshold))
-			{
-				LogThresholdFallback("age-adjusted threshold is " + threshold + ", using HQ_RAZ_THRESHOLD " + razThreshold);
-				return razThreshold;
-			}
-			return threshold;
-		}
-
-		private static void LogThresholdFallback(string message)
-		{
-			if (!_thresholdFallbackLogged)
-			{
-				_thresholdFallbackLogged = true;
-				_log.Warn("Lead threshold: " + message + " (logged once)");
-			}
+			return LeadThreshold.LeadStatus(razThreshold);
 		}
 
 		public LEAD_STATUS GetLeadStatus(int lead)

@@ -10,8 +10,9 @@ namespace HyperQAnalysisRest
 	// The leads the print form lists as 一级关注, 二级关注 and 噪声导联, for the main window's
 	// 检查结果 line as well. The print form (RestMedicalAnalysisForm) asks the same rules here,
 	// so the two never disagree.
-	//   一级关注  HFMI (the lead's RAZ, rounded to 2 places) >= HQ_RAZThreshold
-	//   二级关注  HQ_Borderline <= HFMI < HQ_RAZThreshold
+	//   一级关注  HFMI (the lead's RAZ, rounded to 2 places) >= LeadThreshold.Primary
+	//             (HQ_RAZThreshold, or the age curve with HQ_AGE_THRESHOLD on, the default)
+	//   二级关注  HQ_Borderline <= HFMI < LeadThreshold.Primary
 	//   噪声导联  the engine gave the lead no noise value (NaN)
 	public static class LeadConcerns
 	{
@@ -25,12 +26,12 @@ namespace HyperQAnalysisRest
 
 		public static bool IsPrimary(float hfmi)
 		{
-			return hfmi >= BSPAppSettings.HQ_RAZThreshold;
+			return hfmi >= LeadThreshold.Primary;
 		}
 
 		public static bool IsSecondary(float hfmi)
 		{
-			return hfmi >= BSPAppSettings.HQ_Borderline && hfmi < BSPAppSettings.HQ_RAZThreshold;
+			return hfmi >= BSPAppSettings.HQ_Borderline && hfmi < LeadThreshold.Primary;
 		}
 
 		public static List<string> PrimaryLeads()

@@ -206,10 +206,12 @@ public class RestExcelReportExporter : IRestReportWriter
     // The templates caption the 一级关注 / 二级关注 rows with fixed ranges,
     // "（高频形态指数≥8%）" and "(高频形态指数5～8%)". The leads in those rows follow
     // HQ_RAZ_THRESHOLD and HQ_BORDERLINE (LeadConcerns), so the caption is rewritten with
-    // the values in use; with the defaults (8, 5) it stays as the template has it.
+    // the values in use; with the defaults (8, 5) it stays as the template has it. With
+    // HQ_AGE_THRESHOLD on, the threshold is this patient's (LeadThreshold.Primary: 15 under
+    // 50 years), so a young patient's report says ≥15% / 5～15%.
     private static void WriteConcernRange(ExcelWorksheet ws, int row)
     {
-        string threshold = HyperQAnalysisRest.Settings.BSPAppSettings.HQ_RAZThreshold.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        string threshold = HyperQAnalysisRest.LeadThreshold.Primary.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         string borderline = HyperQAnalysisRest.Settings.BSPAppSettings.HQ_Borderline.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         foreach (ExcelCell cell in ws.Rows[row - 1].AllocatedCells)
         {

@@ -50,6 +50,10 @@ REST_FIELDS: Tuple[FieldSpec, ...] = HEADER_FIELDS + (
     FieldSpec("RestHQData.ICMIMinNoiseIndx", "engine", "ICMIDiag.GetLead：选中段号（单平均为 0），无段通过为初值 −1"),
     FieldSpec("RestHQData.ICMIClassType", "app", "HQHandler.Save：rel ≥ GetNewThreshold(HQ_RAZ_THRESHOLD) → 1；≥ HQ_Borderline → 2"),
     FieldSpec("RestHQData.ICMIDiagCode", "engine", "HyperQEngineAdaptor.GetICMIDiagnosis → ICMIDiag.GetDiag"),
+    # 2026-11-29 起静息 _bsp 也写 HRTrend；此前的原软件 _bsp 没有这三项
+    FieldSpec("HRTrend.NumOfSamples", "app", "HRHandler._numVals：从 1 起每块 +1"),
+    FieldSpec("HRTrend.ValData", "engine", "HRHandler.AddData：SegmentData.GetHRVal（ES_INVALID_HR = 0 → NaN）"),
+    FieldSpec("HRTrend.NoisyData", "engine", "HRHandler.AddData：SegmentData.GetNoisyHRVal"),
     FieldSpec("LongAveECGData.Segment", "app", "HQHandler 从不赋值 → 默认 0"),
     FieldSpec("LongAveECGData.Data", "engine", "BspAlgorithm.FillDataStructure：SegmentLeadData+4000（375 点 × 12），最后一次填充"),
     FieldSpec("LeadResult.Name", "app", "LeadResultHandler.LEAD_NAMES"),

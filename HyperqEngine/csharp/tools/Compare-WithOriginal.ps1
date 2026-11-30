@@ -139,6 +139,11 @@ foreach ($cfg in $configs) {
             }
             $o = @()
             foreach ($key in $map.Keys) { if ($p.ContainsKey($key) -and $p[$key] -ne '') { $o += @('--set', "$($map[$key])=$($p[$key])") } }
+            if ($k -eq 'Rest' -and $p.ContainsKey('HQ_AGE_THRESHOLD') -and $p['HQ_AGE_THRESHOLD'] -ne '') {
+                # BSPAppSettings: on unless "0" or "false"; HyperqAnalyze takes it as 1 / 0
+                $age = $(if ($p['HQ_AGE_THRESHOLD'].Trim() -eq '0' -or $p['HQ_AGE_THRESHOLD'].Trim() -ieq 'false') { 0 } else { 1 })
+                $o += @('--set', "HQ_AGE_THRESHOLD=$age")
+            }
             if ($k -eq 'Stress') {
                 if ($p.ContainsKey('HQ_REL_REDUCTION')) { $o += @('--set', "RelReductionThr=$($p['HQ_REL_REDUCTION'])") }
                 if ($p.ContainsKey('HQ_ABS_REDUCTION')) { $o += @('--set', "AbsReductionThr=$($p['HQ_ABS_REDUCTION'])") }

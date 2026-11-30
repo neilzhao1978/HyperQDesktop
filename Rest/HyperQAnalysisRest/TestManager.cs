@@ -192,7 +192,7 @@ namespace HyperQAnalysisRest
 						restTestHistorys = new List<RestTestHistory>();
 						restTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(0));
 					}
-					StoreTests.Save(_testInfo, _patientInfo, hQHandler.RestHQDataObj, hQHandler.LongAveECGDataObj, patientMetaFile, restTestHistorys, DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
+					StoreTests.Save(_testInfo, _patientInfo, hQHandler.RestHQDataObj, DataManager.GetInstance()._hRHandler.HRTrend, hQHandler.LongAveECGDataObj, patientMetaFile, restTestHistorys, DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
 					Cursor previousCursor = Cursor.Current;
 					Cursor.Current = Cursors.WaitCursor;
 					if (BSPLicense.IsHaspConnected())
@@ -261,7 +261,7 @@ namespace HyperQAnalysisRest
 						restTestHistorys = new List<RestTestHistory>();
 						restTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(0));
 					}
-					StoreTests.Save(_testInfo, _patientInfo, hQHandler.RestHQDataObj, hQHandler.LongAveECGDataObj, patientMetaFile, restTestHistorys, DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
+					StoreTests.Save(_testInfo, _patientInfo, hQHandler.RestHQDataObj, DataManager.GetInstance()._hRHandler.HRTrend, hQHandler.LongAveECGDataObj, patientMetaFile, restTestHistorys, DataManager.GetInstance().LeadResults.GetLeadResultObj(), out bspFile);
 				}
 				else
 				{
@@ -284,14 +284,14 @@ namespace HyperQAnalysisRest
 			bool parsed = ((!EdanMetaData.IsEdanFile(filePath)) ? new TestMetaData(filePath, ref testInfo, ref patientInfo, ref clinicInfo).Parse(bSavedTest: false) : new EdanMetaData(filePath, ref testInfo, ref patientInfo, ref clinicInfo).Parse());
 			if (parsed)
 			{
-				StoreTests.Load(patientDatFile, out _testInfo, out _patientInfo, out var restHQData, out var longAveECGData, out var restTestHistorys, out var leadResults);
+				StoreTests.Load(patientDatFile, out _testInfo, out _patientInfo, out var restHQData, out var hrTrend, out var longAveECGData, out var restTestHistorys, out var leadResults);
 				_patientInfo.FirstName = patientInfo.FirstName;
 				_patientInfo.LastName = patientInfo.LastName;
 				_patientInfo.BirthDate = patientInfo.BirthDate;
 				_patientInfo.IsMale = patientInfo.IsMale;
 				_patientInfo.Weight = patientInfo.Weight;
 				_patientInfo.Height = patientInfo.Height;
-				StoreTests.Save(_testInfo, _patientInfo, restHQData, longAveECGData, patientDatFile, restTestHistorys, leadResults, out var _);
+				StoreTests.Save(_testInfo, _patientInfo, restHQData, hrTrend, longAveECGData, patientDatFile, restTestHistorys, leadResults, out var _);
 			}
 		}
 
@@ -307,7 +307,7 @@ namespace HyperQAnalysisRest
 		{
 			SetCurrentTestFile(patientDatFile);
 			DataManager.GetInstance().Init();
-			StoreTests.Load(patientDatFile, out _testInfo, out _patientInfo, out var restHQData, out var longAveECGData, out var restTestHistorys, out var leadResults);
+			StoreTests.Load(patientDatFile, out _testInfo, out _patientInfo, out var restHQData, out var hrTrend, out var longAveECGData, out var restTestHistorys, out var leadResults);
 			if (restTestHistory == null && saveHistory)
 			{
 				if (restTestHistorys.Count == 0)
@@ -315,10 +315,16 @@ namespace HyperQAnalysisRest
 					restTestHistorys.Add(BSPAppSettings.GetEmptyHistorySetting(1, _testInfo.Created));
 				}
 				restTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(restTestHistorys[restTestHistorys.Count - 1].Index + 1));
-				StoreTests.Save(_testInfo, _patientInfo, restHQData, longAveECGData, patientDatFile, restTestHistorys, leadResults, out var _);
+				StoreTests.Save(_testInfo, _patientInfo, restHQData, hrTrend, longAveECGData, patientDatFile, restTestHistorys, leadResults, out var _);
 			}
 			int[] qrs = new int[2] { _testInfo.QRSPos1, _testInfo.QRSPos2 };
 			DataManager.GetInstance().Load(ref restHQData, ref longAveECGData, qrs, restTestHistory, bStartTime, ref leadResults);
+			// The heart rate trend of the analysis (none in a _bsp written before 2026-11-29: the
+			// handler then stays empty, as Init left it).
+			if (hrTrend != null && hrTrend.ValData != null && hrTrend.NoisyData != null)
+			{
+				DataManager.GetInstance()._hRHandler.HRTrend = hrTrend;
+			}
 #if !HEADLESS
 			StartEnsLookup();
 #endif

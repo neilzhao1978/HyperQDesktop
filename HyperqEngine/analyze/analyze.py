@@ -120,17 +120,21 @@ def analyze(path: str, now: Optional[dt.datetime] = None) -> BspDocument:
 def _rest(src, meta: TestMeta, now: dt.datetime) -> BspDocument:
     from pyhq.bsp.header import header_fields
     gen = {**header_fields(meta),
-           **generate_rest(src.data, src.energy_factor, meta.age, config.REST_HISTORY["RazThreshlod"])}
+           **generate_rest(src.data, src.energy_factor, meta.age, config.REST_HISTORY["RazThreshlod"],
+                           age_threshold=config.REST_AGE_THRESHOLD)}
     hq = DataObject("RestHQData", common_elems(now, now) + [
         _array(gen, "RestHQData.ECGHFData"), _array(gen, "RestHQData.EnvelopeData"), _array(gen, "RestHQData.RAZData"),
         _scalar(gen, "RestHQData.NumOfSamples", "INTEGER"),
         _array(gen, "RestHQData.ICMIRelData"), _array(gen, "RestHQData.ICMIAbsData"), _array(gen, "RestHQData.ICMINoiseData"),
         _array(gen, "RestHQData.ICMIMinNoiseIndx"), _array(gen, "RestHQData.ICMIClassType"),
         _scalar(gen, "RestHQData.ICMIDiagCode", "INTEGER")])
+    hr = DataObject("HRTrend", common_elems(now, now) + [
+        _scalar(gen, "HRTrend.NumOfSamples", "INTEGER"), _array(gen, "HRTrend.ValData"), _array(gen, "HRTrend.NoisyData")])
     return BspDocument("Rest", [
         ("AnalysisTestInfo", [analysis_test_info(meta, gen, meta.start_time, now, None)]),   # Rest：Created = StartTime
         ("PatientInfo", [patient_info(meta, now)]),
         ("RestHQData", [hq]),
+        ("HRTrend", [hr]),                                      # 2026-11-29 起，紧跟 RestHQData（StoreTests.Save）
         ("LongAveECGData", [long_ave(gen, now)]),
         ("RestTestHistory", [history("RestTestHistory", config.REST_HISTORY, REST_HISTORY_TYPES, now)]),
         ("LeadResult", lead_results(gen, ["RAZ"], now)),

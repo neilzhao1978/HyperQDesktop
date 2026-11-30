@@ -101,6 +101,36 @@ namespace HyperQAnalysisRest
 			return _hrTrend.NoisyData;
 		}
 
+		// A block's heart rate outside this range is taken as a detection error.
+		private const float MIN_VALID_HR = 30f;
+		private const float MAX_VALID_HR = 230f;
+
+		// The test's heart rate: the mean of the analyzed blocks' heart rates (one per 10 s
+		// block), leaving out blocks without one (NaN: noisy, no beats) and implausible values.
+		// 0 when there is none, e.g. a _bsp written before 2026-11-29 that has no HR trend.
+		// Shown as 心率 on the main window and as 静息心率 in the print form.
+		public float GetAverageHR()
+		{
+			if (_hrTrend?.ValData == null)
+			{
+				return 0f;
+			}
+			double sum = 0.0;
+			int count = 0;
+			int length = Math.Min(_numVals, _hrTrend.ValData.Length);
+			for (int i = 0; i < length; i++)
+			{
+				float hrValue = _hrTrend.ValData[i];
+				if (float.IsNaN(hrValue) || float.IsInfinity(hrValue) || hrValue < MIN_VALID_HR || hrValue > MAX_VALID_HR)
+				{
+					continue;
+				}
+				sum += hrValue;
+				count++;
+			}
+			return (count == 0) ? 0f : (float)(sum / count);
+		}
+
 		public int GetAlgTargetHR()
 		{
 			int patientAge = TestManager.GetInstance().GetPatientAge();

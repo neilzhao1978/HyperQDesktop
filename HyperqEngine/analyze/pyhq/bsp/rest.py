@@ -18,6 +18,7 @@ from pyhq.bsp.fields import LEAD_TAGS, Generated
 from pyhq.bsp.numfmt import g7, round2, tokens
 from pyhq.exact.icmi import LeadResult, build_avg_signal, calc_lead, constants_from_dump, get_diag
 from pyhq.exact.pipeline import Engine, load_fields
+from pyhq.bsp.stress import MAX_DATA_LEN, invalid_hr_to_nan, pad_nan
 
 NUM_LEADS = 12
 HF_DATA_LEN = 500              # HQHandler.HF_DATA_LEN
@@ -25,6 +26,8 @@ LONG_AVE_LEN = 375             # BSPAppSettings.LONG_AVE_LEN
 REST_ANALYSIS_COUNT = 6        # HQHandler._REST_ANALYSIS_COUNT
 HQ_RAZ_THRESHOLD = 8.0         # 部署版 bsp.properties：HQ_RAZ_THRESHOLD 8
 HQ_BORDERLINE = 5.0            # BSPAppSettings.HQ_Borderline 缺省
+HQ_AGE_THRESHOLD = True        # bsp.properties：HQ_AGE_THRESHOLD 1（缺省，2026-11-26 起）：一级关注阈值随年龄调整
+FIXED_AGE_CENTRE = 1.0         # HQ_AGE_THRESHOLD 0：2026-08-16 至 2026-11-25 的写法（反编译原文 `num3 = 1`）
 
 
 # ---------------------------------------------------------------------------
@@ -56,6 +59,16 @@ class RestBlocks:
     long_ave: List[List[float]]                   # [导联] 最后一次 FillDataStructure 的长平均
     num_of_samples: int
     n_blocks: int = 0
+    hr: List[float] = field(default_factory=list)          # 每块 SegmentData.GetHRVal（无段输出为 0）
+    noisy_hr: List[float] = field(default_factory=list)    # 每块 GetNoisyHRVal
+
+
+def hr_capacity(n_blocks: int) -> int:
+    """HRHandler 的 HRTrend 容量：MAX_DATA_LEN（360 块），块数超出时像 AddData 那样翻倍。"""
+    cap = MAX_DATA_LEN
+    while cap < n_blocks:
+        cap *= 2
+    return cap
 
 
 def run_blocks(eng: Engine, data, beat: int) -> RestBlocks:
@@ -64,6 +77,8 @@ def run_blocks(eng: Engine, data, beat: int) -> RestBlocks:
     counter = SampleCounter()
     for out in eng.run(data):
         blk.n_blocks += 1
+        blk.hr.append(out.get("hr", 0.0))
+        blk.noisy_hr.append(out.get("noisy_hr", 0.0))
         for l in range(NUM_LEADS):
             if "segs" in out:
                 seg = out["segs"][l]
@@ -103,10 +118,13 @@ def icmi_buffers(r: LeadResult, env_start: int, env_len: int):
 # 3. 应用层换算
 # ---------------------------------------------------------------------------
 
-def new_threshold(raz_thr: float, age: int, F: Dict[int, float]) -> float:
-    """HQHandler.GetNewThreshold：全 float 运算；`num3 = 1` 是反编译原文。"""
+def new_threshold(raz_thr: float, age: int, F: Dict[int, float], age_threshold: bool = HQ_AGE_THRESHOLD) -> float:
+    """HQHandler.GetNewThreshold（现为 LeadThreshold.LeadStatus）：全 float 运算。
+
+    age_threshold（HQ_AGE_THRESHOLD）：中心年龄取 F220（50 岁），即原软件出厂时的曲线：50 岁以下约 15，51 岁起为
+    HQ_RAZ_THRESHOLD；关闭时中心年龄为 1（2026-08-16 至 2026-11-25 的写法），2 岁起即为 HQ_RAZ_THRESHOLD。"""
     f = np.float32
-    num, num2, num3 = f(F[222]), f(F[221]), f(1.0)
+    num, num2, num3 = f(F[222]), f(F[221]), f(F[220]) if age_threshold else f(FIXED_AGE_CENTRE)
     rt = f(raz_thr)
     e = f(math.exp(float(num * (num3 - f(age)))))
     return float(max(f(num2 - (num2 - rt) / (f(1.0) + e)), rt))
@@ -129,7 +147,8 @@ def set_roi(qrs: Tuple[int, int], F: Dict[int, float]) -> Tuple[int, int]:
 
 
 def generate_rest(data, energy_factor: float, age: int, raz_thr: float = HQ_RAZ_THRESHOLD,
-                  borderline: float = HQ_BORDERLINE, edit_qrs: Optional[Tuple[int, int]] = None) -> Generated:
+                  borderline: float = HQ_BORDERLINE, edit_qrs: Optional[Tuple[int, int]] = None,
+                  age_threshold: bool = HQ_AGE_THRESHOLD) -> Generated:
     """data：引擎 12 导输入（pyhq.bsp.source）；energy_factor：引擎 F4（Edan 0.1575、Schiller 1）。
 
     edit_qrs：医生在界面上改过的 QRS（相对值）。原软件改完后从文件重新完整分析（HyperQWin.reCalcBspFile），
@@ -159,7 +178,7 @@ def generate_rest(data, energy_factor: float, age: int, raz_thr: float = HQ_RAZ_
         min_noise.append(str(mn))
 
     rels = [r.rel_pct for r in res]
-    thr = new_threshold(raz_thr, age, F)
+    thr = new_threshold(raz_thr, age, F, age_threshold)
     gen: Generated = {
         "AnalysisTestInfo.QRSPos1": [str(qrs[0])],
         "AnalysisTestInfo.QRSPos2": [str(qrs[1])],
@@ -173,6 +192,10 @@ def generate_rest(data, energy_factor: float, age: int, raz_thr: float = HQ_RAZ_
         "RestHQData.ICMIMinNoiseIndx": min_noise,
         "RestHQData.ICMIClassType": [str(class_type(v, thr, borderline)) for v in rels],
         "RestHQData.ICMIDiagCode": [str(get_diag(rels, roi, age, F))],
+        # HRTrend：静息分析程序 2026-11-29 起写入，与运动相同（HRHandler）：每块一个心率，样本数从 1 起每块 +1
+        "HRTrend.NumOfSamples": [str(blk.n_blocks + 1)],
+        "HRTrend.ValData": tokens(pad_nan([invalid_hr_to_nan(v) for v in blk.hr], hr_capacity(blk.n_blocks))),
+        "HRTrend.NoisyData": tokens(pad_nan([invalid_hr_to_nan(v) for v in blk.noisy_hr], hr_capacity(blk.n_blocks))),
         "LongAveECGData.Segment": ["0"],
         "LongAveECGData.Data": tokens(v for lead in blk.long_ave for v in lead),
         "LeadResult.Name": list(LEAD_TAGS),
