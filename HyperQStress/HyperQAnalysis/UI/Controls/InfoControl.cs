@@ -138,15 +138,11 @@ namespace HyperQAnalysis.UI.Controls
 			}
 		}
 
-		// Set before LeadFindings: the line is red when it lists a 阳性导联 (2026-12-02), else
-		// black. Before, it took the HyperQ conclusion's colour, red only for a positive test.
-		public bool HasPositiveLeads { get; set; }
-
 		private void UpdateResultSummary()
 		{
 			string text = leadFindings.Replace("\r", " ").Replace("\n", " ").Trim();
 			resultSummary.Text = text;
-			resultSummary.ForeColor = HasPositiveLeads ? Color.Red : Color.Black;
+			resultSummary.ForeColor = Result.ResultColor;
 			valueToolTip.SetToolTip(resultSummary, text);
 		}
 
@@ -166,7 +162,6 @@ namespace HyperQAnalysis.UI.Controls
 		{
 			PatientName = PatientId = DisplayName = ExaminationTime = string.Empty;
 			leadFindings = string.Empty;
-			HasPositiveLeads = false;
 			Info.InitLabels();
 			Result.InitLabels();
 			UpdateResultSummary();

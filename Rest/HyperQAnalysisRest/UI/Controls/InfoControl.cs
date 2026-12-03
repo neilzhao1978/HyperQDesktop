@@ -126,9 +126,7 @@ namespace HyperQAnalysis.UI.Controls
 			string text = concerns.Length > 0 ? concerns : Result.HQResult;
 			text = text.Replace("\r", " ").Replace("\n", " ").Trim();
 			resultSummary.Text = text;
-			// Red when the line lists a 一级关注 lead (2026-12-02), else black; the summary's own
-			// colour only for the HQResult text shown when there are no lead results.
-			resultSummary.ForeColor = concerns.Length > 0 ? (LeadConcerns.PrimaryLeads().Count > 0 ? Color.Red : Color.Black) : Result.ResultColor;
+			resultSummary.ForeColor = Result.ResultColor;
 			valueToolTip.SetToolTip(resultSummary, text);
 		}
 

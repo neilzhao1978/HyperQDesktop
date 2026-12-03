@@ -449,7 +449,7 @@ The analyzers' dialogs used to be skinned: borderless windows drawn from stretch
 
 **Rest lead concerns (2026-10-28):** Rest's 检查结果 line also lists the print form's 一级关注 / 二级关注 / 噪声导联, from one shared rule in `RestHyperQAnalysisResteadconcerns.cs`. details are in `restclaude.md`.
 
-**检查结果 = leads only (2026-11-15, both analyzers):** the main window's 检查结果 line, and so the printed summary page, no longer shows the HyperQ conclusion (HyperQ重大变化 …). One layout in both, every part always shown, 无 when empty: Stress `阳性导联：…    临界导联：…    噪声导联：…`, Rest `一级关注：…    二级关注：…    噪声导联：…`. Details in each analyzer's CLAUDE.md. **Colour (2026-12-02):** the line is red when it lists at least one 阳性导联 (Stress, `HQGUIHandler.HasPositiveLeads` → `InfoControl.HasPositiveLeads`) or 一级关注 lead (Rest, `LeadConcerns.PrimaryLeads`), else black; before, it took the HyperQ conclusion's colour, red only for a positive test. The summary page copies it.
+**检查结果 = leads only (2026-11-15, both analyzers):** the main window's 检查结果 line, and so the printed summary page, no longer shows the HyperQ conclusion (HyperQ重大变化 …). One layout in both, every part always shown, 无 when empty: Stress `阳性导联：…    临界导联：…    噪声导联：…`, Rest `一级关注：…    二级关注：…    噪声导联：…`. Details in each analyzer's CLAUDE.md.
 
 **Required 48小时内用药 (2026-10-28):** in both print forms the 48小时内用药 caption has a red `*`, and a red reminder (请选择是或否 / 请填写药物名称) stays beside the choice until 打印 and 保存PDF become available.
 
