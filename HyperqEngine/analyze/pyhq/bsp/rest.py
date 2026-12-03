@@ -121,11 +121,14 @@ def icmi_buffers(r: LeadResult, env_start: int, env_len: int):
 def new_threshold(raz_thr: float, age: int, F: Dict[int, float], age_threshold: bool = HQ_AGE_THRESHOLD) -> float:
     """HQHandler.GetNewThreshold（现为 LeadThreshold.LeadStatus）：全 float 运算。
 
-    age_threshold（HQ_AGE_THRESHOLD）：中心年龄取 F220（50 岁），即原软件出厂时的曲线：50 岁以下约 15，51 岁起为
-    HQ_RAZ_THRESHOLD；关闭时中心年龄为 1（2026-08-16 至 2026-11-25 的写法），2 岁起即为 HQ_RAZ_THRESHOLD。"""
+    age_threshold（HQ_AGE_THRESHOLD）：共识标准的阶梯：F220（50 岁）以下取 F221（15），50 岁起为 HQ_RAZ_THRESHOLD，
+    且不低于 HQ_RAZ_THRESHOLD（2026-12-03 前为原软件的曲线，恰好 50 岁时为 11.5）；关闭时为中心年龄 1 的曲线
+    （2026-08-16 至 2026-11-25 的写法），2 岁起即为 HQ_RAZ_THRESHOLD。"""
     f = np.float32
-    num, num2, num3 = f(F[222]), f(F[221]), f(F[220]) if age_threshold else f(FIXED_AGE_CENTRE)
     rt = f(raz_thr)
+    if age_threshold:
+        return float(max(f(F[221]), rt)) if f(age) < f(F[220]) else float(rt)
+    num, num2, num3 = f(F[222]), f(F[221]), f(FIXED_AGE_CENTRE)
     e = f(math.exp(float(num * (num3 - f(age)))))
     return float(max(f(num2 - (num2 - rt) / (f(1.0) + e)), rt))
 

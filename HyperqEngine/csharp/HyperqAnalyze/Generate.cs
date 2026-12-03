@@ -36,16 +36,21 @@ namespace HyperqEngine
         private const double FixedAgeCentre = 1.0;              // NewThreshold's centre with HQ_AGE_THRESHOLD off
 
         /// <summary>
-        /// The age-corrected RAZ threshold for ICMIClassType: F221 for the young, falling to the RAZ threshold around
-        /// the centre age (Rest analyzer LeadThreshold.LeadStatus). ageThreshold (HQ_AGE_THRESHOLD, default on): the
-        /// centre is F220 (50 years), the original analyzer's curve, so 15 below 50 and the RAZ threshold from 51;
-        /// off: the centre is 1 year (the analyzer from 2026-08-16 to 2026-11-25), the RAZ threshold from age 2.
+        /// The age-corrected RAZ threshold for ICMIClassType (Rest analyzer LeadThreshold.LeadStatus).
+        /// ageThreshold (HQ_AGE_THRESHOLD, default on): the 共识标准 step, F221 (15) below F220 (50) years and the
+        /// RAZ threshold from 50 on, never below the RAZ threshold (until 2026-12-03 the original analyzer's curve,
+        /// 11.5 at exactly 50); off: the curve centred at 1 year (the analyzer from 2026-08-16 to 2026-11-25), the
+        /// RAZ threshold from age 2.
         /// </summary>
         private static double NewThreshold(double razThr, int age, bool ageThreshold, IDictionary<int, double> F)
         {
             double ageSlope = N.F(F[Param.RazAgeSlope]), youngThreshold = N.F(F[Param.RazYoungThreshold]);
-            double ageOffset = ageThreshold ? N.F(F[Param.RazAgeCenter]) : FixedAgeCentre;
             double razThreshold = N.F(razThr);
+            if (ageThreshold)
+            {
+                return N.F(age) < N.F(F[Param.RazAgeCenter]) ? Math.Max(youngThreshold, razThreshold) : razThreshold;
+            }
+            double ageOffset = FixedAgeCentre;
             double expTerm = N.F(N.Exp(N.F(ageSlope * N.F(ageOffset - N.F(age)))));
             double threshold = N.F(youngThreshold - N.F(N.F(youngThreshold - razThreshold) / N.F(1.0 + expTerm)));
             return Math.Max(threshold, razThreshold);

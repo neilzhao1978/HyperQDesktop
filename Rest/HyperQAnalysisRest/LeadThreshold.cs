@@ -7,13 +7,13 @@ namespace HyperQAnalysisRest
 {
 	// The 一级关注 (positive lead) threshold for the open test's patient.
 	//
-	// HQ_AGE_THRESHOLD 1 (default): the original analyzer's age curve, as HQHandler.GetNewThreshold
-	// shipped and as the engine's own ICMIDiag.GetDiag still computes it, with the Rest engine
-	// table's parameters:
-	//   threshold = max(young - (young - HQ_RAZ_THRESHOLD) / (1 + e^(steepness * (centre - age))), HQ_RAZ_THRESHOLD)
-	//   young = F221 (15), centre = F220 (50 years), steepness = F222 (10)
-	// The curve is steep, so in practice it is a step: 15 up to 49 years, 11.5 at 50, the
-	// HQ_RAZ_THRESHOLD (8) from 51. An unknown age (no birth date) counts as old.
+	// HQ_AGE_THRESHOLD 1 (default): the 共识标准, a step with the Rest engine table's parameters:
+	// F221 (15) below F220 (50) years, HQ_RAZ_THRESHOLD (8) from 50 on (never below HQ_RAZ_THRESHOLD).
+	// Until 2026-12-03 it was the original analyzer's curve (HQHandler.GetNewThreshold as shipped,
+	// the engine's own ICMIDiag.GetDiag),
+	//   max(young - (young - HQ_RAZ_THRESHOLD) / (1 + e^(F222 (10) * (centre - age))), HQ_RAZ_THRESHOLD),
+	// which gave 11.5 at exactly 50 and differed from the step by under 0.001 at 49 and 51.
+	// An unknown age (no birth date) counts as old.
 	//
 	// HQ_AGE_THRESHOLD 0: the fixed thresholds used from 2026-08-16 (when the centre was
 	// hard-coded to 1 year) to 2026-11-26: HQ_RAZ_THRESHOLD for every patient older than 1.
@@ -53,16 +53,35 @@ namespace HyperQAnalysisRest
 				{
 					return BSPAppSettings.HQ_RAZThreshold;
 				}
-				return AgeCurve(BSPAppSettings.HQ_RAZThreshold, TryGetParam(PARAM_AGE_CENTRE, DEFAULT_AGE_CENTRE));
+				return AgeStep(BSPAppSettings.HQ_RAZThreshold);
 			}
 		}
+
+		// The age curve's parameters, for the print form's explanation of the standard (2026-12-03):
+		// the 一级关注 threshold below AgeCentre years (15) and the age it switches at (50).
+		public static float YoungThreshold => TryGetParam(PARAM_YOUNG_THRESHOLD, DEFAULT_YOUNG_THRESHOLD);
+
+		public static float AgeCentre => TryGetParam(PARAM_AGE_CENTRE, DEFAULT_AGE_CENTRE);
 
 		// The threshold behind HQHandler's lead status for a given base threshold (the current
 		// setting, or a history entry's). With HQ_AGE_THRESHOLD off: the curve centred at 1 year,
 		// exactly as HQHandler computed it from 2026-08-16.
 		public static float LeadStatus(float razThreshold)
 		{
-			return AgeCurve(razThreshold, BSPAppSettings.HQ_AgeThreshold ? TryGetParam(PARAM_AGE_CENTRE, DEFAULT_AGE_CENTRE) : FIXED_AGE_CENTRE);
+			return BSPAppSettings.HQ_AgeThreshold ? AgeStep(razThreshold) : AgeCurve(razThreshold, FIXED_AGE_CENTRE);
+		}
+
+		// 共识标准 (2026-12-03): F221 (15) below F220 (50) years, the base threshold from F220 on,
+		// so a 50-year-old is at 8 % like the standard says (the curve gave 11.5 at exactly 50).
+		// Never below the base threshold. An unknown age is huge (no birth date) and counts as old.
+		private static float AgeStep(float razThreshold)
+		{
+			int patientAge = TestManager.GetInstance().GetPatientAge();
+			if ((float)patientAge < AgeCentre)
+			{
+				return Math.Max(YoungThreshold, razThreshold);
+			}
+			return razThreshold;
 		}
 
 		private static float AgeCurve(float razThreshold, float ageCentre)
