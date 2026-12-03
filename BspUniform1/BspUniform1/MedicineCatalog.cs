@@ -23,8 +23,45 @@ namespace BspUniform1
         {
             "阿司匹林", "氯吡格雷", "替格瑞洛", "硝酸甘油", "单硝酸异山梨酯", "硝酸异山梨酯",
             "美托洛尔", "比索洛尔", "普萘洛尔", "地尔硫卓", "维拉帕米", "氨氯地平", "硝苯地平",
-            "地高辛", "曲美他嗪", "伊伐布雷定", "尼可地尔", "阿托伐他汀", "瑞舒伐他汀"
+            "地高辛", "曲美他嗪", "伊伐布雷定", "尼可地尔", "阿托伐他汀", "瑞舒伐他汀",
+            SeeOrders
         };
+
+        // Added to the standard list on 2026-12-03 (the standard user.db). An existing table gets
+        // it once, at the end (catalog_seed records that, so a site that deletes it keeps it gone).
+        private const string SeeOrders = "见医嘱";
+        private const string SeeOrdersSeed = "MEDICINE_SEE_ORDERS";
+
+        private static void AddSeeOrdersOnce(SQLiteConnection connection, SQLiteCommand cmd)
+        {
+            cmd.Parameters.Clear();
+            cmd.CommandText = "CREATE TABLE IF NOT EXISTS catalog_seed(NAME TEXT PRIMARY KEY)";
+            cmd.ExecuteNonQuery();
+            cmd.CommandText = "SELECT count(*) FROM catalog_seed WHERE NAME = @seed";
+            cmd.Parameters.AddWithValue("@seed", SeeOrdersSeed);
+            bool done = Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            cmd.Parameters.Clear();
+            if (done)
+            {
+                return;
+            }
+            using (SQLiteTransaction transaction = connection.BeginTransaction())
+            {
+                cmd.Transaction = transaction;
+                cmd.CommandText = "INSERT OR IGNORE INTO medicine(药品名称, 拼音首字母) VALUES (@name, @initials)";
+                cmd.Parameters.AddWithValue("@name", SeeOrders);
+                cmd.Parameters.AddWithValue("@initials", PinyinInitials.Of(SeeOrders));
+                int added = cmd.ExecuteNonQuery();
+                cmd.Parameters.Clear();
+                cmd.CommandText = "INSERT INTO catalog_seed(NAME) VALUES (@seed)";
+                cmd.Parameters.AddWithValue("@seed", SeeOrdersSeed);
+                cmd.ExecuteNonQuery();
+                cmd.Parameters.Clear();
+                transaction.Commit();
+                cmd.Transaction = null;
+                _log.Info("Medicine table: " + (added > 0 ? SeeOrders + " added" : SeeOrders + " already present"));
+            }
+        }
 
         internal sealed class Medicine
         {
@@ -47,6 +84,7 @@ namespace BspUniform1
                     cmd.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'medicine'";
                     if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
                     {
+                        AddSeeOrdersOnce(connection, cmd);
                         return;
                     }
                     using (SQLiteTransaction transaction = connection.BeginTransaction())
@@ -64,7 +102,10 @@ namespace BspUniform1
                             cmd.ExecuteNonQuery();
                         }
                         transaction.Commit();
+                        cmd.Transaction = null;
                     }
+                    // A new table already holds it; record that, so it is never added again.
+                    AddSeeOrdersOnce(connection, cmd);
                 }
                 _log.Info("Created the medicine table in " + databaseFile + " with " + DefaultMedicines.Length + " default medicines");
             }

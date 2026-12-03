@@ -55,7 +55,8 @@ namespace BspUniform1
                     cmd.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'suggestion'";
                     if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
                     {
-                        UpdateUneditedRestList(connection, cmd);
+                        UpdateUneditedList(connection, cmd, STRESS, DefaultStress, FormerDefaultStress);
+                        UpdateUneditedList(connection, cmd, REST, DefaultRest, Rest20261106, FormerDefaultRest);
                         AddEcgConclusionsOnce(connection, cmd);
                         return;
                     }
@@ -142,43 +143,84 @@ namespace BspUniform1
             "详情参见运动负荷检测报告相关页"
         };
 
-        // Replaces the Rest rows only when they are exactly the former shipped list, in its order.
-        // Anything a site has changed is its own list and stays.
-        private static void UpdateUneditedRestList(SQLiteConnection connection, SQLiteCommand cmd)
+        // Replaces a test type's suggestions (its ECG结论 rows aside) with the current shipped list
+        // only when they are exactly one of the lists shipped before, in that order. Anything a
+        // site has changed is its own list and stays. ECG结论 rows are kept, after the new list.
+        private static void UpdateUneditedList(SQLiteConnection connection, SQLiteCommand cmd, string testType, string[,] defaults, params string[][,] formerLists)
         {
+            cmd.Transaction = null;
+            cmd.Parameters.Clear();
             var rows = new List<string[]>();
-            cmd.CommandText = "SELECT TYPE, DESCRIPTION FROM suggestion WHERE TEST_TYPE = 'REST' ORDER BY SORT_ORDER, ID";
+            cmd.CommandText = "SELECT TYPE, DESCRIPTION FROM suggestion WHERE TEST_TYPE = @testType AND TYPE <> @ecg ORDER BY SORT_ORDER, ID";
+            cmd.Parameters.AddWithValue("@testType", testType);
+            cmd.Parameters.AddWithValue("@ecg", ECG_CONCLUSION_TYPE);
             using (SQLiteDataReader reader = cmd.ExecuteReader())
             {
                 while (reader.Read())
                 {
-                    rows.Add(new[] { reader.GetString(0), reader.GetString(1) });
+                    rows.Add(new[] { reader.IsDBNull(0) ? "" : reader.GetString(0), reader.GetString(1) });
                 }
             }
-            if (rows.Count != FormerDefaultRest.GetLength(0))
+            cmd.Parameters.Clear();
+            if (!formerLists.Any(former => SameList(rows, former)))
             {
                 return;
-            }
-            for (int i = 0; i < rows.Count; i++)
-            {
-                if (rows[i][0] != FormerDefaultRest[i, 0] || rows[i][1] != FormerDefaultRest[i, 1])
-                {
-                    return;
-                }
             }
 
             using (SQLiteTransaction transaction = connection.BeginTransaction())
             {
                 cmd.Transaction = transaction;
-                cmd.CommandText = "DELETE FROM suggestion WHERE TEST_TYPE = 'REST'";
+                cmd.CommandText = "DELETE FROM suggestion WHERE TEST_TYPE = @testType AND TYPE <> @ecg";
+                cmd.Parameters.AddWithValue("@testType", testType);
+                cmd.Parameters.AddWithValue("@ecg", ECG_CONCLUSION_TYPE);
                 cmd.ExecuteNonQuery();
-                for (int i = 0; i < DefaultRest.GetLength(0); i++)
+                int count = defaults.GetLength(0);
+                for (int i = 0; i < count; i++)
                 {
-                    Insert(cmd, new Suggestion { Type = DefaultRest[i, 0], Description = DefaultRest[i, 1], TestType = REST, SortOrder = i + 1 });
+                    Insert(cmd, new Suggestion { Type = defaults[i, 0], Description = defaults[i, 1], TestType = testType, SortOrder = i + 1 });
                 }
+                // The ECG结论 rows follow the list, in their own order.
+                var ecgIds = new List<long>();
+                cmd.Parameters.Clear();
+                cmd.CommandText = "SELECT ID FROM suggestion WHERE TEST_TYPE = @testType AND TYPE = @ecg ORDER BY SORT_ORDER, ID";
+                cmd.Parameters.AddWithValue("@testType", testType);
+                cmd.Parameters.AddWithValue("@ecg", ECG_CONCLUSION_TYPE);
+                using (SQLiteDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        ecgIds.Add(reader.GetInt64(0));
+                    }
+                }
+                cmd.CommandText = "UPDATE suggestion SET SORT_ORDER = @order WHERE ID = @id";
+                for (int i = 0; i < ecgIds.Count; i++)
+                {
+                    cmd.Parameters.Clear();
+                    cmd.Parameters.AddWithValue("@order", count + i + 1);
+                    cmd.Parameters.AddWithValue("@id", ecgIds[i]);
+                    cmd.ExecuteNonQuery();
+                }
+                cmd.Parameters.Clear();
                 transaction.Commit();
+                cmd.Transaction = null;
             }
-            _log.Info("Suggestion table: the unedited former Rest list was replaced by the current " + DefaultRest.GetLength(0) + " suggestions");
+            _log.Info("Suggestion table: the unedited former " + testType + " list was replaced by the current " + defaults.GetLength(0) + " suggestions");
+        }
+
+        private static bool SameList(List<string[]> rows, string[,] list)
+        {
+            if (rows.Count != list.GetLength(0))
+            {
+                return false;
+            }
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (rows[i][0] != list[i, 0] || rows[i][1] != list[i, 1])
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         public static List<Suggestion> Load(string databaseFile)
@@ -378,8 +420,54 @@ namespace BspUniform1
             return connection;
         }
 
-        // The lists the product shipped as Templates\Sdiagnosis.xlsx and Rdiagnosis.xlsx (2026-10).
+        // The current lists (2026-12-03): the standard user.db's suggestion table, ECG结论 rows
+        // aside (those are DefaultEcgConclusions). Also in Templates\Sdiagnosis.xlsx / Rdiagnosis.xlsx.
         private static readonly string[,] DefaultStress =
+        {
+            { "冠脉病变", "考虑：存在冠脉病变可能（常见冠脉病变包括冠脉狭窄，心肌桥，非狭窄性冠脉硬化，冠脉微循环障碍等）" },
+            { "检查建议", "建议结合临床及症状行冠脉CTA或冠脉造影检测。" },
+            { "检查建议", "建议定期（3-6个月）复查HyperQ高频QRS检查，随访。" },
+            { "冠脉狭窄", "不排除冠脉狭窄可能。" },
+            { "心肌桥", "不排除心肌桥可能。" },
+            { "冠脉微循环", "不排除冠脉微循环障碍可能。" },
+            { "检查建议", "必要时，建议进一步进行心肌缺血检查及确诊，考虑ECT/核素心肌灌注显像等" },
+            { "检查建议", "长期服药，定期复查肝肾功能、同型半胱氨酸、电解质等，以评估靶器官损伤。" },
+            { "检查建议", "长期服药，定期复查HyperQ高频QRS检查，进一步疗效评估。" },
+            { "检查建议", "建议定期复查心脏彩超。" },
+            { "检查建议", "建议进行24小时动态心电图。" },
+            { "检查建议", "建议定期复查血脂全套、血糖、血压等各项指标。" },
+            { "检查建议", "建议进行脂蛋白LP（a）、神经酰胺的检测、离子通道遗传突变基因检测等检查，进一步分析冠脉相关风险" },
+            { "检查建议", "建议一周后复查HyperQ高频QRS检查，再进一步心血管风险评估。" },
+            { "注意事项", "【备注：运动负荷检测未达到目标心率（最大心率80%以上），不排除心率持续升高心肌缺血风险加重可能。】" },
+            { "注意事项", "【备注：服用降血压、降血脂、降血糖、控制心率、扩张血管等药物，检测结果可能受到药物影响。】" },
+            { "注意事项", "【备注：存在噪声导联，检测结果真实情况掩盖。】" },
+            { "注意事项", "【备注：心肌供血指标，与血糖、血压、心率等相似，一天内不同时间或不同状态下，存在较大的生理性变化。本分析报告，仅针对检测时间及状态下对应的指标评估。】" },
+            { "注意事项", "【备注：心血管疾病突发事件，多数都是在相应心血管指标处于异常或者极值状态下发生。因此，提前发现极值状态下的心血管异常指标，可预防心血管恶性事件的突发。】" },
+            { "注意事项", "【备注：本次检测结论仅供临床参考。】" }
+        };
+
+        private static readonly string[,] DefaultRest =
+        {
+            { "心肌损伤", "静息状态下，存在轻度心肌损伤（心肌细胞活力状态）风险，不排除慢性心肌缺血、近期过度疲劳或长期精神/心理压力诱发心肌损伤风险。" },
+            { "心肌损伤", "静息状态下，存在中度心肌损伤（心肌细胞活力状态）风险，不排除慢性心肌缺血、近期过度疲劳或长期精神/心理压力诱发心肌损伤风险。" },
+            { "心肌损伤", "静息状态下，存在中高度心肌损伤（心肌细胞活力状态）风险，不排除慢性心肌缺血、近期过度疲劳或长期精神/心理压力诱发心肌损伤风险。" },
+            { "心肌损伤", "静息状态下，存在严重心肌损伤（心肌细胞活力状态）风险，不排除慢性心肌缺血、近期过度疲劳或长期精神/心理压力诱发心肌损伤风险。" },
+            { "检查建议", "不排除长期慢性缺血诱发潜在心衰及心律失常风险。" },
+            { "检查建议", "存在诱发潜在心衰的发展趋势。" },
+            { "检查建议", "建议进行24小时动态心电图，了解心脏搏动数量及频率等指标。" },
+            { "检查建议", "建议定期复查心脏彩超。" },
+            { "检查建议", "长期服药，定期复查肝肾功能、同型半胱氨酸、电解质等，以评估靶器官损伤。" },
+            { "检查建议", "建议定期（3-6个月）复查HyperQ高频QRS检查，观察心肌缺血改善情况。" },
+            { "注意事项", "【备注：服用降血压、降血脂、降血糖、控制心率、扩张血管等药物，检测结果可能受到药物影响。】" },
+            { "注意事项", "【备注：存在噪声导联，检测结果可能会加重。】" },
+            { "注意事项", "【备注：心肌供血指标，与血糖、血压、心率等相似，一天内不同时间或不同状态下，存在较大的生理性变化。本分析报告，仅针对检测时间及状态下对应的指标评估。】" },
+            { "注意事项", "【备注：心血管疾病突发事件，多数都是在相应心血管指标处于异常或者极值状态下发生。因此，提前发现极值状态下的心血管异常指标，可预防心血管恶性事件的突发。】" }
+        };
+
+        // The lists shipped before. A table still holding exactly one of them was never edited,
+        // so it is brought up to date (UpdateUneditedList).
+        // Stress, as Templates\Sdiagnosis.xlsx (2026-10) until 2026-12-03.
+        private static readonly string[,] FormerDefaultStress =
         {
             { "冠脉狭窄", "存在轻度（<50%）冠脉狭窄可能。" },
             { "冠脉狭窄", "存在中度（50-70%）冠脉狭窄可能。" },
@@ -405,8 +493,8 @@ namespace BspUniform1
             { "注意事项", "【备注：本次检测结论仅供临床参考。】" }
         };
 
-        // The Rest list since 2026-11-06, as agreed in a site's user.db.
-        private static readonly string[,] DefaultRest =
+        // Rest, 2026-11-06 until 2026-12-03.
+        private static readonly string[,] Rest20261106 =
         {
             { "心肌损伤", "静息状态下，存在轻度心肌损伤（心肌细胞活力状态）风险，不排除新冠后遗症、慢性心肌缺血、近期过度疲劳或长期精神/心理压力诱发心肌损伤风险。" },
             { "心肌损伤", "静息状态下，存在中度心肌损伤（心肌细胞活力状态）风险，不排除新冠后遗症、慢性心肌缺血、近期过度疲劳或长期精神/心理压力诱发心肌损伤风险。" },
@@ -424,8 +512,7 @@ namespace BspUniform1
             { "注意事项", "【备注：心血管疾病突发事件，多数都是在相应心血管指标处于异常或者极值状态下发生。因此，提前发现极值状态下的心血管异常指标，可预防心血管恶性事件的突发。】" }
         };
 
-        // The Rest list before that: a table still holding exactly this was never edited, so it is
-        // brought up to date (UpdateUneditedRestList).
+        // Rest, before 2026-11-06.
         private static readonly string[,] FormerDefaultRest =
         {
             { "冠脉狭窄", "存在轻度（<50%）冠脉狭窄可能。" },
