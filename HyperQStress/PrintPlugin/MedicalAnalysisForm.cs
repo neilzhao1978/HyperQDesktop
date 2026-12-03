@@ -1269,7 +1269,7 @@ namespace PrintPlugin
         // and, unless pdfOutputPath is null, the same single print job as 保存PDF - summary
         // page followed by the rendered report pages - goes into that PDF. Existing output
         // files are replaced. Errors are thrown rather than shown; returns false when the
-        // PDF printer is missing or the spooler never produced the file.
+        // PDF could not be written (no printer to take the page size from, or an error).
         public bool ExportReport(string excelOutputPath, string pdfOutputPath)
         {
             _log.Info($"ExportReport started, Excel: {excelOutputPath}, PDF: {pdfOutputPath ?? "(none)"}");
@@ -1298,13 +1298,7 @@ namespace PrintPlugin
                 PrepareHostPage();
                 sent = _hostPrintForm.Execute(reportDocument, pdfOutputPath);
             }
-            if (!sent)
-            {
-                _log.Error($"PDF not sent to '{PrintForm.PDF_PRINTER_NAME}': {pdfOutputPath}");
-                return false;
-            }
-            // The spooler writes the file after Print() returns; wait for it.
-            if (!WaitForFile(pdfOutputPath, TimeSpan.FromSeconds(60)))
+            if (!sent || !File.Exists(pdfOutputPath))
             {
                 _log.Error($"PDF file was not produced: {pdfOutputPath}");
                 return false;
@@ -2347,8 +2341,8 @@ namespace PrintPlugin
             await RunReportAsync(sender as Button, null);
         }
 
-        // 保存PDF: the same report and the same single print job as 打印, but sent to
-        // Windows' "Microsoft Print to PDF" driver into a file chosen by the user.
+        // 保存PDF: the same report and the same pages as 打印, but written directly into a
+        // PDF file chosen by the user (PrintForm.Execute with a path; no printer is used).
         private async Task BtnSavePdf_ClickAsync(object sender, EventArgs e)
         {
             if (!ConfirmUnsignedReport())
@@ -2429,8 +2423,7 @@ namespace PrintPlugin
                 });
 
                 // Pass the report's PrintDocument to the host print form, which
-                // chains its pages into the same print job — a PDF printer then
-                // produces one file instead of two.
+                // chains its pages into the same print job (or the same PDF).
                 bool sent;
                 using (reportDocument)
                 {
@@ -2446,20 +2439,10 @@ namespace PrintPlugin
                     _log.Info($"Print finished, report: {outputPath}");
                     return true;
                 }
-                if (!sent)
-                {
-                    MessageBox.Show($"无法保存PDF：未找到打印机“{PrintForm.PDF_PRINTER_NAME}”，请在 Windows 中启用该功能。",
-                                    "保存PDF失败",
-                                    MessageBoxButtons.OK,
-                                    MessageBoxIcon.Error);
-                    return false;
-                }
-                // The spooler writes the file after Print() returns; wait for it.
-                bool written = await Task.Run(() => WaitForFile(pdfOutputPath, TimeSpan.FromSeconds(30)));
-                if (!written)
+                if (!sent || !File.Exists(pdfOutputPath))
                 {
                     _log.Error($"PDF file was not produced: {pdfOutputPath}");
-                    MessageBox.Show($"PDF 文件未生成，请检查打印机“{PrintForm.PDF_PRINTER_NAME}”是否可用。",
+                    MessageBox.Show("PDF 文件未生成，详细信息请查看日志。",
                                     "保存PDF失败",
                                     MessageBoxButtons.OK,
                                     MessageBoxIcon.Error);
@@ -2504,44 +2487,6 @@ namespace PrintPlugin
                 {
                     btn.Enabled = true;
                 }
-            }
-        }
-
-        // Waits until the PDF driver has finished writing the file: it exists,
-        // is non-empty, its size has stopped changing and the spooler has
-        // released it (it stays locked for a moment after Print() returns).
-        private static bool WaitForFile(string path, TimeSpan timeout)
-        {
-            DateTime deadline = DateTime.Now + timeout;
-            long lastLength = -1;
-            while (DateTime.Now < deadline)
-            {
-                if (File.Exists(path))
-                {
-                    long length = new FileInfo(path).Length;
-                    if (length > 0 && length == lastLength && IsFileReleased(path))
-                    {
-                        return true;
-                    }
-                    lastLength = length;
-                }
-                System.Threading.Thread.Sleep(500);
-            }
-            return false;
-        }
-
-        private static bool IsFileReleased(string path)
-        {
-            try
-            {
-                using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                {
-                    return true;
-                }
-            }
-            catch (IOException)
-            {
-                return false;
             }
         }
 

@@ -133,9 +133,9 @@ namespace HyperQReportCli
 			{
 				return EXIT_OK;
 			}
-			if (!IsPdfPrinterInstalled())
+			if (!PrintForm.CanSavePdf())
 			{
-				Console.WriteLine("ERROR: printer '" + PrintForm.PDF_PRINTER_NAME + "' is not installed (Windows Features: Microsoft Print to PDF)");
+				Console.WriteLine("ERROR: no printer is installed to take the PDF page size from (e.g. Windows' '" + PrintForm.PDF_PRINTER_NAME + "')");
 				return EXIT_FAILED;
 			}
 			InitEnvironment(language);
@@ -212,7 +212,7 @@ namespace HyperQReportCli
 				PrintForm printForm = win.CreateSummaryPrintForm();
 				if (!PrintManager.ExportReport(printForm, excelFile, pdfFile))
 				{
-					throw new IOException("PDF was not produced by '" + PrintForm.PDF_PRINTER_NAME + "'");
+					throw new IOException("PDF was not written (details in the log)");
 				}
 				Console.WriteLine("  -> " + excelFile);
 				Console.WriteLine("  -> " + pdfFile);
@@ -321,18 +321,6 @@ namespace HyperQReportCli
 			}
 		}
 
-		private static bool IsPdfPrinterInstalled()
-		{
-			foreach (string printer in PrinterSettings.InstalledPrinters)
-			{
-				if (string.Equals(printer, PrintForm.PDF_PRINTER_NAME, StringComparison.OrdinalIgnoreCase))
-				{
-					return true;
-				}
-			}
-			return false;
-		}
-
 		// Same pre-window initialization as Program.Main in the GUI exe: .lang resources,
 		// visual styles, bsp.properties, log4net. The language is -lang, else Chinese,
 		// like the GUI, so the report texts match what
@@ -435,7 +423,7 @@ namespace HyperQReportCli
 			Console.WriteLine("  -force       rewrite reports that already exist (default: skip them)");
 			Console.WriteLine("  -lang        report language (default: the analyzer's configured language)");
 			Console.WriteLine();
-			Console.WriteLine("Requires the Windows printer \"" + PrintForm.PDF_PRINTER_NAME + "\".");
+			Console.WriteLine("The PDF is written directly; its page size is that of \"" + PrintForm.PDF_PRINTER_NAME + "\", else of the default printer.");
 			Console.WriteLine("Exit code: 0 = all reports written, 1 = usage error, 2 = at least one failed.");
 		}
 	}

@@ -9,7 +9,7 @@ namespace PrintPlugin
     /// The printer box in the print form's button bar. 打印 goes to the printer chosen here;
     /// the Windows default printer is never changed. The box starts at the printer chosen last
     /// time (remembered per Windows user, shared by the Stress and Rest analyzers), else at
-    /// the Windows default. 保存PDF always uses "Microsoft Print to PDF", whatever is chosen.
+    /// the Windows default. 保存PDF uses no printer: it writes the PDF directly, whatever is chosen.
     /// The Stress and Rest plugins carry the same file.
     /// </summary>
     internal static class PrinterChoice

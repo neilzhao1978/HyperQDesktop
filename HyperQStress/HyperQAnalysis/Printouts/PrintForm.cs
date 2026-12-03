@@ -43,7 +43,7 @@ namespace HyperQAnalysis.Printouts
 
 		public static string SendToPdfFilename { get; set; }
 
-		// Windows' built-in PDF printer driver, used by Execute(continuation, pdfOutputPath).
+		// Windows' built-in PDF printer: 保存PDF takes its page size (A4); nothing is sent to it.
 		public static readonly string PDF_PRINTER_NAME = "Microsoft Print to PDF";
 
 		private Exception _lastPrintError;
@@ -80,11 +80,11 @@ namespace HyperQAnalysis.Printouts
 		}
 
 		// Same single print job as Execute(continuation) - the form page(s) followed by the
-		// chained report pages - but when pdfOutputPath is given the job goes to Windows'
-		// "Microsoft Print to PDF" driver with PrintToFile, so it lands in that file instead
-		// of on the default printer. Returns false when the driver is not installed or the
-		// job failed (details in the log); the file itself is written asynchronously by the
-		// spooler, so callers should wait for it to appear.
+		// chained report pages - but when pdfOutputPath is given nothing is printed: the pages
+		// are recorded in memory (PreviewPrintController) and written straight into that PDF
+		// (PdfPageWriter), so the file exists when this returns. The page size comes from
+		// "Microsoft Print to PDF" when it is installed, else from the default printer.
+		// Returns false when the job failed (details in the log).
 		public bool Execute(ContinuationPrintDocument continuation, string pdfOutputPath)
 		{
 			_continuation = continuation;
@@ -96,18 +96,12 @@ namespace HyperQAnalysis.Printouts
 				// survives an id that is not Edan's four-part string.
 				string documentName = instance.PatientInfo.FirstName + "_" + instance.ShortPatientId;
 				PrintDocument printDocument = new PrintDocument();
-				if (!string.IsNullOrEmpty(pdfOutputPath))
+				bool savePdf = !string.IsNullOrEmpty(pdfOutputPath);
+				if (savePdf && !UsePdfPageSettings(printDocument))
 				{
-					printDocument.PrinterSettings.PrinterName = PDF_PRINTER_NAME;
-					if (!printDocument.PrinterSettings.IsValid)
-					{
-						_log.Error($"Cannot save PDF: printer '{PDF_PRINTER_NAME}' is not installed");
-						return false;
-					}
-					printDocument.PrinterSettings.PrintToFile = true;
-					printDocument.PrinterSettings.PrintFileName = pdfOutputPath;
+					return false;
 				}
-				else if (!string.IsNullOrEmpty(PrinterName))
+				if (!savePdf && !string.IsNullOrEmpty(PrinterName))
 				{
 					printDocument.PrinterSettings.PrinterName = PrinterName;
 					if (!printDocument.PrinterSettings.IsValid)
@@ -132,10 +126,74 @@ namespace HyperQAnalysis.Printouts
 				printDocument.BeginPrint += PrintDocument_BeginPrint;
 				printDocument.QueryPageSettings += PrintDocument_QueryPageSettings;
 				printDocument.PrintPage += PrintDocument_PrintPage;
+				if (savePdf)
+				{
+					return SavePdf(printDocument, pdfOutputPath);
+				}
 				ThreadPoolPrintCallback(printDocument);
 				return _lastPrintError == null;
 			}
 			return false;
+		}
+
+		// Page settings for 保存PDF: those of "Microsoft Print to PDF" (A4, as before), else of
+		// the Windows default printer. The job is never sent to either.
+		private static bool UsePdfPageSettings(PrintDocument printDocument)
+		{
+			printDocument.PrinterSettings.PrinterName = PDF_PRINTER_NAME;
+			if (printDocument.PrinterSettings.IsValid)
+			{
+				return true;
+			}
+			printDocument.PrinterSettings = new PrinterSettings();
+			if (printDocument.PrinterSettings.IsValid)
+			{
+				_log.Info($"Printer '{PDF_PRINTER_NAME}' is not installed; 保存PDF takes the page size of '{printDocument.PrinterSettings.PrinterName}'");
+				return true;
+			}
+			_log.Error("Cannot save PDF: no printer is installed to take the page size from");
+			return false;
+		}
+
+		// True when 保存PDF can run: a printer to take the page size from exists.
+		public static bool CanSavePdf()
+		{
+			return UsePdfPageSettings(new PrintDocument());
+		}
+
+		// Runs the job into memory and writes the recorded pages as the PDF.
+		private bool SavePdf(PrintDocument printDocument, string pdfOutputPath)
+		{
+			try
+			{
+				DateTime started = DateTime.Now;
+				PreviewPrintController preview = new PreviewPrintController
+				{
+					UseAntiAlias = true
+				};
+				printDocument.PrintController = preview;
+				printDocument.Print();
+				PreviewPageInfo[] pages = preview.GetPreviewPageInfo();
+				try
+				{
+					PdfPageWriter.Write(pages, pdfOutputPath);
+				}
+				finally
+				{
+					foreach (PreviewPageInfo page in pages)
+					{
+						page.Image.Dispose();
+					}
+				}
+				_log.Info($"PDF written directly: '{pdfOutputPath}', {pages.Length} page(s), {(DateTime.Now - started).TotalSeconds:0.00} s");
+				return true;
+			}
+			catch (Exception ex)
+			{
+				_lastPrintError = ex;
+				_log.Error($"Saving PDF '{pdfOutputPath}' failed", ex);
+				return false;
+			}
 		}
 
 		private void PrintDocument_BeginPrint(object sender, PrintEventArgs e)
