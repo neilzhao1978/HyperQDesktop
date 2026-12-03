@@ -289,9 +289,11 @@ namespace HyperQBatch
             {
                 return "找不到静息分析程序（HyperQAnalysisRestCli.exe 和 HyperQReportRestCli.exe）。\n请选择静息分析程序所在的文件夹。";
             }
-            if (_withReports.Checked && !PrinterSettings.InstalledPrinters.Cast<string>().Contains(PdfPrinter))
+            // The report CLIs write the PDF themselves and only take the page size from a printer:
+            // "Microsoft Print to PDF" if installed, else the default printer (PrintForm.CanSavePdf).
+            if (_withReports.Checked && !PrinterSettings.InstalledPrinters.Cast<string>().Contains(PdfPrinter) && !new PrinterSettings().IsValid)
             {
-                return "生成 PDF 报告需要 Windows 打印机“" + PdfPrinter + "”，本机未安装。\n可在 Windows 的“打印机和扫描仪”中添加，或选择“仅生成 BSP 文件”。";
+                return "生成 PDF 报告需要一台 Windows 打印机（如“" + PdfPrinter + "”）来确定纸张大小，本机未安装任何打印机。\n可在 Windows 的“打印机和扫描仪”中添加，或选择“仅生成 BSP 文件”。";
             }
             return null;
         }

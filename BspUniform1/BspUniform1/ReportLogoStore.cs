@@ -20,6 +20,8 @@ namespace BspUniform1
     {
         internal const string Table = "report_logo";
 
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(ReportLogoStore));
+
         // A larger picture is refused before decoding; a wider one is scaled down to this width.
         internal const long MaximumSourceBytes = 20L * 1024 * 1024;
         private const int MaximumWidth = 1200;
@@ -130,6 +132,62 @@ namespace BspUniform1
             {
                 // Detached from the stream, so nothing stays locked or disposed under the preview.
                 return new Bitmap(image);
+            }
+        }
+
+        // The report logo is off by default (2026-12-02). Until 2026-11-05 the editor started
+        // with 在报告上显示 LOGO ticked, so any save from then stored SHOW_LOGO 1 with the default
+        // logo, and the box still opened ticked. Once per user.db (catalog_seed records it), such
+        // a row is switched off. A row with the site's own picture is a deliberate choice and is
+        // kept, and a site that turns the default logo on again afterwards keeps it on.
+        private const string LogoOffSeed = "REPORT_LOGO_DEFAULT_OFF";
+
+        internal static void HideDefaultLogoOnce(string databaseFile)
+        {
+            if (!File.Exists(databaseFile) || new FileInfo(databaseFile).Length == 0)
+            {
+                return;
+            }
+            try
+            {
+                using (SQLiteConnection connection = Open(databaseFile))
+                using (SQLiteCommand cmd = connection.CreateCommand())
+                {
+                    cmd.CommandText = "CREATE TABLE IF NOT EXISTS catalog_seed(NAME TEXT PRIMARY KEY)";
+                    cmd.ExecuteNonQuery();
+                    cmd.CommandText = "SELECT count(*) FROM catalog_seed WHERE NAME = @name";
+                    cmd.Parameters.AddWithValue("@name", LogoOffSeed);
+                    bool done = Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+                    cmd.Parameters.Clear();
+                    if (done)
+                    {
+                        return;
+                    }
+                    int changed = 0;
+                    using (SQLiteTransaction transaction = connection.BeginTransaction())
+                    {
+                        cmd.Transaction = transaction;
+                        if (HasTable(connection))
+                        {
+                            cmd.CommandText = "UPDATE " + Table + " SET SHOW_LOGO = 0, UPDATED_AT = @updated" +
+                                " WHERE ID = 1 AND SHOW_LOGO <> 0 AND IMAGE IS NULL";
+                            cmd.Parameters.AddWithValue("@updated", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                            changed = cmd.ExecuteNonQuery();
+                            cmd.Parameters.Clear();
+                        }
+                        cmd.CommandText = "INSERT INTO catalog_seed(NAME) VALUES (@name)";
+                        cmd.Parameters.AddWithValue("@name", LogoOffSeed);
+                        cmd.ExecuteNonQuery();
+                        transaction.Commit();
+                    }
+                    _log.Info(changed > 0
+                        ? "Report logo: the default logo was switched off (now off by default)"
+                        : "Report logo: nothing to switch off");
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Warn("Report logo: could not apply the off-by-default change to " + databaseFile, ex);
             }
         }
 

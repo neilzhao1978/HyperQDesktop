@@ -118,6 +118,19 @@ namespace HyperQAnalysis.UI
 			});
 		}
 
+		// True when GetLeadFindingsText lists at least one 阳性导联 (the 检查结果 line is then red).
+		public bool HasPositiveLeads()
+		{
+			for (int i = 0; i < BSPAppSettings.NUM_LEADS; i++)
+			{
+				if (_hqHandler.GetRMSStatus(i) == BaseDataHandler.LEAD_STATUS.Positive)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
 		private static string LeadPart(string caption, List<string> leads)
 		{
 			return caption + "：" + ((leads.Count == 0) ? "无" : string.Join(", ", leads));
