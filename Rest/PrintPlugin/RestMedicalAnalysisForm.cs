@@ -1676,33 +1676,24 @@ namespace PrintPlugin
             CurveShape.拖尾.ToLocalizedString()
         };
 
-        // The 一级关注 / 二级关注 row captions explain the standard the leads were classified by
-        // (2026-12-03): 共识标准 (age-dependent) with 一级关注阈值随年龄调整 on, 企业标准 (fixed
-        // thresholds) with it off. The numbers are the settings in use (HQ_RAZ_THRESHOLD,
-        // HQ_BORDERLINE, the engine's young-patient threshold and age), 8 / 5 / 15 / 50 by default.
+        // The 一级关注 / 二级关注 row captions say why a lead is in that row (2026-12-03): the rule
+        // for this patient, with the 一级关注 threshold the leads were classified by
+        // (LeadThreshold.Primary: HQ_RAZ_THRESHOLD, or with 一级关注阈值随年龄调整 on the one for
+        // the patient's age) and HQ_BORDERLINE, e.g. 第一等级关注导联（阳性）高频形态指数≥8%.
         private void DgvIndicators_CellToolTipTextNeeded(object sender, DataGridViewCellToolTipTextNeededEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex != 0)
                 return;
             string caption = dgvIndicators.Rows[e.RowIndex].Cells[0].Value as string;
-            if (caption == "一级关注" || caption == "二级关注")
-                e.ToolTipText = ConcernStandardText();
+            if (caption == "一级关注")
+                e.ToolTipText = "第一等级关注导联（阳性）高频形态指数≥" + Percent(LeadThreshold.Primary) + "%";
+            else if (caption == "二级关注")
+                e.ToolTipText = "第二等级关注导联（临界）高频形态指数" + Percent(BSPAppSettings.HQ_Borderline) + "%-" + Percent(LeadThreshold.Primary - 0.1f) + "%";
         }
 
-        private static string ConcernStandardText()
+        private static string Percent(float value)
         {
-            string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
-            string borderline = Number(BSPAppSettings.HQ_Borderline);
-            string Levels(float primary) =>
-                "第一等级关注导联（阳性）高频形态指数≥" + Number(primary) + "%\n" +
-                "第二等级关注导联（临界）高频形态指数" + borderline + "%-" + Number(primary - 0.1f) + "%";
-            float threshold = BSPAppSettings.HQ_RAZThreshold;
-            if (!BSPAppSettings.HQ_AgeThreshold)
-                return "企业标准（不区分年龄）：\n" + Levels(threshold);
-            string age = Number(LeadThreshold.AgeCentre);
-            return "共识标准：\n" +
-                "年龄≥" + age + "岁\n" + Levels(threshold) + "\n" +
-                "年龄＜" + age + "岁\n" + Levels(LeadThreshold.YoungThreshold);
+            return value.ToString("0.##", CultureInfo.InvariantCulture);
         }
 
         private void DgvIndicators_CellClick(object sender, DataGridViewCellEventArgs e)

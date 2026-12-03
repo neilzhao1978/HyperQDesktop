@@ -180,7 +180,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		private static readonly Dictionary<string, string> PropertyDefaults = new Dictionary<string, string>
 		{
 			{ "HQ_RAZ_THRESHOLD", "8" },
-			{ "HQ_AGE_THRESHOLD", "1" },
+			{ "HQ_AGE_THRESHOLD", "0" },
 			{ "HQ_BORDERLINE", "5" },
 			{ "USE_CUSTOM_ICMI", "0" },
 			{ "HQ_MAX_PEAK_RATIO", "3.0" },
@@ -219,7 +219,7 @@ namespace HyperQAnalysisRest.UI.Dialogs
 		{
 			yield return new PropertyField { Key = "HQ_RAZ_THRESHOLD", Caption = "一级关注导联阈值", Page = PageAnalysis, Kind = PropertyKind.Decimal, Min = 0, Max = 100, Default = "8", Hint = "HFMI 大于等于此值的导联为一级关注（阳性导联）。", Comment = "一级关注阈值：导联的高频QRS指数（HFMI）大于等于此值为一级关注（阳性导联）。" };
 			// The original analyzer's age-dependent threshold (LeadThreshold) or the fixed one; on by default.
-			yield return new PropertyField { Key = "HQ_AGE_THRESHOLD", Caption = "一级关注阈值随年龄调整", Page = PageAnalysis, Kind = PropertyKind.Switch, Default = "1", Hint = "勾选（默认，原算法）：50 岁以下患者的一级关注阈值为 15，50 岁取 15 与一级关注导联阈值的中间值，51 岁起为一级关注导联阈值。不勾选：所有患者都用一级关注导联阈值。", Comment = "一级关注阈值随年龄调整：1 = 调整（默认，原算法：50 岁以下为 15，50 岁取 15 与 HQ_RAZ_THRESHOLD 的中间值，51 岁起为 HQ_RAZ_THRESHOLD），0 = 不调整，所有患者都用 HQ_RAZ_THRESHOLD。" };
+			yield return new PropertyField { Key = "HQ_AGE_THRESHOLD", Caption = "一级关注阈值随年龄调整", Page = PageAnalysis, Kind = PropertyKind.Switch, Default = "0", Hint = "勾选：共识标准，50 岁以下患者的一级关注阈值为 15，50 岁起为一级关注导联阈值。不勾选（默认）：企业标准，所有患者都用一级关注导联阈值。", Comment = "一级关注阈值随年龄调整：0 = 不调整（默认，企业标准），所有患者都用 HQ_RAZ_THRESHOLD；1 = 调整（共识标准：50 岁以下为 15，50 岁起为 HQ_RAZ_THRESHOLD）。" };
 			yield return new PropertyField { Key = "HQ_BORDERLINE", Caption = "二级关注下限", Page = PageAnalysis, Kind = PropertyKind.Decimal, Min = 0, Max = 100, Default = "5", AddWhenMissing = false, Hint = "HFMI 在此值和一级关注阈值之间为二级关注。", Comment = "二级关注下限：HFMI 在此值和一级关注阈值之间为二级关注。默认 5。" };
 			yield return new PropertyField { Key = "USE_CUSTOM_ICMI", Caption = "使用自研指数", Page = PageAnalysis, Kind = PropertyKind.Switch, Default = "0", AddWhenMissing = false, Hint = "用自研指数（凹陷面积）代替分析引擎的相对 ICMI。", Comment = "使用自研指数代替引擎的相对 ICMI：1 = 使用，0 = 不使用（默认）。" };
 			yield return new PropertyField { Key = "HQ_MAX_PEAK_RATIO", Caption = "自研指数最大峰值比", Page = PageAnalysis, Kind = PropertyKind.Decimal, Min = 1, Max = 100, Default = "3.0", Comment = "自研指数（凹陷面积）计算参数：最大峰值比。" };

@@ -37,7 +37,7 @@ namespace HyperqEngine
 
         /// <summary>
         /// The age-corrected RAZ threshold for ICMIClassType (Rest analyzer LeadThreshold.LeadStatus).
-        /// ageThreshold (HQ_AGE_THRESHOLD, default on): the 共识标准 step, F221 (15) below F220 (50) years and the
+        /// ageThreshold (HQ_AGE_THRESHOLD, off by default since 2026-12-03): the 共识标准 step, F221 (15) below F220 (50) years and the
         /// RAZ threshold from 50 on, never below the RAZ threshold (until 2026-12-03 the original analyzer's curve,
         /// 11.5 at exactly 50); off: the curve centred at 1 year (the analyzer from 2026-08-16 to 2026-11-25), the
         /// RAZ threshold from age 2.

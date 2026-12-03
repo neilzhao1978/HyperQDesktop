@@ -34,9 +34,9 @@ namespace HyperqEngine
             Tuple.Create("AbsReductionThr", "FLOAT", 1.0),
         };
 
-        // HQ_AGE_THRESHOLD (Rest bsp.properties, default 1): the rest 一级关注 threshold follows the patient's age
+        // HQ_AGE_THRESHOLD (Rest bsp.properties, default 0 since 2026-12-03): the rest 一级关注 threshold follows the patient's age
         // (RestGenerator.NewThreshold). Not a RestTestHistory value, so it is not written into the _bsp.
-        public bool RestAgeThreshold = true;
+        public bool RestAgeThreshold = false;
 
         public string StressProtocol = "";                   // BSPAppSettings.PROTOCOL_NAME (empty on site)
         public string SummaryLanguage = "en";

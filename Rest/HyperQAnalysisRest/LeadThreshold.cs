@@ -7,7 +7,7 @@ namespace HyperQAnalysisRest
 {
 	// The 一级关注 (positive lead) threshold for the open test's patient.
 	//
-	// HQ_AGE_THRESHOLD 1 (default): the 共识标准, a step with the Rest engine table's parameters:
+	// HQ_AGE_THRESHOLD 1: the 共识标准, a step with the Rest engine table's parameters:
 	// F221 (15) below F220 (50) years, HQ_RAZ_THRESHOLD (8) from 50 on (never below HQ_RAZ_THRESHOLD).
 	// Until 2026-12-03 it was the original analyzer's curve (HQHandler.GetNewThreshold as shipped,
 	// the engine's own ICMIDiag.GetDiag),
@@ -15,7 +15,7 @@ namespace HyperQAnalysisRest
 	// which gave 11.5 at exactly 50 and differed from the step by under 0.001 at 49 and 51.
 	// An unknown age (no birth date) counts as old.
 	//
-	// HQ_AGE_THRESHOLD 0: the fixed thresholds used from 2026-08-16 (when the centre was
+	// HQ_AGE_THRESHOLD 0 (default since 2026-12-03, also when missing; 企业标准): the fixed thresholds used from 2026-08-16 (when the centre was
 	// hard-coded to 1 year) to 2026-11-26: HQ_RAZ_THRESHOLD for every patient older than 1.
 	//
 	// HQHandler (lead status ICMIClassType, positive-lead count, HF curve colour), LeadConcerns

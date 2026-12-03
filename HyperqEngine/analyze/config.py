@@ -15,9 +15,9 @@ REST_HISTORY = {
     "PowerLine": 50,            # FILTER_Powerline
 }
 
-# HQ_AGE_THRESHOLD（静息 bsp.properties，缺省 1）：一级关注阈值随年龄调整（pyhq.bsp.rest.new_threshold）。
+# HQ_AGE_THRESHOLD（静息 bsp.properties，缺省 0，2026-12-03 起）：一级关注阈值随年龄调整（pyhq.bsp.rest.new_threshold）。
 # 不属于 RestTestHistory，不写进 `_bsp`。
-REST_AGE_THRESHOLD = True
+REST_AGE_THRESHOLD = False
 
 # StressTestHistory（BSPAppSettings.GetCurrHistorySetting）；属性名即引擎参数映射的键（pyhq.bsp.stress.HISTORY_TO_PARAM）
 STRESS_HISTORY = {

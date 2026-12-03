@@ -26,7 +26,7 @@ LONG_AVE_LEN = 375             # BSPAppSettings.LONG_AVE_LEN
 REST_ANALYSIS_COUNT = 6        # HQHandler._REST_ANALYSIS_COUNT
 HQ_RAZ_THRESHOLD = 8.0         # 部署版 bsp.properties：HQ_RAZ_THRESHOLD 8
 HQ_BORDERLINE = 5.0            # BSPAppSettings.HQ_Borderline 缺省
-HQ_AGE_THRESHOLD = True        # bsp.properties：HQ_AGE_THRESHOLD 1（缺省，2026-11-26 起）：一级关注阈值随年龄调整
+HQ_AGE_THRESHOLD = False       # bsp.properties：HQ_AGE_THRESHOLD 0（缺省，2026-12-03 起；2026-11-26 起曾为 1）：一级关注阈值随年龄调整
 FIXED_AGE_CENTRE = 1.0         # HQ_AGE_THRESHOLD 0：2026-08-16 至 2026-11-25 的写法（反编译原文 `num3 = 1`）
 
 

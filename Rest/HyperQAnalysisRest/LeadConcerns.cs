@@ -11,7 +11,7 @@ namespace HyperQAnalysisRest
 	// 检查结果 line as well. The print form (RestMedicalAnalysisForm) asks the same rules here,
 	// so the two never disagree.
 	//   一级关注  HFMI (the lead's RAZ, rounded to 2 places) >= LeadThreshold.Primary
-	//             (HQ_RAZThreshold, or the age curve with HQ_AGE_THRESHOLD on, the default)
+	//             (HQ_RAZThreshold, the default, or the age step with HQ_AGE_THRESHOLD on)
 	//   二级关注  HQ_Borderline <= HFMI < LeadThreshold.Primary
 	//   噪声导联  the engine gave the lead no noise value (NaN)
 	public static class LeadConcerns

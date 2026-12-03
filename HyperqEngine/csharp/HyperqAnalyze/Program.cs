@@ -29,7 +29,7 @@ Options:
 
 Options for validation against _bsp files written with other site settings:
   --set Name=Value     override a RestTestHistory / StressTestHistory value, e.g. --set MaxQRS=110;
-                       --set HQ_AGE_THRESHOLD=0 gives the rest analyzer's fixed (not age-adjusted) threshold
+                       --set HQ_AGE_THRESHOLD=1 gives the rest analyzer's age-adjusted threshold (default: fixed)
   --protocol Text      Stress AnalysisTestInfo.Protocol (default empty)
   --selfcheck          compare the computed Hilbert low-pass with the dumped runtime coefficients and exit";
 
