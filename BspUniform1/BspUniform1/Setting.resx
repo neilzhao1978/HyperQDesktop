@@ -148,6 +148,20 @@
   <data name="NavDataDescription" xml:space="preserve"><value>心电数据所在目录（运动和静息分析程序可分别设置，也可相同）、PDF 报告保存位置，以及连接医院信息系统（HIS）的程序。保存后，两个分析程序的数据路径随之更新。</value></data>
   <data name="NavInterface" xml:space="preserve"><value>界面</value></data>
   <data name="NavInterfaceDescription" xml:space="preserve"><value>程序的界面类型与默认心电模式。</value></data>
+  <data name="NavUploadAgent" xml:space="preserve"><value>自动上传</value></data>
+  <data name="NavUploadAgentDescription" xml:space="preserve"><value>安装、卸载或启停 HyperQ 自动上传服务（HyperQUploadAgent）。操作立即生效，无需点击保存设置。</value></data>
+  <data name="UploadAgentStatusTitle" xml:space="preserve"><value>服务状态</value></data>
+  <data name="UploadAgentToolsTitle" xml:space="preserve"><value>安装与卸载</value></data>
+  <data name="UploadAgentToolsDescription" xml:space="preserve"><value>在当前计算机安装或卸载自动上传工具（需要管理员权限）。卸载时会保留已保存的配置和上传记录。</value></data>
+  <data name="UploadAgentServiceTitle" xml:space="preserve"><value>服务控制</value></data>
+  <data name="UploadAgentServiceDescription" xml:space="preserve"><value>启用后服务将随系统自动启动并在后台监视导出的心电文件；禁用后将立即停止服务且不再随系统启动。</value></data>
+  <data name="UploadAgentInstall" xml:space="preserve"><value>安装工具</value></data>
+  <data name="UploadAgentUpgrade" xml:space="preserve"><value>重新安装 / 升级</value></data>
+  <data name="UploadAgentUninstall" xml:space="preserve"><value>卸载工具</value></data>
+  <data name="UploadAgentEnable" xml:space="preserve"><value>启用服务</value></data>
+  <data name="UploadAgentDisable" xml:space="preserve"><value>禁用服务</value></data>
+  <data name="UploadAgentOpenWebUi" xml:space="preserve"><value>打开配置页面</value></data>
+  <data name="UploadAgentRefresh" xml:space="preserve"><value>刷新状态</value></data>
   <data name="NavDatabase" xml:space="preserve"><value>数据管理</value></data>
   <data name="NavDatabaseDescription" xml:space="preserve"><value>本地用户数据库 user.db 中的列表。在此修改立即生效，无需保存设置。</value></data>
   <data name="UiTypeHelp" xml:space="preserve"><value>Changsha：默认运动负荷心电；Xiangxi：默认静息心电。更改后需重启程序。</value></data>

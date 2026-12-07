@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Packs the three HyperQ solutions into the shipped "HyperBio HyperQ Analyzer" layout:
 
@@ -10,6 +10,8 @@
                         stresslib\ restlib\ (analyzer copies the launcher starts),
                         DongShengHisConnector\ ZoeHisConnector\ (dev branch tools,
                         appsettings passwords blanked), Log\ Logs\ Reports\
+      upload-agent\     Windows x64 Upload Agent (upload-agent.exe, install/uninstall scripts,
+                        README.txt, USER-GUIDE.md, Chinese Word manual)
 
 .DESCRIPTION
   Build order is Stress, Rest, BspUniform1, Stress again: BspUniform1's .sln builds the
@@ -48,6 +50,8 @@ $restRoot = Join-Path $root 'Rest'
 $stressBin = Join-Path $stressRoot "bin\x64\$Configuration\net48"
 $restBin = Join-Path $restRoot "bin\x64\$Configuration\net48"
 $launcherBin = Join-Path $root "BspUniform1\BspUniform1\bin\x64\$Configuration\net48"
+$uploadAgentRoot = Join-Path $root 'upload-agent'
+$uploadAgentDist = Join-Path $uploadAgentRoot 'dist'
 
 if (-not $SkipBuild) {
     $msbuild = Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe'
@@ -63,10 +67,17 @@ if (-not $SkipBuild) {
         & $msbuild $sln -restore -p:RestorePackagesConfig=true "-p:Configuration=$Configuration" -p:Platform=x64 -m -v:minimal -nologo
         if ($LASTEXITCODE -ne 0) { throw "Build failed: $sln" }
     }
+    $agentBuildScript = Join-Path $uploadAgentRoot 'installer\build-package.ps1'
+    Write-Host "Building Upload Agent ($agentBuildScript)"
+    & $agentBuildScript -Output $uploadAgentDist
+    if ($LASTEXITCODE -ne 0) { throw "Build failed: $agentBuildScript" }
 }
 foreach ($dir in $stressBin, $restBin, $launcherBin) {
     if (-not (Test-Path -LiteralPath $dir)) { throw "Build output not found: $dir" }
 }
+$agentArchives = @(Get-ChildItem -LiteralPath $uploadAgentDist -File -Filter 'HyperQUploadAgent-*-windows-x64.zip' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
+if (-not $agentArchives.Count) { throw "Upload Agent package not found in $uploadAgentDist (run without -SkipBuild or run upload-agent\installer\build-package.ps1)" }
+$agentArchive = $agentArchives[0]
 
 # robocopy: /E subfolders, /XF /XD exclusions; "-OnlyNew" keeps files already in the
 # destination (/XC /XN /XO), so the launcher's own DLLs and configs win over the Stress ones.
@@ -224,6 +235,21 @@ foreach ($h in $helpers) {
 }
 $null = New-Item -ItemType Directory -Path (Join-Path $system 'DongShengHisConnector\logs') -Force
 
+# Upload Agent: extract the built installer package into HyperBio HyperQ Analyzer\upload-agent\
+# along with its user guide and Chinese Word manual.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$agentExtractTmp = Join-Path ([IO.Path]::GetTempPath()) ('hq-agent-' + [Guid]::NewGuid().ToString('N'))
+try {
+    [IO.Compression.ZipFile]::ExtractToDirectory($agentArchive.FullName, $agentExtractTmp)
+    $agentSrc = Join-Path $agentExtractTmp $agentArchive.BaseName
+    $agentDst = Join-Path $suite 'upload-agent'
+    Copy-Tree $agentSrc $agentDst
+    Copy-Item -LiteralPath (Join-Path $uploadAgentRoot 'docs\upload-agent-guide.md') -Destination (Join-Path $agentDst 'USER-GUIDE.md') -Force
+    Copy-Item -LiteralPath (Join-Path $uploadAgentRoot 'docs\HyperQ客户端安装手册.docx') -Destination (Join-Path $agentDst 'HyperQ客户端安装手册.docx') -Force
+} finally {
+    Remove-Item -LiteralPath $agentExtractTmp -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 # The connectors' appsettings.json in the repo carry real database / storage passwords.
 # They must never reach a customer: the packaged copies get every password blanked, and
 # each site enters its own. The repo files are left as they are.
@@ -316,7 +342,10 @@ $required = @(
     'System\HyperQBatch.exe', 'System\StressExamSplitter.exe',
     'System\PdfMerger.exe', 'System\PdfMerger.exe.config', 'System\PdfMergerLib\PdfSharp.dll',
     'System\EcgDataMasker.exe', 'System\EcgDataMasker.exe.config', 'System\DataMaskerLib\PdfSharp.dll',
-    'System\ECGViewer.exe', 'System\ECGViewer.exe.config', 'System\ECGCpluginaECG.dll'
+    'System\ECGViewer.exe', 'System\ECGViewer.exe.config', 'System\ECGCpluginaECG.dll',
+    'upload-agent\upload-agent.exe', 'upload-agent\install.cmd', 'upload-agent\install.ps1',
+    'upload-agent\uninstall.cmd', 'upload-agent\uninstall.ps1', 'upload-agent\common.ps1',
+    'upload-agent\README.txt', 'upload-agent\USER-GUIDE.md', 'upload-agent\HyperQ客户端安装手册.docx'
 )
 # Free Spire.XLS draws the print plugin's report pages (each analyzer's libs\spire\).
 foreach ($exeDir in 'Analyzer Stress\bin', 'Analyzer Rest\bin', 'System\stresslib', 'System\restlib') {

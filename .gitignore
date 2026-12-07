@@ -12,3 +12,8 @@ __pycache__/
 venv/
 # ConfuserEx CLI downloaded by New-HyperQPackage.ps1 (pinned v1.6.0; vendored binaries)
 /tools/ConfuserEx/
+# Upload Agent (Go) build and runtime outputs
+/upload-agent/data/
+/upload-agent/upload-agent
+/upload-agent/*.exe
+/upload-agent/dist/

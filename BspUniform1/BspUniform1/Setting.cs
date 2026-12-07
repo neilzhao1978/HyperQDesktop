@@ -5,6 +5,8 @@ using System.Configuration;
 using System.Windows.Forms;
 using System.Data.SQLite;
 using System.IO;
+using System.ServiceProcess;
+using System.Threading.Tasks;
 using BspUniform1.bspFileFormat;
 using System.Drawing;
 
@@ -74,6 +76,7 @@ namespace BspUniform1
             this.textBoxPdfFilesPath.Text = cfg.AppSettings.Settings[PdfFilesPathKey].Value;
 
             InitializePathTooltips();
+            RefreshUploadAgentStatus();
         }
 
         // 路径文本框比较窄，长路径显示不全，鼠标悬停时用提示框显示完整路径。
@@ -471,6 +474,173 @@ namespace BspUniform1
             this.textBoxPdfFilesPath.Text = pdfFilesPath;
             EnsureSetting(PdfFilesPathKey, "");
             cfg.AppSettings.Settings[PdfFilesPathKey].Value = pdfFilesPath;
+        }
+
+        private UploadAgentStatus uploadAgentStatus;
+        private bool uploadAgentBusy;
+
+        private void RefreshUploadAgentStatus()
+        {
+            if (this.labelUploadAgentStatus == null)
+            {
+                return;
+            }
+            this.uploadAgentStatus = UploadAgentManager.GetStatus();
+            ApplyUploadAgentUi();
+        }
+
+        private void ApplyUploadAgentUi()
+        {
+            UploadAgentStatus status = this.uploadAgentStatus ?? new UploadAgentStatus();
+            bool busy = this.uploadAgentBusy;
+
+            if (!status.IsInstalled)
+            {
+                this.labelUploadAgentStatus.Text = "未安装";
+                this.labelUploadAgentStatus.ForeColor = UserManagementStyle.Muted;
+            }
+            else if (status.IsDisabled)
+            {
+                this.labelUploadAgentStatus.Text = status.IsRunning
+                    ? "已安装 — 运行中（启动类型：已禁用）"
+                    : "已安装 — 已禁用（已停止）";
+                this.labelUploadAgentStatus.ForeColor = Color.FromArgb(180, 100, 0);
+            }
+            else if (status.IsRunning)
+            {
+                this.labelUploadAgentStatus.Text = "已安装 — 运行中（开机自动启动）";
+                this.labelUploadAgentStatus.ForeColor = Color.FromArgb(46, 125, 50);
+            }
+            else
+            {
+                this.labelUploadAgentStatus.Text = "已安装 — 已停止（" + FormatServiceStatus(status.ServiceStatus) + "）";
+                this.labelUploadAgentStatus.ForeColor = Color.FromArgb(180, 100, 0);
+            }
+
+            if (status.CanInstall)
+            {
+                this.labelUploadAgentPackageHint.ForeColor = UserManagementStyle.Muted;
+                this.labelUploadAgentPackageHint.Text = status.IsInstalled
+                    ? "管理页面：" + status.WebUiUrl + "    安装包：" + Path.GetDirectoryName(status.InstallScriptPath)
+                    : "安装包已就绪：" + Path.GetDirectoryName(status.InstallScriptPath);
+            }
+            else
+            {
+                this.labelUploadAgentPackageHint.ForeColor = status.IsInstalled ? UserManagementStyle.Muted : Color.Firebrick;
+                this.labelUploadAgentPackageHint.Text = status.IsInstalled
+                    ? "管理页面：" + status.WebUiUrl + "（未在程序目录旁找到 upload-agent 安装包）"
+                    : "未找到 upload-agent 安装包（请确认与 System 同级的 upload-agent 文件夹存在）";
+            }
+
+            this.buttonUploadAgentInstall.Text = this.settingResources.GetString(
+                status.IsInstalled ? "UploadAgentUpgrade" : "UploadAgentInstall");
+            this.buttonUploadAgentInstall.Enabled = !busy && status.CanInstall;
+            this.buttonUploadAgentUninstall.Enabled = !busy && status.CanUninstall;
+            this.buttonUploadAgentEnable.Enabled = !busy && status.IsInstalled && (status.IsDisabled || !status.IsRunning);
+            this.buttonUploadAgentDisable.Enabled = !busy && status.IsInstalled && (!status.IsDisabled || status.IsRunning);
+            this.buttonUploadAgentOpenUi.Enabled = !busy && status.IsRunning;
+            this.buttonUploadAgentRefresh.Enabled = !busy;
+        }
+
+        private static string FormatServiceStatus(ServiceControllerStatus? status)
+        {
+            if (!status.HasValue)
+            {
+                return "未知";
+            }
+            switch (status.Value)
+            {
+                case ServiceControllerStatus.Running: return "运行中";
+                case ServiceControllerStatus.Stopped: return "已停止";
+                case ServiceControllerStatus.StartPending: return "正在启动";
+                case ServiceControllerStatus.StopPending: return "正在停止";
+                case ServiceControllerStatus.Paused: return "已暂停";
+                default: return status.Value.ToString();
+            }
+        }
+
+        private async void RunUploadAgentActionAsync(string progressText, Func<UploadAgentActionResult> action)
+        {
+            if (this.uploadAgentBusy)
+            {
+                return;
+            }
+            this.uploadAgentBusy = true;
+            this.labelUploadAgentFeedback.ForeColor = UserManagementStyle.Muted;
+            this.labelUploadAgentFeedback.Text = progressText;
+            ApplyUploadAgentUi();
+            try
+            {
+                UploadAgentActionResult result = await Task.Run(action);
+                if (this.IsDisposed)
+                {
+                    return;
+                }
+                this.labelUploadAgentFeedback.ForeColor = result.Succeeded
+                    ? Color.FromArgb(46, 125, 50)
+                    : (result.Cancelled ? UserManagementStyle.Muted : Color.Firebrick);
+                this.labelUploadAgentFeedback.Text = result.Message ?? "";
+            }
+            finally
+            {
+                if (!this.IsDisposed)
+                {
+                    this.uploadAgentBusy = false;
+                    RefreshUploadAgentStatus();
+                }
+            }
+        }
+
+        private void buttonUploadAgentInstall_Click(object sender, EventArgs e)
+        {
+            string scriptPath = this.uploadAgentStatus?.InstallScriptPath;
+            RunUploadAgentActionAsync("正在安装自动上传工具，请在弹出的窗口中确认管理员权限…",
+                () => UploadAgentManager.Install(scriptPath));
+        }
+
+        private void buttonUploadAgentUninstall_Click(object sender, EventArgs e)
+        {
+            DialogResult confirm = MessageBox.Show(this,
+                "确定要卸载自动上传工具吗？\n\n卸载后将移除 HyperQUploadAgent 系统服务和程序文件，已保存的配置和上传记录会保留。",
+                this.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (confirm != DialogResult.Yes)
+            {
+                return;
+            }
+            string scriptPath = this.uploadAgentStatus?.UninstallScriptPath;
+            RunUploadAgentActionAsync("正在卸载自动上传工具，请在弹出的窗口中确认管理员权限…",
+                () => UploadAgentManager.Uninstall(scriptPath));
+        }
+
+        private void buttonUploadAgentEnable_Click(object sender, EventArgs e)
+        {
+            RunUploadAgentActionAsync("正在启用并启动自动上传服务…",
+                () => UploadAgentManager.EnableService());
+        }
+
+        private void buttonUploadAgentDisable_Click(object sender, EventArgs e)
+        {
+            RunUploadAgentActionAsync("正在停止并禁用自动上传服务…",
+                () => UploadAgentManager.DisableService());
+        }
+
+        private void buttonUploadAgentOpenUi_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                UploadAgentManager.OpenWebUi(this.uploadAgentStatus?.WebUiUrl);
+            }
+            catch (Exception ex)
+            {
+                _log.Error("Failed to open Upload Agent Web UI.", ex);
+                MessageBox.Show(this, "无法打开配置页面：" + ex.Message, this.Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void buttonUploadAgentRefresh_Click(object sender, EventArgs e)
+        {
+            this.labelUploadAgentFeedback.Text = "";
+            RefreshUploadAgentStatus();
         }
     }
         

@@ -19,6 +19,16 @@ namespace BspUniform1
         private TextBox textBoxPdfFilesPath;
         private ComboBox comboBoxUiType;
         private ToolTip toolTipPath;
+        private TableLayoutPanel uploadAgentPage;
+        private Label labelUploadAgentStatus;
+        private Label labelUploadAgentPackageHint;
+        private Label labelUploadAgentFeedback;
+        private Button buttonUploadAgentInstall;
+        private Button buttonUploadAgentUninstall;
+        private Button buttonUploadAgentEnable;
+        private Button buttonUploadAgentDisable;
+        private Button buttonUploadAgentOpenUi;
+        private Button buttonUploadAgentRefresh;
 
         // Anyone but an administrator gets the 数据管理 lists only: no user management, no other
         // page, and nothing to save, because those lists are saved as they are edited.
@@ -89,11 +99,11 @@ namespace BspUniform1
             var navigation = new TableLayoutPanel
             {
                 Name = "settingsNavigation", Dock = DockStyle.Fill, BackColor = Color.White,
-                ColumnCount = 1, RowCount = 7, Padding = new Padding(12, 18, 12, 12), Margin = Padding.Empty
+                ColumnCount = 1, RowCount = 8, Padding = new Padding(12, 18, 12, 12), Margin = Padding.Empty
             };
             navigation.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             navigation.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
                 navigation.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             }
@@ -142,6 +152,63 @@ namespace BspUniform1
             interfaceCard.Controls.Add(CreateHint(resources.GetString("UiTypeHelp")));
             AddToPage(interfacePage, interfaceCard);
 
+            this.uploadAgentPage = CreatePage("uploadAgentPage", resources.GetString("NavUploadAgent"), resources.GetString("NavUploadAgentDescription"));
+            TableLayoutPanel uploadStatusCard = CreateCard("uploadAgentStatusCard");
+            uploadStatusCard.Controls.Add(CreateFieldCaption(resources.GetString("UploadAgentStatusTitle")));
+            this.labelUploadAgentStatus = new Label
+            {
+                Name = "labelUploadAgentStatus", AutoSize = true, Margin = new Padding(0, 4, 0, 4),
+                Font = new Font(this.Font.FontFamily, 10.5F, FontStyle.Bold), ForeColor = UserManagementStyle.Muted
+            };
+            uploadStatusCard.Controls.Add(this.labelUploadAgentStatus);
+            this.labelUploadAgentPackageHint = CreateHint("");
+            uploadStatusCard.Controls.Add(this.labelUploadAgentPackageHint);
+            var statusActions = new FlowLayoutPanel
+            {
+                AutoSize = true, FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = true, Margin = new Padding(0, 2, 0, 6)
+            };
+            this.buttonUploadAgentOpenUi = CreateSettingsButton("buttonUploadAgentOpenUi", resources.GetString("UploadAgentOpenWebUi"), this.buttonUploadAgentOpenUi_Click);
+            this.buttonUploadAgentRefresh = CreateSettingsButton("buttonUploadAgentRefresh", resources.GetString("UploadAgentRefresh"), this.buttonUploadAgentRefresh_Click);
+            this.buttonUploadAgentRefresh.Margin = new Padding(8, 4, 4, 4);
+            statusActions.Controls.Add(this.buttonUploadAgentOpenUi);
+            statusActions.Controls.Add(this.buttonUploadAgentRefresh);
+            uploadStatusCard.Controls.Add(statusActions);
+            this.labelUploadAgentFeedback = CreateHint("");
+            this.labelUploadAgentFeedback.Margin = new Padding(0, 2, 0, 4);
+            uploadStatusCard.Controls.Add(this.labelUploadAgentFeedback);
+            AddToPage(this.uploadAgentPage, uploadStatusCard);
+
+            TableLayoutPanel uploadControlCard = CreateCard("uploadAgentControlCard");
+            uploadControlCard.Controls.Add(CreateFieldCaption(resources.GetString("UploadAgentToolsTitle")));
+            uploadControlCard.Controls.Add(CreateHint(resources.GetString("UploadAgentToolsDescription")));
+            var installActions = new FlowLayoutPanel
+            {
+                AutoSize = true, FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = true, Margin = new Padding(0, 0, 0, 12)
+            };
+            this.buttonUploadAgentInstall = CreateSettingsButton("buttonUploadAgentInstall", resources.GetString("UploadAgentInstall"), this.buttonUploadAgentInstall_Click, true);
+            this.buttonUploadAgentUninstall = CreateSettingsButton("buttonUploadAgentUninstall", resources.GetString("UploadAgentUninstall"), this.buttonUploadAgentUninstall_Click);
+            this.buttonUploadAgentUninstall.Margin = new Padding(8, 4, 4, 4);
+            installActions.Controls.Add(this.buttonUploadAgentInstall);
+            installActions.Controls.Add(this.buttonUploadAgentUninstall);
+            uploadControlCard.Controls.Add(installActions);
+
+            uploadControlCard.Controls.Add(CreateFieldCaption(resources.GetString("UploadAgentServiceTitle")));
+            uploadControlCard.Controls.Add(CreateHint(resources.GetString("UploadAgentServiceDescription")));
+            var serviceActions = new FlowLayoutPanel
+            {
+                AutoSize = true, FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = true, Margin = new Padding(0, 0, 0, 4)
+            };
+            this.buttonUploadAgentEnable = CreateSettingsButton("buttonUploadAgentEnable", resources.GetString("UploadAgentEnable"), this.buttonUploadAgentEnable_Click, true);
+            this.buttonUploadAgentDisable = CreateSettingsButton("buttonUploadAgentDisable", resources.GetString("UploadAgentDisable"), this.buttonUploadAgentDisable_Click);
+            this.buttonUploadAgentDisable.Margin = new Padding(8, 4, 4, 4);
+            serviceActions.Controls.Add(this.buttonUploadAgentEnable);
+            serviceActions.Controls.Add(this.buttonUploadAgentDisable);
+            uploadControlCard.Controls.Add(serviceActions);
+            AddToPage(this.uploadAgentPage, uploadControlCard);
+
             TableLayoutPanel databasePage = CreatePage("databasePage", resources.GetString("NavDatabase"), resources.GetString("NavDatabaseDescription"));
             if (!this.listsOnly)
             {
@@ -160,8 +227,8 @@ namespace BspUniform1
                 resources.GetString("ReportLogoDescription"), this.EditReportLogo_Click));
 
             string[] pageTitles = { resources.GetString("NavPaths"), resources.GetString("NavData"),
-                resources.GetString("NavInterface"), resources.GetString("NavDatabase") };
-            Control[] pages = { pathsPage, dataPage, interfacePage, databasePage };
+                resources.GetString("NavInterface"), resources.GetString("NavUploadAgent"), resources.GetString("NavDatabase") };
+            Control[] pages = { pathsPage, dataPage, interfacePage, this.uploadAgentPage, databasePage };
             int firstPage = this.listsOnly ? Array.IndexOf(pages, databasePage) : 0;
             for (int i = 0; i < pages.Length; i++)
             {
@@ -253,6 +320,10 @@ namespace BspUniform1
                 button.ForeColor = selected ? UserManagementStyle.Accent : UserManagementStyle.Text;
                 button.Font = new Font(this.Font, selected ? FontStyle.Bold : FontStyle.Regular);
                 button.Invalidate();
+            }
+            if (index >= 0 && index < this.settingsPages.Count && this.settingsPages[index] == this.uploadAgentPage)
+            {
+                RefreshUploadAgentStatus();
             }
         }
 
