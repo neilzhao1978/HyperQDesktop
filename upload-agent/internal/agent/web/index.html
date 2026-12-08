@@ -9,37 +9,306 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <header><span class="brand"><span class="mark">H</span> HyperQ <span class="muted" data-i18n="brand">/ Upload agent</span></span><span id="state" class="pill"></span></header>
-  <main>
-    <div class="page-title"><p class="eyebrow" data-i18n="eyebrow">AUTOMATIC UPLOADS</p><h1 data-i18n="heading">Recordings go up on their own.</h1><p class="muted" data-i18n="description">The agent watches two folders and uploads each correctly named XML (as a ZIP) and source PDF saved today, once its size stops changing.</p></div>
-    <div class="grid">
-      <form id="settings" class="card">
-        <h2 data-i18n="settings">Settings</h2>
-        <label for="server-url" data-i18n="serverUrl">Service address</label><input id="server-url" placeholder="http://analysis-server:8080" autocomplete="off" required>
-        <div class="pair">
-          <div><label for="org-id" data-i18n="orgId">Organization ID</label><input id="org-id" autocomplete="off" spellcheck="false" required></div>
-          <div><label for="org-name" data-i18n="orgName">Organization name</label><input id="org-name" maxlength="150" autocomplete="off"></div>
+  <div class="mobile-bar">
+    <button id="menu-toggle" type="button" class="icon-btn" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <span class="brand">
+      <span class="mark">H</span>
+      <span>HyperQ</span>
+      <span class="brand-sub" data-i18n="brandShort">Upload agent</span>
+    </span>
+    <span id="mobile-state" class="pill"></span>
+  </div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+  <div class="shell">
+    <aside id="sidebar" class="sidebar" aria-label="Navigation">
+      <div class="sidebar-top">
+        <a href="#overview" class="brand sidebar-brand" data-nav="overview">
+          <span class="mark">H</span>
+          <span class="brand-text">
+            <strong>HyperQ</strong>
+            <span class="brand-sub" data-i18n="brandShort">Upload agent</span>
+          </span>
+        </a>
+
+        <div id="agent-card" class="agent-card">
+          <div class="agent-card-head">
+            <span id="state-dot" class="status-dot"></span>
+            <span id="state" class="agent-state"></span>
+          </div>
+          <div id="sidebar-org" class="agent-card-meta"></div>
+          <div id="sidebar-scan" class="agent-card-sub"></div>
         </div>
-        <label for="token" data-i18n="token">API token</label><input id="token" type="password" autocomplete="off" spellcheck="false">
-        <p id="token-hint" class="hint"></p>
-        <label for="folder1" data-i18n="folder1">Watch folder 1</label><input id="folder1" placeholder="D:\Exports\XML" autocomplete="off" spellcheck="false">
-        <label for="folder2" data-i18n="folder2">Watch folder 2</label><input id="folder2" placeholder="D:\Exports\PDF" autocomplete="off" spellcheck="false">
-        <label class="check"><input id="subfolders" type="checkbox"> <span data-i18n="subfolders">Include subfolders</span></label>
-        <p class="hint" data-i18n="folderHint">XML and PDF files are accepted in either folder. The Windows service account must be able to read them; mapped drive letters are not available to services, so use local or UNC paths.</p>
-        <div class="buttons"><button id="save" type="submit" data-i18n="save">Save</button><button id="check" type="button" class="secondary" data-i18n="check">Test connection</button></div>
-        <p id="settings-status" class="hint" role="status"></p>
-      </form>
-      <section class="card status-card">
-        <h2 data-i18n="status">Status</h2>
+
+        <p class="nav-label" data-i18n="navLabel">WORKSPACE</p>
+        <nav class="nav" aria-label="Primary">
+          <a href="#overview" class="nav-item" data-page="overview">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span class="nav-text" data-i18n="navOverview">Overview</span>
+          </a>
+          <a href="#uploads" class="nav-item" data-page="uploads">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span class="nav-text" data-i18n="navUploads">Uploads</span>
+            <span id="badge-uploads" class="nav-badge" hidden></span>
+          </a>
+          <a href="#skipped" class="nav-item" data-page="skipped">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 12v3m0 3h.01"/></svg>
+            <span class="nav-text" data-i18n="navSkipped">Files not uploaded</span>
+            <span id="badge-skipped" class="nav-badge" hidden></span>
+          </a>
+          <a href="#settings" class="nav-item" data-page="settings">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM8 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0z"/></svg>
+            <span class="nav-text" data-i18n="navSettings">Settings</span>
+            <span id="badge-settings" class="nav-dot" hidden></span>
+          </a>
+          <a href="#rules" class="nav-item" data-page="rules">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3z"/><path d="M5 4v16a3 3 0 0 1 3-3h11M9 9h6M9 13h4"/></svg>
+            <span class="nav-text" data-i18n="navRules">Upload rules</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button id="lang-en" type="button" class="lang-btn" data-lang="en">EN</button>
+          <button id="lang-zh" type="button" class="lang-btn" data-lang="zh-CN">中文</button>
+        </div>
+        <span id="version" class="version"></span>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div id="offline-banner" class="banner error-banner" role="alert" hidden></div>
+
+      <!-- Page 1: Overview -->
+      <section id="page-overview" class="page" data-page-panel="overview">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow" data-i18n="eyebrow">AUTOMATIC UPLOADS</p>
+            <h1 data-i18n="heading">Recordings go up on their own.</h1>
+            <p class="muted" data-i18n="description">The agent watches two folders and uploads each correctly named XML (as a ZIP) and source PDF saved today, once its size stops changing.</p>
+          </div>
+          <div class="page-actions">
+            <button type="button" class="secondary refresh-btn" data-i18n="refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="setup-banner" class="banner warn-banner" hidden>
+          <div class="banner-body">
+            <strong data-i18n="setupNeededTitle">Configuration required</strong>
+            <p data-i18n="setupNeededBody">Enter the service address, organization ID, API token, and at least one watch folder to start automatic uploads.</p>
+          </div>
+          <a href="#settings" class="btn-link" data-nav="settings" data-i18n="openSettings">Open settings</a>
+        </div>
+
+        <div id="overview-problems" class="problems-stack"></div>
+
         <div id="counts" class="counts"></div>
-        <p id="last-scan" class="hint"></p>
-        <div id="problems"></div>
-        <p class="hint" data-i18n="rulesHint">Files are named patientName-yyyyMMdd-HHmmss-age岁-gender or patientName-yyyyMMdd-HHmmss-gender-age岁, ending in .xml or .pdf, for example 周海宁-20260930-103307-男-45岁.XML. Matching XML and PDF files must use the same complete filename stem. Only files saved (created or modified) today are uploaded. Each file is uploaded once; a changed file is uploaded again as a new version.</p>
+
+        <div class="overview-grid">
+          <section class="card">
+            <div class="section-title">
+              <div>
+                <h2 data-i18n="recentActivity">Recent activity</h2>
+                <p id="overview-activity-sub" class="hint flush"></p>
+              </div>
+              <a href="#uploads" class="quiet-link" data-nav="uploads" data-i18n="viewAllUploads">View all</a>
+            </div>
+            <div id="overview-uploads" class="list-body"></div>
+          </section>
+
+          <section class="card">
+            <div class="section-title">
+              <h2 data-i18n="watchSummary">Active configuration</h2>
+              <a href="#settings" class="quiet-link" data-nav="settings" data-i18n="editSettings">Edit</a>
+            </div>
+            <div id="config-summary" class="kv-list"></div>
+            <p id="last-scan" class="hint"></p>
+            <div id="overview-skipped-callout" class="callout-row" hidden>
+              <span id="overview-skipped-text"></span>
+              <a href="#skipped" class="quiet-link" data-nav="skipped" data-i18n="inspectSkipped">Inspect</a>
+            </div>
+          </section>
+        </div>
       </section>
-    </div>
-    <section class="card wide"><div class="section-title"><h2 data-i18n="uploads">Latest 20 uploads</h2><button id="refresh" type="button" class="quiet" data-i18n="refresh">Refresh</button></div><p id="uploads-status" class="hint" role="status"></p><div id="uploads"></div></section>
-    <section class="card wide"><h2 data-i18n="skipped">Files not uploaded</h2><p class="hint" data-i18n="skippedHint">XML and PDF files in the watch folders that the agent will not upload as they are.</p><p id="skipped-total" class="hint"></p><div id="skipped"></div></section>
-  </main>
-  <footer><span>HyperQ <span data-i18n="footer">Upload agent</span></span><span id="version"></span></footer>
+
+      <!-- Page 2: Uploads -->
+      <section id="page-uploads" class="page" data-page-panel="uploads" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow" data-i18n="uploadsEyebrow">TRANSFER HISTORY</p>
+            <h1 data-i18n="uploads">Latest 20 uploads</h1>
+            <p class="muted" data-i18n="uploadsLead">Newest registered files first across all states. Older uploads stay in the local database for deduplication and status totals.</p>
+          </div>
+          <div class="page-actions">
+            <button id="refresh" type="button" class="secondary refresh-btn" data-i18n="refresh">Refresh</button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="toolbar">
+            <div id="upload-filters" class="filter-pills" role="group" aria-label="Filter uploads by status"></div>
+            <div class="search-box">
+              <input id="uploads-search" type="search" autocomplete="off" data-i18n-placeholder="searchUploads" placeholder="Filter by filename, path, or exam ID…">
+            </div>
+          </div>
+          <p id="uploads-status" class="hint" role="status"></p>
+          <div id="uploads" class="list-body"></div>
+        </section>
+      </section>
+
+      <!-- Page 3: Files not uploaded -->
+      <section id="page-skipped" class="page" data-page-panel="skipped" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow" data-i18n="skippedEyebrow">SCAN EXCEPTIONS</p>
+            <h1 data-i18n="skipped">Files not uploaded</h1>
+            <p class="muted" data-i18n="skippedHint">XML and PDF files in the watch folders that the agent will not upload as they are.</p>
+          </div>
+          <div class="page-actions">
+            <a href="#rules" class="secondary btn-link-secondary" data-nav="rules" data-i18n="viewRules">Upload rules</a>
+            <button type="button" class="secondary refresh-btn" data-i18n="refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="skipped-problems" class="problems-stack"></div>
+
+        <section class="card">
+          <div class="toolbar">
+            <div class="toolbar-summary">
+              <span id="skipped-summary" class="summary-count"></span>
+              <span id="skipped-total" class="hint flush"></span>
+            </div>
+            <div class="search-box">
+              <input id="skipped-search" type="search" autocomplete="off" data-i18n-placeholder="searchSkipped" placeholder="Filter by filename, path, or reason…">
+            </div>
+          </div>
+          <div id="skipped" class="list-body"></div>
+        </section>
+      </section>
+
+      <!-- Page 4: Settings -->
+      <section id="page-settings" class="page" data-page-panel="settings" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow" data-i18n="settingsEyebrow">CONFIGURATION</p>
+            <h1 data-i18n="settings">Settings</h1>
+            <p class="muted" data-i18n="settingsLead">Configure the analysis service connection, organization credentials, and folders watched by the Windows service.</p>
+          </div>
+        </div>
+
+        <form id="settings" class="settings-layout">
+          <section class="card">
+            <h2 data-i18n="serviceSection">Service connection</h2>
+            <p class="hint flush" data-i18n="serviceSectionHint">Target analysis server address and organization API credentials.</p>
+
+            <label for="server-url" data-i18n="serverUrl">Service address</label>
+            <input id="server-url" placeholder="http://analysis-server:8080" autocomplete="off" required>
+
+            <div class="pair">
+              <div>
+                <label for="org-id" data-i18n="orgId">Organization ID</label>
+                <input id="org-id" autocomplete="off" spellcheck="false" required>
+              </div>
+              <div>
+                <label for="org-name" data-i18n="orgName">Organization name</label>
+                <input id="org-name" maxlength="150" autocomplete="off">
+              </div>
+            </div>
+
+            <label for="token" data-i18n="token">API token</label>
+            <input id="token" type="password" autocomplete="off" spellcheck="false">
+            <p id="token-hint" class="hint"></p>
+          </section>
+
+          <section class="card">
+            <h2 data-i18n="foldersSection">Watch folders</h2>
+            <p class="hint flush" data-i18n="foldersSectionHint">Local or network paths scanned every 5 seconds for new recordings.</p>
+
+            <label for="folder1" data-i18n="folder1">Raw ECG File</label>
+            <input id="folder1" placeholder="D:\Exports\XML" autocomplete="off" spellcheck="false">
+
+            <label for="folder2" data-i18n="folder2">ECG Result</label>
+            <input id="folder2" placeholder="D:\Exports\PDF" autocomplete="off" spellcheck="false">
+
+            <label for="folder3" data-i18n="folder3">CCT 检测</label>
+            <input id="folder3" placeholder="D:\Exports\CCT" autocomplete="off" spellcheck="false">
+
+            <label for="folder4" data-i18n="folder4">SZY 检测</label>
+            <input id="folder4" placeholder="D:\Exports\SZY" autocomplete="off" spellcheck="false">
+
+            <label class="check">
+              <input id="subfolders" type="checkbox">
+              <span data-i18n="subfolders">Include subfolders</span>
+            </label>
+            <p class="hint" data-i18n="folderHint">XML and PDF files are accepted in either folder. The Windows service account must be able to read them; mapped drive letters are not available to services, so use local or UNC paths.</p>
+          </section>
+
+          <section class="card action-bar">
+            <div class="buttons flush">
+              <button id="save" type="submit" data-i18n="save">Save</button>
+              <button id="check" type="button" class="secondary" data-i18n="check">Test connection</button>
+            </div>
+            <p id="settings-status" class="hint flush" role="status"></p>
+          </section>
+        </form>
+      </section>
+
+      <!-- Page 5: Upload rules -->
+      <section id="page-rules" class="page" data-page-panel="rules" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow" data-i18n="rulesEyebrow">REFERENCE</p>
+            <h1 data-i18n="navRules">Upload rules</h1>
+            <p class="muted" data-i18n="rulesLead">Filename conventions, eligibility criteria, packaging rules, and what each upload state means.</p>
+          </div>
+        </div>
+
+        <div class="rules-grid">
+          <section class="card">
+            <h2 data-i18n="namingTitle">Filename format</h2>
+            <p class="hint" data-i18n="namingIntro">Recordings and source PDFs must follow one of the two supported naming patterns with a .xml or .pdf extension (case-insensitive):</p>
+            <div class="code-list">
+              <code>patientName-yyyyMMdd-HHmmss-age岁-gender.xml / .pdf</code>
+              <code>patientName-yyyyMMdd-HHmmss-gender-age岁.xml / .pdf</code>
+            </div>
+            <p class="hint" data-i18n="namingExampleLabel">Example of a matching XML + PDF pair:</p>
+            <div class="code-list">
+              <code>周海宁-20260930-103307-男-45岁.XML</code>
+              <code>周海宁-20260930-103307-男-45岁.PDF</code>
+            </div>
+            <p class="hint" data-i18n="namingDetails">Matching XML and PDF files must use the same complete filename stem (including the age/gender order). Gender must be 男 or 女, and age must be 0–130.</p>
+          </section>
+
+          <section class="card">
+            <h2 data-i18n="behaviorTitle">Selection &amp; packaging</h2>
+            <ul class="rule-list">
+              <li data-i18n="ruleToday">Only files saved (created or modified) today in the local time zone are uploaded. Older files are listed under Files not uploaded.</li>
+              <li data-i18n="ruleStable">Folders are scanned every 5 seconds. A file is queued once its size and modification time stay unchanged for 10 seconds.</li>
+              <li data-i18n="rulePack">Each XML is packed into a ZIP together with any referenced .ful waveform files. Source PDFs are uploaded unchanged.</li>
+              <li data-i18n="ruleCct">Legacy .xls files in the CCT 检测 folder are parsed from the 经脉图 sheet, renamed to patientName-yyyyMMdd-HHmmss-age岁-gender-CCT.xls, and uploaded to /api/cct.</li>
+              <li data-i18n="ruleSzy">PDF reports in the SZY 检测 folder are parsed from the first page, renamed to patientName-yyyyMMdd-HHmmss-age岁-gender-SZY.pdf, and uploaded to /api/szy.</li>
+              <li data-i18n="ruleDedup">Each file version (name + SHA-256) is uploaded once. If the content changes, it is uploaded again as a new version.</li>
+            </ul>
+          </section>
+        </div>
+
+        <section class="card wide">
+          <h2 data-i18n="statesTitle">Upload states</h2>
+          <div class="legend-grid">
+            <div class="legend-item"><span class="state PENDING" data-i18n="statePENDING">Queued</span><p data-i18n="legendPending">Detected and waiting in the local queue to be sent.</p></div>
+            <div class="legend-item"><span class="state UPLOADING" data-i18n="stateUPLOADING">Uploading</span><p data-i18n="legendUploading">Currently transferring to the analysis service.</p></div>
+            <div class="legend-item"><span class="state UPLOADED" data-i18n="stateUPLOADED">Uploaded</span><p data-i18n="legendUploaded">Accepted by the service (HTTP 202) with an exam and server status.</p></div>
+            <div class="legend-item"><span class="state WAITING" data-i18n="stateWAITING">Waiting</span><p data-i18n="legendWaiting">The XML references a .ful waveform file that is not ready yet; rechecked every 30 seconds.</p></div>
+            <div class="legend-item"><span class="state RETRY" data-i18n="stateRETRY">Retrying</span><p data-i18n="legendRetry">Temporary network, server, or token error. Retried automatically with backoff, or right away after saving settings.</p></div>
+            <div class="legend-item"><span class="state REJECTED" data-i18n="stateREJECTED">Rejected</span><p data-i18n="legendRejected">Refused by the service or local validation. Fix the file or click Retry.</p></div>
+            <div class="legend-item"><span class="state MISSING" data-i18n="stateMISSING">Missing</span><p data-i18n="legendMissing">Moved, deleted, or modified before the transfer started.</p></div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
 </body>
 </html>

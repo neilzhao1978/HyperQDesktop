@@ -49,7 +49,7 @@ type serviceReply struct {
 	} `json:"job"`
 }
 
-// Upload POSTs a recording ZIP to /api/jobs or a source PDF to /api/pdfs with the organization and token.
+// Upload POSTs a recording ZIP to /api/jobs, a source PDF to /api/pdfs, a CCT XLS to /api/cct, or an SZY PDF to /api/szy.
 // A non-nil error means no HTTP response was received.
 func (c *Client) Upload(ctx context.Context, settings Settings, kind, file, uploadName string) (Response, error) {
 	source, err := os.Open(file)
@@ -64,9 +64,14 @@ func (c *Client) Upload(ctx context.Context, settings Settings, kind, file, uplo
 	endpoint, contentType := "/api/pdfs", "application/pdf"
 	var head bytes.Buffer
 	form := multipart.NewWriter(&head)
-	if kind == KindXML {
+	switch kind {
+	case KindXML:
 		endpoint, contentType = "/api/jobs", "application/zip"
 		form.WriteField("type", "AUTO")
+	case KindCCT:
+		endpoint, contentType = "/api/cct", "application/vnd.ms-excel"
+	case KindSZY:
+		endpoint, contentType = "/api/szy", "application/pdf"
 	}
 	form.WriteField("orgId", settings.OrgID)
 	header := textproto.MIMEHeader{}

@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS setting (
 );
 CREATE TABLE IF NOT EXISTS upload (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind TEXT NOT NULL CHECK (kind IN ('XML', 'PDF')),
+    kind TEXT NOT NULL CHECK (kind IN ('XML', 'PDF', 'CCT', 'SZY')),
     file_name TEXT NOT NULL,
     sha256 TEXT NOT NULL,
     path TEXT NOT NULL,
@@ -59,7 +59,6 @@ CREATE TABLE IF NOT EXISTS seen_file (
     mod_time INTEGER NOT NULL,
     upload_id INTEGER NOT NULL REFERENCES upload(id)
 );
-PRAGMA user_version = 1;
 `
 
 // Store persists settings and upload history in SQLite.
@@ -106,7 +105,73 @@ func OpenStore(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("initialize database %s: %w", path, err)
 	}
+	if err := migrateStore(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate database %s: %w", path, err)
+	}
 	return &Store{db: db}, nil
+}
+
+func migrateStore(db *sql.DB) error {
+	var version int
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	if version == 0 {
+		// Brand-new database created with current schema.
+		_, err := db.Exec("PRAGMA user_version = 3")
+		return err
+	}
+	if version >= 3 {
+		return nil
+	}
+	// Earlier databases had narrower CHECK (kind IN (...)) constraints; recreate upload table to allow 'CCT' and 'SZY'.
+	if _, err := db.Exec("PRAGMA foreign_keys = OFF"); err != nil {
+		return err
+	}
+	defer db.Exec("PRAGMA foreign_keys = ON")
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	steps := []string{
+		`CREATE TABLE upload_v3 (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			kind TEXT NOT NULL CHECK (kind IN ('XML', 'PDF', 'CCT', 'SZY')),
+			file_name TEXT NOT NULL,
+			sha256 TEXT NOT NULL,
+			path TEXT NOT NULL,
+			size INTEGER NOT NULL,
+			status TEXT NOT NULL,
+			attempts INTEGER NOT NULL DEFAULT 0,
+			http_status INTEGER,
+			message TEXT,
+			org_id TEXT,
+			org_name TEXT,
+			job_id TEXT,
+			exam_id TEXT,
+			pdf_id TEXT,
+			server_status TEXT,
+			waveforms TEXT,
+			created_at INTEGER NOT NULL,
+			next_attempt_at INTEGER NOT NULL,
+			last_attempt_at INTEGER,
+			uploaded_at INTEGER,
+			UNIQUE (file_name, sha256)
+		)`,
+		`INSERT INTO upload_v3 SELECT * FROM upload`,
+		`DROP TABLE upload`,
+		`ALTER TABLE upload_v3 RENAME TO upload`,
+		`CREATE INDEX IF NOT EXISTS idx_upload_due ON upload(status, next_attempt_at)`,
+		`PRAGMA user_version = 3`,
+	}
+	for _, stmt := range steps {
+		if _, err := tx.Exec(stmt); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -131,7 +196,8 @@ func (s *Store) Settings(ctx context.Context) (Settings, error) {
 	}
 	settings := Settings{
 		ServerURL: values["server_url"], OrgID: values["org_id"], OrgName: values["org_name"], Token: values["token"],
-		Folder1: values["folder1"], Folder2: values["folder2"], IncludeSubfolders: values["include_subfolders"] != "false",
+		Folder1: values["folder1"], Folder2: values["folder2"], Folder3: values["folder3"], Folder4: values["folder4"],
+		IncludeSubfolders: values["include_subfolders"] != "false",
 	}
 	return settings, nil
 }
@@ -146,6 +212,7 @@ func (s *Store) SaveSettings(ctx context.Context, settings Settings, now time.Ti
 	values := map[string]string{
 		"server_url": settings.ServerURL, "org_id": settings.OrgID, "org_name": settings.OrgName,
 		"token": settings.Token, "folder1": settings.Folder1, "folder2": settings.Folder2,
+		"folder3": settings.Folder3, "folder4": settings.Folder4,
 		"include_subfolders": strconv.FormatBool(settings.IncludeSubfolders),
 	}
 	for key, value := range values {

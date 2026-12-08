@@ -43,7 +43,7 @@ func hashFile(name string) (string, []byte, error) {
 	}
 	defer file.Close()
 	hash := sha256.New()
-	head := make([]byte, 5)
+	head := make([]byte, 8)
 	n, err := io.ReadFull(file, head)
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
 		return "", nil, err
@@ -201,12 +201,17 @@ func packageXML(xmlPath, wantSHA, tempDir string, stableFor time.Duration, now t
 
 // stagePDF copies the PDF to tempDir, so the bytes sent are exactly the recorded version.
 func stagePDF(pdfPath, wantSHA, tempDir string) (string, error) {
-	source, err := os.Open(pdfPath)
+	return stageFile(pdfPath, wantSHA, tempDir, "upload-*.pdf")
+}
+
+// stageFile copies a file to tempDir while verifying its SHA-256 matches the recorded version.
+func stageFile(filePath, wantSHA, tempDir, pattern string) (string, error) {
+	source, err := os.Open(filePath)
 	if err != nil {
 		return "", err
 	}
 	defer source.Close()
-	staged, err := os.CreateTemp(tempDir, "upload-*.pdf")
+	staged, err := os.CreateTemp(tempDir, pattern)
 	if err != nil {
 		return "", err
 	}

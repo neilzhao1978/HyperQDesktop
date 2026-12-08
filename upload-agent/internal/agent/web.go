@@ -35,6 +35,8 @@ type settingsView struct {
 	OrgName           string `json:"orgName"`
 	Folder1           string `json:"folder1"`
 	Folder2           string `json:"folder2"`
+	Folder3           string `json:"folder3"`
+	Folder4           string `json:"folder4"`
 	IncludeSubfolders bool   `json:"includeSubfolders"`
 	TokenSet          bool   `json:"tokenSet"`
 	TokenHint         string `json:"tokenHint"`
@@ -129,8 +131,8 @@ func (w *Web) status(response http.ResponseWriter, request *http.Request) {
 
 func view(settings Settings) settingsView {
 	result := settingsView{ServerURL: settings.ServerURL, OrgID: settings.OrgID, OrgName: settings.OrgName,
-		Folder1: settings.Folder1, Folder2: settings.Folder2, IncludeSubfolders: settings.IncludeSubfolders,
-		TokenSet: settings.Token != ""}
+		Folder1: settings.Folder1, Folder2: settings.Folder2, Folder3: settings.Folder3, Folder4: settings.Folder4,
+		IncludeSubfolders: settings.IncludeSubfolders, TokenSet: settings.Token != ""}
 	if len(settings.Token) > 8 {
 		result.TokenHint = "…" + settings.Token[len(settings.Token)-4:]
 	}
@@ -164,8 +166,8 @@ func (w *Web) saveSettings(response http.ResponseWriter, request *http.Request) 
 		writeError(response, err)
 		return
 	}
-	w.Agent.Log.Printf("settings saved: server %s, organization %s (%s), folders %q %q",
-		settings.ServerURL, settings.OrgName, settings.OrgID, settings.Folder1, settings.Folder2)
+	w.Agent.Log.Printf("settings saved: server %s, organization %s (%s), folders %q %q %q %q",
+		settings.ServerURL, settings.OrgName, settings.OrgID, settings.Folder1, settings.Folder2, settings.Folder3, settings.Folder4)
 	w.Agent.Wake()
 	writeJSON(response, http.StatusOK, view(settings))
 }

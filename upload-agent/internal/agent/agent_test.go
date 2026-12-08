@@ -39,6 +39,12 @@ func acceptAll(request received) (int, string) {
 	if request.path == "/api/jobs" {
 		return 202, `{"job":{"id":"job-1","examId":"exam-1","status":"QUEUED"},"inputs":[],"outputs":[]}`
 	}
+	if request.path == "/api/cct" {
+		return 202, `{"job":{"id":"cct-1","examId":"exam-cct-1","status":"SUCCEEDED"},"inputs":[],"outputs":[]}`
+	}
+	if request.path == "/api/szy" {
+		return 202, `{"job":{"id":"szy-1","examId":"exam-szy-1","status":"SUCCEEDED"},"inputs":[],"outputs":[]}`
+	}
 	return 202, `{"id":"pdf-1","examId":"exam-1","status":"WAITING_XML"}`
 }
 

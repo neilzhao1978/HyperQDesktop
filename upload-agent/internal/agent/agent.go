@@ -152,6 +152,62 @@ func (a *Agent) Scan(ctx context.Context, settings Settings) {
 			return nil
 		})
 	}
+	if cctRoot := settings.CCTFolder(); cctRoot != "" {
+		if info, err := os.Stat(cctRoot); err != nil || !info.IsDir() {
+			problems[cctRoot] = folderMissing
+		} else {
+			filepath.WalkDir(cctRoot, func(path string, entry fs.DirEntry, err error) error {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				if err != nil {
+					return nil
+				}
+				if entry.IsDir() {
+					if path != cctRoot && !settings.IncludeSubfolders {
+						return filepath.SkipDir
+					}
+					return nil
+				}
+				if !entry.Type().IsRegular() || strings.ToLower(filepath.Ext(path)) != ".xls" {
+					return nil
+				}
+				present[path] = true
+				if reason := a.considerCCT(ctx, path, entry, now, present); reason != "" {
+					skipped = append(skipped, Skipped{Path: path, FileName: entry.Name(), Reason: reason})
+				}
+				return nil
+			})
+		}
+	}
+	if szyRoot := settings.SZYFolder(); szyRoot != "" {
+		if info, err := os.Stat(szyRoot); err != nil || !info.IsDir() {
+			problems[szyRoot] = folderMissing
+		} else {
+			filepath.WalkDir(szyRoot, func(path string, entry fs.DirEntry, err error) error {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				if err != nil {
+					return nil
+				}
+				if entry.IsDir() {
+					if path != szyRoot && !settings.IncludeSubfolders {
+						return filepath.SkipDir
+					}
+					return nil
+				}
+				if !entry.Type().IsRegular() || strings.ToLower(filepath.Ext(path)) != ".pdf" {
+					return nil
+				}
+				present[path] = true
+				if reason := a.considerSZY(ctx, path, entry, now, present); reason != "" {
+					skipped = append(skipped, Skipped{Path: path, FileName: entry.Name(), Reason: reason})
+				}
+				return nil
+			})
+		}
+	}
 	sort.Slice(skipped, func(i, j int) bool { return skipped[i].Path < skipped[j].Path })
 	total := len(skipped)
 	if len(skipped) > maxSkippedShown {
@@ -230,6 +286,197 @@ func (a *Agent) consider(ctx context.Context, path string, entry fs.DirEntry, no
 	return ""
 }
 
+// considerCCT handles one .xls candidate in the CCT folder: waits until stable, parses 经脉图, renames on disk, and records it.
+func (a *Agent) considerCCT(ctx context.Context, path string, entry fs.DirEntry, now time.Time, present map[string]bool) string {
+	info, err := entry.Info()
+	if err != nil {
+		return ""
+	}
+	switch {
+	case info.Size() == 0:
+		return reasonEmpty
+	case info.Size() > maxUploadBytes:
+		return errXLSSize.Error()
+	}
+	a.mu.Lock()
+	current, known := a.observed[path]
+	changed := !known || current.size != info.Size() || !current.modTime.Equal(info.ModTime())
+	if changed {
+		current = observation{size: info.Size(), modTime: info.ModTime(), since: now, today: sameDay(savedTime(info), now)}
+		a.observed[path] = current
+	}
+	a.mu.Unlock()
+	if current.recorded {
+		return ""
+	}
+	if !current.today {
+		return a.older(ctx, path, info, current, now)
+	}
+	if changed || now.Sub(current.since) < a.StableFor {
+		return ""
+	}
+	seen, err := a.Store.Seen(ctx, path, info.Size(), info.ModTime(), now)
+	if err != nil {
+		a.Log.Printf("check %s: %v", path, err)
+		return ""
+	}
+	if seen {
+		a.mu.Lock()
+		current.recorded = true
+		a.observed[path] = current
+		a.mu.Unlock()
+		return ""
+	}
+	sha, head, err := hashFile(path)
+	if err != nil {
+		return "" // Usually still locked by the program writing it.
+	}
+	if !hasOLE2Header(head) {
+		return errNotXLS.Error()
+	}
+	cct, err := ParseCCTFile(path)
+	if err != nil {
+		if errors.Is(err, errNotXLS) || errors.Is(err, errXLSSize) ||
+			errors.Is(err, errMissingCCTSheet) || errors.Is(err, errMissingCCTInfo) {
+			return err.Error()
+		}
+		return "" // Retry on next scan if temporarily unreadable.
+	}
+	finalPath, finalName, finalInfo := path, entry.Name(), info
+	targetPath := filepath.Join(filepath.Dir(path), cct.FileName)
+	if finalName != cct.FileName {
+		if !strings.EqualFold(finalName, cct.FileName) {
+			if _, statErr := os.Stat(targetPath); statErr == nil {
+				existingSHA, _, hashErr := hashFile(targetPath)
+				if hashErr != nil {
+					return ""
+				}
+				if existingSHA != sha {
+					return errCCTNameConflict.Error()
+				}
+			}
+		}
+		if err := os.Rename(path, targetPath); err != nil {
+			a.Log.Printf("rename %s -> %s: %v", path, targetPath, err)
+			return ""
+		}
+		if renamedInfo, err := os.Stat(targetPath); err == nil {
+			finalInfo = renamedInfo
+		}
+		finalPath = targetPath
+		finalName = cct.FileName
+		present[finalPath] = true
+		a.Log.Printf("renamed CCT file %s -> %s", path, finalPath)
+	}
+	if err := a.Store.Record(ctx, KindCCT, finalName, sha, finalPath, finalInfo.Size(), finalInfo.ModTime(), now); err != nil {
+		a.Log.Printf("record %s: %v", finalPath, err)
+		return ""
+	}
+	a.Log.Printf("found %s (%d bytes)", finalPath, finalInfo.Size())
+	a.mu.Lock()
+	if finalPath != path {
+		delete(a.observed, path)
+	}
+	a.observed[finalPath] = observation{size: finalInfo.Size(), modTime: finalInfo.ModTime(), since: current.since, today: true, recorded: true}
+	a.mu.Unlock()
+	return ""
+}
+
+// considerSZY handles one .pdf candidate in the SZY folder: waits until stable, parses page 1 text, renames on disk, and records it.
+func (a *Agent) considerSZY(ctx context.Context, path string, entry fs.DirEntry, now time.Time, present map[string]bool) string {
+	info, err := entry.Info()
+	if err != nil {
+		return ""
+	}
+	switch {
+	case info.Size() == 0:
+		return reasonEmpty
+	case info.Size() > maxUploadBytes:
+		return errSZYSize.Error()
+	}
+	a.mu.Lock()
+	current, known := a.observed[path]
+	changed := !known || current.size != info.Size() || !current.modTime.Equal(info.ModTime())
+	if changed {
+		current = observation{size: info.Size(), modTime: info.ModTime(), since: now, today: sameDay(savedTime(info), now)}
+		a.observed[path] = current
+	}
+	a.mu.Unlock()
+	if current.recorded {
+		return ""
+	}
+	if !current.today {
+		return a.older(ctx, path, info, current, now)
+	}
+	if changed || now.Sub(current.since) < a.StableFor {
+		return ""
+	}
+	seen, err := a.Store.Seen(ctx, path, info.Size(), info.ModTime(), now)
+	if err != nil {
+		a.Log.Printf("check %s: %v", path, err)
+		return ""
+	}
+	if seen {
+		a.mu.Lock()
+		current.recorded = true
+		a.observed[path] = current
+		a.mu.Unlock()
+		return ""
+	}
+	sha, head, err := hashFile(path)
+	if err != nil {
+		return "" // Usually still locked by the program writing it.
+	}
+	if !bytes.HasPrefix(head, []byte("%PDF-")) {
+		return reasonNotPDF
+	}
+	szy, err := ParseSZYFile(path)
+	if err != nil {
+		if errors.Is(err, errSZYSize) || errors.Is(err, errMissingSZYInfo) || err.Error() == reasonNotPDF || err.Error() == reasonEmpty {
+			return err.Error()
+		}
+		return "" // Retry on next scan if temporarily unreadable.
+	}
+	finalPath, finalName, finalInfo := path, entry.Name(), info
+	targetPath := filepath.Join(filepath.Dir(path), szy.FileName)
+	if finalName != szy.FileName {
+		if !strings.EqualFold(finalName, szy.FileName) {
+			if _, statErr := os.Stat(targetPath); statErr == nil {
+				existingSHA, _, hashErr := hashFile(targetPath)
+				if hashErr != nil {
+					return ""
+				}
+				if existingSHA != sha {
+					return errSZYNameConflict.Error()
+				}
+			}
+		}
+		if err := os.Rename(path, targetPath); err != nil {
+			a.Log.Printf("rename %s -> %s: %v", path, targetPath, err)
+			return ""
+		}
+		if renamedInfo, err := os.Stat(targetPath); err == nil {
+			finalInfo = renamedInfo
+		}
+		finalPath = targetPath
+		finalName = szy.FileName
+		present[finalPath] = true
+		a.Log.Printf("renamed SZY file %s -> %s", path, finalPath)
+	}
+	if err := a.Store.Record(ctx, KindSZY, finalName, sha, finalPath, finalInfo.Size(), finalInfo.ModTime(), now); err != nil {
+		a.Log.Printf("record %s: %v", finalPath, err)
+		return ""
+	}
+	a.Log.Printf("found %s (%d bytes)", finalPath, finalInfo.Size())
+	a.mu.Lock()
+	if finalPath != path {
+		delete(a.observed, path)
+	}
+	a.observed[finalPath] = observation{size: finalInfo.Size(), modTime: finalInfo.ModTime(), since: current.since, today: true, recorded: true}
+	a.mu.Unlock()
+	return ""
+}
+
 // older handles a file saved before today. It is skipped, unless this version was recorded on the day it
 // was saved: then it is not reported, and it is still uploaded if that has not happened yet.
 func (a *Agent) older(ctx context.Context, path string, info fs.FileInfo, current observation, now time.Time) string {
@@ -302,9 +549,12 @@ func (a *Agent) attempt(ctx context.Context, settings Settings, upload Upload, n
 	var file string
 	var waveforms []string
 	var err error
-	if upload.Kind == KindXML {
+	switch upload.Kind {
+	case KindXML:
 		file, waveforms, err = packageXML(upload.Path, upload.SHA256, a.TempDir, a.StableFor, now)
-	} else {
+	case KindCCT:
+		file, err = stageFile(upload.Path, upload.SHA256, a.TempDir, "upload-*.xls")
+	default:
 		file, err = stagePDF(upload.Path, upload.SHA256, a.TempDir)
 	}
 	var wait waitError

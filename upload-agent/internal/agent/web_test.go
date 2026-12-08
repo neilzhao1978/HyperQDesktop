@@ -50,15 +50,17 @@ func TestStatusNeverReturnsTheToken(t *testing.T) {
 
 func TestSettingsAreValidatedAndABlankTokenKeepsTheSavedOne(t *testing.T) {
 	h := newHarness(t)
+	cctDir := t.TempDir()
+	szyDir := t.TempDir()
 	body := `{"serverUrl":" http://analysis:8080/ ","orgId":"5D0F6C1E-8F4B-4A57-B1C3-0E2B9F4D7A21","orgName":" Clinic ",
-		"token":"","folder1":"` + jsonPath(h.folder1) + `","folder2":"","includeSubfolders":false}`
+		"token":"","folder1":"` + jsonPath(h.folder1) + `","folder2":"","folder3":"` + jsonPath(cctDir) + `","folder4":"` + jsonPath(szyDir) + `","includeSubfolders":false}`
 	response := h.web("PUT", "/api/settings", "localhost:9001", "application/json", "http://localhost:9001", body)
 	if response.Code != 200 {
 		t.Fatalf("%d %s", response.Code, response.Body)
 	}
 	saved, _ := h.agent.Store.Settings(t.Context())
 	if saved.ServerURL != "http://analysis:8080" || saved.OrgID != testOrgID || saved.OrgName != "Clinic" ||
-		saved.Token != testToken || saved.Folder2 != "" || saved.IncludeSubfolders {
+		saved.Token != testToken || saved.Folder2 != "" || saved.Folder3 != cctDir || saved.Folder4 != szyDir || saved.IncludeSubfolders {
 		t.Fatalf("%+v", saved)
 	}
 	for _, c := range []struct {

@@ -17,6 +17,8 @@ type Settings struct {
 	Token             string `json:"token"`
 	Folder1           string `json:"folder1"`
 	Folder2           string `json:"folder2"`
+	Folder3           string `json:"folder3"`
+	Folder4           string `json:"folder4"`
 	IncludeSubfolders bool   `json:"includeSubfolders"`
 }
 
@@ -43,6 +45,8 @@ func (s Settings) Normalize(current Settings) (Settings, error) {
 	}
 	s.Folder1 = cleanFolder(s.Folder1)
 	s.Folder2 = cleanFolder(s.Folder2)
+	s.Folder3 = cleanFolder(s.Folder3)
+	s.Folder4 = cleanFolder(s.Folder4)
 	server, err := url.Parse(s.ServerURL)
 	if err != nil || (server.Scheme != "http" && server.Scheme != "https") || server.Host == "" ||
 		server.RawQuery != "" || server.Fragment != "" || server.User != nil {
@@ -57,12 +61,12 @@ func (s Settings) Normalize(current Settings) (Settings, error) {
 	if s.Token == "" || len(s.Token) > 200 || strings.ContainsAny(s.Token, " \t\r\n") {
 		return s, errToken
 	}
-	for _, folder := range []string{s.Folder1, s.Folder2} {
+	for _, folder := range []string{s.Folder1, s.Folder2, s.Folder3, s.Folder4} {
 		if folder != "" && !filepath.IsAbs(folder) {
 			return s, errFolder
 		}
 	}
-	if s.Folder1 == "" && s.Folder2 == "" {
+	if s.Folder1 == "" && s.Folder2 == "" && s.Folder3 == "" && s.Folder4 == "" {
 		return s, errNoFolder
 	}
 	return s, nil
@@ -70,10 +74,10 @@ func (s Settings) Normalize(current Settings) (Settings, error) {
 
 // Ready reports whether the agent has everything it needs to upload.
 func (s Settings) Ready() bool {
-	return s.ServerURL != "" && s.OrgID != "" && s.Token != "" && (s.Folder1 != "" || s.Folder2 != "")
+	return s.ServerURL != "" && s.OrgID != "" && s.Token != "" && (s.Folder1 != "" || s.Folder2 != "" || s.Folder3 != "" || s.Folder4 != "")
 }
 
-// Folders returns the distinct configured watch folders.
+// Folders returns the distinct configured watch folders for ECG XML and PDF files.
 func (s Settings) Folders() []string {
 	var folders []string
 	for _, folder := range []string{s.Folder1, s.Folder2} {
@@ -82,6 +86,16 @@ func (s Settings) Folders() []string {
 		}
 	}
 	return folders
+}
+
+// CCTFolder returns the configured watch folder for CCT .xls files, if any.
+func (s Settings) CCTFolder() string {
+	return s.Folder3
+}
+
+// SZYFolder returns the configured watch folder for SZY .pdf files, if any.
+func (s Settings) SZYFolder() string {
+	return s.Folder4
 }
 
 func cleanFolder(folder string) string {
