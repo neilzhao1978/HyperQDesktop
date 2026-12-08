@@ -154,7 +154,7 @@ namespace BspUniform1
             AddPathField(dataCard, "textBoxFilePath", resources.GetString("DataPath"), PathKind.Folder, resources, this.filePathSetting_Click, out this.textBoxFilePath);
             AddPathField(dataCard, "textBoxStressDataPath", resources.GetString("StressDataPath"), PathKind.AnalyzerDataFolder, resources, this.buttonStressDataPath_Click, out this.textBoxStressDataPath);
             AddPathField(dataCard, "textBoxRestDataPath", resources.GetString("RestDataPath"), PathKind.AnalyzerDataFolder, resources, this.buttonRestDataPath_Click, out this.textBoxRestDataPath);
-            AddPathField(dataCard, "textBoxPdfFilesPath", resources.GetString("PdfPath"), PathKind.Folder, resources, this.buttonPdfFilesPath_Click, out this.textBoxPdfFilesPath);
+            AddPathField(dataCard, "textBoxPdfFilesPath", resources.GetString("PdfPath"), PathKind.Folder, resources, this.buttonPdfFilesPath_Click, out this.textBoxPdfFilesPath, resources.GetString("PdfPathHint"));
             AddPathField(dataCard, "textBoxHisConnectorPath", resources.GetString("HisPath"), PathKind.File, resources, this.buttonHisConnectorPath_Click, out this.textBoxHisConnectorPath);
             AddToPage(dataPage, dataCard);
 
@@ -475,9 +475,11 @@ namespace BspUniform1
             };
         }
 
-        // Caption, then the path box with 浏览…, then its status line (UpdatePathHint).
+        // Caption, then the path box with 浏览…, then its status line (UpdatePathHint),
+        // and an optional explanation below it.
         private void AddPathField(TableLayoutPanel card, string name, string caption, PathKind kind,
-            ComponentResourceManager resources, EventHandler browseClick, out TextBox textBox)
+            ComponentResourceManager resources, EventHandler browseClick, out TextBox textBox,
+            string description = null)
         {
             card.Controls.Add(CreateFieldCaption(caption));
             var row = new TableLayoutPanel
@@ -504,14 +506,22 @@ namespace BspUniform1
             browse.Anchor = AnchorStyles.Left;
             row.Controls.Add(browse, 1, 0);
             card.Controls.Add(row);
+            bool hasDescription = !string.IsNullOrEmpty(description);
             Label hint = CreateHint("");
             hint.AutoEllipsis = true;
             hint.AutoSize = false;
             hint.Dock = DockStyle.Top;
             hint.Height = 20;
-            hint.Margin = new Padding(0, 2, 0, 6);
+            hint.Margin = new Padding(0, 2, 0, hasDescription ? 2 : 6);
             hint.MaximumSize = Size.Empty;
             card.Controls.Add(hint);
+            if (hasDescription)
+            {
+                Label desc = CreateHint(description);
+                desc.Name = name + "Description";
+                desc.Margin = new Padding(0, 0, 0, 8);
+                card.Controls.Add(desc);
+            }
             this.pathHints[textBox] = hint;
             this.pathKinds[textBox] = kind;
         }
