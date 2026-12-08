@@ -111,6 +111,7 @@ namespace BspUniform1
                 {
                     string newUI = Program.cfg.AppSettings.Settings["NewUI"].Value;
                     _log.Info("NewUI=" + newUI + ", UiType=" + GetUiType() + ", data folder " + Program.cfg.AppSettings.Settings["FilePath"]?.Value);
+                    LowLicenseNotifier.Start();
                     mainForm = new MainForm();
                     if (newUI.Equals("true"))
                     {
@@ -126,6 +127,7 @@ namespace BspUniform1
                 }
                 finally
                 {
+                    LowLicenseNotifier.Stop();
                     LoginSession.End();
                 }
             }

@@ -17,3 +17,8 @@ venv/
 /upload-agent/upload-agent
 /upload-agent/*.exe
 /upload-agent/dist/
+# Analysis Agent (Go) build and runtime outputs
+/analysis-agent/data/
+/analysis-agent/analysis-agent
+/analysis-agent/*.exe
+/analysis-agent/dist/

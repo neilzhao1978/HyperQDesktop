@@ -47,12 +47,12 @@ namespace License
 
 			public static bool ValueExists(string keyPath, string keyName)
 			{
-				return RegistryUtils.GetRegistryValue(keyPath, keyName, "NA") != "NA";
+				return LicenseUserHive.GetStringValue(keyPath, keyName, "NA") != "NA";
 			}
 
 			public static string GetDecryptedStringValue(string keyPath, string keyName, out bool success)
 			{
-				string registryValue = RegistryUtils.GetRegistryValue(keyPath, keyName, "NA");
+				string registryValue = LicenseUserHive.GetStringValue(keyPath, keyName, "NA");
 				success = registryValue != "NA";
 				if (success)
 				{
@@ -63,7 +63,7 @@ namespace License
 
 			public static int GetDecryptedIntValue(string keyPath, string keyName, out bool success)
 			{
-				string registryValue = RegistryUtils.GetRegistryValue(keyPath, keyName, "NA");
+				string registryValue = LicenseUserHive.GetStringValue(keyPath, keyName, "NA");
 				success = registryValue != "NA";
 				if (success)
 				{
@@ -83,7 +83,7 @@ namespace License
 
 			public static void SetEncryptedValue(string keyPath, string keyName, string value)
 			{
-				RegistryUtils.SetRegistryValue(keyPath, keyName, StringCipher.Encrypt(value, KEY));
+				LicenseUserHive.SetStringValue(keyPath, keyName, StringCipher.Encrypt(value, KEY));
 			}
 		}
 

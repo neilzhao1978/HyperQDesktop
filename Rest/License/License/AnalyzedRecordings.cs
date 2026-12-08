@@ -125,7 +125,7 @@ namespace License
 			{
 				lock (_lock)
 				{
-					using (RegistryKey key = Registry.CurrentUser.OpenSubKey(PathOf(ledger)))
+					using (RegistryKey key = LicenseUserHive.OpenSubKey(PathOf(ledger)))
 					{
 						string stored = key?.GetValue(fingerprint) as string;
 						if (stored == null)
@@ -159,7 +159,7 @@ namespace License
 			{
 				lock (_lock)
 				{
-					using (RegistryKey key = Registry.CurrentUser.CreateSubKey(PathOf(ledger)))
+					using (RegistryKey key = LicenseUserHive.CreateSubKey(PathOf(ledger)))
 					{
 						key.SetValue(fingerprint, Sign(ledger, fingerprint), RegistryValueKind.String);
 					}

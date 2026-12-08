@@ -2,13 +2,14 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Security.Principal;
 using System.ServiceProcess;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 namespace BspUniform1
 {
-    internal sealed class UploadAgentStatus
+    internal sealed class AgentServiceStatus
     {
         public bool IsInstalled { get; set; }
         public ServiceControllerStatus? ServiceStatus { get; set; }
@@ -24,7 +25,7 @@ namespace BspUniform1
         public bool CanUninstall => IsInstalled && !string.IsNullOrEmpty(UninstallScriptPath) && File.Exists(UninstallScriptPath);
     }
 
-    internal sealed class UploadAgentActionResult
+    internal sealed class AgentActionResult
     {
         public bool Succeeded { get; set; }
         public bool Cancelled { get; set; }
@@ -33,21 +34,58 @@ namespace BspUniform1
     }
 
     /// <summary>
-    /// Inspects and controls the HyperQUploadAgent Windows service and its installer scripts.
+    /// Inspects and controls a HyperQ Windows agent service (HyperQUploadAgent / HyperQAnalysisAgent)
+    /// and its PowerShell installer scripts.
     /// </summary>
-    internal static class UploadAgentManager
+    internal sealed class AgentServiceManager
     {
-        public const string ServiceName = "HyperQUploadAgent";
-        private const string ServiceRegistryKey = @"SYSTEM\CurrentControlSet\Services\" + ServiceName;
-        private const string UninstallRegistryKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\" + ServiceName;
-        private const string DefaultWebUiUrl = "http://127.0.0.1:9001/";
         private const int ErrorCancelled = 1223;
+        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(AgentServiceManager));
 
-        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(UploadAgentManager));
+        public static readonly AgentServiceManager UploadAgent = new AgentServiceManager(
+            serviceName: "HyperQUploadAgent",
+            folderName: "upload-agent",
+            exeName: "upload-agent.exe",
+            defaultWebUiUrl: "http://127.0.0.1:9001/",
+            toolLabel: "自动上传工具",
+            serviceLabel: "自动上传服务",
+            linkLauncherConfig: false);
 
-        public static UploadAgentStatus GetStatus()
+        public static readonly AgentServiceManager AnalysisAgent = new AgentServiceManager(
+            serviceName: "HyperQAnalysisAgent",
+            folderName: "analysis-agent",
+            exeName: "analysis-agent.exe",
+            defaultWebUiUrl: "http://127.0.0.1:9002/",
+            toolLabel: "自动分析工具",
+            serviceLabel: "自动分析服务",
+            linkLauncherConfig: true);
+
+        public string ServiceName { get; }
+        public string FolderName { get; }
+        public string ExeName { get; }
+        public string DefaultWebUiUrl { get; }
+        public string ToolLabel { get; }
+        public string ServiceLabel { get; }
+        public bool LinkLauncherConfig { get; }
+
+        private string ServiceRegistryKey => @"SYSTEM\CurrentControlSet\Services\" + ServiceName;
+        private string UninstallRegistryKey => @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\" + ServiceName;
+
+        private AgentServiceManager(string serviceName, string folderName, string exeName,
+            string defaultWebUiUrl, string toolLabel, string serviceLabel, bool linkLauncherConfig)
         {
-            var status = new UploadAgentStatus
+            ServiceName = serviceName;
+            FolderName = folderName;
+            ExeName = exeName;
+            DefaultWebUiUrl = defaultWebUiUrl;
+            ToolLabel = toolLabel;
+            ServiceLabel = serviceLabel;
+            LinkLauncherConfig = linkLauncherConfig;
+        }
+
+        public AgentServiceStatus GetStatus()
+        {
+            var status = new AgentServiceStatus
             {
                 WebUiUrl = DefaultWebUiUrl
             };
@@ -100,20 +138,39 @@ namespace BspUniform1
             return status;
         }
 
-        public static UploadAgentActionResult Install(string installScriptPath)
+        public AgentActionResult Install(string installScriptPath)
         {
             if (string.IsNullOrEmpty(installScriptPath) || !File.Exists(installScriptPath))
             {
-                return new UploadAgentActionResult
+                return new AgentActionResult
                 {
                     Succeeded = false,
-                    Message = "未找到自动上传工具安装脚本（install.ps1）。"
+                    Message = "未找到" + ToolLabel + "安装脚本（install.ps1）。"
                 };
             }
 
             string args = string.Format("-NoProfile -ExecutionPolicy Bypass -File \"{0}\" -NoBrowser", installScriptPath);
-            _log.Info("Installing Upload Agent via: " + installScriptPath);
-            UploadAgentActionResult result = RunElevatedPowerShell(args, Path.GetDirectoryName(installScriptPath));
+            if (LinkLauncherConfig)
+            {
+                string bspConfig = AppDomain.CurrentDomain.SetupInformation.ConfigurationFile;
+                if (!string.IsNullOrEmpty(bspConfig) && File.Exists(bspConfig))
+                {
+                    args += string.Format(" -BspConfig \"{0}\"", Path.GetFullPath(bspConfig));
+                }
+                try
+                {
+                    string sid = WindowsIdentity.GetCurrent()?.User?.Value;
+                    if (!string.IsNullOrEmpty(sid) && !string.Equals(sid, "S-1-5-18", StringComparison.OrdinalIgnoreCase))
+                    {
+                        args += string.Format(" -UserSid \"{0}\"", sid);
+                    }
+                }
+                catch
+                {
+                }
+            }
+            _log.Info("Installing " + ServiceName + " via: " + installScriptPath);
+            AgentActionResult result = RunElevatedPowerShell(args, Path.GetDirectoryName(installScriptPath));
             if (result.Cancelled)
             {
                 return result;
@@ -121,12 +178,12 @@ namespace BspUniform1
             if (result.ExitCode == 0)
             {
                 result.Succeeded = true;
-                result.Message = "自动上传工具安装成功，服务已启动。";
+                result.Message = ToolLabel + "安装成功，服务已启动。";
             }
             else if (result.ExitCode == 2)
             {
                 result.Succeeded = true;
-                result.Message = "自动上传工具已安装，但管理页面暂未响应，请稍后刷新状态。";
+                result.Message = ToolLabel + "已安装，但管理页面暂未响应，请稍后刷新状态。";
             }
             else
             {
@@ -136,20 +193,20 @@ namespace BspUniform1
             return result;
         }
 
-        public static UploadAgentActionResult Uninstall(string uninstallScriptPath)
+        public AgentActionResult Uninstall(string uninstallScriptPath)
         {
             if (string.IsNullOrEmpty(uninstallScriptPath) || !File.Exists(uninstallScriptPath))
             {
-                return new UploadAgentActionResult
+                return new AgentActionResult
                 {
                     Succeeded = false,
-                    Message = "未找到自动上传工具卸载脚本（uninstall.ps1）。"
+                    Message = "未找到" + ToolLabel + "卸载脚本（uninstall.ps1）。"
                 };
             }
 
             string args = string.Format("-NoProfile -ExecutionPolicy Bypass -File \"{0}\"", uninstallScriptPath);
-            _log.Info("Uninstalling Upload Agent via: " + uninstallScriptPath);
-            UploadAgentActionResult result = RunElevatedPowerShell(args, Path.GetDirectoryName(uninstallScriptPath));
+            _log.Info("Uninstalling " + ServiceName + " via: " + uninstallScriptPath);
+            AgentActionResult result = RunElevatedPowerShell(args, Path.GetDirectoryName(uninstallScriptPath));
             if (result.Cancelled)
             {
                 return result;
@@ -157,7 +214,7 @@ namespace BspUniform1
             if (result.ExitCode == 0)
             {
                 result.Succeeded = true;
-                result.Message = "自动上传工具已卸载。";
+                result.Message = ToolLabel + "已卸载。";
             }
             else
             {
@@ -167,55 +224,55 @@ namespace BspUniform1
             return result;
         }
 
-        public static UploadAgentActionResult EnableService()
+        public AgentActionResult EnableService()
         {
-            const string script =
+            string script =
                 "$ErrorActionPreference = 'Stop'; " +
-                "& sc.exe config HyperQUploadAgent start= delayed-auto | Out-Null; " +
+                "& sc.exe config " + ServiceName + " start= delayed-auto | Out-Null; " +
                 "if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; " +
-                "$svc = Get-Service -Name HyperQUploadAgent; " +
-                "if ($svc.Status -ne 'Running') { Start-Service -Name HyperQUploadAgent; $svc.WaitForStatus('Running', [TimeSpan]::FromSeconds(30)) }";
+                "$svc = Get-Service -Name " + ServiceName + "; " +
+                "if ($svc.Status -ne 'Running') { Start-Service -Name " + ServiceName + "; $svc.WaitForStatus('Running', [TimeSpan]::FromSeconds(30)) }";
             _log.Info("Enabling and starting service " + ServiceName);
-            UploadAgentActionResult result = RunElevatedPowerShell("-NoProfile -Command \"" + script + "\"", null);
+            AgentActionResult result = RunElevatedPowerShell("-NoProfile -Command \"" + script + "\"", null);
             if (result.Cancelled)
             {
                 return result;
             }
             result.Succeeded = result.ExitCode == 0;
             result.Message = result.Succeeded
-                ? "自动上传服务已启用并启动。"
+                ? ServiceLabel + "已启用并启动。"
                 : "启用服务失败（退出代码 " + result.ExitCode + "）。";
             return result;
         }
 
-        public static UploadAgentActionResult DisableService()
+        public AgentActionResult DisableService()
         {
-            const string script =
+            string script =
                 "$ErrorActionPreference = 'Stop'; " +
-                "$svc = Get-Service -Name HyperQUploadAgent -ErrorAction SilentlyContinue; " +
-                "if ($svc -and $svc.Status -ne 'Stopped') { Stop-Service -Name HyperQUploadAgent -Force; $svc.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30)) }; " +
-                "& sc.exe config HyperQUploadAgent start= disabled | Out-Null; " +
+                "$svc = Get-Service -Name " + ServiceName + " -ErrorAction SilentlyContinue; " +
+                "if ($svc -and $svc.Status -ne 'Stopped') { Stop-Service -Name " + ServiceName + " -Force; $svc.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30)) }; " +
+                "& sc.exe config " + ServiceName + " start= disabled | Out-Null; " +
                 "exit $LASTEXITCODE";
             _log.Info("Stopping and disabling service " + ServiceName);
-            UploadAgentActionResult result = RunElevatedPowerShell("-NoProfile -Command \"" + script + "\"", null);
+            AgentActionResult result = RunElevatedPowerShell("-NoProfile -Command \"" + script + "\"", null);
             if (result.Cancelled)
             {
                 return result;
             }
             result.Succeeded = result.ExitCode == 0;
             result.Message = result.Succeeded
-                ? "自动上传服务已停止并禁用。"
+                ? ServiceLabel + "已停止并禁用。"
                 : "禁用服务失败（退出代码 " + result.ExitCode + "）。";
             return result;
         }
 
-        public static void OpenWebUi(string url)
+        public void OpenWebUi(string url)
         {
             string target = string.IsNullOrWhiteSpace(url) ? DefaultWebUiUrl : url;
             Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
 
-        private static UploadAgentActionResult RunElevatedPowerShell(string arguments, string workingDirectory)
+        private AgentActionResult RunElevatedPowerShell(string arguments, string workingDirectory)
         {
             string powershell = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.System),
@@ -244,16 +301,16 @@ namespace BspUniform1
                 {
                     if (proc == null)
                     {
-                        return new UploadAgentActionResult { Succeeded = false, ExitCode = -1, Message = "无法启动 PowerShell。" };
+                        return new AgentActionResult { Succeeded = false, ExitCode = -1, Message = "无法启动 PowerShell。" };
                     }
                     proc.WaitForExit();
-                    return new UploadAgentActionResult { ExitCode = proc.ExitCode };
+                    return new AgentActionResult { ExitCode = proc.ExitCode };
                 }
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
             {
-                _log.Info("User cancelled UAC elevation for Upload Agent operation.");
-                return new UploadAgentActionResult
+                _log.Info("User cancelled UAC elevation for " + ServiceName + " operation.");
+                return new AgentActionResult
                 {
                     Succeeded = false,
                     Cancelled = true,
@@ -263,8 +320,8 @@ namespace BspUniform1
             }
             catch (Exception ex)
             {
-                _log.Error("Upload Agent operation failed.", ex);
-                return new UploadAgentActionResult
+                _log.Error(ServiceName + " operation failed.", ex);
+                return new AgentActionResult
                 {
                     Succeeded = false,
                     ExitCode = -1,
@@ -273,7 +330,7 @@ namespace BspUniform1
             }
         }
 
-        private static void ReadRegistryMetadata(UploadAgentStatus status)
+        private void ReadRegistryMetadata(AgentServiceStatus status)
         {
             try
             {
@@ -320,23 +377,23 @@ namespace BspUniform1
             }
         }
 
-        private static string FindInstallerDirectory()
+        private string FindInstallerDirectory()
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             string[] candidates =
             {
-                // Shipped package layout: HyperBio HyperQ Analyzer\System\ -> ..\upload-agent\
-                Path.GetFullPath(Path.Combine(baseDir, @"..\upload-agent")),
+                // Shipped package layout: HyperBio HyperQ Analyzer\System\ -> ..\<folderName>\
+                Path.GetFullPath(Path.Combine(baseDir, "..", FolderName)),
                 // Adjacent folder next to the launcher
-                Path.GetFullPath(Path.Combine(baseDir, "upload-agent")),
-                // Dev checkout layout: BspUniform1\BspUniform1\bin\x64\<Config>\net48\ -> ..\..\..\..\..\upload-agent\installer
-                Path.GetFullPath(Path.Combine(baseDir, @"..\..\..\..\..\upload-agent\installer"))
+                Path.GetFullPath(Path.Combine(baseDir, FolderName)),
+                // Dev checkout layout
+                Path.GetFullPath(Path.Combine(baseDir, @"..\..\..\..\..", FolderName, "installer"))
             };
 
             foreach (string candidate in candidates)
             {
                 if (File.Exists(Path.Combine(candidate, "install.ps1")) &&
-                    File.Exists(Path.Combine(candidate, "upload-agent.exe")))
+                    File.Exists(Path.Combine(candidate, ExeName)))
                 {
                     return candidate;
                 }
@@ -360,7 +417,7 @@ namespace BspUniform1
             return space > 0 ? trimmed.Substring(0, space) : trimmed;
         }
 
-        private static string ParseWebUiUrl(string imagePath)
+        private string ParseWebUiUrl(string imagePath)
         {
             if (string.IsNullOrWhiteSpace(imagePath))
             {

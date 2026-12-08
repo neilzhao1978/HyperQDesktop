@@ -123,6 +123,8 @@
   <data name="WorkstationPath" xml:space="preserve"><value>心电工作站路径</value></data>
   <data name="StressPath" xml:space="preserve"><value>运动 HyperQ 路径</value></data>
   <data name="RestPath" xml:space="preserve"><value>静息 HyperQ 路径</value></data>
+  <data name="LicenseLowThreshold" xml:space="preserve"><value>授权余量提醒阈值</value></data>
+  <data name="LicenseLowThresholdHint" xml:space="preserve"><value>当运动或静息分析剩余授权次数低于此值时，每天弹出一次 Windows 提醒（默认 20，设为 0 关闭提醒）。</value></data>
   <data name="StorageTitle" xml:space="preserve"><value>数据与系统连接</value></data>
   <data name="DataPath" xml:space="preserve"><value>数据文件路径</value></data>
   <data name="StressDataPath" xml:space="preserve"><value>运动数据路径（运动分析程序）</value></data>
@@ -162,6 +164,10 @@
   <data name="UploadAgentDisable" xml:space="preserve"><value>禁用服务</value></data>
   <data name="UploadAgentOpenWebUi" xml:space="preserve"><value>打开配置页面</value></data>
   <data name="UploadAgentRefresh" xml:space="preserve"><value>刷新状态</value></data>
+  <data name="NavAnalysisAgent" xml:space="preserve"><value>自动分析</value></data>
+  <data name="NavAnalysisAgentDescription" xml:space="preserve"><value>安装、卸载或启停 HyperQ 自动分析服务（HyperQAnalysisAgent）。操作立即生效，无需点击保存设置。</value></data>
+  <data name="AnalysisAgentToolsDescription" xml:space="preserve"><value>在当前计算机安装或卸载自动分析工具（需要管理员权限）。卸载时会保留已保存的配置和分析记录。</value></data>
+  <data name="AnalysisAgentServiceDescription" xml:space="preserve"><value>启用后服务将随系统自动启动并在后台监视目录自动执行高频 QRS 分析；禁用后将立即停止服务且不再随系统启动。</value></data>
   <data name="NavDatabase" xml:space="preserve"><value>数据管理</value></data>
   <data name="NavDatabaseDescription" xml:space="preserve"><value>本地用户数据库 user.db 中的列表。在此修改立即生效，无需保存设置。</value></data>
   <data name="UiTypeHelp" xml:space="preserve"><value>Changsha：默认运动负荷心电；Xiangxi：默认静息心电。更改后需重启程序。</value></data>

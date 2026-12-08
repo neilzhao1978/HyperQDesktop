@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title">HyperQ · Analysis agent</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/i18n.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <span class="brand"><span class="mark">H</span> HyperQ <span class="muted" data-i18n="brand">/ Analysis agent</span></span>
+    <span id="state" class="pill"></span>
+  </header>
+  <main>
+    <div class="page-title">
+      <p class="eyebrow" data-i18n="eyebrow">AUTOMATIC ANALYSIS</p>
+      <h1 data-i18n="heading">Recordings analyzed in the background.</h1>
+      <p class="muted" data-i18n="description">The service follows BspUniform's folder settings and invokes the Stress and Rest CLI tools automatically to generate _bsp, Excel, and PDF reports.</p>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="section-title">
+          <h2 data-i18n="configTitle">Configuration</h2>
+          <span class="state" data-i18n="readOnlyBadge">Read-only · Synced with BspUniform</span>
+        </div>
+        <p class="hint" data-i18n="readOnlyHint">All paths below are read directly from BspUniform1.exe.config. To change them, update Settings in the BspUniform launcher—this service picks up changes automatically.</p>
+
+        <div id="config-list" class="kv-list"></div>
+
+        <div class="buttons">
+          <button id="scan-now" type="button" data-i18n="scanNow">Scan now</button>
+          <button id="reload-config" type="button" class="secondary" data-i18n="reloadConfig">Reload configuration</button>
+        </div>
+        <p id="config-status" class="hint" role="status"></p>
+      </section>
+
+      <section class="card status-card">
+        <h2 data-i18n="status">Status</h2>
+        <div id="counts" class="counts"></div>
+
+        <div class="subhead" data-i18n="licenseHeading">Shared software license (Stress &amp; Rest)</div>
+        <div id="license-warning" class="problem" hidden></div>
+        <div id="licenses" class="licenses"></div>
+
+        <p id="last-scan" class="hint"></p>
+        <div id="problems"></div>
+        <p class="hint" data-i18n="rulesHint">For each new recording, the service calls HyperQAnalysis(Rest)Cli.exe to write &lt;name&gt;_bsp beside the XML and HyperQReport(Rest)Cli.exe to generate Excel (.xlsx) and PDF (.pdf) reports, sharing the same license counter and charged-recording ledger as the desktop Stress and Rest analyzers.</p>
+      </section>
+    </div>
+
+    <section class="card wide">
+      <div class="section-title">
+        <h2 data-i18n="analyses">Latest 20 analyses</h2>
+        <button id="refresh" type="button" class="quiet" data-i18n="refresh">Refresh</button>
+      </div>
+      <p id="analyses-status" class="hint" role="status"></p>
+      <div id="analyses"></div>
+    </section>
+
+    <section class="card wide">
+      <h2 data-i18n="skipped">Files waiting or skipped</h2>
+      <p class="hint" data-i18n="skippedHint">XML files in the watched folders that are waiting for companion waveform files or could not be queued (recordings that already have _bsp, .xlsx, and .pdf are omitted).</p>
+      <div id="skipped"></div>
+    </section>
+  </main>
+  <footer>
+    <span>HyperQ <span data-i18n="footer">Analysis agent</span></span>
+    <span id="version"></span>
+  </footer>
+</body>
+</html>
