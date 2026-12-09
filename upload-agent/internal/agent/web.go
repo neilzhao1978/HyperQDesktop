@@ -66,6 +66,7 @@ func (w *Web) Handler() http.Handler {
 	mux.HandleFunc("POST /api/check", w.check)
 	mux.HandleFunc("GET /api/uploads", w.uploads)
 	mux.HandleFunc("POST /api/uploads/{id}/retry", w.retry)
+	mux.HandleFunc("POST /api/uploads/{id}/reupload", w.reupload)
 	return w.protect(mux)
 }
 
@@ -262,6 +263,26 @@ func (w *Web) retry(response http.ResponseWriter, request *http.Request) {
 		writeJSON(response, http.StatusConflict, map[string]string{"message": "Only uploads that have not succeeded can be retried."})
 		return
 	}
+	w.Agent.Wake()
+	writeJSON(response, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (w *Web) reupload(response http.ResponseWriter, request *http.Request) {
+	id, err := strconv.ParseInt(request.PathValue("id"), 10, 64)
+	if err != nil {
+		writeError(response, badRequest("Upload not found."))
+		return
+	}
+	changed, err := w.Agent.Store.Reupload(request.Context(), id, w.Agent.Now())
+	if err != nil {
+		writeError(response, err)
+		return
+	}
+	if !changed {
+		writeJSON(response, http.StatusConflict, map[string]string{"message": "Only uploaded files can be re-uploaded."})
+		return
+	}
+	w.Agent.Log.Printf("re-upload requested for upload %d", id)
 	w.Agent.Wake()
 	writeJSON(response, http.StatusOK, map[string]bool{"ok": true})
 }

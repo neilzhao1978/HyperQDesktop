@@ -147,6 +147,8 @@ const I18n = (() => {
     organization: ['Organization: {name}', '机构：{name}'],
     retry: ['Retry', '重试'],
     retryQueued: ['Upload queued again.', '已重新加入上传队列。'],
+    reupload: ['Re-upload', '重新上传'],
+    reuploadQueued: ['File queued for re-upload.', '已重新加入上传队列。'],
     requestFailed: ['Request failed ({status}).', '请求失败（{status}）。'],
     agentOffline: ['The agent is not responding. Check that the HyperQ Upload Agent service is running.', '上传程序未响应，请检查 HyperQ Upload Agent 服务是否正在运行。']
   };
@@ -168,6 +170,7 @@ const I18n = (() => {
     'A valid bearer token is required.': '请使用有效的访问令牌。',
     'Upload not found.': '未找到上传记录。',
     'Only uploads that have not succeeded can be retried.': '只能重试未成功的上传。',
+    'Only uploaded files can be re-uploaded.': '只能重新上传已上传的文件。',
     'The agent could not complete the request.': '上传程序未能完成请求。',
     'The name must be patientName-yyyyMMdd-HHmmss-age岁-gender or patientName-yyyyMMdd-HHmmss-gender-age岁, ending in .xml or .pdf and using 男 or 女.': '文件名必须为：姓名-yyyyMMdd-HHmmss-年龄岁-性别 或 姓名-yyyyMMdd-HHmmss-性别-年龄岁，扩展名为 .xml 或 .pdf，性别使用男或女。',
     'The file is empty.': '文件为空。',

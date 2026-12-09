@@ -383,6 +383,18 @@ func (s *Store) Retry(ctx context.Context, id int64, now time.Time) (bool, error
 	return changed == 1, err
 }
 
+// Reupload makes an already-uploaded file due again so the user can send it manually.
+// It reports false for other statuses.
+func (s *Store) Reupload(ctx context.Context, id int64, now time.Time) (bool, error) {
+	result, err := s.db.ExecContext(ctx, "UPDATE upload SET status = ?, next_attempt_at = ?, message = NULL, uploaded_at = NULL WHERE id = ? AND status = ?",
+		StatusPending, millis(now), id, StatusUploaded)
+	if err != nil {
+		return false, err
+	}
+	changed, err := result.RowsAffected()
+	return changed == 1, err
+}
+
 func (s *Store) query(ctx context.Context, where string, args ...any) ([]Upload, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT id, kind, file_name, sha256, path, size, status, attempts, http_status, "+
 		"COALESCE(message, ''), COALESCE(org_id, ''), COALESCE(org_name, ''), COALESCE(job_id, ''), COALESCE(exam_id, ''), "+

@@ -409,27 +409,30 @@ function renderUploadRow(upload, compact = false) {
   );
   side.append(badges);
 
-  if (!compact && ['RETRY', 'REJECTED', 'WAITING', 'MISSING'].includes(upload.status)) {
-    const retry = element('button', 'secondary', t('retry'));
-    retry.type = 'button';
-    retry.disabled = retrying.has(upload.id);
-    retry.addEventListener('click', async () => {
+  const canRetry = ['RETRY', 'REJECTED', 'WAITING', 'MISSING'].includes(upload.status);
+  const canReupload = upload.status === 'UPLOADED';
+  if (!compact && (canRetry || canReupload)) {
+    const action = canReupload ? 'reupload' : 'retry';
+    const button = element('button', 'secondary', t(canReupload ? 'reupload' : 'retry'));
+    button.type = 'button';
+    button.disabled = retrying.has(upload.id);
+    button.addEventListener('click', async () => {
       retrying.add(upload.id);
-      retry.disabled = true;
+      button.disabled = true;
       try {
-        await api(`/api/uploads/${upload.id}/retry`, { method: 'POST', body: '{}' });
+        await api(`/api/uploads/${upload.id}/${action}`, { method: 'POST', body: '{}' });
         $('uploads-status').className = 'hint ok';
-        $('uploads-status').textContent = t('retryQueued');
+        $('uploads-status').textContent = t(canReupload ? 'reuploadQueued' : 'retryQueued');
         await refresh();
       } catch (error) {
         $('uploads-status').className = 'hint error';
         $('uploads-status').textContent = I18n.error(error.message);
       } finally {
         retrying.delete(upload.id);
-        retry.disabled = false;
+        button.disabled = false;
       }
     });
-    side.append(retry);
+    side.append(button);
   }
   row.append(info, side);
   return row;

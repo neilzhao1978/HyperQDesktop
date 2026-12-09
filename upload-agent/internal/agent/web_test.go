@@ -2,10 +2,12 @@ package agent
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func (h *harness) web(method, path, host, contentType, origin, body string) *httptest.ResponseRecorder {
@@ -105,6 +107,44 @@ func TestStateChangesRequireJSONFromTheAgentsOwnPage(t *testing.T) {
 	}
 	if response := h.web("POST", "/api/uploads/99/retry", "localhost:9001", "application/json", "", `{}`); response.Code != http.StatusConflict {
 		t.Errorf("retry of an unknown upload: %d", response.Code)
+	}
+	if response := h.web("POST", "/api/uploads/99/reupload", "localhost:9001", "application/json", "", `{}`); response.Code != http.StatusConflict {
+		t.Errorf("reupload of an unknown upload: %d", response.Code)
+	}
+}
+
+func TestReuploadQueuesUploadedFileAgain(t *testing.T) {
+	h := newHarness(t)
+	pdfPath := h.write(h.folder1, pdfName, "%PDF-1.7 source")
+	h.settle()
+	first := h.upload(pdfPath)
+	if first.Status != StatusUploaded || first.Attempts != 1 || first.UploadedAt == nil || len(h.service.received()) != 1 {
+		t.Fatalf("initial upload: %+v (requests=%d)", first, len(h.service.received()))
+	}
+
+	url := fmt.Sprintf("/api/uploads/%d/reupload", first.ID)
+	response := h.web("POST", url, "localhost:9001", "application/json", "http://localhost:9001", `{}`)
+	if response.Code != http.StatusOK {
+		t.Fatalf("reupload: %d %s", response.Code, response.Body)
+	}
+	queued := h.upload(pdfPath)
+	if queued.Status != StatusPending || queued.UploadedAt != nil {
+		t.Fatalf("after reupload request: %+v", queued)
+	}
+
+	// Re-uploading a non-UPLOADED row is refused with 409.
+	again := h.web("POST", url, "localhost:9001", "application/json", "http://localhost:9001", `{}`)
+	if again.Code != http.StatusConflict {
+		t.Fatalf("reupload while pending: %d %s", again.Code, again.Body)
+	}
+
+	h.pass(time.Minute)
+	second := h.upload(pdfPath)
+	if second.Status != StatusUploaded || second.Attempts != 2 || second.UploadedAt == nil || !second.UploadedAt.After(*first.UploadedAt) {
+		t.Fatalf("after reupload pass: %+v", second)
+	}
+	if got := len(h.service.received()); got != 2 {
+		t.Fatalf("got %d requests, want 2", got)
 	}
 }
 
