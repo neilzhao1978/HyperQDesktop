@@ -169,7 +169,8 @@ namespace HyperQAnalysis
 		{
 			try
 			{
-				using (System.Xml.XmlReader reader = System.Xml.XmlReader.Create(xmlFile, new System.Xml.XmlReaderSettings
+				using (FileStream stream = new FileStream(xmlFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+				using (System.Xml.XmlReader reader = System.Xml.XmlReader.Create(stream, new System.Xml.XmlReaderSettings
 				{
 					DtdProcessing = System.Xml.DtdProcessing.Ignore,
 					XmlResolver = null

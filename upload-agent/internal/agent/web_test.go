@@ -42,7 +42,7 @@ func TestStatusNeverReturnsTheToken(t *testing.T) {
 		t.Fatalf("%d %s", response.Code, response.Body)
 	}
 	status := decode[statusView](t, response)
-	if !status.Ready || !status.Settings.TokenSet || status.Settings.TokenHint != "…6789" || status.Settings.OrgName != "Test Clinic" {
+	if !status.Ready || !status.Settings.TokenSet || status.Settings.TokenHint != "…6789" || status.Settings.OrgName != "Test Clinic" || status.DBPath != h.agent.Store.Path() {
 		t.Fatalf("%+v", status)
 	}
 	if page := h.web("GET", "/", "127.0.0.1:9001", "", "", ""); page.Code != 200 || !strings.Contains(page.Body.String(), "/app.js") {

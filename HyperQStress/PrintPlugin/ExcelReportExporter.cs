@@ -80,7 +80,7 @@ namespace PrintPlugin
                 WriteLeadData(ws, layout);
                 WriteAnalysisResults(ws, layout);
 
-                wb.Save(_outputPath);
+                SaveExcelAtomically(wb, _outputPath);
                 _log.Info($"Excel report exported to {_outputPath}");
                 return _outputPath;
             }
@@ -257,9 +257,32 @@ namespace PrintPlugin
 
         private void WriteAnalysisResults(ExcelWorksheet ws, StressReportTemplate layout)
         {
-            Set(ws, layout.StConclusionCell, _patientData.STAnalysisResult);            // 1、ECG运动负荷试验检测结论
-            Set(ws, layout.FinalConclusionCell, _patientData.FinalAnalysisConclusion);  // 2、高频QRS运动负荷试验检测结论
-            Set(ws, layout.RecommendationsCell, _patientData.Recommendations);          // 3、建议 (Sprint_WH)
+            Set(ws, layout.StConclusionCell, _patientData.STAnalysisResult);                          // 1、ECG运动负荷试验检测结论
+            SetFinalConclusion(ws, layout.FinalConclusionCell, _patientData.FinalAnalysisConclusion); // 2、高频QRS运动负荷试验检测结论
+            Set(ws, layout.RecommendationsCell, _patientData.Recommendations);                        // 3、建议 (Sprint_WH)
+        }
+
+        // First line (e.g. 心肌缺血程度：...) in bold, lead summary and any following lines normal.
+        private static void SetFinalConclusion(ExcelWorksheet ws, string cellAddress, string conclusion)
+        {
+            if (cellAddress == null || string.IsNullOrWhiteSpace(conclusion)) return;
+            string text = conclusion.Replace("\r\n", "\n").Replace("\r", "\n");
+            ExcelCell cell = ws.Cells[cellAddress];
+            cell.Style.Font.Weight = ExcelFont.NormalWeight;
+            cell.Value = text;
+
+            int newlineIndex = text.IndexOf('\n');
+            int firstLineLength = newlineIndex >= 0 ? newlineIndex : text.Length;
+            bool firstLineIsLeadSummary = text.StartsWith("第一等级关注导联", StringComparison.Ordinal)
+                || text.StartsWith("阳性导联", StringComparison.Ordinal);
+            if (firstLineLength > 0 && !firstLineIsLeadSummary)
+            {
+                cell.GetCharacters(0, firstLineLength).Font.Weight = ExcelFont.BoldWeight;
+                if (newlineIndex >= 0 && newlineIndex + 1 < text.Length)
+                {
+                    cell.GetCharacters(newlineIndex + 1, text.Length - (newlineIndex + 1)).Font.Weight = ExcelFont.NormalWeight;
+                }
+            }
         }
 
         private static void Set(ExcelWorksheet ws, string cell, object value)
@@ -268,6 +291,62 @@ namespace PrintPlugin
             string txt = value.ToString();
             if (!string.IsNullOrWhiteSpace(txt))
                 ws.Cells[cell].Value = txt;
+        }
+
+        private static void SaveExcelAtomically(ExcelFile wb, string outputPath)
+        {
+            string dir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+            string tempPath = outputPath + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
+            try
+            {
+                using (FileStream fs = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    wb.Save(fs, SaveOptions.XlsxDefault);
+                }
+                int attempt = 0;
+                while (true)
+                {
+                    try
+                    {
+                        if (File.Exists(outputPath))
+                        {
+                            File.Replace(tempPath, outputPath, null);
+                        }
+                        else
+                        {
+                            File.Move(tempPath, outputPath);
+                        }
+                        return;
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        attempt++;
+                        if (attempt > 10)
+                        {
+                            throw;
+                        }
+                        System.Threading.Thread.Sleep(500);
+                    }
+                }
+            }
+            catch
+            {
+                try
+                {
+                    if (File.Exists(tempPath))
+                    {
+                        File.Delete(tempPath);
+                    }
+                }
+                catch
+                {
+                }
+                throw;
+            }
         }
 
         private static string FormatDuration(int seconds)

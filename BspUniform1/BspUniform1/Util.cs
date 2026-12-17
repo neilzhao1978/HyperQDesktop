@@ -820,7 +820,7 @@ namespace BspUniform1
                     return false;
                 }
 
-                using (var fs = new FileStream(pathName, FileMode.Open, FileAccess.Read, FileShare.None))
+                using (var fs = new FileStream(pathName, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
                 {
                     fs.Close();
                 }
@@ -858,7 +858,7 @@ namespace BspUniform1
             FileStream stream = null;
             try
             {
-                stream = File.Open(fileName, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                stream = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
             }
             catch (IOException)
             {

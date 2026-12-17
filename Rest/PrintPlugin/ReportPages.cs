@@ -22,7 +22,11 @@ namespace PrintPlugin
 
         internal static List<Image> Render(string filePath)
         {
-            ExcelFile report = ExcelFile.Load(filePath);
+            ExcelFile report;
+            using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                report = ExcelFile.Load(stream, LoadOptions.XlsxDefault);
+            }
             ReportFont.Apply(report);
 
             var pages = new List<Image>();

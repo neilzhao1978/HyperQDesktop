@@ -45,6 +45,7 @@ type settingsView struct {
 type statusView struct {
 	Version  string         `json:"version"`
 	Ready    bool           `json:"ready"`
+	DBPath   string         `json:"dbPath"`
 	Settings settingsView   `json:"settings"`
 	Counts   map[string]int `json:"counts"`
 	Scan     ScanState      `json:"scan"`
@@ -126,8 +127,8 @@ func (w *Web) status(response http.ResponseWriter, request *http.Request) {
 		writeError(response, err)
 		return
 	}
-	writeJSON(response, http.StatusOK, statusView{Version: w.Version, Ready: settings.Ready(), Settings: view(settings),
-		Counts: counts, Scan: w.Agent.State()})
+	writeJSON(response, http.StatusOK, statusView{Version: w.Version, Ready: settings.Ready(), DBPath: w.Agent.Store.Path(),
+		Settings: view(settings), Counts: counts, Scan: w.Agent.State()})
 }
 
 func view(settings Settings) settingsView {

@@ -29,7 +29,7 @@ namespace DAQInterface.NoravReader
 			if (File.Exists(filename))
 			{
 				float[][] leads;
-				using (BinaryReader reader = new BinaryReader(File.Open(filename, FileMode.Open)))
+				using (BinaryReader reader = new BinaryReader(new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
 				{
 					reader.ReadInt16();
 					reader.ReadInt32();

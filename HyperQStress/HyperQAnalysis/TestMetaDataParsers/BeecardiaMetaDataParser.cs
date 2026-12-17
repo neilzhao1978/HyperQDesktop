@@ -63,7 +63,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			bool parseSucceeded = true;
 			try
 			{
-				using (StreamReader streamReader = new StreamReader(File.Open(base.MetaDataFilename, FileMode.Open)))
+				using (StreamReader streamReader = new StreamReader(new FileStream(base.MetaDataFilename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
 				{
 					JsonData jsonData = JsonConvert.DeserializeObject<JsonData>(streamReader.ReadToEnd());
 					base.EcgDataFile = base.MetaDataFilename;

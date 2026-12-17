@@ -34,7 +34,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			bool parseSucceeded = true;
 			try
 			{
-				_textReader = new XmlTextReader(base.MetaDataFilename);
+				OpenXmlReader();
 				_textReader.WhitespaceHandling = WhitespaceHandling.None;
 				_textReader.Read();
 				bool idParsed = false;
@@ -230,6 +230,10 @@ namespace HyperQAnalysis.TestMetaDataParsers
 				_log.Error(ex);
 				parseSucceeded = false;
 			}
+			finally
+			{
+				CloseXmlReader();
+			}
 			return parseSucceeded;
 		}
 
@@ -251,7 +255,10 @@ namespace HyperQAnalysis.TestMetaDataParsers
 				DAQInterface.Edan.EdanDatFile.ExercisePhases phases = DAQInterface.Edan.EdanDatFile.ReadExercisePhases(DAQInterface.Edan.EdanDatFile.FindDatFile(base.MetaDataFilename));
 				XmlDocument doc = new XmlDocument();
 				doc.XmlResolver = null;
-				doc.Load(base.MetaDataFilename);
+				using (FileStream stream = new FileStream(base.MetaDataFilename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+				{
+					doc.Load(stream);
+				}
 				DateTime startTime;
 				if (!DateTime.TryParseExact(DatText(doc, "/root/ExamInfo/ExamDateTime"), "yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out startTime))
 				{
@@ -318,6 +325,10 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			{
 				_log.Error(ex);
 				parseSucceeded = false;
+			}
+			finally
+			{
+				CloseXmlReader();
 			}
 			return parseSucceeded;
 		}

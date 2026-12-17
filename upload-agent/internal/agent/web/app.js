@@ -217,7 +217,7 @@ function renderProblems(container, problemsMap) {
   ));
 }
 
-function renderConfigSummary(settings) {
+function renderConfigSummary(settings, dbPath) {
   const tokenText = settings.tokenSet
     ? (settings.tokenHint ? t('tokenSummarySaved', { hint: settings.tokenHint }) : t('tokenSummarySavedNoHint'))
     : t('tokenSummaryMissing');
@@ -241,6 +241,7 @@ function renderConfigSummary(settings) {
     items.push([t('folder4'), settings.folder4, true]);
   }
   items.push([t('subfoldersSummary'), settings.includeSubfolders ? t('subfoldersOn') : t('subfoldersOff'), false]);
+  items.push([t('dbPath'), dbPath, true]);
 
   const nodes = items.map(([label, value, mono]) => {
     const row = element('div', 'kv-item');
@@ -373,7 +374,7 @@ function renderStatus(status) {
   }
 
   // Config summary & last scan
-  renderConfigSummary(settings);
+  renderConfigSummary(settings, status.dbPath || '');
   $('last-scan').textContent = scanText;
 
   // Skipped page & callout

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,6 +17,8 @@ import (
 
 type fakeCLIRunner struct {
 	noLicense    bool
+	analysisErr  error
+	reportErr    error
 	analysisRuns int
 	reportRuns   int
 }
@@ -25,19 +28,27 @@ func (f *fakeCLIRunner) RunAnalysis(_ context.Context, _ BspConfig, _ TestKind, 
 	if f.noLicense {
 		return "", ErrNoLicense
 	}
+	if f.analysisErr != nil {
+		return "", f.analysisErr
+	}
 	if err := os.WriteFile(bspPath, []byte("<HyperQTest/>"), 0o644); err != nil {
 		return "", err
 	}
 	return "HyperQ 正常范围", nil
 }
 
-func (f *fakeCLIRunner) RunReport(_ context.Context, _ BspConfig, _ TestKind, _ string, xlsxPath, pdfPath, _ string) error {
+func (f *fakeCLIRunner) RunReport(_ context.Context, cfg BspConfig, _ TestKind, _ string, xlsxPath, pdfPath, _ string) error {
 	f.reportRuns++
+	if f.reportErr != nil {
+		return f.reportErr
+	}
 	if err := os.MkdirAll(filepath.Dir(pdfPath), 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(xlsxPath, []byte("xlsx"), 0o644); err != nil {
-		return err
+	if cfg.SaveExcel && xlsxPath != "" {
+		if err := os.WriteFile(xlsxPath, []byte("xlsx"), 0o644); err != nil {
+			return err
+		}
 	}
 	return os.WriteFile(pdfPath, []byte("%PDF-1.4"), 0o644)
 }
@@ -161,9 +172,14 @@ func TestEndToEndPipelineAndReadOnlyWeb(t *testing.T) {
 		t.Fatalf("expected succeeded item, got %+v", items)
 	}
 	if !fileExists(filepath.Join(watchDir, "patient1_bsp")) ||
-		!fileExists(filepath.Join(reportDir, "patient1-S.xlsx")) ||
 		!fileExists(filepath.Join(reportDir, "patient1-S.pdf")) {
-		t.Fatal("expected _bsp, -S.xlsx, and -S.pdf to be generated")
+		t.Fatal("expected _bsp and -S.pdf to be generated")
+	}
+	if fileExists(filepath.Join(reportDir, "patient1-S.xlsx")) {
+		t.Fatal("expected -S.xlsx NOT to be generated when AutoAnalysisSaveExcel is false/unset")
+	}
+	if items[0].XlsxPath != "" {
+		t.Fatalf("expected empty XlsxPath when SaveExcel is false, got %q", items[0].XlsxPath)
 	}
 
 	// Read-only Web UI checks.
@@ -199,7 +215,7 @@ func TestEndToEndPipelineAndReadOnlyWeb(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &st); err != nil {
 		t.Fatalf("decode status: %v", err)
 	}
-	if !st.Ready || st.Config.StressDataPath != watchDir || st.License.Stress.Remaining != 5 {
+	if !st.Ready || st.Config.StressDataPath != watchDir || st.License.Stress.Remaining != 5 || st.DBPath != store.Path() {
 		t.Fatalf("unexpected status view: %+v", st)
 	}
 }
@@ -242,5 +258,279 @@ func TestLowLicenseDailyNotification(t *testing.T) {
 	ag.Step(context.Background())
 	if popups != 2 {
 		t.Fatalf("expected 2nd popup on day 2, got %d", popups)
+	}
+}
+
+func TestSkipAlreadyAnalyzedWhenBspExists(t *testing.T) {
+	cfgPath, watchDir, _ := writeTestSuiteLayout(t)
+	dataDir := t.TempDir()
+	store, err := OpenStore(dataDir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer store.Close()
+
+	runner := &fakeCLIRunner{}
+	restCount, stressCount := 10, 10
+	now := time.Now()
+	ag, err := New(Config{
+		Store:           store,
+		BspConfigPath:   cfgPath,
+		License:         license.NewMemory(&restCount, &stressCount),
+		Runner:          runner,
+		StableAfter:     time.Second,
+		Now:             func() time.Time { return now },
+		NotifyStampPath: filepath.Join(dataDir, "notify_date.txt"),
+		NotifyFunc:      func(string, string) bool { return false },
+	})
+	if err != nil {
+		t.Fatalf("new agent: %v", err)
+	}
+
+	// New XML arrives together with its related _bsp file (no .xlsx or .pdf present).
+	rawXML := filepath.Join(watchDir, "刘运科-20261016-085021-78岁-男.xml")
+	bspFile := filepath.Join(watchDir, "刘运科-20261016-085021-78岁-男_bsp")
+	if err := os.WriteFile(rawXML, []byte(`<?xml version="1.0"?><AnnotatedECG><exerciseTime value="120 480"/></AnnotatedECG>`), 0o644); err != nil {
+		t.Fatalf("write xml: %v", err)
+	}
+	if err := os.WriteFile(bspFile, []byte(`<HyperQTest/>`), 0o644); err != nil {
+		t.Fatalf("write bsp: %v", err)
+	}
+
+	ag.Step(context.Background())
+	now = now.Add(2 * time.Second)
+	ag.Step(context.Background())
+
+	if runner.analysisRuns != 0 || runner.reportRuns != 0 {
+		t.Fatalf("expected 0 runs when _bsp already exists, got analysis=%d report=%d", runner.analysisRuns, runner.reportRuns)
+	}
+	items, _ := ag.Recent(10)
+	if len(items) != 0 {
+		t.Fatalf("expected no queued analyses when _bsp already exists, got %+v", items)
+	}
+}
+
+func TestOnlyAnalyzeNewFilesNotPreexisting(t *testing.T) {
+	cfgPath, watchDir, reportDir := writeTestSuiteLayout(t)
+	dataDir := t.TempDir()
+	store, err := OpenStore(dataDir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer store.Close()
+
+	// Pre-existing raw XML on disk before the agent starts (no _bsp).
+	existingXML := filepath.Join(watchDir, "preexisting.xml")
+	if err := os.WriteFile(existingXML, []byte(`<?xml version="1.0"?><AnnotatedECG><exerciseTime value="120 480"/></AnnotatedECG>`), 0o644); err != nil {
+		t.Fatalf("write preexisting xml: %v", err)
+	}
+
+	runner := &fakeCLIRunner{}
+	restCount, stressCount := 10, 10
+	now := time.Now()
+	newAgent := func() *Agent {
+		t.Helper()
+		ag, err := New(Config{
+			Store:           store,
+			BspConfigPath:   cfgPath,
+			License:         license.NewMemory(&restCount, &stressCount),
+			Runner:          runner,
+			StableAfter:     time.Second,
+			Now:             func() time.Time { return now },
+			NotifyStampPath: filepath.Join(dataDir, "notify_date.txt"),
+			NotifyFunc:      func(string, string) bool { return false },
+		})
+		if err != nil {
+			t.Fatalf("new agent: %v", err)
+		}
+		return ag
+	}
+
+	ag := newAgent()
+
+	// Scanning twice should NOT analyze preexisting.xml.
+	ag.Step(context.Background())
+	now = now.Add(2 * time.Second)
+	ag.Step(context.Background())
+
+	if runner.analysisRuns != 0 {
+		t.Fatalf("expected preexisting file to be skipped, got analysisRuns=%d", runner.analysisRuns)
+	}
+
+	// A new XML arrives in the folder -> should be analyzed.
+	newXML := filepath.Join(watchDir, "new_recording.xml")
+	if err := os.WriteFile(newXML, []byte(`<?xml version="1.0"?><AnnotatedECG><exerciseTime value="120 480"/></AnnotatedECG>`), 0o644); err != nil {
+		t.Fatalf("write new xml: %v", err)
+	}
+	ag.Step(context.Background())
+	now = now.Add(2 * time.Second)
+	ag.Step(context.Background())
+
+	if runner.analysisRuns != 1 || runner.reportRuns != 1 {
+		t.Fatalf("expected 1 analysis+report run for new file, got analysis=%d report=%d", runner.analysisRuns, runner.reportRuns)
+	}
+	if !fileExists(filepath.Join(watchDir, "new_recording_bsp")) ||
+		!fileExists(filepath.Join(reportDir, "new_recording-S.pdf")) {
+		t.Fatal("expected outputs for new_recording.xml")
+	}
+
+	// Simulate service restart: a file arrives while stopped; preexisting.xml must still be skipped,
+	// while the new file that arrived during downtime must be analyzed.
+	downtimeXML := filepath.Join(watchDir, "arrived_while_stopped.xml")
+	if err := os.WriteFile(downtimeXML, []byte(`<?xml version="1.0"?><AnnotatedECG><exerciseTime value="0 0"/></AnnotatedECG>`), 0o644); err != nil {
+		t.Fatalf("write downtime xml: %v", err)
+	}
+
+	ag2 := newAgent()
+	ag2.Step(context.Background())
+	now = now.Add(2 * time.Second)
+	ag2.Step(context.Background())
+
+	if runner.analysisRuns != 2 || runner.reportRuns != 2 {
+		t.Fatalf("expected 2 total runs after restart, got analysis=%d report=%d", runner.analysisRuns, runner.reportRuns)
+	}
+	if fileExists(filepath.Join(watchDir, "preexisting_bsp")) {
+		t.Fatal("preexisting.xml should never have been analyzed")
+	}
+	if !fileExists(filepath.Join(watchDir, "arrived_while_stopped_bsp")) {
+		t.Fatal("expected arrived_while_stopped_bsp to be generated")
+	}
+}
+
+func TestTransientFileLockRetriesAndCompanionStability(t *testing.T) {
+	cfgPath, watchDir, reportDir := writeTestSuiteLayout(t)
+	dataDir := t.TempDir()
+	store, err := OpenStore(dataDir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer store.Close()
+
+	runner := &fakeCLIRunner{
+		analysisErr: errors.New("analysis CLI failed (exit status 2): The process cannot access the file because it is being used by another process."),
+	}
+	restCount, stressCount := 10, 10
+	now := time.Now()
+	ag, err := New(Config{
+		Store:           store,
+		BspConfigPath:   cfgPath,
+		License:         license.NewMemory(&restCount, &stressCount),
+		Runner:          runner,
+		StableAfter:     2 * time.Second,
+		Now:             func() time.Time { return now },
+		NotifyStampPath: filepath.Join(dataDir, "notify_date.txt"),
+		NotifyFunc:      func(string, string) bool { return false },
+	})
+	if err != nil {
+		t.Fatalf("new agent: %v", err)
+	}
+
+	// 1. Edan companion .xml + .dat: XML settles first, .dat is still growing.
+	edanXML := filepath.Join(watchDir, "edan_pair.xml")
+	edanDAT := filepath.Join(watchDir, "edan_pair.dat")
+	if err := os.WriteFile(edanXML, []byte(`<?xml version="1.0"?><root><DataMode>STRESS</DataMode></root>`), 0o644); err != nil {
+		t.Fatalf("write edan xml: %v", err)
+	}
+	if err := os.WriteFile(edanDAT, []byte("part1"), 0o644); err != nil {
+		t.Fatalf("write edan dat: %v", err)
+	}
+
+	// T=0: both seen.
+	ag.Step(context.Background())
+	// T=2.5s: XML is stable, but .dat grew -> must NOT run analysis yet!
+	now = now.Add(2500 * time.Millisecond)
+	if err := os.WriteFile(edanDAT, []byte("part1-part2-complete"), 0o644); err != nil {
+		t.Fatalf("append edan dat: %v", err)
+	}
+	ag.Step(context.Background())
+	if runner.analysisRuns != 0 {
+		t.Fatalf("expected 0 analysis runs while companion .dat is still changing, got %d", runner.analysisRuns)
+	}
+
+	// T=5s: both .xml and .dat are stable -> RunAnalysis runs, hits sharing violation -> StateWaiting (NOT StateFailed!).
+	now = now.Add(2500 * time.Millisecond)
+	ag.Step(context.Background())
+	if runner.analysisRuns != 1 {
+		t.Fatalf("expected 1 analysis attempt, got %d", runner.analysisRuns)
+	}
+	items, _ := ag.Recent(10)
+	if len(items) != 1 || items[0].State != StateWaiting {
+		t.Fatalf("expected record in waiting state on file lock, got %+v", items)
+	}
+
+	// Lock clears; after backoff (10s), automatic retry succeeds and produces _bsp + reports!
+	runner.analysisErr = nil
+	now = now.Add(11 * time.Second)
+	ag.Step(context.Background())
+
+	items, _ = ag.Recent(10)
+	if len(items) != 1 || items[0].State != StateSucceeded {
+		t.Fatalf("expected record to succeed after lock retry, got %+v", items)
+	}
+	if !fileExists(filepath.Join(watchDir, "edan_pair_bsp")) ||
+		!fileExists(filepath.Join(reportDir, "edan_pair-S.pdf")) {
+		t.Fatal("expected edan_pair outputs after lock retry")
+	}
+}
+
+func TestSaveExcelOptionControlledByBspConfig(t *testing.T) {
+	cfgPath, watchDir, reportDir := writeTestSuiteLayout(t)
+	// Enable AutoAnalysisSaveExcel="true" in BspUniform1.exe.config.
+	raw, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatalf("read config: %v", err)
+	}
+	updated := bytes.Replace(raw, []byte(`</appSettings>`), []byte(`    <add key="AutoAnalysisSaveExcel" value="true" />`+"\n  </appSettings>"), 1)
+	if err := os.WriteFile(cfgPath, updated, 0o644); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+
+	cfg := LoadBspConfig(cfgPath)
+	if !cfg.SaveExcel {
+		t.Fatal("expected SaveExcel=true when AutoAnalysisSaveExcel=true")
+	}
+
+	dataDir := t.TempDir()
+	store, err := OpenStore(dataDir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer store.Close()
+
+	runner := &fakeCLIRunner{}
+	restCount, stressCount := 10, 10
+	now := time.Now()
+	ag, err := New(Config{
+		Store:           store,
+		BspConfigPath:   cfgPath,
+		License:         license.NewMemory(&restCount, &stressCount),
+		Runner:          runner,
+		StableAfter:     time.Second,
+		Now:             func() time.Time { return now },
+		NotifyStampPath: filepath.Join(dataDir, "notify_date.txt"),
+		NotifyFunc:      func(string, string) bool { return false },
+	})
+	if err != nil {
+		t.Fatalf("new agent: %v", err)
+	}
+
+	restXML := filepath.Join(watchDir, "with_excel.xml")
+	if err := os.WriteFile(restXML, []byte(`<?xml version="1.0"?><AnnotatedECG><exerciseTime value="0 0"/></AnnotatedECG>`), 0o644); err != nil {
+		t.Fatalf("write xml: %v", err)
+	}
+	ag.Step(context.Background())
+	now = now.Add(2 * time.Second)
+	ag.Step(context.Background())
+
+	items, _ := ag.Recent(10)
+	if len(items) != 1 || items[0].State != StateSucceeded {
+		t.Fatalf("expected succeeded item, got %+v", items)
+	}
+	wantXlsx := filepath.Join(reportDir, "with_excel-R.xlsx")
+	if !fileExists(wantXlsx) || !fileExists(filepath.Join(reportDir, "with_excel-R.pdf")) {
+		t.Fatal("expected both -R.xlsx and -R.pdf when AutoAnalysisSaveExcel=true")
+	}
+	if items[0].XlsxPath != wantXlsx {
+		t.Fatalf("expected XlsxPath=%q, got %q", wantXlsx, items[0].XlsxPath)
 	}
 }

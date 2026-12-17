@@ -56,11 +56,11 @@ namespace HyperQAnalysis.TestMetaDataParsers
 
 		public override bool Parse(bool isSavedTest)
 		{
-			_textReader = new XmlTextReader(base.MetaDataFilename);
-			_textReader.WhitespaceHandling = WhitespaceHandling.None;
 			bool parseSucceeded = true;
 			try
 			{
+				OpenXmlReader();
+				_textReader.WhitespaceHandling = WhitespaceHandling.None;
 				_textReader.Read();
 				while (_textReader.Read() && !_textReader.EOF)
 				{
@@ -95,10 +95,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			}
 			finally
 			{
-				if (_textReader != null)
-				{
-					_textReader.Close();
-				}
+				CloseXmlReader();
 			}
 			return parseSucceeded;
 		}

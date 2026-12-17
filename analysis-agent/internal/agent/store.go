@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -43,7 +45,8 @@ type AnalysisRecord struct {
 
 // Store holds analysis history in SQLite.
 type Store struct {
-	db *sql.DB
+	db   *sql.DB
+	path string
 }
 
 func OpenStore(dataDir string) (*Store, error) {
@@ -51,6 +54,9 @@ func OpenStore(dataDir string) (*Store, error) {
 		return nil, fmt.Errorf("create data folder: %w", err)
 	}
 	dbPath := filepath.Join(dataDir, "agent.db")
+	if abs, err := filepath.Abs(dbPath); err == nil {
+		dbPath = abs
+	}
 	db, err := sql.Open("sqlite", dbPath+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)")
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
@@ -60,7 +66,14 @@ func OpenStore(dataDir string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db}, nil
+	return &Store{db: db, path: dbPath}, nil
+}
+
+func (s *Store) Path() string {
+	if s == nil {
+		return ""
+	}
+	return s.path
 }
 
 func initSchema(db *sql.DB) error {
@@ -86,6 +99,18 @@ CREATE TABLE IF NOT EXISTS analyses_v2 (
 	UNIQUE(source_path, sha256)
 );
 CREATE INDEX IF NOT EXISTS idx_analyses_v2_state ON analyses_v2(state, next_attempt_at);
+CREATE TABLE IF NOT EXISTS watched_folders (
+	folder_path TEXT PRIMARY KEY,
+	baselined_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS baseline_files (
+	file_path TEXT PRIMARY KEY,
+	folder_path TEXT NOT NULL,
+	size INTEGER NOT NULL,
+	mod_time_ns INTEGER NOT NULL,
+	created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_baseline_files_folder ON baseline_files(folder_path);
 `
 	_, err := db.Exec(schema)
 	return err
@@ -187,7 +212,7 @@ func (s *Store) Retry(id int64) (bool, error) {
 	now := time.Now().UTC().Format(time.RFC3339)
 	res, err := s.db.Exec(`
 		UPDATE analyses_v2
-		SET state = ?, last_error = '', next_attempt_at = '', updated_at = ?
+		SET state = ?, attempts = 0, last_error = '', next_attempt_at = '', updated_at = ?
 		WHERE id = ? AND state IN (?, ?, ?)
 	`, StateQueued, now, id, StateFailed, StateNoLicense, StateWaiting)
 	if err != nil {
@@ -274,4 +299,88 @@ func scanRecord(s scanner) (*AnalysisRecord, error) {
 		return nil, err
 	}
 	return &r, nil
+}
+
+// BaselineFile describes a pre-existing XML file recorded when a watch folder is first baselined.
+type BaselineFile struct {
+	Path      string
+	Size      int64
+	ModTimeNS int64
+}
+
+func canonicalPath(p string) string {
+	clean := filepath.Clean(p)
+	if runtime.GOOS == "windows" {
+		return strings.ToLower(clean)
+	}
+	return clean
+}
+
+// LoadBaseline returns all previously baselined watch folders and their pre-existing XML files.
+func (s *Store) LoadBaseline() (folders map[string]bool, files map[string]BaselineFile, err error) {
+	folders = make(map[string]bool)
+	files = make(map[string]BaselineFile)
+
+	fRows, err := s.db.Query(`SELECT folder_path FROM watched_folders`)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer fRows.Close()
+	for fRows.Next() {
+		var folder string
+		if err := fRows.Scan(&folder); err != nil {
+			return nil, nil, err
+		}
+		folders[folder] = true
+	}
+	if err := fRows.Err(); err != nil {
+		return nil, nil, err
+	}
+
+	rows, err := s.db.Query(`SELECT file_path, size, mod_time_ns FROM baseline_files`)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var bf BaselineFile
+		if err := rows.Scan(&bf.Path, &bf.Size, &bf.ModTimeNS); err != nil {
+			return nil, nil, err
+		}
+		files[bf.Path] = bf
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	return folders, files, nil
+}
+
+// SaveFolderBaseline marks folderPath as baselined and records all pre-existing XML files inside it.
+func (s *Store) SaveFolderBaseline(folderPath string, files []BaselineFile) error {
+	now := time.Now().UTC().Format(time.RFC3339)
+	canonFolder := canonicalPath(folderPath)
+
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.Exec(`INSERT OR IGNORE INTO watched_folders (folder_path, baselined_at) VALUES (?, ?)`,
+		canonFolder, now); err != nil {
+		return err
+	}
+	if len(files) > 0 {
+		stmt, err := tx.Prepare(`INSERT OR REPLACE INTO baseline_files (file_path, folder_path, size, mod_time_ns, created_at) VALUES (?, ?, ?, ?, ?)`)
+		if err != nil {
+			return err
+		}
+		defer stmt.Close()
+		for _, f := range files {
+			if _, err := stmt.Exec(canonicalPath(f.Path), canonFolder, f.Size, f.ModTimeNS, now); err != nil {
+				return err
+			}
+		}
+	}
+	return tx.Commit()
 }

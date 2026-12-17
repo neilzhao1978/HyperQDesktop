@@ -487,6 +487,7 @@ Every program writes one log file per day; a new file starts automatically at mi
   - The old local `.git` folders, including a stash on `Space_UI` holding the original 2026-10-25/26 session changes, are kept in `..\HyperQDesktop-old-git-backup\`.
   - `log\`, `package\` and the root screenshots are ignored.
 - When something changes in one analyzer, check its twin. Many fixes are mirrored in both, for example the CLI `-parallel` engine-dir fix, recursive folders, `-hqlab`, Edan support and `Patients.csv`. The per-solution docs mark these "carries the identical fix".
+- **Feature change log (`BspUniform1\BspUniform1\Resources\AddedFeatures.txt`):** Whenever committing code that adds or modifies user-facing features, append an entry to `BspUniform1\BspUniform1\Resources\AddedFeatures.txt` using the `YYYY-MM-DD：简短标题；` + numbered-item Chinese format. This file is embedded in `BspUniform1.exe` and displayed in the **Feature Additions** dialog (`FeatureAdditionsForm`).
 - Verify a change by building the affected solution (x64) and running the GUI or CLI path. Only BspUniform1 has a test project.
 - Reference material in Chinese: `HyperQStress\HyperQ阳性阈值计算详解.docx` (positive-threshold calculation), `doc\HyperQAnalysis近期功能说明书_*.docx` (recent features), `doc\HyperQ许可证生成器使用手册.docx` (license generator manual).
 

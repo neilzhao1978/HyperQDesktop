@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -63,7 +64,8 @@ CREATE TABLE IF NOT EXISTS seen_file (
 
 // Store persists settings and upload history in SQLite.
 type Store struct {
-	db *sql.DB
+	db   *sql.DB
+	path string
 }
 
 // Upload is one distinct file (name and content) and the outcome of sending it.
@@ -109,7 +111,19 @@ func OpenStore(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate database %s: %w", path, err)
 	}
-	return &Store{db: db}, nil
+	dbPath := path
+	if abs, err := filepath.Abs(path); err == nil {
+		dbPath = abs
+	}
+	return &Store{db: db, path: dbPath}, nil
+}
+
+// Path returns the resolved path of the SQLite database file.
+func (s *Store) Path() string {
+	if s == nil {
+		return ""
+	}
+	return s.path
 }
 
 func migrateStore(db *sql.DB) error {

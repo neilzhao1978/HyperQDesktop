@@ -37,7 +37,7 @@ var errChanged = errors.New("The file changed before it was uploaded; the new ve
 
 // hashFile returns the SHA-256 of a file and its first bytes.
 func hashFile(name string) (string, []byte, error) {
-	file, err := os.Open(name)
+	file, err := openSharedRead(name)
 	if err != nil {
 		return "", nil, err
 	}
@@ -106,7 +106,7 @@ func packageXML(xmlPath, wantSHA, tempDir string, stableFor time.Duration, now t
 	if err != nil {
 		return "", nil, err
 	}
-	file, err := os.Open(xmlPath)
+	file, err := openSharedRead(xmlPath)
 	if err != nil {
 		return "", nil, err
 	}
@@ -168,7 +168,7 @@ func packageXML(xmlPath, wantSHA, tempDir string, stableFor time.Duration, now t
 		if err != nil {
 			return "", nil, err
 		}
-		source, err := os.Open(entry.path)
+		source, err := openSharedRead(entry.path)
 		if err != nil {
 			return "", nil, err
 		}
@@ -206,7 +206,7 @@ func stagePDF(pdfPath, wantSHA, tempDir string) (string, error) {
 
 // stageFile copies a file to tempDir while verifying its SHA-256 matches the recorded version.
 func stageFile(filePath, wantSHA, tempDir, pattern string) (string, error) {
-	source, err := os.Open(filePath)
+	source, err := openSharedRead(filePath)
 	if err != nil {
 		return "", err
 	}

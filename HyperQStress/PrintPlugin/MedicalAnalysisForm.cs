@@ -80,16 +80,12 @@ namespace PrintPlugin
         // button bar along the bottom. The cards scroll when the screen is too small for them.
         private const string RISK_LEVEL_TITLE = "心肌缺血程度";           // the remark's prefix, as printed
         private const string RISK_CARD_TITLE = "心肌缺血程度";            // the card around it
-        // Shown while the mouse is over the options, and for good once one has been clicked.
-        private const string RISK_LEAD_NOTE = "注：2条临界导联折算为1条阳性导联，取大优先（如1-2条临界都折算为1条阳性）";
         private const string ST_CARD_TITLE = "运动负荷试验结论";
         private const string QRS_CARD_TITLE = "高频QRS分析结论";
         private const int EXAM_INFO_COLUMN_WIDTH = 300;
         private const int LEAD_COLUMN_WIDTH = 40;
         private TableLayoutPanel examInfoColumn;    // right column: 检查信息 (row 0), QRS card (row 1), 签名 (row 2)
         private TableLayoutPanel riskLevelOptions;  // the risk radio group, with the lead count under each
-        private Label lblRiskNote;
-        private bool riskNotePinned;
 
         // put with the other fields
         private bool _suspendEvents = false;          // prevents re-entrant TextChanged loops
@@ -465,28 +461,14 @@ namespace PrintPlugin
             finalAnalysisConclusion = new TextBox();
             finalAnalysisConclusion.Multiline = true;
             finalAnalysisConclusion.ScrollBars = ScrollBars.Vertical;
-            // About three lines: with the lead counts and the note row above it, a taller box made
-            // the whole form scroll on a 1080p screen. The box has its own scroll bar for more.
+            // About three lines: with the lead counts above it, a taller box made the whole form
+            // scroll on a 1080p screen. The box has its own scroll bar for more.
             finalAnalysisConclusion.Height = 52;
             Wire(finalAnalysisConclusion, "FinalAnalysisConclusion");
             PrintFormStyle.StyleTextBox(finalAnalysisConclusion);
 
-            // The note's row keeps its height while the note is hidden, so nothing moves when it shows.
-            lblRiskNote = PrintFormStyle.CreateRequiredHint("lblRiskNote");
-            lblRiskNote.Text = RISK_LEAD_NOTE;
-            lblRiskNote.AutoSize = false;
-            lblRiskNote.Dock = DockStyle.Fill;
-            lblRiskNote.Margin = Padding.Empty;
-            lblRiskNote.TextAlign = ContentAlignment.MiddleLeft;
-            var riskNoteRow = new Panel
-            {
-                Name = "riskNoteRow", Height = this.Font.Height + 4, Margin = Padding.Empty,
-                Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top
-            };
-            riskNoteRow.Controls.Add(lblRiskNote);
-
             grpRiskLevel = PrintFormStyle.CreateCard(this.Font, "grpRiskLevel", RISK_CARD_TITLE,
-                PrintFormStyle.CreateStack("riskLevel", riskLevelRow, riskNoteRow, finalAnalysisConclusion));
+                PrintFormStyle.CreateStack("riskLevel", riskLevelRow, finalAnalysisConclusion));
             grpRiskLevel.Margin = Padding.Empty;
 
             // hook to existing handler
@@ -1272,39 +1254,55 @@ namespace PrintPlugin
         // PDF could not be written (no printer to take the page size from, or an error).
         public bool ExportReport(string excelOutputPath, string pdfOutputPath)
         {
-            _log.Info($"ExportReport started, Excel: {excelOutputPath}, PDF: {pdfOutputPath ?? "(none)"}");
+            _log.Info($"ExportReport started, Excel: {excelOutputPath ?? "(temp only)"}, PDF: {pdfOutputPath ?? "(none)"}");
             LoadFormData();
             ApplyEnsExam(WaitForEnsExam());
 
-            IStressReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
-            exporter.OutputPath = excelOutputPath;
-            if (File.Exists(excelOutputPath))
+            bool keepExcel = !string.IsNullOrEmpty(excelOutputPath);
+            string workExcelPath = keepExcel
+                ? excelOutputPath
+                : Path.Combine(Path.GetTempPath(), $"hyperq-stress-report-{Guid.NewGuid():N}.xlsx");
+
+            try
             {
-                File.Delete(excelOutputPath);
-            }
-            exporter.ExportToExcel();
-            if (string.IsNullOrEmpty(pdfOutputPath))
-            {
+                IStressReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
+                exporter.OutputPath = workExcelPath;
+                exporter.ExportToExcel();
+                if (string.IsNullOrEmpty(pdfOutputPath))
+                {
+                    return true;
+                }
+
+                bool sent;
+                using (ExcelReportPrintDocument reportDocument = exporter.CreatePrintDocument(workExcelPath))
+                {
+                    PrepareHostPage();
+                    sent = _hostPrintForm.Execute(reportDocument, pdfOutputPath);
+                }
+                if (!sent || !File.Exists(pdfOutputPath))
+                {
+                    _log.Error($"PDF file was not produced: {pdfOutputPath}");
+                    return false;
+                }
+                _log.Info($"ExportReport finished, PDF saved: {pdfOutputPath}");
                 return true;
             }
-
-            bool sent;
-            using (ExcelReportPrintDocument reportDocument = exporter.CreatePrintDocument(excelOutputPath))
+            finally
             {
-                if (File.Exists(pdfOutputPath))
+                if (!keepExcel)
                 {
-                    File.Delete(pdfOutputPath);
+                    try
+                    {
+                        if (File.Exists(workExcelPath))
+                        {
+                            File.Delete(workExcelPath);
+                        }
+                    }
+                    catch
+                    {
+                    }
                 }
-                PrepareHostPage();
-                sent = _hostPrintForm.Execute(reportDocument, pdfOutputPath);
             }
-            if (!sent || !File.Exists(pdfOutputPath))
-            {
-                _log.Error($"PDF file was not produced: {pdfOutputPath}");
-                return false;
-            }
-            _log.Info($"ExportReport finished, PDF saved: {pdfOutputPath}");
-            return true;
         }
 
         private void RemoveLineFromConclusion(string line)
@@ -1575,22 +1573,12 @@ namespace PrintPlugin
                 radio.AutoSize = true;
                 radio.Margin = new Padding(0, 6, 20, 0);
                 radio.Cursor = Cursors.Hand;
-                radio.Click += (s, e) => PinRiskNote();
                 var count = new Label
                 {
                     Text = leadCounts[i], AutoSize = true, Anchor = AnchorStyles.None, Cursor = Cursors.Hand,
                     ForeColor = PrintFormStyle.Muted, Margin = new Padding(0, 0, 20, 4)
                 };
-                count.Click += (s, e) =>
-                {
-                    radio.Checked = true;
-                    PinRiskNote();
-                };
-                foreach (Control control in new Control[] { radio, count })
-                {
-                    control.MouseEnter += (s, e) => lblRiskNote.Visible = true;
-                    control.MouseLeave += (s, e) => lblRiskNote.Visible = riskNotePinned;
-                }
+                count.Click += (s, e) => radio.Checked = true;
                 panel.Controls.Add(radio, i, 0);
                 panel.Controls.Add(count, i, 1);
             }
@@ -1598,10 +1586,9 @@ namespace PrintPlugin
             return panel;
         }
 
-        // Selects the level the lead table comes to, as RISK_LEAD_NOTE says: each 阳性 lead counts as
-        // one and every two 临界 leads as one, rounded up. The operator can still choose another.
-        // Only for a fresh report: a saved one keeps what was chosen. Nothing is selected when noise
-        // may hide the leads that would count (no findings, but noisy leads): that is not 阴性.
+        // Selects the level the lead table comes to from the 阳性 lead count alone, and appends the
+        // per-category lead summary line to the conclusion. The operator can still choose another
+        // level. Only for a fresh report: a saved one keeps what was chosen.
         private void CheckRiskLevelFromLeads()
         {
             HQHandler handler = GetHQHandler;
@@ -1609,42 +1596,67 @@ namespace PrintPlugin
             {
                 return;
             }
-            int positive = 0;
-            int borderline = 0;
-            int noisy = 0;
+            var positive = new List<string>();
+            var borderline = new List<string>();
+            var noisy = new List<string>();
             for (int i = 0; i <= (int)LeadName.V6; i++)
             {
+                string leadName = ((LeadName)i).ToString();
                 BaseDataHandler.LEAD_STATUS status = handler.GetRMSStatus(i);
                 if (status == BaseDataHandler.LEAD_STATUS.Positive)
                 {
-                    positive++;
+                    positive.Add(leadName);
+                }
+                else if (status == BaseDataHandler.LEAD_STATUS.Noisy)
+                {
+                    noisy.Add(leadName);
                 }
                 else if (BSPGraph.SignificantReductionLeads.Contains(Util.GetLeadName(i), StringComparer.OrdinalIgnoreCase))
                 {
-                    borderline++;
-                }
-                if (status == BaseDataHandler.LEAD_STATUS.Noisy)
-                {
-                    noisy++;
+                    borderline.Add(leadName);
                 }
             }
-            int count = positive + (borderline + 1) / 2;
-            if (count == 0 && noisy > 0)
+            RadioButton level = positive.Count == 0 ? rbLowRisk
+                : positive.Count <= 2 ? rbRiskExists
+                : positive.Count <= 4 ? rbMediumRisk
+                : positive.Count <= 6 ? rbHighRisk
+                : rbExtremelyHighRisk;
+            level.Checked = true;
+            string primaryLabel = _reportTemplate?.IndicatorNames != null && _reportTemplate.IndicatorNames.Length > 0
+                ? _reportTemplate.IndicatorNames[0]
+                : "阳性导联";
+            string secondaryLabel = _reportTemplate?.IndicatorNames != null && _reportTemplate.IndicatorNames.Length > 1
+                ? _reportTemplate.IndicatorNames[1]
+                : "临界导联";
+            string leadLine = string.Join("，", new[]
+            {
+                FormatLeadCountPart(primaryLabel, positive),
+                FormatLeadCountPart(secondaryLabel, borderline),
+                FormatLeadCountPart("噪声导联", noisy)
+            });
+            AppendLeadSummaryLine(leadLine);
+        }
+
+        private static string FormatLeadCountPart(string label, IList<string> leads)
+        {
+            if (leads == null || leads.Count == 0)
+            {
+                return label + "0条";
+            }
+            return label + "（" + string.Join(", ", leads) + "）" + leads.Count + "条";
+        }
+
+        private void AppendLeadSummaryLine(string leadLine)
+        {
+            if (string.IsNullOrEmpty(leadLine))
             {
                 return;
             }
-            RadioButton level = count == 0 ? rbLowRisk
-                : count <= 2 ? rbRiskExists
-                : count <= 4 ? rbMediumRisk
-                : count <= 6 ? rbHighRisk
-                : rbExtremelyHighRisk;
-            level.Checked = true;
-        }
-
-        private void PinRiskNote()
-        {
-            riskNotePinned = true;
-            lblRiskNote.Visible = true;
+            string text = string.IsNullOrWhiteSpace(finalAnalysisConclusion.Text)
+                ? leadLine
+                : finalAnalysisConclusion.Text + Environment.NewLine + leadLine;
+            SetTextSilently(finalAnalysisConclusion, text);
+            _data.FinalAnalysisConclusion = text;
         }
 
         // Which level a saved conclusion states: its risk line, else one of the old words in free

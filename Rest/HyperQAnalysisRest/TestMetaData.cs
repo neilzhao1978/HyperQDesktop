@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Xml;
 using HyperQAnalysisRest.Settings;
@@ -46,6 +47,8 @@ namespace HyperQAnalysisRest
 		private static readonly string IDU = "IDU";
 		private static readonly string WAVEDATA = "WAVEDATA";
 		private static readonly string EXTERNAL_REFERENCE = "EXTERNALREFERENCES";
+		private readonly string _filePath;
+		private FileStream _xmlStream;
 		private XmlTextReader _textReader;
 		private AnalysisTestInfo _testInfo;
 		private PatientInfo _patientInfo;
@@ -58,11 +61,32 @@ namespace HyperQAnalysisRest
 
 		public TestMetaData(string filePath, ref AnalysisTestInfo testInfo, ref PatientInfo patientInfo, ref ClinicInfo clinicInfo)
 		{
-			_textReader = new XmlTextReader(filePath);
-			_textReader.WhitespaceHandling = WhitespaceHandling.None;
+			_filePath = filePath;
 			_testInfo = testInfo;
 			_patientInfo = patientInfo;
 			_clinicInfo = clinicInfo;
+		}
+
+		private void OpenXmlReader()
+		{
+			CloseXmlReader();
+			_xmlStream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+			_textReader = new XmlTextReader(_filePath, _xmlStream);
+			_textReader.WhitespaceHandling = WhitespaceHandling.None;
+		}
+
+		private void CloseXmlReader()
+		{
+			if (_textReader != null)
+			{
+				_textReader.Close();
+				_textReader = null;
+			}
+			if (_xmlStream != null)
+			{
+				_xmlStream.Dispose();
+				_xmlStream = null;
+			}
 		}
 
 		public bool ParsePatientData()
@@ -70,6 +94,7 @@ namespace HyperQAnalysisRest
 			bool success = true;
 			try
 			{
+				OpenXmlReader();
 				_textReader.Read();
 				while (_textReader.Read() && !_textReader.EOF)
 				{
@@ -87,10 +112,7 @@ namespace HyperQAnalysisRest
 			}
 			finally
 			{
-				if (_textReader != null)
-				{
-					_textReader.Close();
-				}
+				CloseXmlReader();
 			}
 			return success;
 		}
@@ -100,6 +122,7 @@ namespace HyperQAnalysisRest
 			bool success = true;
 			try
 			{
+				OpenXmlReader();
 				_textReader.Read();
 				while (_textReader.Read() && !_textReader.EOF)
 				{
@@ -134,10 +157,7 @@ namespace HyperQAnalysisRest
 			}
 			finally
 			{
-				if (_textReader != null)
-				{
-					_textReader.Close();
-				}
+				CloseXmlReader();
 			}
 			return success;
 		}

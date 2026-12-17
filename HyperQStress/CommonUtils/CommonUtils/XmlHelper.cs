@@ -1,3 +1,4 @@
+using System.IO;
 using System.Xml;
 
 namespace CommonUtils
@@ -13,7 +14,8 @@ namespace CommonUtils
 
 		public static string GetRootElement(string filename)
 		{
-			using (XmlReader xmlReader = XmlReader.Create(filename))
+			using (FileStream stream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+			using (XmlReader xmlReader = XmlReader.Create(stream))
 			{
 				while (xmlReader.Read())
 				{
@@ -29,7 +31,10 @@ namespace CommonUtils
 		public static string GetString(string filename, string xpath)
 		{
 			XmlDocument xmlDocument = new XmlDocument();
-			xmlDocument.Load(filename);
+			using (FileStream stream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+			{
+				xmlDocument.Load(stream);
+			}
 			return xmlDocument.SelectSingleNode(xpath)?.InnerText;
 		}
 	}

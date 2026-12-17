@@ -34,6 +34,38 @@ namespace HyperQAnalysisRest
 			return bspFile + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
 		}
 
+		// Opens a _bsp without getting in the way of a writer's File.Replace. Another process may be
+		// swapping the file at this moment, when Windows refuses it or reports it missing, so a
+		// few tries.
+		private static FileStream OpenForReading(string filename)
+		{
+			for (int attempt = 1; ; attempt++)
+			{
+				try
+				{
+					return new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+				}
+				catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < 20)
+				{
+					System.Threading.Thread.Sleep(250);
+				}
+			}
+		}
+
+		private static void DeleteQuietly(string file)
+		{
+			try
+			{
+				if (file != null && File.Exists(file))
+				{
+					File.Delete(file);
+				}
+			}
+			catch (Exception)
+			{
+			}
+		}
+
 		public static bool Save(AnalysisTestInfo testInfo, PatientInfo patientInfo, RestHQData restHQData, HRTrend hrTrend, LongAveECGData longAveECGData, string patientMetaFile, List<RestTestHistory> restTestHistorys, List<LeadResult> leadResults, out string bspFile)
 		{
 			lock (_fileLock)
@@ -46,6 +78,7 @@ namespace HyperQAnalysisRest
 		{
 			bool success = true;
 			bspFile = string.Empty;
+			string tempFile = null;
 			try
 			{
 				XmlWriterSettings xmlWriterSettings = new XmlWriterSettings();
@@ -58,9 +91,9 @@ namespace HyperQAnalysisRest
 				{
 					string directoryName = Path.GetDirectoryName(patientMetaFile);
 					bspFile = Path.Combine(directoryName, GetFileName(patientMetaFile));
+					tempFile = TempFileFor(bspFile);
 					// The ENS exam cached in the record being replaced (re-analysis, a history
-					// entry appended) is not part of the analysis data; it is carried over. Read
-					// before the writer below truncates the file.
+					// entry appended) is not part of the analysis data; it is carried over.
 					EnsExamRecord cachedExam = EnsExamCache.Read(bspFile);
 					// So is the exam information the operator saved in the print form.
 					Dictionary<string, string> savedExamInfo = SavedExamInfo.Read(bspFile);
@@ -70,7 +103,7 @@ namespace HyperQAnalysisRest
 					{
 						SavedExamInfo.ReadStamp(bspFile, out savedExamInfoAt, out savedExamInfoBy);
 					}
-					using (XmlWriter xmlWriter = XmlWriter.Create(bspFile, xmlWriterSettings))
+					using (XmlWriter xmlWriter = XmlWriter.Create(tempFile, xmlWriterSettings))
 					{
 						xmlWriter.WriteStartElement(TEST_TAG);
 						if (testInfo != null)
@@ -130,12 +163,14 @@ namespace HyperQAnalysisRest
 						}
 						xmlWriter.Close();
 					}
+					ReplaceFile(tempFile, bspFile);
 				}
 			}
 			catch (Exception exception)
 			{
 				_log.Error("Error in exporting tests", exception);
 				success = false;
+				DeleteQuietly(tempFile);
 			}
 			return success;
 		}
@@ -153,7 +188,10 @@ namespace HyperQAnalysisRest
 				try
 				{
 					XmlDocument xmlDocument = new XmlDocument();
-					xmlDocument.Load(bspFile);
+					using (FileStream stream = OpenForReading(bspFile))
+					{
+						xmlDocument.Load(stream);
+					}
 					XmlElement root = xmlDocument.DocumentElement;
 					foreach (XmlNode oldInfo in root.SelectNodes(SavedExamInfo.ELEMENT).Cast<XmlNode>().ToList())
 					{
@@ -210,7 +248,10 @@ namespace HyperQAnalysisRest
 				try
 				{
 					XmlDocument xmlDocument = new XmlDocument();
-					xmlDocument.Load(bspFile);
+					using (FileStream stream = OpenForReading(bspFile))
+					{
+						xmlDocument.Load(stream);
+					}
 					XmlElement root = xmlDocument.DocumentElement;
 					foreach (XmlNode oldCache in root.SelectNodes(EnsExamCache.ELEMENT).Cast<XmlNode>().ToList())
 					{
@@ -305,7 +346,8 @@ namespace HyperQAnalysisRest
 			XmlLayer xmlLayer = XmlLayer.GetInstance();
 			try
 			{
-				using (XmlReader xmlReader = XmlReader.Create(filename, xmlReaderSettings))
+				using (FileStream bspStream = OpenForReading(filename))
+				using (XmlReader xmlReader = XmlReader.Create(bspStream, xmlReaderSettings))
 				{
 					while (xmlReader.Read())
 					{
@@ -342,7 +384,8 @@ namespace HyperQAnalysisRest
 			XmlLayer xmlLayer = XmlLayer.GetInstance();
 			try
 			{
-				using (XmlReader xmlReader = XmlReader.Create(filename, xmlReaderSettings))
+				using (FileStream bspStream = OpenForReading(filename))
+				using (XmlReader xmlReader = XmlReader.Create(bspStream, xmlReaderSettings))
 				{
 					while (xmlReader.Read())
 					{
@@ -385,7 +428,8 @@ namespace HyperQAnalysisRest
 			leadResults = new List<LeadResult>();
 			try
 			{
-				using (XmlReader xmlReader = XmlReader.Create(filename, xmlReaderSettings))
+				using (FileStream bspStream = OpenForReading(filename))
+				using (XmlReader xmlReader = XmlReader.Create(bspStream, xmlReaderSettings))
 				{
 					while (xmlReader.Read())
 					{
@@ -440,9 +484,18 @@ namespace HyperQAnalysisRest
 			return success;
 		}
 
+		private static string ReadAllTextShared(string path)
+		{
+			using (FileStream stream = OpenForReading(path))
+			using (StreamReader reader = new StreamReader(stream))
+			{
+				return reader.ReadToEnd();
+			}
+		}
+
 		public static string GetFulFile(string xmlFile)
 		{
-			string[] fulSplit = Regex.Split(File.ReadAllText(xmlFile), ".ful<");
+			string[] fulSplit = Regex.Split(ReadAllTextShared(xmlFile), ".ful<");
 			if (fulSplit.Length != 0)
 			{
 				string[] nameParts = fulSplit[0].Split('>');
@@ -456,7 +509,7 @@ namespace HyperQAnalysisRest
 		{
 			if (File.Exists(bspFile))
 			{
-				return Convert.ToInt32(Regex.Split(File.ReadAllText(bspFile), "<ICMIDiagCode")[1].Split('>')[0].Split('"')[3]);
+				return Convert.ToInt32(Regex.Split(ReadAllTextShared(bspFile), "<ICMIDiagCode")[1].Split('>')[0].Split('"')[3]);
 			}
 			return -1;
 		}
@@ -465,7 +518,7 @@ namespace HyperQAnalysisRest
 		{
 			if (File.Exists(bspFile))
 			{
-				string[] qrsSplit = Regex.Split(File.ReadAllText(bspFile), "<QRSPos1")[1].Split('>');
+				string[] qrsSplit = Regex.Split(ReadAllTextShared(bspFile), "<QRSPos1")[1].Split('>');
 				string[] startAttrParts = qrsSplit[0].Split('"');
 				string[] endAttrParts = qrsSplit[1].Split('"');
 				return 1 + Convert.ToInt32(endAttrParts[3]) - Convert.ToInt32(startAttrParts[3]);

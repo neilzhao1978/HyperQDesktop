@@ -46,6 +46,7 @@ const I18n = (() => {
     subfoldersSummary: ['Subfolders', '包含子文件夹'],
     subfoldersOn: ['Included', '包含'],
     subfoldersOff: ['Top folder only', '仅当前目录'],
+    dbPath: ['Local database', '本地数据库'],
 
     uploadsEyebrow: ['TRANSFER HISTORY', '传输记录'],
     uploads: ['Latest 20 uploads', '最近 20 条上传记录'],

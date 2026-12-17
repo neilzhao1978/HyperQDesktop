@@ -97,15 +97,11 @@ namespace PrintPlugin
         // too small for them. The same layout as the Stress form's.
         private const string RISK_LEVEL_TITLE = "心肌缺血程度";           // the risk sentence's prefix, as printed
         private const string RISK_CARD_TITLE = "心肌缺血程度";            // the card around it
-        // Shown while the mouse is over the options, and for good once one has been clicked.
-        private const string RISK_LEAD_NOTE = "注：2条二级关注导联折算为1条一级关注导联，取大优先（如1-2条二级关注都折算为1条一级关注）";
         private const string ECG_CARD_TITLE = "心电图结论";
         private const int EXAM_INFO_COLUMN_WIDTH = 300;
         private const int LEAD_COLUMN_WIDTH = 40;
         private TableLayoutPanel examInfoColumn;    // right column: 检查信息
         private TableLayoutPanel riskLevelOptions;  // the risk radio group, with the lead count under each
-        private Label lblRiskNote;
-        private bool riskNotePinned;
 
         // state
         private bool _suspendEvents = false;
@@ -427,28 +423,14 @@ namespace PrintPlugin
             finalAnalysisConclusion = new TextBox();
             finalAnalysisConclusion.Multiline = true;
             finalAnalysisConclusion.ScrollBars = ScrollBars.Vertical;
-            // About three lines: with the lead counts and the note row above it, a taller box made
-            // the whole form scroll on a 1080p screen. The box has its own scroll bar for more.
+            // About three lines: with the lead counts above it, a taller box made the whole form
+            // scroll on a 1080p screen. The box has its own scroll bar for more.
             finalAnalysisConclusion.Height = 52;
             Wire(finalAnalysisConclusion, "FinalAnalysisConclusion");
             PrintFormStyle.StyleTextBox(finalAnalysisConclusion);
 
-            // The note's row keeps its height while the note is hidden, so nothing moves when it shows.
-            lblRiskNote = PrintFormStyle.CreateRequiredHint("lblRiskNote");
-            lblRiskNote.Text = RISK_LEAD_NOTE;
-            lblRiskNote.AutoSize = false;
-            lblRiskNote.Dock = DockStyle.Fill;
-            lblRiskNote.Margin = Padding.Empty;
-            lblRiskNote.TextAlign = ContentAlignment.MiddleLeft;
-            var riskNoteRow = new Panel
-            {
-                Name = "riskNoteRow", Height = this.Font.Height + 4, Margin = Padding.Empty,
-                Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top
-            };
-            riskNoteRow.Controls.Add(lblRiskNote);
-
             grpRiskLevel = PrintFormStyle.CreateCard(this.Font, "grpRiskLevel", RISK_CARD_TITLE,
-                PrintFormStyle.CreateStack("riskLevel", riskLevelRow, riskNoteRow, finalAnalysisConclusion));
+                PrintFormStyle.CreateStack("riskLevel", riskLevelRow, finalAnalysisConclusion));
             grpRiskLevel.Margin = Padding.Empty;
 
             rbLowRisk.CheckedChanged += Radio_CheckedChanged;
@@ -1422,22 +1404,12 @@ namespace PrintPlugin
                 radio.AutoSize = true;
                 radio.Margin = new Padding(0, 6, 20, 0);
                 radio.Cursor = Cursors.Hand;
-                radio.Click += (s, e) => PinRiskNote();
                 var count = new Label
                 {
                     Text = leadCounts[i], AutoSize = true, Anchor = AnchorStyles.None, Cursor = Cursors.Hand,
                     ForeColor = PrintFormStyle.Muted, Margin = new Padding(0, 0, 20, 4)
                 };
-                count.Click += (s, e) =>
-                {
-                    radio.Checked = true;
-                    PinRiskNote();
-                };
-                foreach (Control control in new Control[] { radio, count })
-                {
-                    control.MouseEnter += (s, e) => lblRiskNote.Visible = true;
-                    control.MouseLeave += (s, e) => lblRiskNote.Visible = riskNotePinned;
-                }
+                count.Click += (s, e) => radio.Checked = true;
                 panel.Controls.Add(radio, i, 0);
                 panel.Controls.Add(count, i, 1);
             }
@@ -1445,33 +1417,53 @@ namespace PrintPlugin
             return panel;
         }
 
-        // Selects the level the lead table comes to, as RISK_LEAD_NOTE says: each 一级关注 lead counts
-        // as one and every two 二级关注 leads as one, rounded up. The operator can still choose
-        // another. Nothing is selected without lead results, or when noise may hide the leads
-        // that would count (no concerns found, but noisy leads): that is not a finding of 阴性.
+        // Selects the level the lead table comes to from the 一级关注 lead count alone, and appends
+        // the per-category lead summary line to the conclusion. The operator can still choose
+        // another level. Nothing is selected without lead results.
         private void CheckRiskLevelFromLeads()
         {
             if (!HasRiskLevel || string.IsNullOrEmpty(LeadConcerns.Summary()))
             {
                 return;
             }
-            int count = LeadConcerns.PrimaryLeads().Count + (LeadConcerns.SecondaryLeads().Count + 1) / 2;
-            if (count == 0 && LeadConcerns.NoisyLeads().Count > 0)
+            List<string> primary = LeadConcerns.PrimaryLeads();
+            List<string> secondary = LeadConcerns.SecondaryLeads();
+            List<string> noisy = LeadConcerns.NoisyLeads();
+            RadioButton level = primary.Count == 0 ? rbLowRisk
+                : primary.Count <= 2 ? rbRiskExists
+                : primary.Count <= 4 ? rbMediumRisk
+                : primary.Count <= 6 ? rbHighRisk
+                : rbExtremelyHighRisk;
+            level.Checked = true;
+            string leadLine = string.Join("，", new[]
+            {
+                FormatLeadCountPart("第一等级关注导联", primary),
+                FormatLeadCountPart("第二等级关注导联", secondary),
+                FormatLeadCountPart("噪声导联", noisy)
+            });
+            AppendLeadSummaryLine(leadLine);
+        }
+
+        private static string FormatLeadCountPart(string label, IList<string> leads)
+        {
+            if (leads == null || leads.Count == 0)
+            {
+                return label + "0条";
+            }
+            return label + "（" + string.Join(", ", leads) + "）" + leads.Count + "条";
+        }
+
+        private void AppendLeadSummaryLine(string leadLine)
+        {
+            if (string.IsNullOrEmpty(leadLine))
             {
                 return;
             }
-            RadioButton level = count == 0 ? rbLowRisk
-                : count <= 2 ? rbRiskExists
-                : count <= 4 ? rbMediumRisk
-                : count <= 6 ? rbHighRisk
-                : rbExtremelyHighRisk;
-            level.Checked = true;
-        }
-
-        private void PinRiskNote()
-        {
-            riskNotePinned = true;
-            lblRiskNote.Visible = true;
+            string text = string.IsNullOrWhiteSpace(finalAnalysisConclusion.Text)
+                ? leadLine
+                : finalAnalysisConclusion.Text + Environment.NewLine + leadLine;
+            SetTextSilently(finalAnalysisConclusion, text);
+            _data.FinalAnalysisConclusion = text;
         }
 
         // The conclusion with its risk sentence set to riskLine. Every whole risk sentence found
@@ -2213,38 +2205,54 @@ namespace PrintPlugin
         // when the PDF could not be written (no printer to take the page size from, or an error).
         public bool ExportReport(string excelOutputPath, string pdfOutputPath)
         {
-            _log.Info($"ExportReport started, Excel: {excelOutputPath}, PDF: {pdfOutputPath ?? "(none)"}");
+            _log.Info($"ExportReport started, Excel: {excelOutputPath ?? "(temp only)"}, PDF: {pdfOutputPath ?? "(none)"}");
             EnsureReportInitialized();
             WaitForMainWindowExam();
 
-            IRestReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
-            if (File.Exists(excelOutputPath))
+            bool keepExcel = !string.IsNullOrEmpty(excelOutputPath);
+            string workExcelPath = keepExcel
+                ? excelOutputPath
+                : Path.Combine(Path.GetTempPath(), $"hyperq-rest-report-{Guid.NewGuid():N}.xlsx");
+
+            try
             {
-                File.Delete(excelOutputPath);
-            }
-            exporter.ExportToExcel(excelOutputPath);
-            if (string.IsNullOrEmpty(pdfOutputPath))
-            {
+                IRestReportWriter exporter = _reportFactory.CreateWriter(_data, dataSource);
+                exporter.ExportToExcel(workExcelPath);
+                if (string.IsNullOrEmpty(pdfOutputPath))
+                {
+                    return true;
+                }
+
+                bool sent;
+                using (ExcelReportPrintDocument reportDocument = BSPAppSettings.PRINT_PAGES == 1 ? null : exporter.CreatePrintDocument(workExcelPath))
+                {
+                    PrepareHostPage();
+                    sent = _hostPrintForm.Execute(reportDocument, pdfOutputPath);
+                }
+                if (!sent || !File.Exists(pdfOutputPath))
+                {
+                    _log.Error($"PDF file was not produced: {pdfOutputPath}");
+                    return false;
+                }
+                _log.Info($"ExportReport finished, PDF saved: {pdfOutputPath}");
                 return true;
             }
-
-            bool sent;
-            using (ExcelReportPrintDocument reportDocument = BSPAppSettings.PRINT_PAGES == 1 ? null : exporter.CreatePrintDocument(excelOutputPath))
+            finally
             {
-                if (File.Exists(pdfOutputPath))
+                if (!keepExcel)
                 {
-                    File.Delete(pdfOutputPath);
+                    try
+                    {
+                        if (File.Exists(workExcelPath))
+                        {
+                            File.Delete(workExcelPath);
+                        }
+                    }
+                    catch
+                    {
+                    }
                 }
-                PrepareHostPage();
-                sent = _hostPrintForm.Execute(reportDocument, pdfOutputPath);
             }
-            if (!sent || !File.Exists(pdfOutputPath))
-            {
-                _log.Error($"PDF file was not produced: {pdfOutputPath}");
-                return false;
-            }
-            _log.Info($"ExportReport finished, PDF saved: {pdfOutputPath}");
-            return true;
         }
 
         public void AutoPrint()

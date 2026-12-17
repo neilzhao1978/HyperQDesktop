@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Xml;
@@ -60,13 +61,13 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			_testInfo.TestDevice = "LandCom";
 			DateTime creationTime = File.GetCreationTime(base.MetaDataFilename);
 			_testInfo.StartTime = creationTime;
-			_textReader = new XmlTextReader(base.MetaDataFilename);
-			_textReader.WhitespaceHandling = WhitespaceHandling.None;
-			XmlNodeType nodeType = _textReader.NodeType;
 			base.EcgDataFile = base.MetaDataFilename.Substring(0, base.MetaDataFilename.Length - 3) + "ecg";
 			bool parseSucceeded = true;
 			try
 			{
+				OpenXmlReader();
+				_textReader.WhitespaceHandling = WhitespaceHandling.None;
+				XmlNodeType nodeType = _textReader.NodeType;
 				ParsePatfile();
 				if (XmlVersion == LandComXmlVersion.EcgResults)
 				{
@@ -108,23 +109,26 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			}
 			finally
 			{
-				if (_textReader != null)
-				{
-					_textReader.Close();
-				}
+				CloseXmlReader();
 			}
 			return parseSucceeded;
 		}
 
 		private void ParsePatfile()
 		{
-			string baseURI = _textReader.BaseURI;
-			string uriPrefix = "file:///";
-			string xmlExtension = ".xml";
-			int startIndex = baseURI.IndexOf(uriPrefix) + uriPrefix.Length;
-			string patFilePath = baseURI.Substring(startIndex, baseURI.Length - (xmlExtension.Length + uriPrefix.Length)) + ".pat";
+			string patFilePath = Path.ChangeExtension(base.MetaDataFilename, ".pat");
 			Encoding patEncoding = Encoding.GetEncoding(10008);
-			string[] patLines = File.ReadAllLines(patFilePath, patEncoding);
+			List<string> patLineList = new List<string>();
+			using (FileStream patStream = new FileStream(patFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+			using (StreamReader patReader = new StreamReader(patStream, patEncoding))
+			{
+				string line;
+				while ((line = patReader.ReadLine()) != null)
+				{
+					patLineList.Add(line);
+				}
+			}
+			string[] patLines = patLineList.ToArray();
 			for (int i = 0; i < patLines.Length; i++)
 			{
 				if (patLines[i].IndexOf("ID") != -1)

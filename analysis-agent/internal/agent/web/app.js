@@ -36,7 +36,7 @@ function renderKvRow(label, value, badgeState, badgeText, subText) {
   return item;
 }
 
-function renderConfig(cfg) {
+function renderConfig(cfg, dbPath) {
   const rows = [
     renderKvRow(
       t('cfgSource'),
@@ -63,6 +63,12 @@ function renderConfig(cfg) {
       t(cfg.reportOutputDir ? 'pathOk' : 'pathDefault')
     ),
     renderKvRow(
+      t('cfgSaveExcel'),
+      t(cfg.saveExcel ? 'cfgSaveExcelOn' : 'cfgSaveExcelOff'),
+      cfg.saveExcel ? 'lic-ok' : '',
+      t(cfg.saveExcel ? 'cfgEnabled' : 'cfgDisabled')
+    ),
+    renderKvRow(
       t('cfgStressCli'),
       cfg.stressToolDir,
       cfg.stressToolsReady ? 'lic-ok' : 'lic-empty',
@@ -83,6 +89,12 @@ function renderConfig(cfg) {
         : t('cfgThresholdDisabled'),
       cfg.licenseLowThreshold > 0 ? 'lic-ok' : '',
       t(cfg.licenseLowThreshold > 0 ? 'pathOk' : 'pathDefault')
+    ),
+    renderKvRow(
+      t('cfgDbPath'),
+      dbPath,
+      dbPath ? 'lic-ok' : 'lic-empty',
+      t(dbPath ? 'pathOk' : 'pathMissing')
     )
   ];
   $('config-list').replaceChildren(...rows);
@@ -118,7 +130,7 @@ function renderStatus(status) {
   $('state').className = status.ready ? 'pill' : 'pill warn';
   $('version').textContent = `v${status.version}`;
 
-  renderConfig(status.config || {});
+  renderConfig(status.config || {}, status.dbPath || '');
 
   const counts = status.counts || {};
   const tiles = [
@@ -185,7 +197,7 @@ function renderAnalysis(item) {
     item.finishedAt ? t('finishedAt', { time: time(item.finishedAt) }) : t('found', { time: time(item.createdAt) })
   ];
   if (item.attempts) details.push(t('attempts', { count: item.attempts }));
-  if (item.state === 'succeeded') details.push(t('outputsReady'));
+  if (item.state === 'succeeded') details.push(t(item.xlsxPath ? 'outputsReady' : 'outputsReadyPdfOnly'));
 
   info.append(
     element('div', 'name', item.fileName),

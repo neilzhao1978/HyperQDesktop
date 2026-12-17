@@ -17,6 +17,7 @@ namespace BspUniform1
         private TextBox textBoxRestDataPath;
         private TextBox textBoxHisConnectorPath;
         private TextBox textBoxPdfFilesPath;
+        private CheckBox checkBoxAutoAnalysisSaveExcel;
         private ComboBox comboBoxUiType;
         private NumericUpDown numericLicenseThreshold;
         private ToolTip toolTipPath;
@@ -155,6 +156,17 @@ namespace BspUniform1
             AddPathField(dataCard, "textBoxStressDataPath", resources.GetString("StressDataPath"), PathKind.AnalyzerDataFolder, resources, this.buttonStressDataPath_Click, out this.textBoxStressDataPath);
             AddPathField(dataCard, "textBoxRestDataPath", resources.GetString("RestDataPath"), PathKind.AnalyzerDataFolder, resources, this.buttonRestDataPath_Click, out this.textBoxRestDataPath);
             AddPathField(dataCard, "textBoxPdfFilesPath", resources.GetString("PdfPath"), PathKind.Folder, resources, this.buttonPdfFilesPath_Click, out this.textBoxPdfFilesPath, resources.GetString("PdfPathHint"));
+            this.checkBoxAutoAnalysisSaveExcel = new CheckBox
+            {
+                Name = "checkBoxAutoAnalysisSaveExcel",
+                Text = resources.GetString("AutoAnalysisSaveExcel"),
+                AutoSize = true,
+                Margin = new Padding(0, 2, 0, 2),
+                ForeColor = UserManagementStyle.Text,
+                AccessibleName = resources.GetString("AutoAnalysisSaveExcel")
+            };
+            dataCard.Controls.Add(this.checkBoxAutoAnalysisSaveExcel);
+            dataCard.Controls.Add(CreateHint(resources.GetString("AutoAnalysisSaveExcelHint")));
             AddPathField(dataCard, "textBoxHisConnectorPath", resources.GetString("HisPath"), PathKind.File, resources, this.buttonHisConnectorPath_Click, out this.textBoxHisConnectorPath);
             AddToPage(dataPage, dataCard);
 

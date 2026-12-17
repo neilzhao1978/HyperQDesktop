@@ -47,7 +47,7 @@ namespace DAQInterface.Simulator
 		private static int GetHeaderSize(string _fileName)
 		{
 			int headerSize = 0;
-			using (FileStream file = File.Open(_fileName, FileMode.Open))
+			using (FileStream file = new FileStream(_fileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
 			{
 				int strToRead = 160;
 				byte[] header = new byte[strToRead];
@@ -73,7 +73,7 @@ namespace DAQInterface.Simulator
 			bool succ = true;
 			try
 			{
-				using (FileStream inStream = File.OpenRead(_fileName))
+				using (FileStream inStream = new FileStream(_fileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
 				{
 					long len = inStream.Length;
 					_numOfSeconds = (int)((len - _samplesOffset) / _singleDataInterval);

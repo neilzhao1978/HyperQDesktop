@@ -63,6 +63,7 @@ namespace HyperQReportRestCli
 			{
 			}
 			bool force = false;
+			bool saveExcel = true;
 			string outDir = null;
 			string language = null;
 			List<string> inputs = new List<string>();
@@ -72,6 +73,10 @@ namespace HyperQReportRestCli
 				if (arg == "-force")
 				{
 					force = true;
+				}
+				else if (arg == "-no-excel")
+				{
+					saveExcel = false;
 				}
 				else if (arg == "-out" && i + 1 < args.Length)
 				{
@@ -120,7 +125,7 @@ namespace HyperQReportRestCli
 			{
 				string excelFile = GetOutputPath(file, outDir, ".xlsx");
 				string pdfFile = GetOutputPath(file, outDir, ".pdf");
-				if (!force && File.Exists(excelFile) && File.Exists(pdfFile))
+				if (!force && File.Exists(pdfFile) && (!saveExcel || File.Exists(excelFile)))
 				{
 					Console.WriteLine("SKIP (exists): " + pdfFile);
 				}
@@ -144,10 +149,10 @@ namespace HyperQReportRestCli
 			}
 			InitEnvironment(language);
 			_log.Info($"HyperQReportRestCli starting, args: [{string.Join(" ", args)}], {pending.Count} test(s)");
-			return Run(pending, outDir);
+			return Run(pending, outDir, saveExcel);
 		}
 
-		private static int Run(List<string> files, string outDir)
+		private static int Run(List<string> files, string outDir, bool saveExcel)
 		{
 			HyperQWin win;
 			try
@@ -174,7 +179,7 @@ namespace HyperQReportRestCli
 			{
 				foreach (string file in files)
 				{
-					if (!ExportOne(win, file, outDir))
+					if (!ExportOne(win, file, outDir, saveExcel))
 					{
 						failed++;
 					}
@@ -197,9 +202,9 @@ namespace HyperQReportRestCli
 			return (failed == 0) ? EXIT_OK : EXIT_FAILED;
 		}
 
-		private static bool ExportOne(HyperQWin win, string bspFile, string outDir)
+		private static bool ExportOne(HyperQWin win, string bspFile, string outDir, bool saveExcel)
 		{
-			string excelFile = GetOutputPath(bspFile, outDir, ".xlsx");
+			string excelFile = saveExcel ? GetOutputPath(bspFile, outDir, ".xlsx") : null;
 			string pdfFile = GetOutputPath(bspFile, outDir, ".pdf");
 			Console.WriteLine("Report: " + bspFile);
 			try
@@ -221,7 +226,10 @@ namespace HyperQReportRestCli
 				{
 					throw new IOException("PDF was not written (details in the log)");
 				}
-				Console.WriteLine("  -> " + excelFile);
+				if (excelFile != null)
+				{
+					Console.WriteLine("  -> " + excelFile);
+				}
 				Console.WriteLine("  -> " + pdfFile);
 				return true;
 			}
@@ -247,7 +255,8 @@ namespace HyperQReportRestCli
 		{
 			try
 			{
-				using (XmlReader reader = XmlReader.Create(bspFile))
+				using (FileStream stream = new FileStream(bspFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+				using (XmlReader reader = XmlReader.Create(stream))
 				{
 					reader.MoveToContent();
 					if (!reader.Read())
@@ -441,11 +450,12 @@ namespace HyperQReportRestCli
 		{
 			Console.WriteLine("HyperQReportRestCli - Excel report and PDF from saved HyperQ rest tests");
 			Console.WriteLine();
-			Console.WriteLine("Usage: HyperQReportRestCli [-force] [-out <folder>] [-lang en|cn] <file_bsp|folder> ...");
+			Console.WriteLine("Usage: HyperQReportRestCli [-force] [-no-excel] [-out <folder>] [-lang en|cn] <file_bsp|folder> ...");
 			Console.WriteLine();
 			Console.WriteLine("  <name>_bsp   writes <name>-R.xlsx and <name>-R.pdf next to it");
 			Console.WriteLine("  folder       every rest *_bsp in the folder and its subfolders");
 			Console.WriteLine("  -out         write the reports into this folder instead");
+			Console.WriteLine("  -no-excel    write only the PDF report (do not save the .xlsx file)");
 			Console.WriteLine("  -force       rewrite reports that already exist (default: skip them)");
 			Console.WriteLine("  -lang        report language (default: the analyzer's configured language)");
 			Console.WriteLine();

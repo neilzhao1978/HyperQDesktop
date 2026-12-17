@@ -33,6 +33,7 @@ type licenseView struct {
 type statusView struct {
 	Version string         `json:"version"`
 	Ready   bool           `json:"ready"`
+	DBPath  string         `json:"dbPath"`
 	Config  BspConfig      `json:"config"`
 	Counts  map[string]int `json:"counts"`
 	Scan    ScanState      `json:"scan"`
@@ -108,6 +109,7 @@ func (w *Web) status(response http.ResponseWriter, _ *http.Request) {
 	writeJSON(response, http.StatusOK, statusView{
 		Version: w.Version,
 		Ready:   cfg.Ready(),
+		DBPath:  w.Agent.DBPath(),
 		Config:  cfg,
 		Counts:  counts,
 		Scan:    w.Agent.ScanState(),

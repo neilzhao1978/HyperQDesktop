@@ -135,7 +135,9 @@
 
 请检查文件是否只读，或以管理员身份运行本程序后重新保存。</value></data>
   <data name="PdfPath" xml:space="preserve"><value>PDF 文件路径</value></data>
-  <data name="PdfPathHint" xml:space="preserve"><value>自动分析服务（HyperQAnalysisAgent）生成的 PDF 和 Excel 报告保存目录；留空时保存在各记录 _bsp 文件同一目录下。不影响分析程序手动保存报告的位置。</value></data>
+  <data name="PdfPathHint" xml:space="preserve"><value>自动分析服务（HyperQAnalysisAgent）生成的报告保存目录；留空时保存在各记录 _bsp 文件同一目录下。不影响分析程序手动保存报告的位置。</value></data>
+  <data name="AutoAnalysisSaveExcel" xml:space="preserve"><value>自动分析同时保存 Excel 报告（.xlsx）</value></data>
+  <data name="AutoAnalysisSaveExcelHint" xml:space="preserve"><value>勾选后，自动分析服务在生成 PDF 报告的同时保留同名的 Excel 报告文件；取消勾选则仅保存 PDF 报告。</value></data>
   <data name="HisPath" xml:space="preserve"><value>HIS 连接程序路径</value></data>
   <data name="PreferencesTitle" xml:space="preserve"><value>界面与用户</value></data>
   <data name="InterfaceType" xml:space="preserve"><value>界面类型</value></data>

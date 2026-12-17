@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Xml;
 using CommonUtils;
 using Persistence.DataObj;
@@ -17,6 +18,8 @@ namespace HyperQAnalysisRest
 		private static readonly ILog _log = LogManager.GetLogger(typeof(EdanMetaData));
 
 		private static readonly int REST_TIME = 150;
+
+		private FileStream _xmlStream;
 
 		private XmlTextReader _textReader;
 
@@ -51,7 +54,8 @@ namespace HyperQAnalysisRest
 			}
 			try
 			{
-				using (XmlTextReader reader = new XmlTextReader(filePath))
+				using (FileStream stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+				using (XmlTextReader reader = new XmlTextReader(stream))
 				{
 					reader.WhitespaceHandling = WhitespaceHandling.None;
 					while (reader.Read())
@@ -87,7 +91,8 @@ namespace HyperQAnalysisRest
 			bool parseSucceeded = true;
 			try
 			{
-				_textReader = new XmlTextReader(_filePath);
+				_xmlStream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+				_textReader = new XmlTextReader(_filePath, _xmlStream);
 				_textReader.WhitespaceHandling = WhitespaceHandling.None;
 				_textReader.Read();
 				bool idParsed = false;
@@ -290,6 +295,12 @@ namespace HyperQAnalysisRest
 				if (_textReader != null)
 				{
 					_textReader.Close();
+					_textReader = null;
+				}
+				if (_xmlStream != null)
+				{
+					_xmlStream.Dispose();
+					_xmlStream = null;
 				}
 			}
 			return parseSucceeded;
@@ -309,7 +320,10 @@ namespace HyperQAnalysisRest
 			{
 				XmlDocument doc = new XmlDocument();
 				doc.XmlResolver = null;
-				doc.Load(_filePath);
+				using (FileStream stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+				{
+					doc.Load(stream);
+				}
 				DAQInterface.Edan.EdanDatFile.ExercisePhases phases = DAQInterface.Edan.EdanDatFile.ReadExercisePhases(DAQInterface.Edan.EdanDatFile.FindDatFile(_filePath));
 				DateTime startTime;
 				if (!DateTime.TryParseExact(DatText(doc, "/root/ExamInfo/ExamDateTime"), "yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out startTime))

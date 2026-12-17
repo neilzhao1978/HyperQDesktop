@@ -139,8 +139,10 @@ namespace HyperQAnalysisRest.Printouts
 		// Objects: 1 catalog, 2 page tree, then per page: page, content stream, image.
 		private static void WritePdf(List<PdfImagePage> pages, string path)
 		{
-			string temp = path + ".tmp";
-			using (FileStream file = new FileStream(temp, FileMode.Create, FileAccess.Write))
+			string temp = path + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
+			try
+			{
+				using (FileStream file = new FileStream(temp, FileMode.Create, FileAccess.Write))
 			{
 				List<long> offsets = new List<long>();
 				Action<string> text = s =>
@@ -193,12 +195,52 @@ namespace HyperQAnalysisRest.Printouts
 					text(offset.ToString("D10", CultureInfo.InvariantCulture) + " 00000 n \n");
 				}
 				text("trailer\n<< /Size " + (objectCount + 1) + " /Root 1 0 R >>\nstartxref\n" + xref.ToString(CultureInfo.InvariantCulture) + "\n%%EOF\n");
+				}
+				ReplaceFile(temp, path);
 			}
-			if (File.Exists(path))
+			catch
 			{
-				File.Delete(path);
+				try
+				{
+					if (File.Exists(temp))
+					{
+						File.Delete(temp);
+					}
+				}
+				catch
+				{
+				}
+				throw;
 			}
-			File.Move(temp, path);
+		}
+
+		private static void ReplaceFile(string tempFile, string targetFile)
+		{
+			int attempt = 0;
+			while (true)
+			{
+				try
+				{
+					if (File.Exists(targetFile))
+					{
+						File.Replace(tempFile, targetFile, null);
+					}
+					else
+					{
+						File.Move(tempFile, targetFile);
+					}
+					return;
+				}
+				catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+				{
+					attempt++;
+					if (attempt > 10)
+					{
+						throw;
+					}
+					System.Threading.Thread.Sleep(500);
+				}
+			}
 		}
 
 		private static string Number(double value)

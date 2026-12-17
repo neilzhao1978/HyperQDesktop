@@ -104,6 +104,11 @@ func (DefaultCLIRunner) RunReport(ctx context.Context, cfg BspConfig, kind TestK
 	}
 
 	var args []string
+	if !cfg.SaveExcel {
+		args = append(args, "-no-excel")
+	} else if fileExists(pdfPath) && !fileExists(xlsxPath) {
+		args = append(args, "-force")
+	}
 	if cfg.ReportOutputDir != "" {
 		if err := os.MkdirAll(cfg.ReportOutputDir, 0o755); err != nil {
 			return fmt.Errorf("create report output dir: %w", err)
@@ -130,7 +135,7 @@ func (DefaultCLIRunner) RunReport(ctx context.Context, cfg BspConfig, kind TestK
 	if err != nil {
 		return fmt.Errorf("report CLI failed (%v): %s", err, lastNonEmptyLine(output))
 	}
-	if !fileExists(pdfPath) || !fileExists(xlsxPath) {
+	if !fileExists(pdfPath) || (cfg.SaveExcel && !fileExists(xlsxPath)) {
 		return fmt.Errorf("report output missing (%s)", lastNonEmptyLine(output))
 	}
 	return nil

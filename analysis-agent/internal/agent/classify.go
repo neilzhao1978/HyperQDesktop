@@ -3,6 +3,7 @@ package agent
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -25,22 +26,34 @@ const (
 	ClassifyNotRecording ClassifyOutcome = iota
 	ClassifyReady
 	ClassifyWaitingCompanion
+	ClassifyReadError
 )
 
 // ClassifyXML probes the XML header (stopping before waveform data) to tell whether file is a Stress
 // or Rest ECG recording, matching HyperQBatch's RecordingScanner.TryClassify.
 func ClassifyXML(xmlPath string) (ClassifyOutcome, TestKind, string) {
-	f, err := os.Open(xmlPath)
+	outcome, kind, _, reason := ClassifyXMLWithCompanion(xmlPath)
+	return outcome, kind, reason
+}
+
+// ClassifyXMLWithCompanion classifies xmlPath and, when the format uses a separate waveform file
+// (.dat for Edan native SE-1515, .ful for Schiller), also returns the resolved companion path and
+// verifies that the companion exists, is non-empty, and can be opened for shared reading.
+func ClassifyXMLWithCompanion(xmlPath string) (ClassifyOutcome, TestKind, string, string) {
+	f, err := openSharedRead(xmlPath)
 	if err != nil {
-		return ClassifyNotRecording, "", ""
+		return ClassifyReadError, "", "", "Cannot open XML file: " + err.Error()
 	}
 	defer f.Close()
 
 	// Read at most the first 256 KB — headers sit right at the top before <sequenceSet>/<eventdata>.
 	head := make([]byte, 256*1024)
-	n, _ := io.ReadFull(f, head)
+	n, readErr := io.ReadFull(f, head)
 	if n == 0 {
-		return ClassifyNotRecording, "", ""
+		if readErr != nil && !errors.Is(readErr, io.EOF) && !errors.Is(readErr, io.ErrUnexpectedEOF) {
+			return ClassifyReadError, "", "", "Cannot read XML file: " + readErr.Error()
+		}
+		return ClassifyNotRecording, "", "", ""
 	}
 	head = head[:n]
 
@@ -59,6 +72,7 @@ func ClassifyXML(xmlPath string) (ClassifyOutcome, TestKind, string) {
 	first := true
 	isRecording := false
 	isSchiller := false
+	schillerRef := ""
 	kind := KindRest
 
 	for {
@@ -77,8 +91,9 @@ func ClassifyXML(xmlPath string) (ClassifyOutcome, TestKind, string) {
 				isRecording = true
 			} else if name == "root" {
 				// Edan SE-1515 native .xml + .dat pair.
-				if !hasSiblingExt(xmlPath, ".dat") {
-					return ClassifyWaitingCompanion, "", "Waiting for companion .dat file"
+				datPath := findSiblingExt(xmlPath, ".dat")
+				if datPath == "" {
+					return ClassifyWaitingCompanion, "", "", "Waiting for companion .dat file"
 				}
 				kind = KindRest
 				for {
@@ -95,7 +110,10 @@ func ClassifyXML(xmlPath string) (ClassifyOutcome, TestKind, string) {
 						break
 					}
 				}
-				return ClassifyReady, kind, ""
+				if ok, reason := companionReadable(datPath, ".dat"); !ok {
+					return ClassifyWaitingCompanion, kind, datPath, reason
+				}
+				return ClassifyReady, kind, datPath, ""
 			}
 		}
 
@@ -110,7 +128,7 @@ func ClassifyXML(xmlPath string) (ClassifyOutcome, TestKind, string) {
 					if len(parts) > 1 {
 						if onset, perr := strconv.Atoi(parts[0]); perr == nil && onset > 0 {
 							kind = KindStress
-							return ClassifyReady, kind, ""
+							return ClassifyReady, kind, "", ""
 						}
 					}
 				}
@@ -121,32 +139,78 @@ func ClassifyXML(xmlPath string) (ClassifyOutcome, TestKind, string) {
 			if strings.EqualFold(strings.TrimSpace(recType), "EXERCISE_ECG") {
 				kind = KindStress
 			}
-		} else if strings.EqualFold(name, "sequenceSet") || strings.EqualFold(name, "eventdata") {
+		} else if strings.EqualFold(name, "externalreferences") || strings.EqualFold(name, "external_reference") {
+			var ref string
+			_ = dec.DecodeElement(&ref, &se)
+			ref = strings.TrimSpace(ref)
+			if schillerRef == "" && strings.HasSuffix(strings.ToLower(ref), ".ful") {
+				schillerRef = ref
+			}
+		} else if strings.EqualFold(name, "sequenceSet") {
 			break
 		}
 	}
 
 	if !isRecording {
-		return ClassifyNotRecording, "", ""
+		return ClassifyNotRecording, "", "", ""
 	}
-	if isSchiller && !hasSiblingExt(xmlPath, ".ful") {
-		return ClassifyWaitingCompanion, kind, "Waiting for companion .ful file"
+	if isSchiller {
+		fulPath := resolveSchillerFul(xmlPath, schillerRef)
+		if fulPath == "" {
+			return ClassifyWaitingCompanion, kind, "", "Waiting for companion .ful file"
+		}
+		if ok, reason := companionReadable(fulPath, ".ful"); !ok {
+			return ClassifyWaitingCompanion, kind, fulPath, reason
+		}
+		return ClassifyReady, kind, fulPath, ""
 	}
-	return ClassifyReady, kind, ""
+	return ClassifyReady, kind, "", ""
 }
 
-func hasSiblingExt(xmlPath, targetExt string) bool {
+func resolveSchillerFul(xmlPath, namedRef string) string {
+	if sibling := findSiblingExt(xmlPath, ".ful"); sibling != "" {
+		return sibling
+	}
+	if namedRef != "" && !filepath.IsAbs(namedRef) && !strings.Contains(namedRef, ":") {
+		baseDir := filepath.Clean(filepath.Dir(xmlPath))
+		candidate := filepath.Clean(filepath.Join(baseDir, filepath.FromSlash(strings.ReplaceAll(namedRef, `\`, "/"))))
+		if rel, err := filepath.Rel(baseDir, candidate); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			if fileExists(candidate) {
+				return candidate
+			}
+		}
+	}
+	return ""
+}
+
+func findSiblingExt(xmlPath, targetExt string) string {
 	dir := filepath.Dir(xmlPath)
 	stem := strings.TrimSuffix(filepath.Base(xmlPath), filepath.Ext(xmlPath))
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return false
+		return ""
 	}
 	want := strings.ToLower(stem + targetExt)
 	for _, e := range entries {
 		if !e.IsDir() && strings.ToLower(e.Name()) == want {
-			return true
+			return filepath.Join(dir, e.Name())
 		}
 	}
-	return false
+	return ""
+}
+
+func companionReadable(path, ext string) (bool, string) {
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return false, "Waiting for companion " + ext + " file"
+	}
+	if info.Size() <= 0 {
+		return false, "Companion " + ext + " file is empty or still being written"
+	}
+	cf, err := openSharedRead(path)
+	if err != nil {
+		return false, "Companion " + ext + " file is still in use"
+	}
+	_ = cf.Close()
+	return true, ""
 }

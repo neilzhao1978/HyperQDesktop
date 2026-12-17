@@ -64,7 +64,7 @@ namespace DAQInterface.Beecardia
 		{
 			if (File.Exists(filename))
 			{
-				using (StreamReader reader = new StreamReader(File.Open(filename, FileMode.Open)))
+				using (StreamReader reader = new StreamReader(new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
 				{
 					JsonData allData = JsonConvert.DeserializeObject<JsonData>(reader.ReadToEnd());
 					bool isSixLeads = false;

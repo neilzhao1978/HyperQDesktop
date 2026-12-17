@@ -3,6 +3,7 @@ package agent
 import (
 	"encoding/xml"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -19,9 +20,10 @@ type BspConfig struct {
 	StressDataExists  bool   `json:"stressDataExists"`
 	RestDataPath      string `json:"restDataPath"`
 	RestDataExists    bool   `json:"restDataExists"`
-	ReportOutputDir   string `json:"reportOutputDir"`
-	ReportOutputMode  string `json:"reportOutputMode"` // "configured" or "beside_bsp"
-	NewUI             bool   `json:"newUi"`
+	ReportOutputDir     string `json:"reportOutputDir"`
+	ReportOutputMode    string `json:"reportOutputMode"` // "configured" or "beside_bsp"
+	SaveExcel           bool   `json:"saveExcel"`
+	NewUI               bool   `json:"newUi"`
 	StressToolDir     string `json:"stressToolDir"`
 	StressAnalysisCli string `json:"stressAnalysisCli"`
 	StressReportCli   string `json:"stressReportCli"`
@@ -106,7 +108,7 @@ func LoadBspConfig(configuredPath string) BspConfig {
 		ReportOutputMode:    "beside_bsp",
 		LicenseLowThreshold: DefaultLicenseLowThreshold,
 	}
-	raw, err := os.ReadFile(cfgPath)
+	raw, err := readAllShared(cfgPath)
 	if err != nil {
 		out.ConfigError = fmt.Sprintf("Cannot read BspUniform1.exe.config: %s", cfgPath)
 		return out
@@ -156,6 +158,7 @@ func LoadBspConfig(configuredPath string) BspConfig {
 		out.ReportOutputDir = pdfDir
 		out.ReportOutputMode = "configured"
 	}
+	out.SaveExcel = strings.EqualFold(kv["autoanalysissaveexcel"], "true")
 
 	hyperQExe := resolve(kv["hyperqpath"])
 	hyperQRestExe := resolve(kv["hyperqrestpath"])
@@ -227,6 +230,15 @@ func resolveTools(launcherDir string, newUI bool, configuredExe string, isStress
 	}
 	primary = filepath.Clean(primary)
 	return primary, filepath.Join(primary, analysisName), filepath.Join(primary, reportName), false
+}
+
+func readAllShared(path string) ([]byte, error) {
+	f, err := openSharedRead(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(f)
 }
 
 func fileExists(path string) bool {

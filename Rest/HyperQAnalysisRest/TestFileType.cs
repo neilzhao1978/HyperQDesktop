@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Xml;
 using CommonUtils;
 using log4net;
@@ -54,7 +55,8 @@ namespace HyperQAnalysisRest
 					}
 					return false;
 				}
-				using (XmlTextReader reader = new XmlTextReader(filePath))
+				using (FileStream stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+				using (XmlTextReader reader = new XmlTextReader(stream))
 				{
 					reader.WhitespaceHandling = WhitespaceHandling.None;
 					while (reader.Read())

@@ -144,7 +144,7 @@ namespace DAQInterface.Edan
 			int samples = -1;
 			int rate = -1;
 			byte[] phases = null;
-			using (FileStream stream = new FileStream(datFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+			using (FileStream stream = new FileStream(datFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
 			using (Aes aes = Aes.Create())
 			{
 				aes.Key = KEY;
@@ -276,7 +276,8 @@ namespace DAQInterface.Edan
 		// True for the XML Edan writes beside a .dat: root element <root>.
 		public static bool IsCompanionXml(string xmlPath)
 		{
-			using (XmlTextReader reader = new XmlTextReader(xmlPath))
+			using (FileStream stream = new FileStream(xmlPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+			using (XmlTextReader reader = new XmlTextReader(stream))
 			{
 				reader.WhitespaceHandling = WhitespaceHandling.None;
 				reader.DtdProcessing = DtdProcessing.Ignore;
@@ -313,7 +314,7 @@ namespace DAQInterface.Edan
 		// The twelve rhythm leads (I, II, III, aVR, aVL, aVF, V1..V6) as int16 counts.
 		public static short[][] ReadPrimaryLeads(string datFile)
 		{
-			List<Record> records = ReadRecords(File.ReadAllBytes(datFile));
+			List<Record> records = ReadRecords(ReadAllBytesShared(datFile));
 			Dictionary<int, List<byte[]>> index = new Dictionary<int, List<byte[]>>();
 			foreach (Record record in records)
 			{
@@ -630,6 +631,29 @@ namespace DAQInterface.Edan
 				}
 			}
 			return true;
+		}
+
+		private static byte[] ReadAllBytesShared(string path)
+		{
+			using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+			{
+				byte[] buffer = new byte[stream.Length];
+				int offset = 0;
+				while (offset < buffer.Length)
+				{
+					int read = stream.Read(buffer, offset, buffer.Length - offset);
+					if (read <= 0)
+					{
+						break;
+					}
+					offset += read;
+				}
+				if (offset != buffer.Length)
+				{
+					Array.Resize(ref buffer, offset);
+				}
+				return buffer;
+			}
 		}
 
 		private static byte[] HexToBytes(string hex)

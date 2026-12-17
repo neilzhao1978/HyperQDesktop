@@ -131,7 +131,7 @@ namespace DAQInterface.Edan
 					IgnoreComments = true,
 					IgnoreWhitespace = true
 				};
-				using (FileStream stream = new FileStream(xmlFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+				using (FileStream stream = new FileStream(xmlFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
 				using (XmlReader reader = XmlReader.Create(stream, settings))
 				{
 					bool inTimepointEvent = false;

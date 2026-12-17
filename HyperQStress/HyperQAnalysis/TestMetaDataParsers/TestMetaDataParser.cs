@@ -1,3 +1,4 @@
+using System.IO;
 using System.Xml;
 using CommonUtils;
 using Persistence.DataObj;
@@ -6,6 +7,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 {
 	internal abstract class TestMetaDataParser
 	{
+		private FileStream _xmlStream;
 		protected XmlTextReader _textReader;
 		protected AnalysisTestInfo _testInfo;
 		protected PatientInfo _patientInfo;
@@ -25,6 +27,28 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			_patientInfo = patientInfo;
 			_clinicInfo = clinicInfo;
 			MetaDataFilename = patientFilename;
+		}
+
+		protected XmlTextReader OpenXmlReader()
+		{
+			CloseXmlReader();
+			_xmlStream = new FileStream(MetaDataFilename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+			_textReader = new XmlTextReader(MetaDataFilename, _xmlStream);
+			return _textReader;
+		}
+
+		protected void CloseXmlReader()
+		{
+			if (_textReader != null)
+			{
+				_textReader.Close();
+				_textReader = null;
+			}
+			if (_xmlStream != null)
+			{
+				_xmlStream.Dispose();
+				_xmlStream = null;
+			}
 		}
 
 		public abstract bool Parse(bool isSavedTest);

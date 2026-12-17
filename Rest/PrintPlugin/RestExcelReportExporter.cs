@@ -102,8 +102,64 @@ public class RestExcelReportExporter : IRestReportWriter
         WriteLeadData(ws, layout);
         WriteAnalysisResults(ws, layout);
 
-        // Save
-        workbook.Save(outputPath);
+        // Save atomically so concurrent watchers never observe a partial or locked workbook
+        SaveExcelAtomically(workbook, outputPath);
+    }
+
+    private static void SaveExcelAtomically(ExcelFile wb, string outputPath)
+    {
+        string dir = Path.GetDirectoryName(outputPath);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+        string tempPath = outputPath + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".tmp";
+        try
+        {
+            using (FileStream fs = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                wb.Save(fs, SaveOptions.XlsxDefault);
+            }
+            int attempt = 0;
+            while (true)
+            {
+                try
+                {
+                    if (File.Exists(outputPath))
+                    {
+                        File.Replace(tempPath, outputPath, null);
+                    }
+                    else
+                    {
+                        File.Move(tempPath, outputPath);
+                    }
+                    return;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    attempt++;
+                    if (attempt > 10)
+                    {
+                        throw;
+                    }
+                    System.Threading.Thread.Sleep(500);
+                }
+            }
+        }
+        catch
+        {
+            try
+            {
+                if (File.Exists(tempPath))
+                {
+                    File.Delete(tempPath);
+                }
+            }
+            catch
+            {
+            }
+            throw;
+        }
     }
 
     private void WritePatientInfo(ExcelWorksheet ws, RestReportTemplate layout)
@@ -229,8 +285,31 @@ public class RestExcelReportExporter : IRestReportWriter
         // 1、常规心电图报告 - only the old template has that section; on the current one
         // EcgConclusionCell is null and the ECG result is left out of the report.
         Set(ws, layout.EcgConclusionCell, patientData.ECGAnalysisResult);
-        Set(ws, layout.FinalConclusionCell, patientData.FinalAnalysisConclusion);
+        SetFinalConclusion(ws, layout.FinalConclusionCell, patientData.FinalAnalysisConclusion);
         Set(ws, layout.RecommendationsCell, patientData.Recommendations);   // 建议 (Rprint_WH)
+    }
+
+    // First line (e.g. 心肌缺血程度：...) in bold, lead summary and any following lines normal.
+    private static void SetFinalConclusion(ExcelWorksheet ws, string cellAddress, string conclusion)
+    {
+        if (cellAddress == null || string.IsNullOrWhiteSpace(conclusion)) return;
+        string text = conclusion.Replace("\r\n", "\n").Replace("\r", "\n");
+        ExcelCell cell = ws.Cells[cellAddress];
+        cell.Style.Font.Weight = ExcelFont.NormalWeight;
+        cell.Value = text;
+
+        int newlineIndex = text.IndexOf('\n');
+        int firstLineLength = newlineIndex >= 0 ? newlineIndex : text.Length;
+        bool firstLineIsLeadSummary = text.StartsWith("第一等级关注导联", StringComparison.Ordinal)
+            || text.StartsWith("阳性导联", StringComparison.Ordinal);
+        if (firstLineLength > 0 && !firstLineIsLeadSummary)
+        {
+            cell.GetCharacters(0, firstLineLength).Font.Weight = ExcelFont.BoldWeight;
+            if (newlineIndex >= 0 && newlineIndex + 1 < text.Length)
+            {
+                cell.GetCharacters(newlineIndex + 1, text.Length - (newlineIndex + 1)).Font.Weight = ExcelFont.NormalWeight;
+            }
+        }
     }
 
     private static void Set(ExcelWorksheet ws, string cell, object value)

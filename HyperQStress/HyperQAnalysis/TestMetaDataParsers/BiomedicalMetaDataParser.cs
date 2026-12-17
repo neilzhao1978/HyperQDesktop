@@ -29,7 +29,7 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			bool success = true;
 			try
 			{
-				_textReader = new XmlTextReader(base.MetaDataFilename);
+				OpenXmlReader();
 				_textReader.WhitespaceHandling = WhitespaceHandling.None;
 				_textReader.Read();
 				bool startTimeParsed = false;
@@ -155,6 +155,10 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			{
 				_log.Error(ex);
 				success = false;
+			}
+			finally
+			{
+				CloseXmlReader();
 			}
 			return success;
 		}

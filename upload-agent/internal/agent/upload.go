@@ -10,7 +10,6 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
-	"os"
 	"strings"
 	"time"
 )
@@ -52,7 +51,7 @@ type serviceReply struct {
 // Upload POSTs a recording ZIP to /api/jobs, a source PDF to /api/pdfs, a CCT XLS to /api/cct, or an SZY PDF to /api/szy.
 // A non-nil error means no HTTP response was received.
 func (c *Client) Upload(ctx context.Context, settings Settings, kind, file, uploadName string) (Response, error) {
-	source, err := os.Open(file)
+	source, err := openSharedRead(file)
 	if err != nil {
 		return Response{}, err
 	}

@@ -41,7 +41,7 @@ namespace DAQInterface.Schiller
 			bool succ = true;
 			try
 			{
-				using (FileStream inStream = File.OpenRead(_fileName))
+				using (FileStream inStream = new FileStream(_fileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
 				{
 					int len = (int)inStream.Length;
 					_numOfSeconds = len / _singleDataInterval;

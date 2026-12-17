@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -42,7 +41,7 @@ var (
 // ParseSZYFile reads the first page of a PDF file (using random access so large embedded images
 // on later pages are never decompressed) and extracts the patient metadata and target filename.
 func ParseSZYFile(path string) (SZYInfo, error) {
-	file, err := os.Open(path)
+	file, err := openSharedRead(path)
 	if err != nil {
 		return SZYInfo{}, err
 	}

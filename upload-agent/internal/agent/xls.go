@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"os"
 	"regexp"
 	"sort"
 	"strconv"
@@ -67,7 +66,7 @@ var (
 
 // ParseCCTFile reads the 经脉图 sheet of an Excel .xls (BIFF8 OLE2) file and returns its patient info and target filename.
 func ParseCCTFile(path string) (CCTInfo, error) {
-	file, err := os.Open(path)
+	file, err := openSharedRead(path)
 	if err != nil {
 		return CCTInfo{}, err
 	}

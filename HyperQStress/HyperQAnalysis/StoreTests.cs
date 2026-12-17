@@ -44,7 +44,7 @@ namespace HyperQAnalysis
 			{
 				try
 				{
-					return new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+					return new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 				}
 				catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < 20)
 				{
@@ -218,7 +218,10 @@ namespace HyperQAnalysis
 				try
 				{
 					XmlDocument xmlDocument = new XmlDocument();
-					xmlDocument.Load(bspFile);
+					using (FileStream stream = OpenForReading(bspFile))
+					{
+						xmlDocument.Load(stream);
+					}
 					XmlElement root = xmlDocument.DocumentElement;
 					foreach (XmlNode oldCache in root.SelectNodes(EnsExamCache.ELEMENT).Cast<XmlNode>().ToList())
 					{
@@ -265,7 +268,10 @@ namespace HyperQAnalysis
 				try
 				{
 					XmlDocument xmlDocument = new XmlDocument();
-					xmlDocument.Load(bspFile);
+					using (FileStream stream = OpenForReading(bspFile))
+					{
+						xmlDocument.Load(stream);
+					}
 					XmlElement root = xmlDocument.DocumentElement;
 					foreach (XmlNode oldInfo in root.SelectNodes(SavedExamInfo.ELEMENT).Cast<XmlNode>().ToList())
 					{
@@ -312,7 +318,10 @@ namespace HyperQAnalysis
 			try
 			{
 				XmlDocument xmlDocument = new XmlDocument();
-				xmlDocument.Load(filename);
+				using (FileStream stream = OpenForReading(filename))
+				{
+					xmlDocument.Load(stream);
+				}
 				XmlNodeList xmlNodeList = xmlDocument.SelectNodes("//StressTestHistory");
 				if (xmlNodeList != null && xmlNodeList.Count > 0)
 				{
@@ -421,7 +430,13 @@ namespace HyperQAnalysis
 
 		public static string GetFulFile(string xmlFile)
 		{
-			string[] segments = Regex.Split(File.ReadAllText(xmlFile), ".ful<");
+			string content;
+			using (FileStream stream = OpenForReading(xmlFile))
+			using (StreamReader reader = new StreamReader(stream))
+			{
+				content = reader.ReadToEnd();
+			}
+			string[] segments = Regex.Split(content, ".ful<");
 			if (segments.Length != 0)
 			{
 				string[] nameParts = segments[0].Split('>');

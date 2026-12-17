@@ -17,6 +17,7 @@ namespace BspUniform1
         private const string UiTypeKey = "UiType";
         private const string HisConnectorPathKey = "HisConnectorPath";
         private const string PdfFilesPathKey = "PdfFilesPath";
+        private const string AutoAnalysisSaveExcelKey = "AutoAnalysisSaveExcel";
 
         public Setting()
         {
@@ -74,6 +75,12 @@ namespace BspUniform1
 
             EnsureSetting(PdfFilesPathKey, "");
             this.textBoxPdfFilesPath.Text = cfg.AppSettings.Settings[PdfFilesPathKey].Value;
+
+            EnsureSetting(AutoAnalysisSaveExcelKey, "false");
+            this.checkBoxAutoAnalysisSaveExcel.Checked = string.Equals(
+                cfg.AppSettings.Settings[AutoAnalysisSaveExcelKey].Value?.Trim(),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
 
             EnsureSetting(LowLicenseNotifier.ThresholdKey, LowLicenseNotifier.DefaultThreshold.ToString());
             this.numericLicenseThreshold.Value = LowLicenseNotifier.GetThreshold(cfg);
@@ -234,6 +241,8 @@ namespace BspUniform1
             cfg.AppSettings.Settings[HisConnectorPathKey].Value = this.textBoxHisConnectorPath.Text;
             EnsureSetting(PdfFilesPathKey, "");
             cfg.AppSettings.Settings[PdfFilesPathKey].Value = this.textBoxPdfFilesPath.Text;
+            EnsureSetting(AutoAnalysisSaveExcelKey, "false");
+            cfg.AppSettings.Settings[AutoAnalysisSaveExcelKey].Value = this.checkBoxAutoAnalysisSaveExcel.Checked ? "true" : "false";
             EnsureSetting(AnalyzerDataFolders.StressDataPathKey, "");
             cfg.AppSettings.Settings[AnalyzerDataFolders.StressDataPathKey].Value = this.textBoxStressDataPath.Text.Trim();
             EnsureSetting(AnalyzerDataFolders.RestDataPathKey, "");
@@ -249,7 +258,8 @@ namespace BspUniform1
                 + ", FilePath=" + this.textBoxFilePath.Text + ", StressDataPath=" + this.textBoxStressDataPath.Text
                 + ", RestDataPath=" + this.textBoxRestDataPath.Text
                 + ", UiType=" + this.comboBoxUiType.SelectedItem + ", HisConnectorPath=" + this.textBoxHisConnectorPath.Text
-                + ", PdfFilesPath=" + this.textBoxPdfFilesPath.Text);
+                + ", PdfFilesPath=" + this.textBoxPdfFilesPath.Text
+                + ", AutoAnalysisSaveExcel=" + this.checkBoxAutoAnalysisSaveExcel.Checked);
             // The analyzers read their data folder from their own bsp.properties.
             List<string> failed = AnalyzerDataFolders.Sync(cfg);
             if (failed.Count > 0)
@@ -362,6 +372,7 @@ namespace BspUniform1
             this.comboBoxUiType.SelectedItem = Program.UiTypeChangsha;
             this.textBoxHisConnectorPath.Text = @".\DongShengHisConnector\DongshengHisConnector.exe";
             this.textBoxPdfFilesPath.Text = @"C:\SE-1515\Export";
+            this.checkBoxAutoAnalysisSaveExcel.Checked = false;
             // Empty: both analyzers use the data folder above.
             this.textBoxStressDataPath.Text = "";
             this.textBoxRestDataPath.Text = "";
