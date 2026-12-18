@@ -210,7 +210,19 @@ namespace EcgDongshengWinForms.Forms
 
         private async Task UploadReportAsync(InterfaceSyncService syncService, PacsApply apply)
         {
-            using var form = new FrmReportInput(apply, _config);
+            PacsResult? existingResult;
+            try
+            {
+                existingResult = await syncService.GetLatestPacsResultAsync(apply.PhysicalExamNo, apply.ApplyNo);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.Error(ex.ToString());
+                MessageBox.Show("读取已有报告结果失败：" + ex.Message, "读取失败");
+                return;
+            }
+
+            using var form = new FrmReportInput(apply, _config, existingResult);
             if (form.ShowDialog(this) != DialogResult.OK) return;
 
             try

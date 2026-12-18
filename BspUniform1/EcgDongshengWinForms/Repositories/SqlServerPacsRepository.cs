@@ -173,6 +173,52 @@ where lsh = @ApplyNo";
         return await cmd.ExecuteNonQueryAsync() > 0;
     }
 
+    public async Task<PacsResult?> GetLatestPacsResultAsync(string physicalExamNo, string applyNo)
+    {
+        const string sql = @"
+select top 1 p0,p1,p3,p4,nl,p5,p6,p7,p8,p9,p10,jcysbm,p11,shysbm,p12,p14,p15,p16,p17,pacsid
+from view_pacsresult
+where p0 = @PhysicalExamNo
+  and p1 = @ApplyNo
+order by p12 desc, pacsid desc";
+
+        using var conn = new SqlConnection(_connectionString);
+        using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@PhysicalExamNo", physicalExamNo);
+        cmd.Parameters.AddWithValue("@ApplyNo", applyNo);
+
+        await conn.OpenAsync();
+        using var reader = await cmd.ExecuteReaderAsync();
+        if (!await reader.ReadAsync())
+        {
+            return null;
+        }
+
+        return new PacsResult
+        {
+            PhysicalExamNo = GetString(reader, "p0"),
+            ApplyNo = GetString(reader, "p1"),
+            PatientName = GetString(reader, "p3"),
+            GenderCode = GetString(reader, "p4"),
+            Age = GetNullableInt(reader, "nl"),
+            Birthday = GetNullableDateTime(reader, "p5"),
+            BodyPart = GetString(reader, "p6"),
+            ExamItem = GetString(reader, "p7"),
+            ExamTime = GetNullableDateTime(reader, "p8"),
+            ReportDoctorName = GetString(reader, "p9"),
+            ExamDoctorName = GetString(reader, "p10"),
+            ExamDoctorCode = GetString(reader, "jcysbm"),
+            AuditDoctorName = GetString(reader, "p11"),
+            AuditDoctorCode = GetString(reader, "shysbm"),
+            AuditTime = GetNullableDateTime(reader, "p12") ?? default,
+            Description = GetString(reader, "p14"),
+            Conclusion = GetString(reader, "p15"),
+            ReportUrl = GetString(reader, "p16"),
+            PositiveFlag = GetString(reader, "p17"),
+            ReportId = GetString(reader, "pacsid")
+        };
+    }
+
     public async Task<bool> ExistsResultAsync(string physicalExamNo, string applyNo, string reportId)
     {
         const string sql = @"

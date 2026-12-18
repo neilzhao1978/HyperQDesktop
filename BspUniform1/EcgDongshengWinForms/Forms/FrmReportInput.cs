@@ -25,42 +25,81 @@ namespace EcgDongshengWinForms.Forms
             InitializeDefaults(apply);
         }
 
-        public FrmReportInput(PacsApply apply, InterfaceConfig config)
+        public FrmReportInput(PacsApply apply, InterfaceConfig config, PacsResult? existingResult = null)
         {
             _config = config;
             _reportPhysicalPath = config.ReportPhysicalPath;
             InitializeComponent();
-            InitializeDefaults(apply);
+            InitializeDefaults(apply, existingResult);
         }
 
-        private void InitializeDefaults(PacsApply? apply)
+        private void InitializeDefaults(PacsApply? apply, PacsResult? existingResult = null)
         {
             var now = DateTime.Now;
-            txtPhysicalExamNo.Text = apply?.PhysicalExamNo ?? string.Empty;
-            txtApplyNo.Text = apply?.ApplyNo ?? string.Empty;
-            txtPatientName.Text = apply?.PatientName ?? string.Empty;
-            SetGenderCode(apply?.GenderCode);
-            txtAge.Text = apply?.Age?.ToString() ?? string.Empty;
-            dtpBirthday.Value = apply?.Birthday ?? now.Date;
-            chkBirthdayNull.Checked = !apply?.Birthday.HasValue ?? true;
-            txtBodyPart.Text = string.IsNullOrWhiteSpace(apply?.BodyPart) ? "心电图" : apply!.BodyPart;
-            txtExamItem.Text = string.IsNullOrWhiteSpace(apply?.ProjectName) ? "常规心电图" : apply!.ProjectName;
-            dtpExamTime.Value = now;
-            chkExamTimeNull.Checked = false;
-            txtReportDoctorName.Text = _config.ReportDoctorName;
-            txtExamDoctorName.Text = string.IsNullOrWhiteSpace(_config.ExamDoctorName) ? "李医生" : _config.ExamDoctorName;
-            txtExamDoctorCode.Text = string.IsNullOrWhiteSpace(_config.ExamDoctorCode) ? "D1001" : _config.ExamDoctorCode;
-            txtAuditDoctorName.Text = string.IsNullOrWhiteSpace(_config.AuditDoctorName) ? "王主任" : _config.AuditDoctorName;
-            txtAuditDoctorCode.Text = string.IsNullOrWhiteSpace(_config.AuditDoctorCode) ? "D1002" : _config.AuditDoctorCode;
-            dtpAuditTime.Value = now;
-            txtDescription.Text = "窦性心律，心率72次/分，ST-T未见明显异常。";
-            txtConclusion.Text = "正常心电图";
-            txtReportUrl.Text = apply?.ReportFile ?? string.Empty;
-            cboPositiveFlag.SelectedIndex = 0;
-            txtReportId.Text = GenerateReportId(apply);
+            var birthday = apply?.Birthday ?? existingResult?.Birthday;
+            txtPhysicalExamNo.Text = apply?.PhysicalExamNo ?? existingResult?.PhysicalExamNo ?? string.Empty;
+            txtApplyNo.Text = apply?.ApplyNo ?? existingResult?.ApplyNo ?? string.Empty;
+            txtPatientName.Text = apply?.PatientName ?? existingResult?.PatientName ?? string.Empty;
+            SetGenderCode(apply?.GenderCode ?? existingResult?.GenderCode);
+            txtAge.Text = (apply?.Age ?? existingResult?.Age)?.ToString() ?? string.Empty;
+            dtpBirthday.Value = ClampDateTimePickerValue(dtpBirthday, birthday ?? now.Date);
+            chkBirthdayNull.Checked = !birthday.HasValue;
+            txtBodyPart.Text = !string.IsNullOrWhiteSpace(existingResult?.BodyPart)
+                ? existingResult!.BodyPart
+                : string.IsNullOrWhiteSpace(apply?.BodyPart) ? "心电图" : apply!.BodyPart;
+            txtExamItem.Text = !string.IsNullOrWhiteSpace(existingResult?.ExamItem)
+                ? existingResult!.ExamItem
+                : string.IsNullOrWhiteSpace(apply?.ProjectName) ? "常规心电图" : apply!.ProjectName;
+            if (existingResult != null)
+            {
+                dtpExamTime.Value = ClampDateTimePickerValue(dtpExamTime, existingResult.ExamTime ?? now);
+                chkExamTimeNull.Checked = !existingResult.ExamTime.HasValue;
+            }
+            else
+            {
+                dtpExamTime.Value = now;
+                chkExamTimeNull.Checked = false;
+            }
+
+            txtReportDoctorName.Text = existingResult != null ? existingResult.ReportDoctorName : _config.ReportDoctorName;
+            txtExamDoctorName.Text = !string.IsNullOrWhiteSpace(existingResult?.ExamDoctorName)
+                ? existingResult!.ExamDoctorName
+                : string.IsNullOrWhiteSpace(_config.ExamDoctorName) ? "李医生" : _config.ExamDoctorName;
+            txtExamDoctorCode.Text = existingResult != null
+                ? existingResult.ExamDoctorCode
+                : string.IsNullOrWhiteSpace(_config.ExamDoctorCode) ? "D1001" : _config.ExamDoctorCode;
+            txtAuditDoctorName.Text = !string.IsNullOrWhiteSpace(existingResult?.AuditDoctorName)
+                ? existingResult!.AuditDoctorName
+                : string.IsNullOrWhiteSpace(_config.AuditDoctorName) ? "王主任" : _config.AuditDoctorName;
+            txtAuditDoctorCode.Text = existingResult != null
+                ? existingResult.AuditDoctorCode
+                : string.IsNullOrWhiteSpace(_config.AuditDoctorCode) ? "D1002" : _config.AuditDoctorCode;
+            dtpAuditTime.Value = existingResult != null && existingResult.AuditTime != default
+                ? ClampDateTimePickerValue(dtpAuditTime, existingResult.AuditTime)
+                : now;
+            txtDescription.Text = existingResult != null
+                ? existingResult.Description
+                : "窦性心律，心率72次/分，ST-T未见明显异常。";
+            txtConclusion.Text = existingResult != null
+                ? existingResult.Conclusion
+                : "正常心电图";
+            txtReportUrl.Text = !string.IsNullOrWhiteSpace(existingResult?.ReportUrl)
+                ? existingResult!.ReportUrl
+                : apply?.ReportFile ?? string.Empty;
+            SetPositiveFlag(existingResult?.PositiveFlag);
+            txtReportId.Text = !string.IsNullOrWhiteSpace(existingResult?.ReportId)
+                ? existingResult!.ReportId
+                : GenerateReportId(apply);
 
             UpdateNullableDateControls();
             UpdateMergeReportFilesButton();
+        }
+
+        private static DateTime ClampDateTimePickerValue(DateTimePicker picker, DateTime value)
+        {
+            if (value < picker.MinDate) return picker.MinDate;
+            if (value > picker.MaxDate) return picker.MaxDate;
+            return value;
         }
 
         private static string GenerateReportId(PacsApply? apply)
@@ -114,6 +153,16 @@ namespace EcgDongshengWinForms.Forms
             {
                 textBox.Text = configuredValue.Trim();
             }
+        }
+
+        private void SetPositiveFlag(string? positiveFlag)
+        {
+            cboPositiveFlag.SelectedIndex = positiveFlag?.Trim() switch
+            {
+                "1" => 1,
+                "2" => 2,
+                _ => 0
+            };
         }
 
         private string GetPositiveFlag()

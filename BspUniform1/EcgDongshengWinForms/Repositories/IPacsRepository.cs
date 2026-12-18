@@ -9,6 +9,7 @@ public interface IPacsRepository
     Task<bool> UpdateRegisterStatusAsync(string physicalExamNo, string applyNo, string status);
     Task<bool> MarkApplyRegisteredByApplyNoAsync(string applyNo);
     Task<bool> SaveResultAndMarkApplyRegisteredAsync(PacsResult result);
+    Task<PacsResult?> GetLatestPacsResultAsync(string physicalExamNo, string applyNo);
     Task<bool> ExistsResultAsync(string physicalExamNo, string applyNo, string reportId);
     Task<bool> InsertPacsResultAsync(PacsResult result);
 }

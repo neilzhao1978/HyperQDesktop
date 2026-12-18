@@ -45,6 +45,11 @@ public class InterfaceSyncService
         return _registerStatusService.CancelRegisterAsync(apply);
     }
 
+    public Task<PacsResult?> GetLatestPacsResultAsync(string physicalExamNo, string applyNo)
+    {
+        return _repository.GetLatestPacsResultAsync(physicalExamNo, applyNo);
+    }
+
     public Task<bool> UploadPacsResultAsync(PacsResult result)
     {
         return _resultUploadService.UploadResultAsync(result);
