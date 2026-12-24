@@ -644,11 +644,22 @@ SBP/DBP as uint16), `003B,3213` (six int64 sample positions), `003B,3201` /
 `3202` / `3205`… (averaged beats), `003C,0041`…`004C` (a third 12-lead set).
 
 **In the analyzers.** `DAQInterface\Edan\EdanDatFile.cs` (the same file in Stress
-and Rest) implements this reader (`ReadAnalyzerLeads`) and the phases
-(`ReadExercisePhases`, which seeks past the waveforms and decrypts only the
-mode, sample count, rate and phase fields). A stress recording whose phases are
-missing or do not add up to its length within 2 s is refused. Both analyzers take
-the pair through its `.xml`; see the root `CLAUDE.md`, "Edan .dat recordings".
+and Rest) implements this reader (`ReadAnalyzerLeads`, accepting both `EDAN:125`
+and `EDAN:128`) and the phases (`ReadExercisePhases`, which seeks past the
+waveforms and decrypts only the mode, sample count, rate and phase fields). A
+stress recording whose phases are missing or do not add up to its length within
+2 s is refused. Both analyzers take the pair through its `.xml`; see the root
+`CLAUDE.md`, "Edan .dat recordings".
+
+**Raw vs. pre-filtered rhythm (`003C,0051..005C` vs. `003C,0001..000C`, 2026-12-24).**
+On an SE-1515 rest recording saved with `<HighFilter>100</HighFilter>` (`003A,0221`
+= `100`, `003B,4200` = `YES`), `003C,0001..000C` carries the 100 Hz low-pass
+display-filtered rhythm (-3 dB at 100 Hz, -7 dB across the 150-250 Hz HF-QRS band),
+whereas `003C,0051..005C` carries the raw unfiltered rhythm and matches all
+3,600,000 `<digits>` of the HL7 aECG export with zero mismatches. On recordings
+with `HighFilter` = `350` and `003B,4200` = `NO`, the two sets are byte-identical.
+`EdanDatFile.ReadPrimaryLeads` therefore reads `003C,0051..005C` whenever present
+and falls back to `003C,0001..000C` only if `003C,0051..005C` is absent.
 
 ## 13. Guidance for an implementing AI agent
 

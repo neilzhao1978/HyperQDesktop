@@ -63,8 +63,7 @@ namespace BspUniform1
             }
 
             rawXmlFiles = info.GetFiles()
-                .Where(x => (x.Extension.ToLower().Contains("xml"))
-                && x.Length > Util.THRESHOLD_OF_REST_ECG_FILE_SIZE)
+                .Where(Util.IsEcgXmlFile)
                 .ToList();
         }
         private void loadFileInfoIntoDataView()

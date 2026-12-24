@@ -166,8 +166,6 @@ namespace BspUniform1
                 arr[i].Kill();
             }
         }
-        private const int THRESHOLD_OF_REST_ECG_FILE_SIZE = 3 * 1024 * 1024;
-        private const int THRESHOLD_OF_EXE_ECG_FILE_SIZE = 30 * 1024 * 1024;
         private ECG_TYPE getFileType(FileInfo fileInfo)
         {
             if (!fileInfo.Exists)
@@ -176,17 +174,7 @@ namespace BspUniform1
                 return ECG_TYPE.ALL;
             }
 
-            if (fileInfo.Length > THRESHOLD_OF_EXE_ECG_FILE_SIZE)
-            {
-                return ECG_TYPE.STRESS;
-            }
-
-            if (fileInfo.Length < THRESHOLD_OF_EXE_ECG_FILE_SIZE && fileInfo.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE)
-            {
-                return ECG_TYPE.REST;
-            }
-
-            return ECG_TYPE.ALL;
+            return Util.Instance.GetFileType(fileInfo.FullName);
         }
 
         private void batchBspFileGenerate(string filePath)

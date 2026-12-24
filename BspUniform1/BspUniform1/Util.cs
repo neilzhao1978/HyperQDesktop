@@ -367,6 +367,33 @@ namespace BspUniform1
             return false;
         }
 
+        // Whether an XML file in the data folder is an ECG recording: a full-size HL7/FDA XML,
+        // an Edan <root> XML beside its encrypted .dat, or a Schiller XML beside its .ful.
+        public static bool IsEcgXmlFile(FileInfo file)
+        {
+            if (file == null || !file.Extension.Equals(".xml", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            if (file.Name.EndsWith("_vis.xml", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            if (file.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE)
+            {
+                return true;
+            }
+            if (IsEdanDatRecording(file.FullName))
+            {
+                return true;
+            }
+            if (File.Exists(Path.ChangeExtension(file.FullName, ".ful")))
+            {
+                return true;
+            }
+            return false;
+        }
+
         public ECG_TYPE GetFileType(string latestFile)
         {
             FileInfo fileInfo = new FileInfo(latestFile);
@@ -524,24 +551,12 @@ namespace BspUniform1
                 return "";
             }
 
-            List<FileInfo> files = null;
-            if (type == ECG_TYPE.STRESS)
+            List<FileInfo> files = info.GetFiles()
+                .Where(IsEcgXmlFile)
+                .ToList();
+            if (type == ECG_TYPE.STRESS || type == ECG_TYPE.REST)
             {
-                files = info.GetFiles()
-                    .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > Util.THRESHOLD_OF_EXE_ECG_FILE_SIZE)
-                    .ToList();
-            }
-            else if (type == ECG_TYPE.REST)
-            {
-                files = info.GetFiles()
-                    .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > Util.THRESHOLD_OF_REST_ECG_FILE_SIZE && x.Length <= Util.THRESHOLD_OF_EXE_ECG_FILE_SIZE)
-                    .ToList();
-            }
-            else
-            {
-                files = info.GetFiles()
-                    .Where(x => (x.Extension.ToLower().Contains("xml")) && x.Length > Util.THRESHOLD_OF_REST_ECG_FILE_SIZE)
-                    .ToList();
+                files = files.Where(x => GetFileType(x.FullName) == type).ToList();
             }
             if (files == null || files.Count == 0)
             {

@@ -15,14 +15,18 @@ namespace DAQInterface.Edan
 	// HyperQStress\doc\EDAN_DAT_READER_SPEC.md; this is that specification's reader:
 	//
 	//   records   : uint16 group, uint16 element, uint32 length, payload (little-endian), from byte 0
-	//   markers   : record 0 = 003B,2001 "EDAN:125", record 1 = 003B,2003 "KEP:101" (plaintext)
+	//   markers   : record 0 = 003B,2001 "EDAN:125" or "EDAN:128", record 1 = 003B,2003 "KEP:101" (plaintext)
 	//   payloads  : every later one AES-256-ECB with a fixed key, then uint32 length + zero padding
 	//   waveforms : ten byte swaps, Edan's LZW (MSB-first codes), then int16 little-endian samples
 	//
-	// The int16 counts are exactly the <digits> of the HL7 aECG export of the same recording
-	// (checked sample for sample in the specification), so they are handed to the analyzer the
-	// way XmlFile hands over the export's digits. Anything not as verified is rejected rather
-	// than guessed: another version marker, another lead count, sample width, rate or scale.
+	// 003C,0051..005C holds the raw, unfiltered 12-lead rhythm whose int16 counts match the <digits>
+	// of the HL7 aECG export sample for sample; 003C,0001..000C holds the display rhythm, which is
+	// byte-identical when no display pre-filter is baked in (e.g. 350 Hz, 003B,4200 = NO) and
+	// low-pass filtered otherwise (e.g. 100 Hz, 003B,4200 = YES, which attenuates the 150-250 Hz
+	// HF-QRS band). ReadPrimaryLeads reads 003C,0051..005C when present (falling back to
+	// 003C,0001..000C only if absent) and hands the counts to the analyzer like XmlFile.
+	// Anything not as verified is rejected rather than guessed: another version marker, another lead
+	// count, sample width, rate or scale.
 	public static class EdanDatFile
 	{
 		private static readonly ILog _log = LogManager.GetLogger(typeof(EdanDatFile));
@@ -32,7 +36,9 @@ namespace DAQInterface.Edan
 		// The root element of the XML Edan writes beside the .dat.
 		public const string COMPANION_XML_ROOT = "root";
 
-		private const string VERSION_MARKER = "EDAN:125";
+		private const string VERSION_MARKER_125 = "EDAN:125";
+
+		private const string VERSION_MARKER_128 = "EDAN:128";
 
 		private const string KEY_MARKER = "KEP:101";
 
@@ -61,10 +67,11 @@ namespace DAQInterface.Edan
 
 		private const ushort WAVE_GROUP = 0x003C;
 
-		// Rhythm leads I, II, III, aVR, aVL, aVF, V1..V6 are 003C,0001..000C; their copies 003C,0051..005C.
+		// Display/filtered rhythm leads I, II, III, aVR, aVL, aVF, V1..V6 are 003C,0001..000C;
+		// the raw unfiltered rhythm leads (matching the HL7 aECG export) are 003C,0051..005C.
 		private const ushort RHYTHM_FIRST_ELEMENT = 0x0001;
 
-		private const ushort RHYTHM_COPY_FIRST_ELEMENT = 0x0051;
+		private const ushort RHYTHM_RAW_FIRST_ELEMENT = 0x0051;
 
 		private const int PRIMARY_LEADS = 12;
 
@@ -178,9 +185,10 @@ namespace DAQInterface.Edan
 							Record record = new Record { Group = group, Element = element, Payload = payload };
 							if (index < 2)
 							{
-								if (!IsMarker(record, (ushort)((index == 0) ? 0x2001 : 0x2003), (index == 0) ? VERSION_MARKER : KEY_MARKER))
+								bool ok = (index == 0) ? IsVersionMarker(record) : IsMarker(record, 0x2003, KEY_MARKER);
+								if (!ok)
 								{
-									throw new InvalidDataException("Unsupported Edan .dat version (expected the markers " + VERSION_MARKER + " and " + KEY_MARKER + ")");
+									throw new InvalidDataException("Unsupported Edan .dat version (expected " + VERSION_MARKER_125 + "/" + VERSION_MARKER_128 + " and " + KEY_MARKER + ")");
 								}
 							}
 							else
@@ -344,25 +352,35 @@ namespace DAQInterface.Edan
 			{
 				throw new InvalidDataException("Unsupported Edan .dat: " + samples + " samples per lead");
 			}
+			bool hasRawSet = false;
+			for (int lead = 0; lead < PRIMARY_LEADS; lead++)
+			{
+				if (index.ContainsKey(Tag(WAVE_GROUP, (ushort)(RHYTHM_RAW_FIRST_ELEMENT + lead))))
+				{
+					hasRawSet = true;
+					break;
+				}
+			}
+			ushort firstElement = hasRawSet ? RHYTHM_RAW_FIRST_ELEMENT : RHYTHM_FIRST_ELEMENT;
+			bool displaySetDiffers = false;
 			short[][] leads = new short[PRIMARY_LEADS][];
 			for (int lead = 0; lead < PRIMARY_LEADS; lead++)
 			{
-				byte[] payload = Single(index, WAVE_GROUP, (ushort)(RHYTHM_FIRST_ELEMENT + lead));
+				byte[] payload = Single(index, WAVE_GROUP, (ushort)(firstElement + lead));
 				leads[lead] = DecodeWaveform(payload, samples);
-				if (index.TryGetValue(Tag(WAVE_GROUP, (ushort)(RHYTHM_COPY_FIRST_ELEMENT + lead)), out var copies))
+				if (hasRawSet && index.TryGetValue(Tag(WAVE_GROUP, (ushort)(RHYTHM_FIRST_ELEMENT + lead)), out var displayCopies))
 				{
-					foreach (byte[] copy in copies)
+					foreach (byte[] display in displayCopies)
 					{
-						if (!SameBytes(copy, payload))
+						if (!SameBytes(display, payload))
 						{
-							// Byte-identical copies in the verified recordings; a different one would be
-							// something not yet understood. The primary set is still the rhythm.
-							_log.Warn("Edan .dat " + datFile + ": the second rhythm set of lead " + (lead + 1) + " differs from the first; the first is used");
+							displaySetDiffers = true;
 						}
 					}
 				}
 			}
-			_log.Info("Read Edan .dat " + datFile + ": " + records.Count + " records, 12 leads x " + samples + " samples at " + rate + " Hz");
+			string rhythmSource = hasRawSet ? (displaySetDiffers ? " (raw 003C,0051..005C; 003C,0001..000C is pre-filtered)" : " (003C,0051..005C)") : " (003C,0001..000C)";
+			_log.Info("Read Edan .dat " + datFile + ": " + records.Count + " records, 12 leads x " + samples + " samples at " + rate + " Hz" + rhythmSource);
 			return leads;
 		}
 
@@ -388,9 +406,9 @@ namespace DAQInterface.Edan
 				records.Add(new Record { Group = group, Element = element, Payload = payload });
 				offset += RECORD_HEADER_SIZE + (int)length;
 			}
-			if (records.Count < 2 || !IsMarker(records[0], 0x2001, VERSION_MARKER) || !IsMarker(records[1], 0x2003, KEY_MARKER))
+			if (records.Count < 2 || !IsVersionMarker(records[0]) || !IsMarker(records[1], 0x2003, KEY_MARKER))
 			{
-				throw new InvalidDataException("Unsupported Edan .dat version (expected the markers " + VERSION_MARKER + " and " + KEY_MARKER + ")");
+				throw new InvalidDataException("Unsupported Edan .dat version (expected " + VERSION_MARKER_125 + "/" + VERSION_MARKER_128 + " and " + KEY_MARKER + ")");
 			}
 			using (Aes aes = Aes.Create())
 			{
@@ -411,6 +429,11 @@ namespace DAQInterface.Edan
 		private static bool IsMarker(Record record, ushort element, string text)
 		{
 			return record.Group == META_GROUP && record.Element == element && Encoding.ASCII.GetString(record.Payload) == text;
+		}
+
+		private static bool IsVersionMarker(Record record)
+		{
+			return IsMarker(record, 0x2001, VERSION_MARKER_125) || IsMarker(record, 0x2001, VERSION_MARKER_128);
 		}
 
 		// AES block decryption, then the uint32 length prefix and up to 15 zero bytes of padding.
@@ -480,20 +503,38 @@ namespace DAQInterface.Edan
 			int bitCount = 0;
 			int previousOffset = -1;
 			int previousLength = 0;
+			int previousWidth = 0;
 			while (true)
 			{
-				while (bitCount < width && position < n)
+				// Edan's LZW encoder bumps bit width inside its main loop when nextCode hits 2^width,
+				// so if the stream ends right after that entry (decoder nextCode == 2^oldWidth - 1),
+				// the final flushed code is still written at the old width plus 0..7 zero pad bits.
+				int readWidth = width;
+				if (previousWidth > 0)
+				{
+					int rem = bitCount + (n - position) * 8;
+					if (previousWidth < 12 && rem >= previousWidth && rem < previousWidth + 8)
+					{
+						readWidth = previousWidth;
+					}
+					else if (previousWidth == 12 && rem >= 12 && rem < 18)
+					{
+						readWidth = 12;
+					}
+				}
+				previousWidth = 0;
+				while (bitCount < readWidth && position < n)
 				{
 					buffer = (buffer << 8) | data[position];
 					position++;
 					bitCount += 8;
 				}
-				if (bitCount < width)
+				if (bitCount < readWidth)
 				{
 					break;
 				}
-				bitCount -= width;
-				int code = (buffer >> bitCount) & ((1 << width) - 1);
+				bitCount -= readWidth;
+				int code = (buffer >> bitCount) & ((1 << readWidth) - 1);
 				buffer &= (1 << bitCount) - 1;
 				if (code == 256)
 				{
@@ -535,6 +576,7 @@ namespace DAQInterface.Edan
 					nextCode++;
 					if (nextCode == (1 << width) - 1)
 					{
+						previousWidth = width;
 						width++;
 						if (width == 13)
 						{
