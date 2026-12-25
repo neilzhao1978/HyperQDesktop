@@ -10,7 +10,7 @@ import (
 
 // Mirrors ExamMetadataParser in the service, accepting age/gender in either order.
 var fileNamePattern = regexp.MustCompile(
-	`^([\p{L}][\p{L}\p{M} '·]{0,200})-([0-9]{8})-([0-9]{6})-((0|[1-9][0-9]{0,2})岁-(男|女)|(男|女)-(0|[1-9][0-9]{0,2})岁)\.((?i)xml|pdf)$`)
+	`^([\p{L}][\p{L}\p{M} '·]{0,200})-([0-9]{8})-([0-9]{6})-((0|[1-9][0-9]{0,2})岁-(男|女)|(男|女)-(0|[1-9][0-9]{0,2})岁)\.((?i)xml|dat|pdf)$`)
 
 var cctFileNamePattern = regexp.MustCompile(
 	`^([\p{L}][\p{L}\p{M} '·]{0,200})-([0-9]{8})-([0-9]{6})-((0|[1-9][0-9]{0,2})岁-(男|女)|(男|女)-(0|[1-9][0-9]{0,2})岁)-(?i)CCT\.(?i)xls$`)
@@ -19,10 +19,11 @@ var szyFileNamePattern = regexp.MustCompile(
 	`^([\p{L}][\p{L}\p{M} '·]{0,200})-([0-9]{8})-([0-9]{6})-((0|[1-9][0-9]{0,2})岁-(男|女)|(男|女)-(0|[1-9][0-9]{0,2})岁)-(?i)SZY\.(?i)pdf$`)
 
 // ErrFileName is returned for names the service would reject.
-var ErrFileName = errors.New("name must be patientName-yyyyMMdd-HHmmss-age岁-gender or patientName-yyyyMMdd-HHmmss-gender-age岁, ending in .xml or .pdf and using 男 or 女")
+var ErrFileName = errors.New("name must be patientName-yyyyMMdd-HHmmss-age岁-gender or patientName-yyyyMMdd-HHmmss-gender-age岁, ending in .xml, .dat, or .pdf and using 男 or 女")
 
 const (
 	KindXML = "XML"
+	KindDAT = "DAT"
 	KindPDF = "PDF"
 	KindCCT = "CCT"
 	KindSZY = "SZY"
@@ -62,6 +63,8 @@ func ParseFileName(name string) (Recording, error) {
 	}
 	if strings.EqualFold(match[9], "xml") {
 		recording.Kind = KindXML
+	} else if strings.EqualFold(match[9], "dat") {
+		recording.Kind = KindDAT
 	}
 	return recording, nil
 }

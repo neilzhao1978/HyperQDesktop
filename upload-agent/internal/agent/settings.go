@@ -18,8 +18,10 @@ type Settings struct {
 	Folder1           string `json:"folder1"`
 	Folder2           string `json:"folder2"`
 	Folder3           string `json:"folder3"`
-	Folder4           string `json:"folder4"`
-	IncludeSubfolders bool   `json:"includeSubfolders"`
+	Folder4                  string `json:"folder4"`
+	Folder5                  string `json:"folder5"`
+	Folder5IncludeSubfolders bool   `json:"folder5IncludeSubfolders"`
+	IncludeSubfolders        bool   `json:"includeSubfolders"`
 }
 
 var orgIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -47,6 +49,7 @@ func (s Settings) Normalize(current Settings) (Settings, error) {
 	s.Folder2 = cleanFolder(s.Folder2)
 	s.Folder3 = cleanFolder(s.Folder3)
 	s.Folder4 = cleanFolder(s.Folder4)
+	s.Folder5 = cleanFolder(s.Folder5)
 	server, err := url.Parse(s.ServerURL)
 	if err != nil || (server.Scheme != "http" && server.Scheme != "https") || server.Host == "" ||
 		server.RawQuery != "" || server.Fragment != "" || server.User != nil {
@@ -61,12 +64,15 @@ func (s Settings) Normalize(current Settings) (Settings, error) {
 	if s.Token == "" || len(s.Token) > 200 || strings.ContainsAny(s.Token, " \t\r\n") {
 		return s, errToken
 	}
-	for _, folder := range []string{s.Folder1, s.Folder2, s.Folder3, s.Folder4} {
+	for _, folder := range []string{s.Folder1, s.Folder2, s.Folder3, s.Folder4, s.Folder5} {
 		if folder != "" && !filepath.IsAbs(folder) {
 			return s, errFolder
 		}
 	}
-	if s.Folder1 == "" && s.Folder2 == "" && s.Folder3 == "" && s.Folder4 == "" {
+	if s.Folder5 != "" && s.Folder1 == "" {
+		return s, errEdanNeedsRawFolder
+	}
+	if s.Folder1 == "" && s.Folder2 == "" && s.Folder3 == "" && s.Folder4 == "" && s.Folder5 == "" {
 		return s, errNoFolder
 	}
 	return s, nil
@@ -74,7 +80,7 @@ func (s Settings) Normalize(current Settings) (Settings, error) {
 
 // Ready reports whether the agent has everything it needs to upload.
 func (s Settings) Ready() bool {
-	return s.ServerURL != "" && s.OrgID != "" && s.Token != "" && (s.Folder1 != "" || s.Folder2 != "" || s.Folder3 != "" || s.Folder4 != "")
+	return s.ServerURL != "" && s.OrgID != "" && s.Token != "" && (s.Folder1 != "" || s.Folder2 != "" || s.Folder3 != "" || s.Folder4 != "" || s.Folder5 != "")
 }
 
 // Folders returns the distinct configured watch folders for ECG XML and PDF files.
@@ -96,6 +102,11 @@ func (s Settings) CCTFolder() string {
 // SZYFolder returns the configured watch folder for SZY .pdf files, if any.
 func (s Settings) SZYFolder() string {
 	return s.Folder4
+}
+
+// EdanDatFolder returns the configured watch folder for raw Edan .dat files, if any.
+func (s Settings) EdanDatFolder() string {
+	return s.Folder5
 }
 
 func cleanFolder(folder string) string {

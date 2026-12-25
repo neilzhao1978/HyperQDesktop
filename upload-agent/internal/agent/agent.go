@@ -59,15 +59,17 @@ type ScanState struct {
 
 // Messages for files that are skipped or cannot be sent. They are fixed so the UI can translate them.
 const (
-	reasonName      = "The name must be patientName-yyyyMMdd-HHmmss-age岁-gender or patientName-yyyyMMdd-HHmmss-gender-age岁, ending in .xml or .pdf and using 男 or 女."
+	reasonName      = "The name must be patientName-yyyyMMdd-HHmmss-age岁-gender or patientName-yyyyMMdd-HHmmss-gender-age岁, ending in .xml, .dat, or .pdf and using 男 or 女."
 	reasonEmpty     = "The file is empty."
 	reasonPDFSize   = "PDF exceeds 200 MB."
 	reasonXMLSize   = "Expanded ZIP exceeds the size limit."
-	reasonNotPDF    = "The file is not a PDF."
-	reasonOld       = "The file was saved before today; only files saved today are uploaded."
-	messageMissing  = "The file was moved or deleted before it was uploaded."
-	folderMissing   = "The folder does not exist or cannot be read by the agent's account."
-	maxSkippedShown = 200
+	reasonNotPDF     = "The file is not a PDF."
+	reasonOld        = "The file was saved before today; only files saved today are uploaded."
+	reasonOldEdan    = "The file was saved more than 6 days ago; only files from today and the previous 6 days are watched."
+	messageMissing   = "The file was moved or deleted before it was uploaded."
+	folderMissing    = "The folder does not exist or cannot be read by the agent's account."
+	maxSkippedShown  = 200
+	edanDatWatchDays = 7
 )
 
 func New(store *Store, client *Client, logger *log.Logger, tempDir string) *Agent {
@@ -123,6 +125,40 @@ func (a *Agent) Scan(ctx context.Context, settings Settings) {
 	present := map[string]bool{}
 	problems := map[string]string{}
 	var skipped []Skipped
+	if edanRoot := settings.EdanDatFolder(); edanRoot != "" {
+		if info, err := os.Stat(edanRoot); err != nil || !info.IsDir() {
+			problems[edanRoot] = folderMissing
+		} else if settings.Folder1 == "" {
+			problems[edanRoot] = errEdanNeedsRawFolder.Error()
+		} else if info1, err := os.Stat(settings.Folder1); err != nil || !info1.IsDir() {
+			problems[settings.Folder1] = folderMissing
+		} else {
+			filepath.WalkDir(edanRoot, func(path string, entry fs.DirEntry, err error) error {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				if err != nil {
+					return nil
+				}
+				if entry.IsDir() {
+					if path != edanRoot {
+						if !settings.Folder5IncludeSubfolders || !edanDateDirInWindow(edanRoot, path, now) {
+							return filepath.SkipDir
+						}
+					}
+					return nil
+				}
+				if !entry.Type().IsRegular() || strings.ToLower(filepath.Ext(path)) != ".dat" {
+					return nil
+				}
+				present[path] = true
+				if reason := a.considerEdanDat(ctx, path, entry, settings.Folder1, now); reason != "" {
+					skipped = append(skipped, Skipped{Path: path, FileName: entry.Name(), Reason: reason})
+				}
+				return nil
+			})
+		}
+	}
 	for _, root := range settings.Folders() {
 		if info, err := os.Stat(root); err != nil || !info.IsDir() {
 			problems[root] = folderMissing
@@ -142,7 +178,7 @@ func (a *Agent) Scan(ctx context.Context, settings Settings) {
 				return nil
 			}
 			extension := strings.ToLower(filepath.Ext(path))
-			if !entry.Type().IsRegular() || (extension != ".xml" && extension != ".pdf") {
+			if !entry.Type().IsRegular() || (extension != ".xml" && extension != ".dat" && extension != ".pdf") {
 				return nil
 			}
 			present[path] = true
@@ -238,7 +274,7 @@ func (a *Agent) consider(ctx context.Context, path string, entry fs.DirEntry, no
 		return reasonEmpty
 	case recording.Kind == KindPDF && info.Size() > maxUploadBytes:
 		return reasonPDFSize
-	case recording.Kind == KindXML && info.Size() > maxExpandedBytes:
+	case (recording.Kind == KindXML || recording.Kind == KindDAT) && info.Size() > maxExpandedBytes:
 		return reasonXMLSize
 	}
 	a.mu.Lock()
@@ -477,6 +513,77 @@ func (a *Agent) considerSZY(ctx context.Context, path string, entry fs.DirEntry,
 	return ""
 }
 
+// considerEdanDat handles one raw Edan .dat candidate in the Edan DAT folder:
+// waits until its size and modification time stop changing, parses patient/exam metadata,
+// and copies it into targetDir (Raw ECG File) renamed as <patientName>-<yyyyMMdd>-<HHmmss>-<age>岁-<gender>.dat.
+func (a *Agent) considerEdanDat(ctx context.Context, path string, entry fs.DirEntry, targetDir string, now time.Time) string {
+	info, err := entry.Info()
+	if err != nil {
+		return ""
+	}
+	switch {
+	case info.Size() == 0:
+		return reasonEmpty
+	case info.Size() > maxExpandedBytes:
+		return errEdanDatSize.Error()
+	}
+	a.mu.Lock()
+	current, known := a.observed[path]
+	changed := !known || current.size != info.Size() || !current.modTime.Equal(info.ModTime())
+	if changed {
+		current = observation{size: info.Size(), modTime: info.ModTime(), since: now, today: withinRecentDays(savedTime(info), now, edanDatWatchDays)}
+		a.observed[path] = current
+	}
+	a.mu.Unlock()
+	if current.recorded {
+		return ""
+	}
+	if !current.today {
+		return reasonOldEdan
+	}
+	if changed || now.Sub(current.since) < a.StableFor {
+		return ""
+	}
+	sha, _, err := hashFile(path)
+	if err != nil {
+		return "" // Usually still locked by the program writing it.
+	}
+	edan, err := ParseEdanDatFile(path)
+	if err != nil {
+		if errors.Is(err, errNotEdanDat) || errors.Is(err, errEdanDatSize) ||
+			errors.Is(err, errMissingEdanDatInfo) || err.Error() == reasonEmpty {
+			return err.Error()
+		}
+		return "" // Retry on next scan if temporarily unreadable.
+	}
+	targetPath := filepath.Join(targetDir, edan.FileName)
+	if !strings.EqualFold(filepath.Clean(path), filepath.Clean(targetPath)) {
+		if _, statErr := os.Stat(targetPath); statErr == nil {
+			existingSHA, _, hashErr := hashFile(targetPath)
+			if hashErr != nil {
+				return ""
+			}
+			if existingSHA != sha {
+				return errEdanDatNameConflict.Error()
+			}
+		} else {
+			if err := copyFileAtomic(path, targetPath, sha); err != nil {
+				if errors.Is(err, errChanged) {
+					return ""
+				}
+				a.Log.Printf("copy Edan .dat %s -> %s: %v", path, targetPath, err)
+				return ""
+			}
+			a.Log.Printf("copied Edan .dat file %s -> %s", path, targetPath)
+		}
+	}
+	a.mu.Lock()
+	current.recorded = true
+	a.observed[path] = current
+	a.mu.Unlock()
+	return ""
+}
+
 // older handles a file saved before today. It is skipped, unless this version was recorded on the day it
 // was saved: then it is not reported, and it is still uploaded if that has not happened yet.
 func (a *Agent) older(ctx context.Context, path string, info fs.FileInfo, current observation, now time.Time) string {
@@ -502,6 +609,80 @@ func sameDay(first, second time.Time) bool {
 	y1, m1, d1 := first.Local().Date()
 	y2, m2, d2 := second.Local().Date()
 	return y1 == y2 && m1 == m2 && d1 == d2
+}
+
+func localDate(t time.Time) time.Time {
+	lt := t.Local()
+	y, m, d := lt.Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, lt.Location())
+}
+
+// withinRecentDays reports whether saved falls on today or within the previous (days-1) calendar days.
+func withinRecentDays(saved, now time.Time, days int) bool {
+	if days <= 1 {
+		return sameDay(saved, now)
+	}
+	today := localDate(now)
+	windowStart := today.AddDate(0, 0, -(days - 1))
+	savedDay := localDate(saved)
+	return !savedDay.Before(windowStart) && !savedDay.After(today)
+}
+
+// edanDateDirInWindow prunes YYYY / YYYY\MM / YYYY\MM\DD subfolders outside [today-6d, today].
+// Non-date subfolders are not pruned so flat or custom subfolder layouts continue to work.
+func edanDateDirInWindow(root, dirPath string, now time.Time) bool {
+	rel, err := filepath.Rel(root, dirPath)
+	if err != nil || rel == "." || strings.HasPrefix(rel, "..") {
+		return true
+	}
+	parts := strings.Split(rel, string(filepath.Separator))
+	year, ok := parseDigits(parts[0], 4, 4, 1900, 9999)
+	if !ok {
+		return true
+	}
+	today := localDate(now)
+	loc := today.Location()
+	windowStart := today.AddDate(0, 0, -(edanDatWatchDays - 1))
+	if len(parts) == 1 {
+		rangeStart := time.Date(year, time.January, 1, 0, 0, 0, 0, loc)
+		rangeEnd := time.Date(year, time.December, 31, 0, 0, 0, 0, loc)
+		return !rangeEnd.Before(windowStart) && !rangeStart.After(today)
+	}
+	month, ok := parseDigits(parts[1], 1, 2, 1, 12)
+	if !ok {
+		return true
+	}
+	if len(parts) == 2 {
+		rangeStart := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, loc)
+		rangeEnd := time.Date(year, time.Month(month)+1, 0, 0, 0, 0, 0, loc)
+		return !rangeEnd.Before(windowStart) && !rangeStart.After(today)
+	}
+	day, ok := parseDigits(parts[2], 1, 2, 1, 31)
+	if !ok {
+		return true
+	}
+	dirDate := time.Date(year, time.Month(month), day, 0, 0, 0, 0, loc)
+	if dirDate.Year() != year || int(dirDate.Month()) != month || dirDate.Day() != day {
+		return true
+	}
+	return !dirDate.Before(windowStart) && !dirDate.After(today)
+}
+
+func parseDigits(s string, minLen, maxLen, minVal, maxVal int) (int, bool) {
+	if len(s) < minLen || len(s) > maxLen {
+		return 0, false
+	}
+	value := 0
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return 0, false
+		}
+		value = value*10 + int(s[i]-'0')
+	}
+	if value < minVal || value > maxVal {
+		return 0, false
+	}
+	return value, true
 }
 
 // UploadDue sends every upload whose next attempt time has passed.
@@ -552,6 +733,8 @@ func (a *Agent) attempt(ctx context.Context, settings Settings, upload Upload, n
 	switch upload.Kind {
 	case KindXML:
 		file, waveforms, err = packageXML(upload.Path, upload.SHA256, a.TempDir, a.StableFor, now)
+	case KindDAT:
+		file, err = packageDAT(upload.Path, upload.SHA256, a.TempDir, now)
 	case KindCCT:
 		file, err = stageFile(upload.Path, upload.SHA256, a.TempDir, "upload-*.xls")
 	default:
@@ -575,7 +758,7 @@ func (a *Agent) attempt(ctx context.Context, settings Settings, upload Upload, n
 	}
 	defer os.Remove(file)
 	uploadName := upload.FileName
-	if upload.Kind == KindXML {
+	if upload.Kind == KindXML || upload.Kind == KindDAT {
 		uploadName = strings.TrimSuffix(upload.FileName, filepath.Ext(upload.FileName)) + ".zip"
 	}
 	response, err := a.Client.Upload(ctx, settings, upload.Kind, file, uploadName)

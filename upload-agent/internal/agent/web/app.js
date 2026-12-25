@@ -115,6 +115,8 @@ function formValues() {
     folder2: $('folder2').value,
     folder3: $('folder3').value,
     folder4: $('folder4').value,
+    folder5: $('folder5').value,
+    folder5IncludeSubfolders: $('folder5-subfolders').checked,
     includeSubfolders: $('subfolders').checked
   };
 }
@@ -134,6 +136,8 @@ function fillForm(settings) {
   $('folder2').value = settings.folder2 || '';
   $('folder3').value = settings.folder3 || '';
   $('folder4').value = settings.folder4 || '';
+  $('folder5').value = settings.folder5 || '';
+  $('folder5-subfolders').checked = settings.folder5IncludeSubfolders !== false;
   $('subfolders').checked = settings.includeSubfolders;
   $('token').value = '';
   $('token').required = !settings.tokenSet;
@@ -228,9 +232,13 @@ function renderConfigSummary(settings, dbPath) {
   const items = [
     [t('serverUrl'), settings.serverUrl, true],
     [t('orgName'), orgDisplay, false],
-    [t('token'), tokenText, false],
-    [t('folder1'), settings.folder1, true]
+    [t('token'), tokenText, false]
   ];
+  if (settings.folder5) {
+    items.push([t('folder5'), settings.folder5, true]);
+    items.push([t('folder5SubfoldersSummary'), settings.folder5IncludeSubfolders !== false ? t('subfoldersOn') : t('subfoldersOff'), false]);
+  }
+  items.push([t('folder1'), settings.folder1, true]);
   if (settings.folder2) {
     items.push([t('folder2'), settings.folder2, true]);
   }
@@ -403,7 +411,7 @@ function renderUploadRow(upload, compact = false) {
 
   const side = element('div', 'side');
   const badges = element('div', 'badges');
-  const kindKey = upload.kind === 'XML' ? 'kindXML' : upload.kind === 'CCT' ? 'kindCCT' : upload.kind === 'SZY' ? 'kindSZY' : 'kindPDF';
+  const kindKey = upload.kind === 'XML' ? 'kindXML' : upload.kind === 'DAT' ? 'kindDAT' : upload.kind === 'CCT' ? 'kindCCT' : upload.kind === 'SZY' ? 'kindSZY' : 'kindPDF';
   badges.append(
     element('span', 'state', t(kindKey)),
     element('span', `state ${upload.status}`, t(`state${upload.status}`))

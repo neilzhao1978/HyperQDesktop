@@ -139,7 +139,8 @@ namespace GUIUtils
 				labelColor = BSPGraph.DATA_LABEL_COLOR;
 			}
 			Font font = new Font(bspLabelHQRed.Font.FontFamily, 8.25f);
-			g.DrawString(bspLabelHQRed.Text, font, new SolidBrush(labelColor), rChart.Location.X + rChart.Width - 82, rChart.Location.Y + 4);
+			int labelWidth = (int)Math.Ceiling(g.MeasureString(bspLabelHQRed.Text ?? string.Empty, font).Width);
+			g.DrawString(bspLabelHQRed.Text, font, new SolidBrush(labelColor), rChart.Location.X + rChart.Width - 6 - labelWidth, rChart.Location.Y + 4);
 		}
 
 		public void UpdateDiffRelLabel(float diff, float rel)
@@ -154,7 +155,11 @@ namespace GUIUtils
 				}
 				else
 				{
-					string relText = Convert.ToString((int)Math.Round(rel));
+					string relText = (float.IsNaN(rel) ? 0f : rel).ToString("0.0");
+					if (diffText == "0")
+					{
+						diffText = "0.0";
+					}
 					labelBuilder.Append(relText);
 					labelBuilder.Append("% (");
 					labelBuilder.Append(diffText);
@@ -206,9 +211,9 @@ namespace GUIUtils
 			this.bspLabelHQRed.Font = new System.Drawing.Font("Verdana", 9.75f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 0);
 			this.bspLabelHQRed.ForeColor = System.Drawing.Color.White;
 			this.bspLabelHQRed.ImagePosition = (System.Drawing.PointF)resources.GetObject("bspLabelHQRed.ImagePosition");
-			this.bspLabelHQRed.Location = new System.Drawing.Point(62, -4);
+			this.bspLabelHQRed.Location = new System.Drawing.Point(48, -4);
 			this.bspLabelHQRed.Name = "bspLabelHQRed";
-			this.bspLabelHQRed.Size = new System.Drawing.Size(111, 16);
+			this.bspLabelHQRed.Size = new System.Drawing.Size(125, 16);
 			this.bspLabelHQRed.TabIndex = 3;
 			this.bspLabelHQRed.Text = "--";
 			this.bspLabelHQRed.TextAlign = System.Drawing.ContentAlignment.TopRight;

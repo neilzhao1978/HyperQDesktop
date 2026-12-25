@@ -227,16 +227,24 @@
             <h2 data-i18n="foldersSection">Watch folders</h2>
             <p class="hint flush" data-i18n="foldersSectionHint">Local or network paths scanned every 5 seconds for new recordings.</p>
 
-            <label for="folder1" data-i18n="folder1">Raw ECG File</label>
+            <label for="folder5" data-i18n="folder5">Raw Edan DAT (.dat)</label>
+            <input id="folder5" placeholder="D:\Exports\EdanDAT" autocomplete="off" spellcheck="false">
+            <p class="hint" data-i18n="folder5Hint">The Raw Edan data will be renamed and copied to Raw ECG File folder.</p>
+            <label class="check">
+              <input id="folder5-subfolders" type="checkbox" checked>
+              <span data-i18n="folder5Subfolders">Include subfolders (watches today and previous 6 days for YYYY\MM\DD folders)</span>
+            </label>
+
+            <label for="folder1" data-i18n="folder1">Raw ECG File (.dat, .xml)</label>
             <input id="folder1" placeholder="D:\Exports\XML" autocomplete="off" spellcheck="false">
 
-            <label for="folder2" data-i18n="folder2">ECG Result</label>
+            <label for="folder2" data-i18n="folder2">ECG Result (.pdf)</label>
             <input id="folder2" placeholder="D:\Exports\PDF" autocomplete="off" spellcheck="false">
 
-            <label for="folder3" data-i18n="folder3">CCT 检测</label>
+            <label for="folder3" data-i18n="folder3">CCT 检测 (.xls)</label>
             <input id="folder3" placeholder="D:\Exports\CCT" autocomplete="off" spellcheck="false">
 
-            <label for="folder4" data-i18n="folder4">SZY 检测</label>
+            <label for="folder4" data-i18n="folder4">SZY 检测 (.pdf)</label>
             <input id="folder4" placeholder="D:\Exports\SZY" autocomplete="off" spellcheck="false">
 
             <label class="check">
@@ -290,6 +298,7 @@
               <li data-i18n="rulePack">Each XML is packed into a ZIP together with any referenced .ful waveform files. Source PDFs are uploaded unchanged.</li>
               <li data-i18n="ruleCct">Legacy .xls files in the CCT 检测 folder are parsed from the 经脉图 sheet, renamed to patientName-yyyyMMdd-HHmmss-age岁-gender-CCT.xls, and uploaded to /api/cct.</li>
               <li data-i18n="ruleSzy">PDF reports in the SZY 检测 folder are parsed from the first page, renamed to patientName-yyyyMMdd-HHmmss-age岁-gender-SZY.pdf, and uploaded to /api/szy.</li>
+              <li data-i18n="ruleEdanDat">Raw Edan .dat files in the Raw Edan DAT folder are parsed for patient/exam metadata, copied into Raw ECG File as patientName-yyyyMMdd-HHmmss-age岁-gender.dat, then zipped and uploaded to /api/jobs.</li>
               <li data-i18n="ruleDedup">Each file version (name + SHA-256) is uploaded once. If the content changes, it is uploaded again as a new version.</li>
             </ul>
           </section>

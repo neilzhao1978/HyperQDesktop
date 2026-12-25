@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS setting (
 );
 CREATE TABLE IF NOT EXISTS upload (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind TEXT NOT NULL CHECK (kind IN ('XML', 'PDF', 'CCT', 'SZY')),
+    kind TEXT NOT NULL CHECK (kind IN ('XML', 'DAT', 'PDF', 'CCT', 'SZY')),
     file_name TEXT NOT NULL,
     sha256 TEXT NOT NULL,
     path TEXT NOT NULL,
@@ -133,13 +133,13 @@ func migrateStore(db *sql.DB) error {
 	}
 	if version == 0 {
 		// Brand-new database created with current schema.
-		_, err := db.Exec("PRAGMA user_version = 3")
+		_, err := db.Exec("PRAGMA user_version = 4")
 		return err
 	}
-	if version >= 3 {
+	if version >= 4 {
 		return nil
 	}
-	// Earlier databases had narrower CHECK (kind IN (...)) constraints; recreate upload table to allow 'CCT' and 'SZY'.
+	// Earlier databases had narrower CHECK (kind IN (...)) constraints; recreate upload table to allow 'DAT', 'CCT', and 'SZY'.
 	if _, err := db.Exec("PRAGMA foreign_keys = OFF"); err != nil {
 		return err
 	}
@@ -150,9 +150,9 @@ func migrateStore(db *sql.DB) error {
 	}
 	defer tx.Rollback()
 	steps := []string{
-		`CREATE TABLE upload_v3 (
+		`CREATE TABLE upload_v4 (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			kind TEXT NOT NULL CHECK (kind IN ('XML', 'PDF', 'CCT', 'SZY')),
+			kind TEXT NOT NULL CHECK (kind IN ('XML', 'DAT', 'PDF', 'CCT', 'SZY')),
 			file_name TEXT NOT NULL,
 			sha256 TEXT NOT NULL,
 			path TEXT NOT NULL,
@@ -174,11 +174,11 @@ func migrateStore(db *sql.DB) error {
 			uploaded_at INTEGER,
 			UNIQUE (file_name, sha256)
 		)`,
-		`INSERT INTO upload_v3 SELECT * FROM upload`,
+		`INSERT INTO upload_v4 SELECT * FROM upload`,
 		`DROP TABLE upload`,
-		`ALTER TABLE upload_v3 RENAME TO upload`,
+		`ALTER TABLE upload_v4 RENAME TO upload`,
 		`CREATE INDEX IF NOT EXISTS idx_upload_due ON upload(status, next_attempt_at)`,
-		`PRAGMA user_version = 3`,
+		`PRAGMA user_version = 4`,
 	}
 	for _, stmt := range steps {
 		if _, err := tx.Exec(stmt); err != nil {
@@ -211,7 +211,9 @@ func (s *Store) Settings(ctx context.Context) (Settings, error) {
 	settings := Settings{
 		ServerURL: values["server_url"], OrgID: values["org_id"], OrgName: values["org_name"], Token: values["token"],
 		Folder1: values["folder1"], Folder2: values["folder2"], Folder3: values["folder3"], Folder4: values["folder4"],
-		IncludeSubfolders: values["include_subfolders"] != "false",
+		Folder5:                  values["folder5"],
+		Folder5IncludeSubfolders: values["folder5_include_subfolders"] != "false",
+		IncludeSubfolders:        values["include_subfolders"] != "false",
 	}
 	return settings, nil
 }
@@ -226,8 +228,9 @@ func (s *Store) SaveSettings(ctx context.Context, settings Settings, now time.Ti
 	values := map[string]string{
 		"server_url": settings.ServerURL, "org_id": settings.OrgID, "org_name": settings.OrgName,
 		"token": settings.Token, "folder1": settings.Folder1, "folder2": settings.Folder2,
-		"folder3": settings.Folder3, "folder4": settings.Folder4,
-		"include_subfolders": strconv.FormatBool(settings.IncludeSubfolders),
+		"folder3": settings.Folder3, "folder4": settings.Folder4, "folder5": settings.Folder5,
+		"folder5_include_subfolders": strconv.FormatBool(settings.Folder5IncludeSubfolders),
+		"include_subfolders":         strconv.FormatBool(settings.IncludeSubfolders),
 	}
 	for key, value := range values {
 		if _, err := tx.ExecContext(ctx, "INSERT INTO setting(key, value) VALUES (?, ?) "+

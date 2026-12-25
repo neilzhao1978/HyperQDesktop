@@ -59,11 +59,8 @@ namespace HyperQAnalysis.Printouts.Controls
 				int rowIndex = 0;
 				for (int i = startLead; i < endLead; i++)
 				{
-					int rcqRel = (int)Math.Round(hqHandler.GetRCQRel(i));
-					if (rcqRel == int.MinValue)
-					{
-						rcqRel = 0;
-					}
+					float rcqRelVal = hqHandler.GetRCQRel(i);
+					string rcqRel = (float.IsNaN(rcqRelVal) ? 0f : rcqRelVal).ToString("0.0");
 					float rcqDiff = hqHandler.GetRCQDiff(i);
 					string rcqDiffText = NumberConverter.Display(Math.Abs(rcqDiff), 1, round: true);
 					if (float.IsNaN(rcqDiff))

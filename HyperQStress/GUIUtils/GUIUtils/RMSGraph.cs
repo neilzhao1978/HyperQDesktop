@@ -235,8 +235,8 @@ namespace GUIUtils
 			}
 			else
 			{
-				string relText = ((diffText == "0.0") ? "0" : Convert.ToString((int)Math.Round(rel)));
-				if (relText == "0")
+				string relText = (float.IsNaN(rel) ? 0f : rel).ToString("0.0");
+				if (diffText == "0")
 				{
 					diffText = "0.0";
 				}
@@ -248,6 +248,44 @@ namespace GUIUtils
 			}
 			InitArrow();
 			AddRmsLabel(labelBuilder.ToString());
+		}
+
+		private static int MeasureLabelWidth(string text, Font font)
+		{
+			if (string.IsNullOrEmpty(text) || font == null)
+			{
+				return 0;
+			}
+			using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+			{
+				return (int)Math.Ceiling(g.MeasureString(text, font).Width);
+			}
+		}
+
+		private void PositionRmsLabel()
+		{
+			if (_annotsLabel == null || _annotsLabel.List.Count == 0)
+			{
+				return;
+			}
+			AnnotationText annotationText = (AnnotationText)_annotsLabel.List[0];
+			int labelWidth = MeasureLabelWidth(annotationText.Text, annotationText.Font);
+			int labelLeft = base.Width - 8 - labelWidth;
+			annotationText.Left = labelLeft;
+			if (_anArrowDown != null)
+			{
+				_anArrowDown.Left = labelLeft - 8;
+			}
+			if (_anArrowDownRed != null)
+			{
+				_anArrowDownRed.Left = labelLeft - 8;
+			}
+		}
+
+		protected override void OnSizeChanged(EventArgs e)
+		{
+			base.OnSizeChanged(e);
+			PositionRmsLabel();
 		}
 
 		private void AddRmsLabel(string label)
@@ -270,6 +308,7 @@ namespace GUIUtils
 				annotationText = (AnnotationText)_annotsLabel.List[0];
 			}
 			annotationText.Text = label;
+			PositionRmsLabel();
 		}
 
 		public void SetStatus(DATA_STATUS status)
@@ -477,6 +516,7 @@ namespace GUIUtils
 				_anArrowDownRed.Picture = _downArrowImageRed;
 				_anArrowDownRed.Mode = AnnImageMode.Stretch;
 			}
+			PositionRmsLabel();
 		}
 
 		public override void Paint(Graphics g, Rectangle rChart)
@@ -489,35 +529,53 @@ namespace GUIUtils
 			_dragging = false;
 			AnnotationText annotationText = (AnnotationText)_annotsLabel.List[0];
 			Font font = annotationText.Font;
-			annotationText.Font = new Font(font.Name, 8.25f, FontStyle.Regular);
-			annotationText.Width += 10;
-			_anArrowDown.Height = 9;
-			_anArrowDown.Width = 6;
-			_anArrowDown.Top -= 8;
-			_anArrowDown.Left += 38;
-			_anArrowDownRed.Height = 9;
-			_anArrowDownRed.Width = 6;
-			_anArrowDownRed.Top -= 8;
-			_anArrowDownRed.Left += 38;
-			annotationText.Left += 35;
-			annotationText.Top -= 8;
-			if (Status == DATA_STATUS.Positive)
+			int textLeft = annotationText.Left;
+			int textTop = annotationText.Top;
+			int textWidth = annotationText.Width;
+			int arrowHeight = _anArrowDown.Height;
+			int arrowWidth = _anArrowDown.Width;
+			int arrowTop = _anArrowDown.Top;
+			int arrowLeft = _anArrowDown.Left;
+			using (Font printFont = new Font(font.Name, 8.25f, FontStyle.Regular))
 			{
-				for (int i = 0; i < base.Series.Count; i++)
+				annotationText.Font = printFont;
+				int printTextWidth = (int)Math.Ceiling(g.MeasureString(annotationText.Text ?? string.Empty, printFont).Width);
+				int printLeft = base.Width - 8 - printTextWidth;
+				annotationText.Width = printTextWidth + 10;
+				annotationText.Left = printLeft;
+				annotationText.Top = textTop - 8;
+				_anArrowDown.Height = 9;
+				_anArrowDown.Width = 6;
+				_anArrowDown.Top = arrowTop - 8;
+				_anArrowDown.Left = printLeft - 5;
+				_anArrowDownRed.Height = 9;
+				_anArrowDownRed.Width = 6;
+				_anArrowDownRed.Top = arrowTop - 8;
+				_anArrowDownRed.Left = printLeft - 5;
+				if (Status == DATA_STATUS.Positive)
 				{
-					if (base.Series[i].MarkerShape != MinMaxSeries.MarkerShape)
+					for (int i = 0; i < base.Series.Count; i++)
 					{
-						base.Series[i].Line.Width = 3;
+						if (base.Series[i].MarkerShape != MinMaxSeries.MarkerShape)
+						{
+							base.Series[i].Line.Width = 3;
+						}
 					}
 				}
+				base.Paint(g, rChart);
+				annotationText.Font = font;
 			}
-			base.Paint(g, rChart);
-			annotationText.Font = font;
-			annotationText.Width -= 10;
-			_anArrowDown.Left -= 25;
-			_anArrowDownRed.Left -= 25;
-			annotationText.Left -= 25;
-			annotationText.Top -= 5;
+			annotationText.Width = textWidth;
+			annotationText.Left = textLeft;
+			annotationText.Top = textTop;
+			_anArrowDown.Height = arrowHeight;
+			_anArrowDown.Width = arrowWidth;
+			_anArrowDown.Top = arrowTop;
+			_anArrowDown.Left = arrowLeft;
+			_anArrowDownRed.Height = arrowHeight;
+			_anArrowDownRed.Width = arrowWidth;
+			_anArrowDownRed.Top = arrowTop;
+			_anArrowDownRed.Left = arrowLeft;
 			_hoverPos = hoverPos;
 			_hasSelection = hasSelection;
 			_dragging = dragging;

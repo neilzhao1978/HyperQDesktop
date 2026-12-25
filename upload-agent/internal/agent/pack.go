@@ -199,6 +199,95 @@ func packageXML(xmlPath, wantSHA, tempDir string, stableFor time.Duration, now t
 	return archive.Name(), waveforms, nil
 }
 
+// packageDAT writes a standalone Edan .dat recording into a temporary ZIP in tempDir.
+func packageDAT(datPath, wantSHA, tempDir string, now time.Time) (string, error) {
+	info, err := os.Stat(datPath)
+	if err != nil {
+		return "", err
+	}
+	if info.Size() > maxExpandedBytes {
+		return "", rejectError{"Expanded ZIP exceeds the size limit."}
+	}
+	archive, err := os.CreateTemp(tempDir, "upload-*.zip")
+	if err != nil {
+		return "", err
+	}
+	keep := false
+	defer func() {
+		archive.Close()
+		if !keep {
+			os.Remove(archive.Name())
+		}
+	}()
+	writer := zip.NewWriter(archive)
+	destination, err := writer.CreateHeader(&zip.FileHeader{Name: filepath.Base(datPath), Method: zip.Deflate, Modified: now})
+	if err != nil {
+		return "", err
+	}
+	source, err := openSharedRead(datPath)
+	if err != nil {
+		return "", err
+	}
+	hash := sha256.New()
+	_, err = io.Copy(io.MultiWriter(destination, hash), source)
+	source.Close()
+	if err != nil {
+		return "", err
+	}
+	if hex.EncodeToString(hash.Sum(nil)) != wantSHA {
+		return "", errChanged
+	}
+	if err := writer.Close(); err != nil {
+		return "", err
+	}
+	size, err := archive.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return "", err
+	}
+	if size > maxUploadBytes {
+		return "", rejectError{"ZIP exceeds 200 MB."}
+	}
+	keep = true
+	return archive.Name(), nil
+}
+
+// copyFileAtomic copies srcPath to dstPath via a temporary file in dstPath's directory,
+// verifying that the copied bytes match wantSHA before renaming into place.
+func copyFileAtomic(srcPath, dstPath, wantSHA string) error {
+	source, err := openSharedRead(srcPath)
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+	tmp, err := os.CreateTemp(filepath.Dir(dstPath), ".edan-copy-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	keep := false
+	defer func() {
+		if !keep {
+			os.Remove(tmpName)
+		}
+	}()
+	hash := sha256.New()
+	_, err = io.Copy(io.MultiWriter(tmp, hash), source)
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	if hex.EncodeToString(hash.Sum(nil)) != wantSHA {
+		return errChanged
+	}
+	if err := os.Rename(tmpName, dstPath); err != nil {
+		return err
+	}
+	keep = true
+	return nil
+}
+
 // stagePDF copies the PDF to tempDir, so the bytes sent are exactly the recorded version.
 func stagePDF(pdfPath, wantSHA, tempDir string) (string, error) {
 	return stageFile(pdfPath, wantSHA, tempDir, "upload-*.pdf")

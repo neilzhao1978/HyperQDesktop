@@ -64,7 +64,7 @@ func (c *Client) Upload(ctx context.Context, settings Settings, kind, file, uplo
 	var head bytes.Buffer
 	form := multipart.NewWriter(&head)
 	switch kind {
-	case KindXML:
+	case KindXML, KindDAT:
 		endpoint, contentType = "/api/jobs", "application/zip"
 		form.WriteField("type", "AUTO")
 	case KindCCT:
