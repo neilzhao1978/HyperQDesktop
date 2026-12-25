@@ -278,6 +278,14 @@ namespace HyperQAnalysisRest
 		public void UpdatePatientData(string patientDatFile)
 		{
 			string filePath = patientDatFile.Replace("_bsp", ".xml");
+			if (!File.Exists(filePath))
+			{
+				string datCandidate = patientDatFile.Replace("_bsp", ".dat");
+				if (File.Exists(datCandidate))
+				{
+					filePath = datCandidate;
+				}
+			}
 			AnalysisTestInfo testInfo = new AnalysisTestInfo();
 			PatientInfo patientInfo = new PatientInfo();
 			ClinicInfo clinicInfo = new ClinicInfo();
@@ -358,6 +366,7 @@ namespace HyperQAnalysisRest
 			string bspPath = GetBspPath(CurrentTestFile);
 			Task<EnsExamRecord> lookup;
 			EnsExamRecord cached;
+			EnsExamRecord datExam = EnsDbReader.Instance.ReadFromDat(CurrentTestFile, key);
 			lock (_ensExamLock)
 			{
 				if (key.Equals(_ensExamKey))
@@ -371,30 +380,43 @@ namespace HyperQAnalysisRest
 				}
 				cached = ReadCachedEnsExam(ExistingFile(bspPath), key);
 				_savedExamInfo = SavedExamInfo.Read(ExistingFile(bspPath));
-				lookup = EnsDbReader.Instance.GetExamRecordAsync(key).ContinueWith(delegate(Task<EnsExamRecord> answered)
+				if (!EnsDbReader.Instance.IsDbEnabled && !EnsDbReader.Instance.IsMocked)
 				{
-					EnsExamRecord exam = answered.Result;
-					if (exam.Found)
+					EnsExamRecord resolved = datExam ?? cached ?? EnsDbReader.Instance.GetExamRecord(key);
+					lookup = Task.FromResult(resolved);
+				}
+				else
+				{
+					lookup = EnsDbReader.Instance.GetExamRecordAsync(key).ContinueWith(delegate(Task<EnsExamRecord> answered)
 					{
-						// The _bsp may only exist now (a fresh analysis has meanwhile saved it).
-						CacheEnsExam(ExistingFile(bspPath), exam, cached);
+						EnsExamRecord exam = answered.Result;
+						if (datExam != null)
+						{
+							exam = EnsDbReader.MergeDatWithEns(datExam, exam);
+						}
+						if (exam.Found)
+						{
+							// The _bsp may only exist now (a fresh analysis has meanwhile saved it).
+							CacheEnsExam(ExistingFile(bspPath), exam, cached);
+							return exam;
+						}
+						if (cached != null)
+						{
+							_log.Info("No ENS answer for " + key + "; using the exam cached in the _bsp on " + cached.CachedAt);
+							return cached;
+						}
 						return exam;
-					}
-					if (cached != null)
-					{
-						_log.Info("No ENS answer for " + key + "; using the exam cached in the _bsp on " + cached.CachedAt);
-						return cached;
-					}
-					return exam;
-				});
+					});
+				}
 				_ensExamKey = key;
 				_ensExamTask = lookup;
 			}
-			if (cached != null || _savedExamInfo != null)
+			EnsExamRecord immediate = datExam ?? cached;
+			if (immediate != null || _savedExamInfo != null)
 			{
-				ShowEnsExam(key, cached ?? new EnsExamRecord());
+				ShowEnsExam(key, immediate ?? new EnsExamRecord());
 			}
-			_log.Info("ENS lookup started for " + key + (cached != null ? " (cached copy from " + cached.CachedAt + " shown meanwhile)" : string.Empty));
+			_log.Info("Exam info lookup started for " + key + (datExam != null ? " (loaded from .dat)" : (cached != null ? " (cached copy from " + cached.CachedAt + " shown meanwhile)" : string.Empty)));
 			lookup.ContinueWith(delegate(Task<EnsExamRecord> finished)
 			{
 				ShowEnsExam(key, finished.Result);

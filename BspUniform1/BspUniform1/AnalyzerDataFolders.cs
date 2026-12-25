@@ -29,7 +29,9 @@ namespace BspUniform1
 
         internal const string StressDataPathKey = "StressDataPath";
         internal const string RestDataPathKey = "RestDataPath";
+        internal const string EnableEnsDbKey = "EnableEnsDb";
         private const string FilesDirectoryKey = "FILES_DIRECTORY";
+        private const string EnsDbEnabledKey = "ENS_DB_ENABLED";
 
         /// <summary>The data folder of one analyzer: its own setting, else FilePath.</summary>
         internal static string Get(Configuration cfg, ECG_TYPE type)
@@ -81,6 +83,7 @@ namespace BspUniform1
                     owners[propertyFile] = type;
                 }
             }
+            string ensEnabledVal = IsEnsDbEnabled(cfg) ? "1" : "0";
             foreach (KeyValuePair<string, string> target in targets)
             {
                 try
@@ -89,14 +92,29 @@ namespace BspUniform1
                     {
                         _log.Info("Data folder of the " + owners[target.Key] + " analyzer set to " + target.Value + " in " + target.Key);
                     }
+                    if (SetProperty(target.Key, EnsDbEnabledKey, ensEnabledVal))
+                    {
+                        _log.Info(EnsDbEnabledKey + " set to " + ensEnabledVal + " in " + target.Key);
+                    }
                 }
                 catch (Exception ex)
                 {
-                    _log.Error("Could not set the data folder in " + target.Key, ex);
+                    _log.Error("Could not update settings in " + target.Key, ex);
                     failed.Add(target.Key);
                 }
             }
             return failed;
+        }
+
+        private static bool IsEnsDbEnabled(Configuration cfg)
+        {
+            string val = cfg.AppSettings.Settings[EnableEnsDbKey]?.Value;
+            if (string.IsNullOrWhiteSpace(val))
+            {
+                return false;
+            }
+            string trimmed = val.Trim();
+            return trimmed == "1" || string.Equals(trimmed, "true", StringComparison.OrdinalIgnoreCase);
         }
 
         // The analyzer exes the launcher may start for this type: the configured path and the

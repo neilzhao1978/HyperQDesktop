@@ -62,11 +62,7 @@ namespace HyperQAnalysis
 		private static void Main(string[] args)
 		{
 			args = LauncherGate.StripBypass(args, out bool skipLauncherCheck);
-			// An Edan .dat recording is opened through the XML Edan writes beside it.
-			if (args != null)
-			{
-				args = args.Select((string a) => (a.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(a, ".xml"))) ? Path.ChangeExtension(a, ".xml") : a).ToArray();
-			}
+			// Edan .dat recordings are supported directly without requiring a companion .xml.
 			try
 			{
 				string language = BSPAppSettings.GetLanguage();
@@ -192,7 +188,7 @@ namespace HyperQAnalysis
 					}
 					else
 					{
-						string patientMetaFile = args.Where((string a) => a.Contains(".xml")).FirstOrDefault();
+						string patientMetaFile = args.Where((string a) => a.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) || a.EndsWith(".dat", StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
 						ecgFilename = args.Where((string a) => a.Contains(".ful")).FirstOrDefault();
 						log.Info($"Startup mode: meta file {patientMetaFile}, ecg file {ecgFilename}, autoPrint: {autoPrintMode}, hidden: {hiddenMode}");
 						MainWinHandle = new HyperQWin(patientMetaFile, ecgFilename, skipLicenseValidation: false, autoPrintMode, hiddenMode);

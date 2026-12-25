@@ -586,6 +586,8 @@ namespace PrintPlugin
                     return "仅按病人ID，请核对";
                 case EnsExamMatch.Mock:
                     return "模拟数据";
+                case EnsExamMatch.DatFile:
+                    return "来自DAT文件";
                 default:
                     return match.ToString();
             }

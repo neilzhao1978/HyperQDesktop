@@ -18,6 +18,10 @@ namespace CommonUtils
 
 		public static DeviceType GetDeviceTypeFromXml(string xmlFilename)
 		{
+			if (!string.IsNullOrEmpty(xmlFilename) && xmlFilename.EndsWith(".dat", StringComparison.OrdinalIgnoreCase))
+			{
+				return IsEdanDatFile(xmlFilename) ? DeviceType.Edan : DeviceType.Unknown;
+			}
 			string rootElement = XmlHelper.GetRootElement(xmlFilename);
 			switch (rootElement)
 			{
@@ -57,6 +61,47 @@ namespace CommonUtils
 					return DeviceType.LandCom;
 				}
 				return DeviceType.Unknown;
+			}
+		}
+
+		public static bool IsEdanDatFile(string path)
+		{
+			try
+			{
+				if (string.IsNullOrEmpty(path) || !path.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(path))
+				{
+					return false;
+				}
+				using (System.IO.FileStream stream = new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete))
+				{
+					if (stream.Length < 31)
+					{
+						return false;
+					}
+					byte[] head = new byte[31];
+					if (stream.Read(head, 0, head.Length) != head.Length)
+					{
+						return false;
+					}
+					if (BitConverter.ToUInt16(head, 0) != 0x003B || BitConverter.ToUInt16(head, 2) != 0x2001 || BitConverter.ToUInt32(head, 4) != 8)
+					{
+						return false;
+					}
+					string v0 = System.Text.Encoding.ASCII.GetString(head, 8, 8);
+					if (v0 != "EDAN:125" && v0 != "EDAN:128")
+					{
+						return false;
+					}
+					if (BitConverter.ToUInt16(head, 16) != 0x003B || BitConverter.ToUInt16(head, 18) != 0x2003 || BitConverter.ToUInt32(head, 20) != 7)
+					{
+						return false;
+					}
+					return System.Text.Encoding.ASCII.GetString(head, 24, 7) == "KEP:101";
+				}
+			}
+			catch (Exception)
+			{
+				return false;
 			}
 		}
 

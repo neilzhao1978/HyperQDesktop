@@ -14,7 +14,9 @@ namespace DAQInterface.Edan
 		/// <summary>Same patient id only; the nearest (or latest) of that patient's exams. A guess.</summary>
 		PatientOnly,
 		/// <summary>Canned values from the "ensMockVisitInfo" setting; the database is not queried.</summary>
-		Mock
+		Mock,
+		/// <summary>Patient and exam metadata read directly from the Edan .dat recording file.</summary>
+		DatFile
 	}
 
 	/// <summary>

@@ -32,6 +32,17 @@ namespace BspUniform1
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(Program));
 
+        public static bool IsEnsDbEnabled()
+        {
+            string val = cfg.AppSettings.Settings["EnableEnsDb"]?.Value;
+            if (string.IsNullOrWhiteSpace(val))
+            {
+                return false;
+            }
+            string trimmed = val.Trim();
+            return trimmed == "1" || trimmed.Equals("true", StringComparison.OrdinalIgnoreCase);
+        }
+
         public static string GetUiType()
         {
             string uiType = cfg.AppSettings.Settings["UiType"]?.Value;
@@ -89,7 +100,15 @@ namespace BspUniform1
                 return;
             }
 
-            Program.hasDb = testDbConnection();
+            if (IsEnsDbEnabled())
+            {
+                Program.hasDb = testDbConnection();
+            }
+            else
+            {
+                Program.hasDb = false;
+                _log.Info("Local ENS database connection is disabled (EnableEnsDb=false)");
+            }
             DbConn.EnsureUserTable();
             MedicineCatalog.EnsureTable(DbConn.DBFile);
             SuggestionCatalog.EnsureTable(DbConn.DBFile);

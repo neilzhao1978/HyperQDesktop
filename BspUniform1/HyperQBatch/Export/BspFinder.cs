@@ -236,6 +236,11 @@ namespace HyperQBatch.Export
             {
                 return kind;
             }
+            string dat = baseName + ".dat";
+            if (File.Exists(dat) && RecordingScanner.TryClassify(dat, out kind))
+            {
+                return kind;
+            }
             if (hasProtocol)
             {
                 return TestKind.Stress;

@@ -341,16 +341,24 @@ namespace BspUniform1
             }
         }
 
-        // The XML Edan writes beside its encrypted .dat recording: root element <root>.
-        public static bool IsEdanDatRecording(string xmlFile)
+        // An Edan SE-1515 .dat recording (standalone .dat, or companion <root> .xml beside its .dat).
+        public static bool IsEdanDatRecording(string filePath)
         {
             try
             {
-                if (!File.Exists(Path.ChangeExtension(xmlFile, ".dat")))
+                if (string.IsNullOrEmpty(filePath))
                 {
                     return false;
                 }
-                using (var reader = new XmlTextReader(xmlFile) { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null })
+                if (filePath.EndsWith(".dat", StringComparison.OrdinalIgnoreCase))
+                {
+                    return DAQInterface.Edan.EdanDatFile.IsValidDatFile(filePath);
+                }
+                if (!File.Exists(Path.ChangeExtension(filePath, ".dat")))
+                {
+                    return false;
+                }
+                using (var reader = new XmlTextReader(filePath) { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null })
                 {
                     while (reader.Read())
                     {
@@ -367,11 +375,29 @@ namespace BspUniform1
             return false;
         }
 
-        // Whether an XML file in the data folder is an ECG recording: a full-size HL7/FDA XML,
-        // an Edan <root> XML beside its encrypted .dat, or a Schiller XML beside its .ful.
+        // Whether a file in the data folder is an ECG recording: a full-size HL7/FDA XML,
+        // an Edan <root> XML beside its encrypted .dat, a standalone Edan .dat (with no companion
+        // <root> XML beside it, to avoid listing the same recording twice), or a Schiller XML beside its .ful.
         public static bool IsEcgXmlFile(FileInfo file)
         {
-            if (file == null || !file.Extension.Equals(".xml", StringComparison.OrdinalIgnoreCase))
+            if (file == null)
+            {
+                return false;
+            }
+            if (file.Extension.Equals(".dat", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!DAQInterface.Edan.EdanDatFile.IsValidDatFile(file.FullName))
+                {
+                    return false;
+                }
+                string companionXml = Path.ChangeExtension(file.FullName, ".xml");
+                if (File.Exists(companionXml) && IsEdanDatRecording(companionXml))
+                {
+                    return false;
+                }
+                return true;
+            }
+            if (!file.Extension.Equals(".xml", StringComparison.OrdinalIgnoreCase))
             {
                 return false;
             }
@@ -417,10 +443,21 @@ namespace BspUniform1
                 }
             }
 
-            // Edan's own recording: a small <root> XML beside the encrypted .dat. The XML's
-            // DataMode is STRESS for an exercise test (the analyzers read the phases from the .dat).
+            // Edan's own recording: either a standalone encrypted .dat or its companion <root> XML.
             if (IsEdanDatRecording(latestFile))
             {
+                if (latestFile.EndsWith(".dat", StringComparison.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        var meta = DAQInterface.Edan.EdanDatFile.ReadMetadata(latestFile, strictStressPhases: false);
+                        return meta.IsStress ? ECG_TYPE.STRESS : ECG_TYPE.REST;
+                    }
+                    catch (Exception)
+                    {
+                        return ECG_TYPE.REST;
+                    }
+                }
                 return CheckForStringInXmlFile(latestFile, "<DataMode>STRESS</DataMode>") ? ECG_TYPE.STRESS : ECG_TYPE.REST;
             }
 

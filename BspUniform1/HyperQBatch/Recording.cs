@@ -52,10 +52,27 @@ namespace HyperQBatch
         public static Result Scan(string folder, bool includeSubfolders)
         {
             Result result = new Result();
-            foreach (string file in EnumerateXmlFiles(folder, includeSubfolders, result.Skipped))
+            List<string> allFiles = EnumerateRecordingFiles(folder, includeSubfolders, result.Skipped).ToList();
+            HashSet<string> companionDats = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string file in allFiles)
+            {
+                if (file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                {
+                    string dat = Path.ChangeExtension(file, ".dat");
+                    if (File.Exists(dat) && DAQInterface.Edan.EdanDatFile.FindDatFile(file) != null)
+                    {
+                        companionDats.Add(dat);
+                    }
+                }
+            }
+            foreach (string file in allFiles)
             {
                 string name = Path.GetFileName(file);
                 if (name.EndsWith("_vis.xml", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                if (file.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) && companionDats.Contains(file))
                 {
                     continue;
                 }
@@ -80,18 +97,19 @@ namespace HyperQBatch
         }
 
         // Walks the tree with an explicit stack: one unreadable folder loses only itself.
-        private static IEnumerable<string> EnumerateXmlFiles(string root, bool recurse, List<string> skipped)
+        private static IEnumerable<string> EnumerateRecordingFiles(string root, bool recurse, List<string> skipped)
         {
             Stack<string> folders = new Stack<string>();
             folders.Push(root);
             while (folders.Count > 0)
             {
                 string folder = folders.Pop();
-                string[] files;
+                List<string> files = new List<string>();
                 string[] subfolders;
                 try
                 {
-                    files = Directory.GetFiles(folder, "*.xml");
+                    files.AddRange(Directory.GetFiles(folder, "*.xml"));
+                    files.AddRange(Directory.GetFiles(folder, "*.dat"));
                     subfolders = recurse ? Directory.GetDirectories(folder) : new string[0];
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -117,10 +135,28 @@ namespace HyperQBatch
             return file.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? file.Substring(prefix.Length) : file;
         }
 
-        /// <summary>False for an XML that is no ECG recording (or cannot be read).</summary>
+        /// <summary>False for a file that is no ECG recording (or cannot be read).</summary>
         public static bool TryClassify(string file, out TestKind kind)
         {
             kind = TestKind.Rest;
+            if (!string.IsNullOrEmpty(file) && file.EndsWith(".dat", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    if (!DAQInterface.Edan.EdanDatFile.IsValidDatFile(file))
+                    {
+                        return false;
+                    }
+                    var meta = DAQInterface.Edan.EdanDatFile.ReadMetadata(file, strictStressPhases: false);
+                    kind = meta.IsStress ? TestKind.Stress : TestKind.Rest;
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    BatchLog.Warn("Cannot read " + file + ": " + ex.Message);
+                    return false;
+                }
+            }
             bool isRecording = false;
             try
             {

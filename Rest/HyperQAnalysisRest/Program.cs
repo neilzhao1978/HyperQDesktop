@@ -102,7 +102,7 @@ namespace HyperQAnalysisRest
 				logger.Error(ex);
 				Application.Exit();
 			}
-			if (File.Exists(patientFile.Replace(".xml", "_bsp")))
+			if (!string.IsNullOrEmpty(patientFile) && File.Exists(Path.Combine(Path.GetDirectoryName(patientFile), Path.GetFileNameWithoutExtension(patientFile) + "_bsp")))
 			{
 				Thread.Sleep(1000);
 			}
@@ -178,10 +178,9 @@ namespace HyperQAnalysisRest
 				{
 					nArgs[1] = arg;
 				}
-				else if (arg.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(arg, ".xml")))
+				else if (arg.EndsWith(".dat", StringComparison.OrdinalIgnoreCase))
 				{
-					// An Edan .dat recording is opened through the XML Edan writes beside it.
-					nArgs[0] = Path.ChangeExtension(arg, ".xml");
+					nArgs[0] = arg;
 				}
 			}
 		}

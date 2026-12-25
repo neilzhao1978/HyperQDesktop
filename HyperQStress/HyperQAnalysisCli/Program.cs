@@ -195,15 +195,26 @@ namespace HyperQAnalysisCli
 			{
 				if (Directory.Exists(input))
 				{
-					files.AddRange(from f in EnumerateXmlFiles(input)
-						where string.Equals(Path.GetExtension(f), ".xml", StringComparison.OrdinalIgnoreCase)
-						orderby f
-						select f);
-				}
-				else if (input.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(input, ".xml")))
-				{
-					// An Edan .dat recording is opened through the XML Edan writes beside it.
-					files.Add(Path.ChangeExtension(input, ".xml"));
+					List<string> discovered = EnumerateRecordingFiles(input).OrderBy((string f) => f, StringComparer.OrdinalIgnoreCase).ToList();
+					HashSet<string> companionDatBases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+					foreach (string f in discovered)
+					{
+						if (string.Equals(Path.GetExtension(f), ".xml", StringComparison.OrdinalIgnoreCase) && DAQInterface.Edan.EdanDatFile.FindDatFile(f) != null)
+						{
+							companionDatBases.Add(Path.ChangeExtension(f, ".dat"));
+						}
+					}
+					foreach (string f in discovered)
+					{
+						if (string.Equals(Path.GetExtension(f), ".dat", StringComparison.OrdinalIgnoreCase))
+						{
+							if (companionDatBases.Contains(f) || !DAQInterface.Edan.EdanDatFile.IsValidDatFile(f))
+							{
+								continue;
+							}
+						}
+						files.Add(f);
+					}
 				}
 				else
 				{
@@ -218,7 +229,7 @@ namespace HyperQAnalysisCli
 		// soon as a single subdirectory refuses access -- on a shared drive
 		// that is a realistic way to lose an entire batch. Here only the
 		// unreadable directory is lost, and it is said out loud.
-		private static IEnumerable<string> EnumerateXmlFiles(string root)
+		private static IEnumerable<string> EnumerateRecordingFiles(string root)
 		{
 			List<string> files = new List<string>();
 			Stack<string> folders = new Stack<string>();
@@ -233,6 +244,7 @@ namespace HyperQAnalysisCli
 						folders.Push(subFolder);
 					}
 					files.AddRange(Directory.GetFiles(folder, "*.xml"));
+					files.AddRange(Directory.GetFiles(folder, "*.dat"));
 				}
 				catch (Exception ex)
 				{

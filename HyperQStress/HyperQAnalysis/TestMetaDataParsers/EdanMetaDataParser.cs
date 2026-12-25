@@ -237,64 +237,46 @@ namespace HyperQAnalysis.TestMetaDataParsers
 			return parseSucceeded;
 		}
 
-		// Edan's own recording: the small <root> XML beside the encrypted <name>.dat (the samples,
-		// DAQInterface.Edan.EdanDatFile). The test is filled in as the HL7 aECG export of the same
-		// recording would fill it (the samples are identical):
-		//   id         "1.<PatientID>.<yyyyMMdd>.<HHmmss>" of ExamDateTime, as the export's first id
-		//   start/end  ExamDateTime, plus SamplingPeriod / SamplingFreq seconds (the export's low/high)
-		//   patient    Name, Sex, Age (birth date = start - age, as for the export), Stature, Weight
-		//   phases     from the .dat (EdanDatFile.ReadExercisePhases), the export's exerciseTime;
-		//              a recording without an exercise phase is labelled Rest, as above
-		//   protocol   the .dat's protocol name (e.g. 女(30-70)), else the XML's ProjectName, else the
-		//              PROTOCOL setting. Unlike an export, this recording names its protocol.
+		// Edan's own recording: reads patient, exam, and phase metadata directly from the
+		// encrypted <name>.dat (DAQInterface.Edan.EdanDatFile). Works whether or not the
+		// companion <root> XML is present beside the .dat.
 		private bool ParseDatCompanion()
 		{
 			bool parseSucceeded = true;
 			try
 			{
-				DAQInterface.Edan.EdanDatFile.ExercisePhases phases = DAQInterface.Edan.EdanDatFile.ReadExercisePhases(DAQInterface.Edan.EdanDatFile.FindDatFile(base.MetaDataFilename));
-				XmlDocument doc = new XmlDocument();
-				doc.XmlResolver = null;
-				using (FileStream stream = new FileStream(base.MetaDataFilename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-				{
-					doc.Load(stream);
-				}
+				string datFile = DAQInterface.Edan.EdanDatFile.FindDatFile(base.MetaDataFilename);
+				DAQInterface.Edan.EdanDatFile.DatMetadata meta = DAQInterface.Edan.EdanDatFile.ReadMetadata(datFile, strictStressPhases: true);
+				DAQInterface.Edan.EdanDatFile.ExercisePhases phases = meta.Phases;
 				DateTime startTime;
-				if (!DateTime.TryParseExact(DatText(doc, "/root/ExamInfo/ExamDateTime"), "yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out startTime))
+				if (!meta.TryGetExamDateTime(out startTime))
 				{
-					startTime = File.GetCreationTime(base.MetaDataFilename);
-					_log.Warn("No ExamDateTime in " + base.MetaDataFilename + "; using the file time");
+					startTime = File.GetCreationTime(datFile);
+					_log.Warn("No ExamDateTime in " + datFile + "; using the file time");
 				}
-				int durationSeconds = 0;
-				int samplingPeriod;
-				int samplingFreq;
-				if (int.TryParse(DatText(doc, "/root/Waveform/SamplingPeriod"), out samplingPeriod) && int.TryParse(DatText(doc, "/root/Waveform/SamplingFreq"), out samplingFreq) && samplingFreq > 0)
-				{
-					durationSeconds = samplingPeriod / samplingFreq;
-				}
-				_patientInfo.Id = "1." + DatText(doc, "/root/PatientInfo/PatientID") + "." + startTime.ToString("yyyyMMdd") + "." + startTime.ToString("HHmmss");
-				_patientInfo.FirstName = DatText(doc, "/root/PatientInfo/Name");
-				_patientInfo.IsMale = DatText(doc, "/root/PatientInfo/Sex") == "M";
+				int durationSeconds = (meta.SamplingFreq > 0 && meta.SamplingPeriod > 0) ? (meta.SamplingPeriod / meta.SamplingFreq) : 0;
+				_patientInfo.Id = "1." + meta.PatientId + "." + startTime.ToString("yyyyMMdd") + "." + startTime.ToString("HHmmss");
+				_patientInfo.FirstName = meta.PatientName;
+				_patientInfo.IsMale = meta.Sex == "M";
 				int height;
-				if (int.TryParse(DatText(doc, "/root/ExamInfo/Stature"), out height))
+				if (int.TryParse(meta.Stature, out height))
 				{
 					_patientInfo.Height = height;
 				}
 				int weight;
-				if (int.TryParse(DatText(doc, "/root/ExamInfo/Weight"), out weight))
+				if (int.TryParse(meta.Weight, out weight))
 				{
 					_patientInfo.Weight = weight;
 				}
 				int ageYears;
-				string ageUnit = DatText(doc, "/root/ExamInfo/AgeUnit");
-				if (int.TryParse(DatText(doc, "/root/ExamInfo/Age"), out ageYears) && ageYears > 0 && (ageUnit.Length == 0 || ageUnit == "Y"))
+				if (int.TryParse(meta.Age, out ageYears) && ageYears > 0 && (meta.AgeUnit.Length == 0 || meta.AgeUnit == "Y"))
 				{
 					_patientInfo.BirthDate = startTime.AddYears(ageYears * -1);
 				}
 				else
 				{
 					DateTime birthDate;
-					if (DateTime.TryParse(DatText(doc, "/root/PatientInfo/BirthDate"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out birthDate))
+					if (DateTime.TryParse(meta.BirthDate, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out birthDate))
 					{
 						_patientInfo.BirthDate = birthDate;
 					}
@@ -302,17 +284,13 @@ namespace HyperQAnalysis.TestMetaDataParsers
 				_testInfo.StartTime = startTime;
 				_testInfo.EndTime = startTime.AddSeconds(durationSeconds);
 				string protocol = (phases != null) ? phases.Protocol : string.Empty;
-				if (string.IsNullOrEmpty(protocol))
-				{
-					protocol = DatText(doc, "/root/ParsingInfo/Stress/ProjectName");
-				}
 				_testInfo.Protocol = (protocol.Length > 0) ? protocol : GetProtocolName();
 				if (phases != null && phases.StressOnsetSeconds > 0)
 				{
 					_testInfo.TestType = "Stress";
 					_testInfo.StartStress = phases.StressOnsetSeconds;
 					_testInfo.StartRecovery = phases.RecoveryStartSeconds;
-					_log.Info("Edan .dat recording " + base.MetaDataFilename + ": exercise " + phases);
+					_log.Info("Edan .dat recording " + datFile + ": exercise " + phases);
 				}
 				else
 				{

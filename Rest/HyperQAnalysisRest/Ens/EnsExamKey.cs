@@ -57,12 +57,37 @@ namespace HyperQAnalysisRest.Ens
 			{
 				key.ExamTime = startTime;
 			}
+			string datFile = DAQInterface.Edan.EdanDatFile.FindDatFileForTest(testFile);
+			if (datFile != null)
+			{
+				key.ReadDatHeader(datFile);
+			}
 			string xmlFile = FindRecordingXml(testFile);
-			if (xmlFile != null)
+			if (xmlFile != null && (key.ExamId.Length == 0 || key.SiteName.Length == 0))
 			{
 				key.ReadXmlHeader(xmlFile);
 			}
 			return key;
+		}
+
+		private void ReadDatHeader(string datFile)
+		{
+			try
+			{
+				DAQInterface.Edan.EdanDatFile.DatMetadata meta = DAQInterface.Edan.EdanDatFile.ReadMetadata(datFile, strictStressPhases: false);
+				if (ExamId.Length == 0 && meta.ExamId.Length > 0)
+				{
+					ExamId = meta.ExamId;
+				}
+				if (SiteName.Length == 0 && meta.InstitutionName.Length > 0)
+				{
+					SiteName = meta.InstitutionName;
+				}
+			}
+			catch (Exception ex)
+			{
+				_log.Warn("Could not read the exam id from " + datFile, ex);
+			}
 		}
 
 		public override bool Equals(object obj)

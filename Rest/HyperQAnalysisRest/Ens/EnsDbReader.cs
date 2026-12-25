@@ -30,6 +30,12 @@ namespace HyperQAnalysisRest.Ens
 		private static readonly ILog _log = LogManager.GetLogger(typeof(EnsDbReader));
 
 		/// <summary>
+		/// The bsp.properties key enabling or disabling the local ENS PostgreSQL database:
+		/// "0" (default) disables all ENS database connections; "1" or "true" enables them.
+		/// </summary>
+		public const string ENABLED_KEY = "ENS_DB_ENABLED";
+
+		/// <summary>
 		/// The bsp.properties key holding the ENS connection string, the value running to the end
 		/// of the line: "ENS_CONNECTION_STRING Host=localhost;Port=5432;Database=ENS;Username=...;Password=...".
 		/// </summary>
@@ -90,6 +96,8 @@ namespace HyperQAnalysisRest.Ens
 
 		private static readonly EnsDbReader _instance = new EnsDbReader();
 
+		private readonly bool _dbEnabled;
+
 		private readonly string _connectionString;
 
 		// _connectionString with the short lookup timeouts.
@@ -119,6 +127,9 @@ namespace HyperQAnalysisRest.Ens
 
 		public static EnsDbReader Instance => _instance;
 
+		/// <summary>True when ENS_DB_ENABLED is explicitly enabled (1 / true) in bsp.properties.</summary>
+		public bool IsDbEnabled => _dbEnabled;
+
 		/// <summary>True once a connection has succeeded at least once.</summary>
 		public bool IsAvailable { get; private set; }
 
@@ -138,8 +149,14 @@ namespace HyperQAnalysisRest.Ens
 		private EnsDbReader()
 		{
 			string propertiesFile = GetPropertiesFile();
+			_dbEnabled = ParseBoolProperty(ReadProperty(propertiesFile, ENABLED_KEY), defaultValue: false);
 			string connectionString = ReadProperty(propertiesFile, CONNECTION_KEY) ?? string.Empty;
-			if (connectionString.Length == 0)
+			if (!_dbEnabled)
+			{
+				_log.Info("Local ENS database connection is disabled (" + ENABLED_KEY + "=0 by default in " + propertiesFile + ")");
+				connectionString = string.Empty;
+			}
+			else if (connectionString.Length == 0)
 			{
 				_log.Warn("No " + CONNECTION_KEY + " in " + propertiesFile + "; exam information is not read from ENS");
 			}
@@ -176,6 +193,24 @@ namespace HyperQAnalysisRest.Ens
 			{
 				_log.Warn("ENS visit info is MOCKED (ensMockVisitInfo=" + _mockMode + "); the database is not queried");
 			}
+		}
+
+		private static bool ParseBoolProperty(string value, bool defaultValue)
+		{
+			if (string.IsNullOrWhiteSpace(value))
+			{
+				return defaultValue;
+			}
+			string trimmed = value.Trim();
+			if (trimmed == "1" || string.Equals(trimmed, "true", StringComparison.OrdinalIgnoreCase) || string.Equals(trimmed, "yes", StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+			if (trimmed == "0" || string.Equals(trimmed, "false", StringComparison.OrdinalIgnoreCase) || string.Equals(trimmed, "no", StringComparison.OrdinalIgnoreCase))
+			{
+				return false;
+			}
+			return defaultValue;
 		}
 
 		// The analyzer's Config\bsp.properties, one folder above the exe's - the file
@@ -251,7 +286,7 @@ namespace HyperQAnalysisRest.Ens
 		public Task OpenAsync()
 		{
 			_keepOpen = true;
-			if (string.IsNullOrEmpty(_connectionString) || IsMocked)
+			if (!_dbEnabled || string.IsNullOrEmpty(_connectionString) || IsMocked)
 			{
 				return Task.FromResult(0);
 			}
@@ -465,8 +500,8 @@ namespace HyperQAnalysisRest.Ens
 				return CreateMockRecord(key);
 			}
 			EnsExamRecord record = new EnsExamRecord();
-			bool databaseReached = true;
-			if (key != null && !key.IsEmpty && !string.IsNullOrEmpty(_connectionString))
+			bool databaseReached = _dbEnabled && !string.IsNullOrEmpty(_connectionString);
+			if (databaseReached && key != null && !key.IsEmpty)
 			{
 				try
 				{
@@ -491,6 +526,129 @@ namespace HyperQAnalysisRest.Ens
 			record.HospitalName = siteName.Length > 0 ? siteName : GetHospitalName(databaseReached);
 			_log.Info("ENS lookup for " + key + ": " + record);
 			return record;
+		}
+
+		/// <summary>
+		/// Reads patient and exam metadata directly from the Edan .dat file associated with
+		/// <paramref name="testFile"/> (.dat, companion .xml, or _bsp). Returns null if there is
+		/// no associated Edan .dat file.
+		/// </summary>
+		public EnsExamRecord ReadFromDat(string testFile, EnsExamKey key)
+		{
+			string datFile = DAQInterface.Edan.EdanDatFile.FindDatFileForTest(testFile);
+			if (datFile == null)
+			{
+				return null;
+			}
+			try
+			{
+				DAQInterface.Edan.EdanDatFile.DatMetadata meta = DAQInterface.Edan.EdanDatFile.ReadMetadata(datFile, strictStressPhases: false);
+				EnsExamRecord record = new EnsExamRecord
+				{
+					MatchedBy = EnsExamMatch.DatFile,
+					ExamId = meta.ExamId,
+					PatientId = meta.PatientId,
+					PatientSource = meta.PatientSource,
+					VisitId = meta.VisitId,
+					BedNo = meta.BedNo,
+					Department = meta.RequestDepartment.Length > 0 ? meta.RequestDepartment : meta.PerformedDepartment,
+					DiagnosisResult = meta.DiagnosisResult,
+					HeartRate = meta.HeartRate,
+					StressProtocol = meta.Phases?.Protocol ?? string.Empty,
+					StressExerciseTime = (meta.Phases != null && meta.Phases.ExerciseSeconds > 0) ? meta.Phases.ExerciseSeconds.ToString(CultureInfo.InvariantCulture) : string.Empty
+				};
+				if (meta.TryGetExamDateTime(out DateTime examTime))
+				{
+					record.ExamTime = examTime;
+				}
+				if ((meta.AgeUnit.Length == 0 || string.Equals(meta.AgeUnit, "Y", StringComparison.OrdinalIgnoreCase)) && int.TryParse(meta.Age, NumberStyles.Integer, CultureInfo.InvariantCulture, out int ageYears) && ageYears > 0)
+				{
+					record.AgeYears = ageYears;
+				}
+				if (int.TryParse(meta.Stature, NumberStyles.Integer, CultureInfo.InvariantCulture, out int height) && height > 0)
+				{
+					record.Height = height;
+				}
+				if (int.TryParse(meta.Weight, NumberStyles.Integer, CultureInfo.InvariantCulture, out int weight) && weight > 0)
+				{
+					record.Weight = weight;
+				}
+				string siteName = meta.InstitutionName.Length > 0 ? meta.InstitutionName : (key?.SiteName ?? string.Empty);
+				record.HospitalName = siteName.Length > 0 ? siteName : _configuredHospitalName;
+				_log.Info("Loaded exam info directly from .dat: " + record);
+				return record;
+			}
+			catch (Exception ex)
+			{
+				_log.Warn("Could not read exam metadata from " + datFile, ex);
+				return null;
+			}
+		}
+
+		/// <summary>
+		/// Combines .dat metadata with an ENS database record, preferring non-empty patient/exam
+		/// fields from the .dat file and filling any gaps from ENS.
+		/// </summary>
+		public static EnsExamRecord MergeDatWithEns(EnsExamRecord datExam, EnsExamRecord ensExam)
+		{
+			if (datExam == null)
+			{
+				return ensExam;
+			}
+			if (ensExam == null || !ensExam.Found)
+			{
+				if (ensExam != null && datExam.HospitalName.Length == 0 && ensExam.HospitalName.Length > 0)
+				{
+					datExam.HospitalName = ensExam.HospitalName;
+				}
+				return datExam;
+			}
+			return new EnsExamRecord
+			{
+				MatchedBy = datExam.MatchedBy,
+				CachedAt = ensExam.CachedAt,
+				ExamId = FirstNonEmpty(datExam.ExamId, ensExam.ExamId),
+				PatientId = FirstNonEmpty(datExam.PatientId, ensExam.PatientId),
+				ExamTime = datExam.ExamTime ?? ensExam.ExamTime,
+				PatientSource = FirstNonEmpty(datExam.PatientSource, ensExam.PatientSource),
+				VisitId = FirstNonEmpty(datExam.VisitId, ensExam.VisitId),
+				BedNo = FirstNonEmpty(datExam.BedNo, ensExam.BedNo),
+				Department = FirstNonEmpty(datExam.Department, ensExam.Department),
+				HospitalName = FirstNonEmpty(datExam.HospitalName, ensExam.HospitalName),
+				Doctor = FirstNonEmpty(datExam.Doctor, ensExam.Doctor),
+				RequestingPhysician = FirstNonEmpty(datExam.RequestingPhysician, ensExam.RequestingPhysician),
+				AgeYears = datExam.AgeYears > 0 ? datExam.AgeYears : ensExam.AgeYears,
+				Height = datExam.Height > 0 ? datExam.Height : ensExam.Height,
+				Weight = datExam.Weight > 0 ? datExam.Weight : ensExam.Weight,
+				HeartRate = datExam.HeartRate > 0 ? datExam.HeartRate : ensExam.HeartRate,
+				MedicineHistory = FirstNonEmpty(datExam.MedicineHistory, ensExam.MedicineHistory),
+				ClinicalDiagnosis = FirstNonEmpty(datExam.ClinicalDiagnosis, ensExam.ClinicalDiagnosis),
+				DiagnosisResult = FirstNonEmpty(datExam.DiagnosisResult, ensExam.DiagnosisResult),
+				StressProtocol = FirstNonEmpty(datExam.StressProtocol, ensExam.StressProtocol),
+				StressTotalTime = FirstNonEmpty(datExam.StressTotalTime, ensExam.StressTotalTime),
+				StressExerciseTime = FirstNonEmpty(datExam.StressExerciseTime, ensExam.StressExerciseTime),
+				RestingHr = FirstNonEmpty(datExam.RestingHr, ensExam.RestingHr),
+				MaxHr = FirstNonEmpty(datExam.MaxHr, ensExam.MaxHr),
+				RestingSbp = FirstNonEmpty(datExam.RestingSbp, ensExam.RestingSbp),
+				RestingDbp = FirstNonEmpty(datExam.RestingDbp, ensExam.RestingDbp),
+				MaxSbp = FirstNonEmpty(datExam.MaxSbp, ensExam.MaxSbp),
+				MaxDbp = FirstNonEmpty(datExam.MaxDbp, ensExam.MaxDbp),
+				MaxRpp = FirstNonEmpty(datExam.MaxRpp, ensExam.MaxRpp),
+				StopReason = FirstNonEmpty(datExam.StopReason, ensExam.StopReason),
+				StMax = FirstNonEmpty(datExam.StMax, ensExam.StMax),
+				StMaxTime = FirstNonEmpty(datExam.StMaxTime, ensExam.StMaxTime),
+				StMin = FirstNonEmpty(datExam.StMin, ensExam.StMin),
+				StMinTime = FirstNonEmpty(datExam.StMinTime, ensExam.StMinTime),
+				StChange = FirstNonEmpty(datExam.StChange, ensExam.StChange),
+				StChangeTime = FirstNonEmpty(datExam.StChangeTime, ensExam.StChangeTime),
+				MaxMets = FirstNonEmpty(datExam.MaxMets, ensExam.MaxMets),
+				DukeScore = FirstNonEmpty(datExam.DukeScore, ensExam.DukeScore)
+			};
+		}
+
+		private static string FirstNonEmpty(string primary, string fallback)
+		{
+			return !string.IsNullOrWhiteSpace(primary) ? primary : (fallback ?? string.Empty);
 		}
 
 		// The match steps of GetExamRecord, on an open connection; fills record when one finds a row.

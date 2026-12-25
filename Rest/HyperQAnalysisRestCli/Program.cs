@@ -238,12 +238,28 @@ namespace HyperQAnalysisRestCli
 			{
 				if (Directory.Exists(input))
 				{
-					foreach (string file in from f in EnumerateXmlFiles(input)
-						where string.Equals(Path.GetExtension(f), ".xml", StringComparison.OrdinalIgnoreCase)
-							&& !f.EndsWith("_vis.xml", StringComparison.OrdinalIgnoreCase)
-						orderby f
-						select f)
+					List<string> discovered = EnumerateRecordingFiles(input).OrderBy((string f) => f, StringComparer.OrdinalIgnoreCase).ToList();
+					HashSet<string> companionDatBases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+					foreach (string f in discovered)
 					{
+						if (string.Equals(Path.GetExtension(f), ".xml", StringComparison.OrdinalIgnoreCase) && DAQInterface.Edan.EdanDatFile.FindDatFile(f) != null)
+						{
+							companionDatBases.Add(Path.ChangeExtension(f, ".dat"));
+						}
+					}
+					foreach (string file in discovered)
+					{
+						if (file.EndsWith("_vis.xml", StringComparison.OrdinalIgnoreCase))
+						{
+							continue;
+						}
+						if (string.Equals(Path.GetExtension(file), ".dat", StringComparison.OrdinalIgnoreCase))
+						{
+							if (companionDatBases.Contains(file) || !DAQInterface.Edan.EdanDatFile.IsValidDatFile(file))
+							{
+								continue;
+							}
+						}
 						string detail;
 						if (TestFileType.IsStressFile(file, out detail))
 						{
@@ -254,11 +270,6 @@ namespace HyperQAnalysisRestCli
 							files.Add(file);
 						}
 					}
-				}
-				else if (input.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(input, ".xml")))
-				{
-					// An Edan .dat recording is opened through the XML Edan writes beside it.
-					files.Add(Path.ChangeExtension(input, ".xml"));
 				}
 				else
 				{
@@ -273,7 +284,7 @@ namespace HyperQAnalysisRestCli
 		// soon as a single subdirectory refuses access -- on a shared drive
 		// that is a realistic way to lose an entire batch. Here only the
 		// unreadable directory is lost, and it is said out loud.
-		private static IEnumerable<string> EnumerateXmlFiles(string root)
+		private static IEnumerable<string> EnumerateRecordingFiles(string root)
 		{
 			List<string> files = new List<string>();
 			Stack<string> folders = new Stack<string>();
@@ -288,6 +299,7 @@ namespace HyperQAnalysisRestCli
 						folders.Push(subFolder);
 					}
 					files.AddRange(Directory.GetFiles(folder, "*.xml"));
+					files.AddRange(Directory.GetFiles(folder, "*.dat"));
 				}
 				catch (Exception ex)
 				{

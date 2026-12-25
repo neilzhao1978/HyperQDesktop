@@ -120,6 +120,302 @@ namespace DAQInterface.Edan
 		// How far the three phases may add up from the recorded length, in seconds.
 		private const int PHASES_TOLERANCE_SECONDS = 2;
 
+		// Maximum stored payload length decrypted during metadata-only scans (skips large waveforms).
+		private const uint METADATA_MAX_RECORD_LENGTH = 4096;
+
+		// Patient, exam, and acquisition metadata decrypted directly from an Edan .dat file.
+		public sealed class DatMetadata
+		{
+			public string PatientId = string.Empty;           // 0010,0020
+			public string PatientName = string.Empty;         // 0010,0010
+			public string Sex = string.Empty;                 // 0010,0040
+			public string BirthDate = string.Empty;           // 0010,0030
+			public string Age = string.Empty;                 // 0010,1010
+			public string AgeUnit = string.Empty;             // 003B,0073
+			public string Stature = string.Empty;             // 0010,1020
+			public string Weight = string.Empty;              // 0010,1030
+			public string ExamId = string.Empty;              // 0020,0010
+			public string ExamDateTime = string.Empty;        // 0008,0020 (yyyyMMddHHmmss)
+			public string PatientSource = string.Empty;       // 003B,2202 (1=Inpatient, 2=Outpatient)
+			public string VisitId = string.Empty;             // 003B,0006 (住院号/门诊号)
+			public string BedNo = string.Empty;               // 003B,0005 (病床号)
+			public string RequestDepartment = string.Empty;   // 003B,0009 (申请科室)
+			public string PerformedDepartment = string.Empty; // 003B,2013 (检查科室)
+			public string InstitutionName = string.Empty;     // 0008,0080
+			public string DataMode = string.Empty;            // 003B,0012 (AUTO / STRESS)
+			public int SamplingFreq;                          // 003A,001A
+			public int SamplingPeriod;                        // 003B,0024
+			public int HeartRate;                             // 003B,1050
+			public string DiagnosisResult = string.Empty;     // 003B,4804
+			public ExercisePhases Phases;                     // 003B,3215 (stress only)
+
+			public bool IsStress => string.Equals(DataMode, STRESS_MODE, StringComparison.OrdinalIgnoreCase);
+
+			public bool TryGetExamDateTime(out DateTime examTime)
+			{
+				if (!string.IsNullOrEmpty(ExamDateTime))
+				{
+					if (DateTime.TryParseExact(ExamDateTime, "yyyyMMddHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out examTime))
+					{
+						return true;
+					}
+					if (DateTime.TryParseExact(ExamDateTime, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out examTime))
+					{
+						return true;
+					}
+				}
+				examTime = DateTime.MinValue;
+				return false;
+			}
+		}
+
+		// Fast header-only check (reads the first 31 bytes) to distinguish an Edan SE-1515 .dat
+		// recording from unrelated .dat files (e.g. simulator recordings).
+		public static bool IsValidDatFile(string path)
+		{
+			try
+			{
+				if (string.IsNullOrEmpty(path) || !path.EndsWith(DAT_EXTENSION, StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
+				{
+					return false;
+				}
+				using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+				{
+					if (stream.Length < 31)
+					{
+						return false;
+					}
+					byte[] head = new byte[31];
+					if (stream.Read(head, 0, head.Length) != head.Length)
+					{
+						return false;
+					}
+					ushort g0 = BitConverter.ToUInt16(head, 0);
+					ushort e0 = BitConverter.ToUInt16(head, 2);
+					uint l0 = BitConverter.ToUInt32(head, 4);
+					if (g0 != META_GROUP || e0 != 0x2001 || l0 != 8)
+					{
+						return false;
+					}
+					string v0 = Encoding.ASCII.GetString(head, 8, 8);
+					if (v0 != VERSION_MARKER_125 && v0 != VERSION_MARKER_128)
+					{
+						return false;
+					}
+					ushort g1 = BitConverter.ToUInt16(head, 16);
+					ushort e1 = BitConverter.ToUInt16(head, 18);
+					uint l1 = BitConverter.ToUInt32(head, 20);
+					if (g1 != META_GROUP || e1 != 0x2003 || l1 != 7)
+					{
+						return false;
+					}
+					string v1 = Encoding.ASCII.GetString(head, 24, 7);
+					return v1 == KEY_MARKER;
+				}
+			}
+			catch (Exception)
+			{
+				return false;
+			}
+		}
+
+		// Reads patient, exam, acquisition, diagnosis, and (for stress) exercise-phase metadata
+		// directly from an Edan .dat file without decoding waveforms.
+		public static DatMetadata ReadMetadata(string datFile, bool strictStressPhases = false)
+		{
+			DatMetadata meta = new DatMetadata();
+			byte[] phasesRaw = null;
+			using (FileStream stream = new FileStream(datFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+			using (Aes aes = Aes.Create())
+			{
+				aes.Key = KEY;
+				aes.Mode = CipherMode.ECB;
+				aes.Padding = PaddingMode.None;
+				using (ICryptoTransform decryptor = aes.CreateDecryptor())
+				{
+					byte[] header = new byte[RECORD_HEADER_SIZE];
+					int index = 0;
+					while (stream.Position < stream.Length)
+					{
+						if (stream.Read(header, 0, RECORD_HEADER_SIZE) != RECORD_HEADER_SIZE)
+						{
+							throw new InvalidDataException("Edan .dat: truncated record header");
+						}
+						ushort group = BitConverter.ToUInt16(header, 0);
+						ushort element = BitConverter.ToUInt16(header, 2);
+						uint length = BitConverter.ToUInt32(header, 4);
+						if (length > stream.Length - stream.Position)
+						{
+							throw new InvalidDataException("Edan .dat: a record runs past the end of the file");
+						}
+						bool wanted = index < 2 || (length <= METADATA_MAX_RECORD_LENGTH && IsMetadataTag(group, element));
+						if (wanted)
+						{
+							byte[] payload = new byte[length];
+							if (stream.Read(payload, 0, (int)length) != length)
+							{
+								throw new InvalidDataException("Edan .dat: truncated record");
+							}
+							Record record = new Record { Group = group, Element = element, Payload = payload };
+							if (index < 2)
+							{
+								bool ok = (index == 0) ? IsVersionMarker(record) : IsMarker(record, 0x2003, KEY_MARKER);
+								if (!ok)
+								{
+									throw new InvalidDataException("Unsupported Edan .dat version (expected " + VERSION_MARKER_125 + "/" + VERSION_MARKER_128 + " and " + KEY_MARKER + ")");
+								}
+							}
+							else
+							{
+								byte[] plain = Unframe(decryptor, record);
+								if (group == META_GROUP && element == PHASES_ELEMENT)
+								{
+									if (phasesRaw == null)
+									{
+										phasesRaw = plain;
+									}
+								}
+								else
+								{
+									ApplyMetadataField(meta, group, element, Encoding.UTF8.GetString(plain).Trim());
+								}
+							}
+						}
+						else
+						{
+							stream.Seek(length, SeekOrigin.Current);
+						}
+						index++;
+					}
+				}
+			}
+			if (meta.IsStress)
+			{
+				if (phasesRaw == null || phasesRaw.Length < PHASES_MIN_LENGTH)
+				{
+					if (strictStressPhases)
+					{
+						throw new InvalidDataException("Edan .dat stress recording without its exercise phases (003B,3215)");
+					}
+				}
+				else
+				{
+					int nameLength = Array.IndexOf(phasesRaw, (byte)0, 0, PHASES_NAME_LENGTH);
+					ExercisePhases parsed = new ExercisePhases
+					{
+						Protocol = Encoding.UTF8.GetString(phasesRaw, 0, (nameLength < 0) ? PHASES_NAME_LENGTH : nameLength).Trim(),
+						PreExerciseSeconds = BitConverter.ToInt32(phasesRaw, PHASES_NAME_LENGTH),
+						ExerciseSeconds = BitConverter.ToInt32(phasesRaw, PHASES_NAME_LENGTH + 4),
+						RecoverySeconds = BitConverter.ToInt32(phasesRaw, PHASES_NAME_LENGTH + 8)
+					};
+					int recordedSeconds = (meta.SamplingFreq > 0 && meta.SamplingPeriod > 0) ? (meta.SamplingPeriod / meta.SamplingFreq) : -1;
+					bool valid = parsed.PreExerciseSeconds >= 0 && parsed.ExerciseSeconds > 0 && parsed.RecoverySeconds >= 0 && recordedSeconds >= 0 && Math.Abs(parsed.PreExerciseSeconds + parsed.ExerciseSeconds + parsed.RecoverySeconds - recordedSeconds) <= PHASES_TOLERANCE_SECONDS;
+					if (!valid && strictStressPhases)
+					{
+						throw new InvalidDataException("Edan .dat: exercise phases " + parsed + " do not fit the " + recordedSeconds + " s recorded");
+					}
+					if (valid)
+					{
+						meta.Phases = parsed;
+					}
+				}
+			}
+			return meta;
+		}
+
+		private static bool IsMetadataTag(ushort group, ushort element)
+		{
+			switch (group)
+			{
+			case 0x0008:
+				return element == 0x0020 || element == 0x0080;
+			case 0x0010:
+				return element == 0x0010 || element == 0x0020 || element == 0x0030 || element == 0x0040 || element == 0x1010 || element == 0x1020 || element == 0x1030;
+			case 0x0020:
+				return element == 0x0010;
+			case 0x003A:
+				return element == SAMPLING_RATE_ELEMENT;
+			case 0x003B:
+				return element == 0x0005 || element == 0x0006 || element == 0x0009 || element == MODE_ELEMENT || element == RHYTHM_SAMPLES_ELEMENT || element == 0x0073 || element == 0x1050 || element == 0x2013 || element == 0x2202 || element == PHASES_ELEMENT || element == 0x4804;
+			default:
+				return false;
+			}
+		}
+
+		private static void ApplyMetadataField(DatMetadata meta, ushort group, ushort element, string value)
+		{
+			if (string.IsNullOrEmpty(value))
+			{
+				return;
+			}
+			switch ((group << 16) | element)
+			{
+			case 0x00080020:
+				if (meta.ExamDateTime.Length == 0) meta.ExamDateTime = value;
+				break;
+			case 0x00080080:
+				if (meta.InstitutionName.Length == 0) meta.InstitutionName = value;
+				break;
+			case 0x00100010:
+				if (meta.PatientName.Length == 0) meta.PatientName = value;
+				break;
+			case 0x00100020:
+				if (meta.PatientId.Length == 0) meta.PatientId = value;
+				break;
+			case 0x00100030:
+				if (meta.BirthDate.Length == 0) meta.BirthDate = value;
+				break;
+			case 0x00100040:
+				if (meta.Sex.Length == 0) meta.Sex = value;
+				break;
+			case 0x00101010:
+				if (meta.Age.Length == 0) meta.Age = value;
+				break;
+			case 0x00101020:
+				if (meta.Stature.Length == 0) meta.Stature = value;
+				break;
+			case 0x00101030:
+				if (meta.Weight.Length == 0) meta.Weight = value;
+				break;
+			case 0x00200010:
+				if (meta.ExamId.Length == 0) meta.ExamId = value;
+				break;
+			case 0x003A001A:
+				if (meta.SamplingFreq <= 0) int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out meta.SamplingFreq);
+				break;
+			case 0x003B0005:
+				if (meta.BedNo.Length == 0) meta.BedNo = value;
+				break;
+			case 0x003B0006:
+				if (meta.VisitId.Length == 0) meta.VisitId = value;
+				break;
+			case 0x003B0009:
+				if (meta.RequestDepartment.Length == 0) meta.RequestDepartment = value;
+				break;
+			case 0x003B0012:
+				if (meta.DataMode.Length == 0) meta.DataMode = value;
+				break;
+			case 0x003B0024:
+				if (meta.SamplingPeriod <= 0) int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out meta.SamplingPeriod);
+				break;
+			case 0x003B0073:
+				if (meta.AgeUnit.Length == 0) meta.AgeUnit = value;
+				break;
+			case 0x003B1050:
+				if (meta.HeartRate <= 0) int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out meta.HeartRate);
+				break;
+			case 0x003B2013:
+				if (meta.PerformedDepartment.Length == 0) meta.PerformedDepartment = value;
+				break;
+			case 0x003B2202:
+				if (meta.PatientSource.Length == 0) meta.PatientSource = value;
+				break;
+			case 0x003B4804:
+				if (meta.DiagnosisResult.Length == 0) meta.DiagnosisResult = value;
+				break;
+			}
+		}
+
 		// The exercise test of a stress recording, in seconds from the start of the recording.
 		public sealed class ExercisePhases
 		{
@@ -254,7 +550,7 @@ namespace DAQInterface.Edan
 		}
 
 		// The .dat beside an Edan companion XML (root element <root>), else null. A path that is
-		// itself a .dat is returned as it is when it exists.
+		// itself a valid Edan .dat is returned as it is.
 		public static string FindDatFile(string path)
 		{
 			try
@@ -265,20 +561,50 @@ namespace DAQInterface.Edan
 				}
 				if (path.EndsWith(DAT_EXTENSION, StringComparison.OrdinalIgnoreCase))
 				{
-					return File.Exists(path) ? path : null;
+					return IsValidDatFile(path) ? path : null;
 				}
 				string datFile = Path.ChangeExtension(path, DAT_EXTENSION);
 				if (!File.Exists(datFile) || !File.Exists(path))
 				{
 					return null;
 				}
-				return IsCompanionXml(path) ? datFile : null;
+				return IsCompanionXml(path) && IsValidDatFile(datFile) ? datFile : null;
 			}
 			catch (Exception ex)
 			{
 				_log.Warn("Cannot check " + path + " for an Edan .dat recording: " + ex.Message);
 				return null;
 			}
+		}
+
+		// Resolves the Edan .dat file associated with a recording path (.dat, companion .xml, or _bsp).
+		public static string FindDatFileForTest(string path)
+		{
+			try
+			{
+				if (string.IsNullOrEmpty(path))
+				{
+					return null;
+				}
+				string direct = FindDatFile(path);
+				if (direct != null)
+				{
+					return direct;
+				}
+				if (path.EndsWith("_bsp", StringComparison.OrdinalIgnoreCase))
+				{
+					string datFile = path.Substring(0, path.Length - "_bsp".Length) + DAT_EXTENSION;
+					if (IsValidDatFile(datFile))
+					{
+						return datFile;
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				_log.Warn("Cannot check " + path + " for an associated Edan .dat recording: " + ex.Message);
+			}
+			return null;
 		}
 
 		// True for the XML Edan writes beside a .dat: root element <root>.

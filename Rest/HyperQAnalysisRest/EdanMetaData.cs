@@ -306,62 +306,45 @@ namespace HyperQAnalysisRest
 			return parseSucceeded;
 		}
 
-		// The <root> XML of an Edan .dat recording, filled in so the test matches what the HL7 aECG
-		// export of the same recording gives (the samples are identical, see EdanDatFile):
-		//   id         "1.<PatientID>.<yyyyMMdd>.<HHmmss>" of ExamDateTime, as the export's first id
-		//              (EnsExamKey and the Edan id checks read the exam time from it)
-		//   start/end  ExamDateTime, plus SamplingPeriod / SamplingFreq seconds (the export's low/high)
-		//   patient    Name, Sex, Age (birth date = start - age, as for the export), Stature, Weight
-		//   phases     a stress recording's exercise phases come from the .dat (EdanDatFile.ReadExercisePhases)
-		//              and are used like the export's exerciseTime
+		// Edan's own recording: reads patient, exam, and phase metadata directly from the
+		// encrypted <name>.dat (DAQInterface.Edan.EdanDatFile). Works whether or not the
+		// companion <root> XML is present beside the .dat.
 		private bool ParseDatCompanion()
 		{
 			try
 			{
-				XmlDocument doc = new XmlDocument();
-				doc.XmlResolver = null;
-				using (FileStream stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-				{
-					doc.Load(stream);
-				}
-				DAQInterface.Edan.EdanDatFile.ExercisePhases phases = DAQInterface.Edan.EdanDatFile.ReadExercisePhases(DAQInterface.Edan.EdanDatFile.FindDatFile(_filePath));
+				string datFile = DAQInterface.Edan.EdanDatFile.FindDatFile(_filePath);
+				DAQInterface.Edan.EdanDatFile.DatMetadata meta = DAQInterface.Edan.EdanDatFile.ReadMetadata(datFile, strictStressPhases: false);
+				DAQInterface.Edan.EdanDatFile.ExercisePhases phases = meta.Phases;
 				DateTime startTime;
-				if (!DateTime.TryParseExact(DatText(doc, "/root/ExamInfo/ExamDateTime"), "yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out startTime))
+				if (!meta.TryGetExamDateTime(out startTime))
 				{
-					startTime = System.IO.File.GetCreationTime(_filePath);
-					_log.Warn("No ExamDateTime in " + _filePath + "; using the file time");
+					startTime = System.IO.File.GetCreationTime(datFile);
+					_log.Warn("No ExamDateTime in " + datFile + "; using the file time");
 				}
-				int durationSeconds = 0;
-				int samplingPeriod;
-				int samplingFreq;
-				if (int.TryParse(DatText(doc, "/root/Waveform/SamplingPeriod"), out samplingPeriod) && int.TryParse(DatText(doc, "/root/Waveform/SamplingFreq"), out samplingFreq) && samplingFreq > 0)
-				{
-					durationSeconds = samplingPeriod / samplingFreq;
-				}
-				string patientId = DatText(doc, "/root/PatientInfo/PatientID");
-				_patientInfo.Id = "1." + patientId + "." + startTime.ToString("yyyyMMdd") + "." + startTime.ToString("HHmmss");
-				_patientInfo.FirstName = DatText(doc, "/root/PatientInfo/Name");
-				_patientInfo.IsMale = DatText(doc, "/root/PatientInfo/Sex") == "M";
+				int durationSeconds = (meta.SamplingFreq > 0 && meta.SamplingPeriod > 0) ? (meta.SamplingPeriod / meta.SamplingFreq) : 0;
+				_patientInfo.Id = "1." + meta.PatientId + "." + startTime.ToString("yyyyMMdd") + "." + startTime.ToString("HHmmss");
+				_patientInfo.FirstName = meta.PatientName;
+				_patientInfo.IsMale = meta.Sex == "M";
 				int height;
-				if (int.TryParse(DatText(doc, "/root/ExamInfo/Stature"), out height))
+				if (int.TryParse(meta.Stature, out height))
 				{
 					_patientInfo.Height = height;
 				}
 				int weight;
-				if (int.TryParse(DatText(doc, "/root/ExamInfo/Weight"), out weight))
+				if (int.TryParse(meta.Weight, out weight))
 				{
 					_patientInfo.Weight = weight;
 				}
 				int ageYears;
-				string ageUnit = DatText(doc, "/root/ExamInfo/AgeUnit");
-				if (int.TryParse(DatText(doc, "/root/ExamInfo/Age"), out ageYears) && ageYears > 0 && (ageUnit.Length == 0 || ageUnit == "Y"))
+				if (int.TryParse(meta.Age, out ageYears) && ageYears > 0 && (meta.AgeUnit.Length == 0 || meta.AgeUnit == "Y"))
 				{
 					_patientInfo.BirthDate = startTime.AddYears(ageYears * -1);
 				}
 				else
 				{
 					DateTime birthDate;
-					if (DateTime.TryParse(DatText(doc, "/root/PatientInfo/BirthDate"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out birthDate))
+					if (DateTime.TryParse(meta.BirthDate, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out birthDate))
 					{
 						_patientInfo.BirthDate = birthDate;
 					}

@@ -554,6 +554,14 @@ namespace HyperQAnalysis
 		private void reCalcBspFile()
 		{
 			string xmlFile = _currBspFile.Replace("_bsp", ".xml");
+			if (!File.Exists(xmlFile))
+			{
+				string datFile = _currBspFile.Replace("_bsp", ".dat");
+				if (File.Exists(datFile))
+				{
+					xmlFile = datFile;
+				}
+			}
 			string fulFile = StoreTests.GetFulFile(xmlFile);
 			StoreTests.LoadStressTestHistorys(_currBspFile, out var stressTestHistorys);
 			stressTestHistorys.Add(BSPAppSettings.GetCurrHistorySetting(stressTestHistorys[stressTestHistorys.Count - 1].Index + 1));
