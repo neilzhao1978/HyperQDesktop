@@ -60,6 +60,11 @@ CREATE TABLE IF NOT EXISTS seen_file (
     mod_time INTEGER NOT NULL,
     upload_id INTEGER NOT NULL REFERENCES upload(id)
 );
+-- Tracks .dat files copied from the Edan folder into the watch folder so copies are removed after upload.
+CREATE TABLE IF NOT EXISTS copied_edan (
+    path TEXT PRIMARY KEY,
+    sha256 TEXT NOT NULL
+);
 `
 
 // Store persists settings and upload history in SQLite.
@@ -260,6 +265,41 @@ func (s *Store) Seen(ctx context.Context, path string, size int64, modTime time.
 	_, err = s.db.ExecContext(ctx, "UPDATE upload SET status = ?, path = ?, next_attempt_at = ?, message = NULL "+
 		"WHERE id = ? AND status = ?", StatusPending, path, millis(now), uploadID, StatusMissing)
 	return true, err
+}
+
+// UploadStatus returns the recorded status for (fileName, sha256), if any.
+func (s *Store) UploadStatus(ctx context.Context, fileName, sha string) (string, bool, error) {
+	var status string
+	err := s.db.QueryRowContext(ctx, "SELECT status FROM upload WHERE file_name = ? AND sha256 = ?", fileName, sha).Scan(&status)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return status, true, nil
+}
+
+// MarkCopiedEdan records a .dat file copied from the Edan folder into the watch folder
+// so it can be removed after a successful upload.
+func (s *Store) MarkCopiedEdan(ctx context.Context, path, sha string) error {
+	_, err := s.db.ExecContext(ctx, "INSERT INTO copied_edan(path, sha256) VALUES (?, ?) "+
+		"ON CONFLICT(path) DO UPDATE SET sha256 = excluded.sha256", filepath.Clean(path), sha)
+	return err
+}
+
+// IsCopiedEdan reports whether path with sha was copied by the agent from the Edan folder.
+func (s *Store) IsCopiedEdan(ctx context.Context, path, sha string) (bool, error) {
+	var count int
+	err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM copied_edan WHERE path = ? AND sha256 = ?",
+		filepath.Clean(path), sha).Scan(&count)
+	return count > 0, err
+}
+
+// DeleteCopiedEdan removes a copied-file tracking entry after the copy is cleaned up.
+func (s *Store) DeleteCopiedEdan(ctx context.Context, path string) error {
+	_, err := s.db.ExecContext(ctx, "DELETE FROM copied_edan WHERE path = ?", filepath.Clean(path))
+	return err
 }
 
 // Record registers a stable file version. Content already recorded under the same name is not uploaded twice.

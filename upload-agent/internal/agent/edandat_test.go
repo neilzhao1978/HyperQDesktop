@@ -196,7 +196,7 @@ func TestAgentCopiesRenamesAndUploadsEdanDat(t *testing.T) {
 		t.Fatalf("original .dat should remain in edanDir: %v", err)
 	}
 
-	// Pass 3: after another StableFor, the copied .dat in rawDir is zipped and uploaded.
+	// Pass 3: after another StableFor, the copied .dat in rawDir is zipped, uploaded, and removed.
 	now = now.Add(15 * time.Second)
 	ag.Pass(context.Background())
 	if uploadedZipName != "李四-20261225-101530-45岁-男.zip" {
@@ -207,6 +207,131 @@ func TestAgentCopiesRenamesAndUploadsEdanDat(t *testing.T) {
 	}
 	if !bytes.Equal(uploadedInnerBytes, datBytes) {
 		t.Fatalf("uploaded .dat bytes did not match original")
+	}
+	if _, err := os.Stat(copiedPath); !os.IsNotExist(err) {
+		t.Fatalf("copied .dat in rawDir should be removed after successful upload, got err=%v", err)
+	}
+	if _, err := os.Stat(srcPath); err != nil {
+		t.Fatalf("original .dat should still remain in edanDir after upload: %v", err)
+	}
+
+	// Simulate an agent restart: a fresh Agent with the same store must not re-copy the already uploaded file.
+	restarted := New(store, NewClient("1.0.0"), log.New(io.Discard, "", 0), tmpDir)
+	restarted.StableFor = 10 * time.Second
+	restarted.Now = func() time.Time { return now }
+	restarted.Pass(context.Background())
+	now = now.Add(15 * time.Second)
+	restarted.Pass(context.Background())
+	if _, err := os.Stat(copiedPath); !os.IsNotExist(err) {
+		t.Fatalf("already-uploaded Edan .dat should not be re-copied after restart, got err=%v", err)
+	}
+}
+
+func TestAgentKeepsCopiedEdanDatOnFailedUploadAndKeepsDirectDat(t *testing.T) {
+	dir := t.TempDir()
+	rawDir := filepath.Join(dir, "raw")
+	edanDir := filepath.Join(dir, "edan")
+	if err := os.MkdirAll(rawDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(edanDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	copiedBytes := buildTestEdanDat(t, "EDAN:125", [][3]any{
+		{0x0010, 0x0010, "赵六"},
+		{0x0010, 0x0040, "M"},
+		{0x0010, 0x1010, "52"},
+		{0x0008, 0x0020, "20261225120000"},
+	})
+	srcPath := filepath.Join(edanDir, "raw_002.dat")
+	if err := os.WriteFile(srcPath, copiedBytes, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	directBytes := buildTestEdanDat(t, "EDAN:125", [][3]any{
+		{0x0010, 0x0010, "孙七"},
+		{0x0010, 0x0040, "F"},
+		{0x0010, 0x1010, "33"},
+		{0x0008, 0x0020, "20261225120500"},
+	})
+	directPath := filepath.Join(rawDir, "孙七-20261225-120500-33岁-女.dat")
+	if err := os.WriteFile(directPath, directBytes, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	succeed := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if !succeed {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Write([]byte(`{"message":"temporary failure"}`))
+			return
+		}
+		w.WriteHeader(http.StatusAccepted)
+		w.Write([]byte(`{"job":{"id":"job-2","examId":"exam-2","status":"QUEUED"}}`))
+	}))
+	defer server.Close()
+
+	store, err := OpenStore(filepath.Join(dir, "agent.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	now := time.Now()
+	settings := Settings{
+		ServerURL: server.URL,
+		OrgID:     "5d0f6c1e-8f4b-4a57-b1c3-0e2b9f4d7a21",
+		OrgName:   "Test Clinic",
+		Token:     "test-token-12345678",
+		Folder1:   rawDir,
+		Folder5:   edanDir,
+	}
+	if err := store.SaveSettings(context.Background(), settings, now); err != nil {
+		t.Fatal(err)
+	}
+
+	tmpDir := filepath.Join(dir, "tmp")
+	if err := os.MkdirAll(tmpDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ag := New(store, NewClient("1.0.0"), log.New(io.Discard, "", 0), tmpDir)
+	ag.StableFor = 10 * time.Second
+	ag.Now = func() time.Time { return now }
+
+	copiedPath := filepath.Join(rawDir, "赵六-20261225-120000-52岁-男.dat")
+
+	// Observe, copy, and attempt upload while server returns 500.
+	ag.Pass(context.Background())
+	now = now.Add(15 * time.Second)
+	ag.Pass(context.Background())
+	now = now.Add(15 * time.Second)
+	ag.Pass(context.Background())
+
+	if _, err := os.Stat(copiedPath); err != nil {
+		t.Fatalf("copied .dat must remain in rawDir when upload fails: %v", err)
+	}
+	if _, err := os.Stat(directPath); err != nil {
+		t.Fatalf("direct .dat must remain in rawDir: %v", err)
+	}
+
+	// Simulate restart before retry succeeds; copied .dat should still be tracked and removed on success.
+	succeed = true
+	now = now.Add(time.Minute)
+	restarted := New(store, NewClient("1.0.0"), log.New(io.Discard, "", 0), tmpDir)
+	restarted.StableFor = 10 * time.Second
+	restarted.Now = func() time.Time { return now }
+	restarted.Pass(context.Background())
+
+	if _, err := os.Stat(copiedPath); !os.IsNotExist(err) {
+		t.Fatalf("copied .dat should be removed once retry succeeds, got err=%v", err)
+	}
+	if _, err := os.Stat(directPath); err != nil {
+		t.Fatalf("direct .dat placed in rawDir must not be deleted after upload: %v", err)
+	}
+	if _, err := os.Stat(srcPath); err != nil {
+		t.Fatalf("original .dat in edanDir must not be deleted: %v", err)
 	}
 }
 

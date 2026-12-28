@@ -556,6 +556,18 @@ func (a *Agent) considerEdanDat(ctx context.Context, path string, entry fs.DirEn
 		}
 		return "" // Retry on next scan if temporarily unreadable.
 	}
+	status, exists, err := a.Store.UploadStatus(ctx, edan.FileName, sha)
+	if err != nil {
+		a.Log.Printf("check Edan upload %s: %v", edan.FileName, err)
+		return ""
+	}
+	if exists && status == StatusUploaded {
+		a.mu.Lock()
+		current.recorded = true
+		a.observed[path] = current
+		a.mu.Unlock()
+		return ""
+	}
 	targetPath := filepath.Join(targetDir, edan.FileName)
 	if !strings.EqualFold(filepath.Clean(path), filepath.Clean(targetPath)) {
 		if _, statErr := os.Stat(targetPath); statErr == nil {
@@ -573,6 +585,9 @@ func (a *Agent) considerEdanDat(ctx context.Context, path string, entry fs.DirEn
 				}
 				a.Log.Printf("copy Edan .dat %s -> %s: %v", path, targetPath, err)
 				return ""
+			}
+			if err := a.Store.MarkCopiedEdan(ctx, targetPath, sha); err != nil {
+				a.Log.Printf("mark copied Edan .dat %s: %v", targetPath, err)
 			}
 			a.Log.Printf("copied Edan .dat file %s -> %s", path, targetPath)
 		}
@@ -721,9 +736,44 @@ func (a *Agent) uploadOne(ctx context.Context, settings Settings, upload Upload)
 	}
 	if outcome.Status == StatusUploaded {
 		a.Log.Printf("uploaded %s (exam %s)", upload.FileName, outcome.ExamID)
+		if upload.Kind == KindDAT {
+			a.removeCopiedEdan(ctx, upload)
+		}
 	} else if outcome.Status != StatusWaiting {
 		a.Log.Printf("upload of %s: %s: %s", upload.FileName, outcome.Status, outcome.Message)
 	}
+}
+
+func (a *Agent) removeCopiedEdan(ctx context.Context, upload Upload) {
+	copied, err := a.Store.IsCopiedEdan(ctx, upload.Path, upload.SHA256)
+	if err != nil {
+		a.Log.Printf("check copied Edan .dat %s: %v", upload.Path, err)
+		return
+	}
+	if !copied {
+		return
+	}
+	currentSHA, _, err := hashFile(upload.Path)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			_ = a.Store.DeleteCopiedEdan(ctx, upload.Path)
+		} else {
+			a.Log.Printf("verify copied Edan .dat before removal %s: %v", upload.Path, err)
+		}
+		return
+	}
+	if currentSHA != upload.SHA256 {
+		_ = a.Store.DeleteCopiedEdan(ctx, upload.Path)
+		return
+	}
+	if err := os.Remove(upload.Path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		a.Log.Printf("remove copied Edan .dat %s: %v", upload.Path, err)
+		return
+	}
+	if err := a.Store.DeleteCopiedEdan(ctx, upload.Path); err != nil {
+		a.Log.Printf("clear copied Edan .dat record %s: %v", upload.Path, err)
+	}
+	a.Log.Printf("removed copied Edan .dat %s", upload.Path)
 }
 
 func (a *Agent) attempt(ctx context.Context, settings Settings, upload Upload, now time.Time) Outcome {
@@ -769,7 +819,11 @@ func (a *Agent) attempt(ctx context.Context, settings Settings, upload Upload, n
 		return Outcome{Status: StatusRetry, Message: errNoResponse.Error(), CountsAttempt: true,
 			NextAttemptAt: now.Add(retryDelay(upload.Attempts + 1)), Waveforms: strings.Join(waveforms, ", ")}
 	}
-	outcome := classify(response, upload.Attempts+1, now)
+	outcome := classify(upload.Kind, response, upload.Attempts+1, now)
+	if response.HTTPStatus >= 200 && response.HTTPStatus < 300 && outcome.Status != StatusUploaded {
+		a.Log.Printf("upload %s: HTTP %d without confirmation (content-type=%q, body=%q)",
+			upload.FileName, response.HTTPStatus, response.ContentType, response.BodySnippet)
+	}
 	outcome.Waveforms = strings.Join(waveforms, ", ")
 	return outcome
 }

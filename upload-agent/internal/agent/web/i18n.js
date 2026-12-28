@@ -90,7 +90,7 @@ const I18n = (() => {
     folder3: ['CCT 检测 (.xls)', 'CCT 检测 (.xls)'],
     folder4: ['SZY 检测 (.pdf)', 'SZY 检测 (.pdf)'],
     folder5: ['Raw Edan DAT (.dat)', 'Edan 原始 DAT (.dat)'],
-    folder5Hint: ['The Raw Edan data will be renamed and copied to Raw ECG File folder.', 'Edan 原始数据将重命名并复制至原始心电文件目录。'],
+    folder5Hint: ['The Raw Edan data will be renamed, copied to Raw ECG File, and removed from Raw ECG File after upload.', 'Edan 原始数据将重命名并复制至原始心电文件目录，上传成功后自动删除复制的文件。'],
     folder5Subfolders: ['Include subfolders (watches today and previous 6 days for YYYY\\MM\\DD folders)', '包含子文件夹（按 YYYY\\MM\\DD 目录结构时监视当天及前 6 天）'],
     subfolders: ['Include subfolders', '包含子文件夹'],
     folderHint: ['XML, DAT, and PDF files are accepted in Raw ECG File and ECG Result; legacy .xls files are watched in CCT 检测; PDF reports are watched in SZY 检测; raw Edan .dat files in Raw Edan DAT are copied and renamed into Raw ECG File. The Windows service account must be able to read them; mapped drive letters are not available to services, so use local or UNC paths.', '原始心电文件和心电结果目录可存放 XML、DAT 和 PDF；CCT 检测目录监视 .xls 文件并按“经脉图”工作表自动重命名上传；SZY 检测目录监视 .pdf 文件并按首页文本自动重命名上传；Edan 原始 DAT 目录中的 .dat 文件稳定后会自动解析内容、重命名并复制到原始心电文件目录。Windows 服务账户必须有读取权限；服务无法使用映射的网络驱动器盘符，请使用本地路径或 UNC 路径。'],
@@ -112,7 +112,7 @@ const I18n = (() => {
     rulePack: ['Each XML is packed into a ZIP together with any referenced .ful waveform files. Source PDFs are uploaded unchanged.', '每个 XML 会与其引用的 .ful 波形文件一起打包为 ZIP 上传；原始 PDF 则按原文件直接上传。'],
     ruleCct: ['Legacy .xls files in the CCT 检测 folder are parsed from the 经脉图 sheet, renamed to patientName-yyyyMMdd-HHmmss-age岁-gender-CCT.xls, and uploaded to /api/cct.', 'CCT 检测目录中的 .xls 文件稳定 10 秒后，将读取“经脉图”工作表中的患者信息，自动重命名为“姓名-yyyyMMdd-HHmmss-年龄岁-性别-CCT.xls”并上传至 /api/cct。'],
     ruleSzy: ['PDF reports in the SZY 检测 folder are parsed from the first page, renamed to patientName-yyyyMMdd-HHmmss-age岁-gender-SZY.pdf, and uploaded to /api/szy.', 'SZY 检测目录中的 .pdf 文件稳定 10 秒后，将读取首页文本中的患者信息，自动重命名为“姓名-yyyyMMdd-HHmmss-年龄岁-性别-SZY.pdf”并上传至 /api/szy。'],
-    ruleEdanDat: ['Raw Edan .dat files in the Raw Edan DAT folder are parsed for patient/exam metadata, copied into Raw ECG File as patientName-yyyyMMdd-HHmmss-age岁-gender.dat, then zipped and uploaded to /api/jobs.', 'Edan 原始 DAT 目录中的 .dat 文件稳定 10 秒后，将解析其中的患者与检查信息，复制到“原始心电文件”目录并重命名为“姓名-yyyyMMdd-HHmmss-年龄岁-性别.dat”，随后自动打包为 ZIP 上传至 /api/jobs。'],
+    ruleEdanDat: ['Raw Edan .dat files in the Raw Edan DAT folder are parsed for patient/exam metadata, copied into Raw ECG File as patientName-yyyyMMdd-HHmmss-age岁-gender.dat, zipped and uploaded to /api/jobs, and the copied file is then removed from Raw ECG File.', 'Edan 原始 DAT 目录中的 .dat 文件稳定 10 秒后，将解析其中的患者与检查信息，复制到“原始心电文件”目录并重命名为“姓名-yyyyMMdd-HHmmss-年龄岁-性别.dat”，打包为 ZIP 上传至 /api/jobs，上传成功后自动删除复制的 .dat 文件。'],
     ruleDedup: ['Each file version (name + SHA-256) is uploaded once. If the content changes, it is uploaded again as a new version.', '每个文件版本（文件名 + SHA-256）只上传一次；若文件内容发生变化，将作为新版本再次上传。'],
     statesTitle: ['Upload states', '上传状态说明'],
     legendPending: ['Detected and waiting in the local queue to be sent.', '已发现并进入本地上传队列，等待发送。'],
@@ -241,6 +241,8 @@ const I18n = (() => {
     if (errors[message]) return errors[message];
     const waveform = /^Waiting for the referenced waveform file (.+)\.$/.exec(message);
     if (waveform) return `等待引用的波形文件 ${waveform[1]}。`;
+    const unconfirmed = /^The service replied with HTTP (\d+) without upload confirmation\.$/.exec(message);
+    if (unconfirmed) return `服务返回 HTTP ${unconfirmed[1]}，但缺少上传确认信息（可能被代理或防火墙拦截），将自动重试。`;
     const http = /^The service replied with HTTP (\d+)\.$/.exec(message);
     if (http) return `服务返回 HTTP ${http[1]}。`;
     const name = /^Name the (XML|PDF) patientName-yyyyMMdd-HHmmss-age岁-gender\.(xml|pdf) or patientName-yyyyMMdd-HHmmss-gender-age岁\.\2, using 男 or 女\.$/.exec(message);

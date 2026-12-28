@@ -23,7 +23,17 @@ type Client struct {
 func NewClient(version string) *Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.ResponseHeaderTimeout = 5 * time.Minute // The service stores the XML in COS before replying.
-	return &Client{HTTP: &http.Client{Transport: transport}, UserAgent: "HyperQUploadAgent/" + version}
+	return &Client{
+		HTTP: &http.Client{
+			Transport: transport,
+			// Never follow redirects on API calls: a 301/302/303 from a proxy or gateway turns POST into GET
+			// and can land on a 200 OK HTML page that must never be mistaken for an accepted upload.
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
+		UserAgent: "HyperQUploadAgent/" + version,
+	}
 }
 
 // Response holds the identifiers the service returns for an accepted upload.
@@ -34,6 +44,8 @@ type Response struct {
 	PdfID        string
 	ServerStatus string
 	Message      string
+	ContentType  string
+	BodySnippet  string
 }
 
 type serviceReply struct {
@@ -110,8 +122,15 @@ func (c *Client) send(request *http.Request, token string) (Response, error) {
 		return Response{}, err
 	}
 	defer response.Body.Close()
-	data, _ := io.ReadAll(io.LimitReader(response.Body, 1<<20))
-	result := Response{HTTPStatus: response.StatusCode}
+	data, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
+	if err != nil {
+		return Response{}, err
+	}
+	result := Response{
+		HTTPStatus:  response.StatusCode,
+		ContentType: response.Header.Get("Content-Type"),
+		BodySnippet: snippet(data, 200),
+	}
 	var reply serviceReply
 	if json.Unmarshal(data, &reply) == nil {
 		result.Message = reply.Message
@@ -124,18 +143,46 @@ func (c *Client) send(request *http.Request, token string) (Response, error) {
 	return result, nil
 }
 
+func snippet(data []byte, limit int) string {
+	trimmed := strings.Join(strings.Fields(string(data)), " ")
+	if len(trimmed) > limit {
+		return trimmed[:limit] + "..."
+	}
+	return trimmed
+}
+
 func escapeQuotes(value string) string {
 	return strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\r", "", "\n", "").Replace(value)
 }
 
+// confirmed reports whether a 2xx reply carries the identifiers HyperQCloud always returns on acceptance.
+func confirmed(kind string, response Response) bool {
+	if response.ExamID == "" || response.ServerStatus == "" {
+		return false
+	}
+	switch kind {
+	case KindPDF:
+		return response.PdfID != ""
+	case KindXML, KindDAT, KindCCT, KindSZY:
+		return response.JobID != ""
+	default:
+		return false
+	}
+}
+
 // classify turns an HTTP reply into the stored outcome.
-func classify(response Response, attempts int, now time.Time) Outcome {
+func classify(kind string, response Response, attempts int, now time.Time) Outcome {
 	status := response.HTTPStatus
 	outcome := Outcome{HTTPStatus: &status, Message: response.Message, CountsAttempt: true, JobID: response.JobID,
 		ExamID: response.ExamID, PdfID: response.PdfID, ServerStatus: response.ServerStatus}
 	switch {
 	case status >= 200 && status < 300:
-		outcome.Status, outcome.Message = StatusUploaded, ""
+		if confirmed(kind, response) {
+			outcome.Status, outcome.Message = StatusUploaded, ""
+		} else {
+			outcome.Status, outcome.NextAttemptAt = StatusRetry, now.Add(retryDelay(attempts))
+			outcome.Message = fmt.Sprintf("The service replied with HTTP %d without upload confirmation.", status)
+		}
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		// Usually a wrong token or organization; saving new settings makes it due immediately.
 		outcome.Status, outcome.NextAttemptAt = StatusRetry, now.Add(retryDelay(attempts))
@@ -145,7 +192,7 @@ func classify(response Response, attempts int, now time.Time) Outcome {
 	case status == http.StatusBadRequest || status == http.StatusNotFound || status == http.StatusConflict ||
 		status == http.StatusRequestEntityTooLarge || status == http.StatusUnsupportedMediaType:
 		outcome.Status = StatusRejected
-	default: // 429 (queue full), 5xx, and anything unexpected.
+	default: // 3xx redirects, 429 (queue full), 5xx, and anything unexpected.
 		outcome.Status, outcome.NextAttemptAt = StatusRetry, now.Add(retryDelay(attempts))
 	}
 	if outcome.Message == "" && outcome.Status != StatusUploaded {
