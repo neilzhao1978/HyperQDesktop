@@ -280,20 +280,36 @@ func (s *Store) UploadStatus(ctx context.Context, fileName, sha string) (string,
 	return status, true, nil
 }
 
+// CopiedEdan is a .dat file copied from the Edan folder into the watch folder.
+type CopiedEdan struct {
+	Path   string
+	SHA256 string
+}
+
 // MarkCopiedEdan records a .dat file copied from the Edan folder into the watch folder
-// so it can be removed after a successful upload.
+// so it can be pruned after it has been uploaded and aged past the retention window.
 func (s *Store) MarkCopiedEdan(ctx context.Context, path, sha string) error {
 	_, err := s.db.ExecContext(ctx, "INSERT INTO copied_edan(path, sha256) VALUES (?, ?) "+
 		"ON CONFLICT(path) DO UPDATE SET sha256 = excluded.sha256", filepath.Clean(path), sha)
 	return err
 }
 
-// IsCopiedEdan reports whether path with sha was copied by the agent from the Edan folder.
-func (s *Store) IsCopiedEdan(ctx context.Context, path, sha string) (bool, error) {
-	var count int
-	err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM copied_edan WHERE path = ? AND sha256 = ?",
-		filepath.Clean(path), sha).Scan(&count)
-	return count > 0, err
+// ListCopiedEdan returns all tracked Edan .dat copies currently pending cleanup.
+func (s *Store) ListCopiedEdan(ctx context.Context) ([]CopiedEdan, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT path, sha256 FROM copied_edan")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var result []CopiedEdan
+	for rows.Next() {
+		var item CopiedEdan
+		if err := rows.Scan(&item.Path, &item.SHA256); err != nil {
+			return nil, err
+		}
+		result = append(result, item)
+	}
+	return result, rows.Err()
 }
 
 // DeleteCopiedEdan removes a copied-file tracking entry after the copy is cleaned up.

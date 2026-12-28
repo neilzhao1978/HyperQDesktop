@@ -288,6 +288,65 @@ func copyFileAtomic(srcPath, dstPath, wantSHA string) error {
 	return nil
 }
 
+// copyToTemp copies filePath to a temporary file in tempDir, returning the temp file path,
+// its SHA-256 hex digest, its first up to 8 bytes, and total bytes copied.
+// If maxBytes > 0, at most maxBytes+1 bytes are read so callers can detect oversized files.
+// The caller is responsible for removing the returned temp file.
+func copyToTemp(filePath, tempDir, pattern string, maxBytes int64) (string, string, []byte, int64, error) {
+	if tempDir != "" {
+		if err := os.MkdirAll(tempDir, 0o700); err != nil {
+			return "", "", nil, 0, err
+		}
+	}
+	source, err := openSharedRead(filePath)
+	if err != nil {
+		return "", "", nil, 0, err
+	}
+	defer source.Close()
+	tmp, err := os.CreateTemp(tempDir, pattern)
+	if err != nil {
+		return "", "", nil, 0, err
+	}
+	tmpName := tmp.Name()
+	keep := false
+	defer func() {
+		if !keep {
+			os.Remove(tmpName)
+		}
+	}()
+	var r io.Reader = source
+	if maxBytes > 0 {
+		r = io.LimitReader(source, maxBytes+1)
+	}
+	hash := sha256.New()
+	head := make([]byte, 8)
+	n, err := io.ReadFull(r, head)
+	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
+		tmp.Close()
+		return "", "", nil, 0, err
+	}
+	head = head[:n]
+	var written int64
+	if n > 0 {
+		if _, err := tmp.Write(head); err != nil {
+			tmp.Close()
+			return "", "", nil, 0, err
+		}
+		hash.Write(head)
+		written = int64(n)
+	}
+	copied, err := io.Copy(io.MultiWriter(tmp, hash), r)
+	written += copied
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return "", "", nil, 0, err
+	}
+	keep = true
+	return tmpName, hex.EncodeToString(hash.Sum(nil)), head, written, nil
+}
+
 // stagePDF copies the PDF to tempDir, so the bytes sent are exactly the recorded version.
 func stagePDF(pdfPath, wantSHA, tempDir string) (string, error) {
 	return stageFile(pdfPath, wantSHA, tempDir, "upload-*.pdf")

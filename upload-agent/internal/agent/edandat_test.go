@@ -196,7 +196,8 @@ func TestAgentCopiesRenamesAndUploadsEdanDat(t *testing.T) {
 		t.Fatalf("original .dat should remain in edanDir: %v", err)
 	}
 
-	// Pass 3: after another StableFor, the copied .dat in rawDir is zipped, uploaded, and removed.
+	// Pass 3: after another StableFor, the copied .dat in rawDir is zipped and uploaded.
+	// It stays in rawDir for 7 days so it remains available for inspection or re-upload.
 	now = now.Add(15 * time.Second)
 	ag.Pass(context.Background())
 	if uploadedZipName != "李四-20261225-101530-45岁-男.zip" {
@@ -208,11 +209,28 @@ func TestAgentCopiesRenamesAndUploadsEdanDat(t *testing.T) {
 	if !bytes.Equal(uploadedInnerBytes, datBytes) {
 		t.Fatalf("uploaded .dat bytes did not match original")
 	}
-	if _, err := os.Stat(copiedPath); !os.IsNotExist(err) {
-		t.Fatalf("copied .dat in rawDir should be removed after successful upload, got err=%v", err)
+	if _, err := os.Stat(copiedPath); err != nil {
+		t.Fatalf("copied .dat in rawDir should be kept within 7 days after upload: %v", err)
 	}
 	if _, err := os.Stat(srcPath); err != nil {
-		t.Fatalf("original .dat should still remain in edanDir after upload: %v", err)
+		t.Fatalf("original .dat should remain in edanDir after upload: %v", err)
+	}
+
+	// Day 6: still within the 7-day window (today + previous 6 days), so the copy must remain.
+	now = now.AddDate(0, 0, 6)
+	ag.Pass(context.Background())
+	if _, err := os.Stat(copiedPath); err != nil {
+		t.Fatalf("copied .dat in rawDir should still be kept on day 6: %v", err)
+	}
+
+	// Day 7: older than 7-day window; uploaded copied .dat is removed, original stays in edanDir.
+	now = now.AddDate(0, 0, 1)
+	ag.Pass(context.Background())
+	if _, err := os.Stat(copiedPath); !os.IsNotExist(err) {
+		t.Fatalf("copied .dat in rawDir should be removed after 7 days, got err=%v", err)
+	}
+	if _, err := os.Stat(srcPath); err != nil {
+		t.Fatalf("original .dat should still remain in edanDir after pruning: %v", err)
 	}
 
 	// Simulate an agent restart: a fresh Agent with the same store must not re-copy the already uploaded file.
@@ -309,26 +327,30 @@ func TestAgentKeepsCopiedEdanDatOnFailedUploadAndKeepsDirectDat(t *testing.T) {
 	now = now.Add(15 * time.Second)
 	ag.Pass(context.Background())
 
+	// Even after 7 days, an un-uploaded (RETRY) copied .dat must NOT be deleted.
+	now = now.AddDate(0, 0, 7)
+	ag.Scan(context.Background(), settings)
 	if _, err := os.Stat(copiedPath); err != nil {
-		t.Fatalf("copied .dat must remain in rawDir when upload fails: %v", err)
+		t.Fatalf("copied .dat must remain in rawDir when upload has not succeeded: %v", err)
 	}
 	if _, err := os.Stat(directPath); err != nil {
 		t.Fatalf("direct .dat must remain in rawDir: %v", err)
 	}
 
-	// Simulate restart before retry succeeds; copied .dat should still be tracked and removed on success.
+	// Simulate restart and let retry succeed; on the next scan (already >= 7 days old), the uploaded copy is pruned.
 	succeed = true
-	now = now.Add(time.Minute)
+	now = now.Add(time.Hour)
 	restarted := New(store, NewClient("1.0.0"), log.New(io.Discard, "", 0), tmpDir)
 	restarted.StableFor = 10 * time.Second
 	restarted.Now = func() time.Time { return now }
-	restarted.Pass(context.Background())
+	restarted.Pass(context.Background()) // retry succeeds here
+	restarted.Pass(context.Background()) // next scan prunes the >= 7-day-old uploaded copy
 
 	if _, err := os.Stat(copiedPath); !os.IsNotExist(err) {
-		t.Fatalf("copied .dat should be removed once retry succeeds, got err=%v", err)
+		t.Fatalf("copied .dat older than 7 days should be removed once upload succeeds, got err=%v", err)
 	}
 	if _, err := os.Stat(directPath); err != nil {
-		t.Fatalf("direct .dat placed in rawDir must not be deleted after upload: %v", err)
+		t.Fatalf("direct .dat placed in rawDir must not be deleted even after 7 days: %v", err)
 	}
 	if _, err := os.Stat(srcPath); err != nil {
 		t.Fatalf("original .dat in edanDir must not be deleted: %v", err)
@@ -513,18 +535,211 @@ func TestAgentEdanDatWatchesOnlyCurrentAndPreviousSixDays(t *testing.T) {
 		Folder5IncludeSubfolders: true,
 		IncludeSubfolders:        false,
 	}
+	if err := store.SaveSettings(context.Background(), settings, now); err != nil {
+		t.Fatal(err)
+	}
 
 	ag.Scan(context.Background(), settings)
 	now = now.Add(15 * time.Second)
 	ag.Scan(context.Background(), settings)
 
 	if _, err := os.Stat(filepath.Join(rawDir, "今天患者-20261225-090000-40岁-男.dat")); err != nil {
-		t.Fatalf("expected today's .dat to be copied: %v", err)
+		t.Fatalf("expected today's .dat to be auto-copied: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(rawDir, "六天前患者-20261219-090000-40岁-男.dat")); err != nil {
-		t.Fatalf("expected 6-days-ago .dat to be copied: %v", err)
+	sixDaysCopied := filepath.Join(rawDir, "六天前患者-20261219-090000-40岁-男.dat")
+	if _, err := os.Stat(sixDaysCopied); !os.IsNotExist(err) {
+		t.Fatalf("expected 6-days-ago .dat NOT to be auto-copied")
 	}
 	if _, err := os.Stat(filepath.Join(rawDir, "七天前患者-20261218-090000-40岁-男.dat")); !os.IsNotExist(err) {
 		t.Fatalf("expected 7-days-ago .dat folder to be pruned and NOT copied")
+	}
+
+	// The 6-days-ago file must appear in Skipped with CanForceUpload=true; the 7-days-ago file is pruned.
+	state := ag.State()
+	sixDaysSrc := filepath.Join(dateFolder(sixDaysAgo), "b.dat")
+	if len(state.Skipped) != 1 {
+		t.Fatalf("expected 1 skipped file, got %+v", state.Skipped)
+	}
+	if state.Skipped[0].Path != sixDaysSrc || state.Skipped[0].Reason != reasonOld || !state.Skipped[0].CanForceUpload {
+		t.Fatalf("unexpected skipped entry: %+v", state.Skipped[0])
+	}
+
+	// Force-uploading the 6-days-ago file copies it into rawDir, queues it, and removes it from Skipped.
+	if err := ag.ForceUpload(context.Background(), sixDaysSrc); err != nil {
+		t.Fatalf("ForceUpload failed: %v", err)
+	}
+	if _, err := os.Stat(sixDaysCopied); err != nil {
+		t.Fatalf("expected force-uploaded .dat to be copied into rawDir: %v", err)
+	}
+	if got := len(ag.State().Skipped); got != 0 {
+		t.Fatalf("expected 0 skipped files immediately after ForceUpload, got %+v", ag.State().Skipped)
+	}
+	status, exists, err := store.UploadStatus(context.Background(), "六天前患者-20261219-090000-40岁-男.dat", mustHash(t, sixDaysSrc))
+	if err != nil || !exists || status != StatusPending {
+		t.Fatalf("expected forced upload to be PENDING, got exists=%v status=%q err=%v", exists, status, err)
+	}
+
+	// Subsequent scans must not re-list the forced file in Skipped.
+	ag.Scan(context.Background(), settings)
+	if got := len(ag.State().Skipped); got != 0 {
+		t.Fatalf("expected 0 skipped files on rescan after ForceUpload, got %+v", ag.State().Skipped)
+	}
+}
+
+func mustHash(t *testing.T, path string) string {
+	t.Helper()
+	sha, _, err := hashFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sha
+}
+
+func TestEdanDatFolderExcludesXMLAndEmptyExcludesDAT(t *testing.T) {
+	dir := t.TempDir()
+	rawDir := filepath.Join(dir, "raw")
+	edanDir := filepath.Join(dir, "edan")
+	if err := os.MkdirAll(rawDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(edanDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	datBytes := buildTestEdanDat(t, "EDAN:125", [][3]any{
+		{0x0010, 0x0010, "周九"},
+		{0x0010, 0x0040, "M"},
+		{0x0010, 0x1010, "48"},
+		{0x0008, 0x0020, "20261228100000"},
+	})
+	datPath := filepath.Join(rawDir, "周九-20261228-100000-48岁-男.dat")
+	xmlPath := filepath.Join(rawDir, "周九-20261228-100000-48岁-男.xml")
+	pdfPath := filepath.Join(rawDir, "周九-20261228-100000-48岁-男.pdf")
+	if err := os.WriteFile(datPath, datBytes, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(xmlPath, []byte("<restingecg/>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(pdfPath, []byte("%PDF-1.7 report"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var uploaded []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseMultipartForm(10 << 20); err != nil {
+			t.Fatal(err)
+		}
+		file, header, err := r.FormFile("file")
+		if err != nil {
+			t.Fatal(err)
+		}
+		file.Close()
+		uploaded = append(uploaded, r.URL.Path+":"+header.Filename)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusAccepted)
+		if r.URL.Path == "/api/pdfs" {
+			w.Write([]byte(`{"pdf":{"id":"pdf-1","examId":"exam-1","status":"STORED"}}`))
+		} else {
+			w.Write([]byte(`{"job":{"id":"job-1","examId":"exam-1","status":"QUEUED"}}`))
+		}
+	}))
+	defer server.Close()
+
+	// Case 1: Folder5 (Raw Edan DAT) is configured -> upload .dat (and .pdf), ignore .xml.
+	store1, err := OpenStore(filepath.Join(dir, "agent1.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store1.Close()
+
+	now := time.Now()
+	settingsWithDat := Settings{
+		ServerURL: server.URL,
+		OrgID:     "5d0f6c1e-8f4b-4a57-b1c3-0e2b9f4d7a21",
+		Token:     "test-token-12345678",
+		Folder1:   rawDir,
+		Folder5:   edanDir,
+	}
+	if err := store1.SaveSettings(context.Background(), settingsWithDat, now); err != nil {
+		t.Fatal(err)
+	}
+	tmp1 := filepath.Join(dir, "tmp1")
+	if err := os.MkdirAll(tmp1, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ag1 := New(store1, NewClient("1.0.0"), log.New(io.Discard, "", 0), tmp1)
+	ag1.StableFor = 10 * time.Second
+	ag1.Now = func() time.Time { return now }
+
+	ag1.Pass(context.Background())
+	now = now.Add(15 * time.Second)
+	ag1.Pass(context.Background())
+
+	recent1, err := store1.Recent(context.Background(), 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(recent1) != 2 {
+		t.Fatalf("with Folder5 set: expected 2 uploads (.dat + .pdf), got %d: %+v", len(recent1), recent1)
+	}
+	for _, u := range recent1 {
+		if u.Kind == KindXML {
+			t.Fatalf("with Folder5 set: .xml must be ignored, got %+v", u)
+		}
+	}
+	if len(ag1.State().Skipped) != 0 {
+		t.Fatalf("with Folder5 set: ignored .xml must not appear in Skipped, got %+v", ag1.State().Skipped)
+	}
+	if err := ag1.ForceUpload(context.Background(), xmlPath); err != errForceUploadUnsupported {
+		t.Fatalf("with Folder5 set: ForceUpload(.xml) = %v, want %v", err, errForceUploadUnsupported)
+	}
+
+	// Case 2: Folder5 (Raw Edan DAT) is empty -> upload .xml (and .pdf), ignore .dat.
+	store2, err := OpenStore(filepath.Join(dir, "agent2.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store2.Close()
+
+	settingsWithoutDat := Settings{
+		ServerURL: server.URL,
+		OrgID:     "5d0f6c1e-8f4b-4a57-b1c3-0e2b9f4d7a21",
+		Token:     "test-token-12345678",
+		Folder1:   rawDir,
+		Folder5:   "",
+	}
+	if err := store2.SaveSettings(context.Background(), settingsWithoutDat, now); err != nil {
+		t.Fatal(err)
+	}
+	tmp2 := filepath.Join(dir, "tmp2")
+	if err := os.MkdirAll(tmp2, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ag2 := New(store2, NewClient("1.0.0"), log.New(io.Discard, "", 0), tmp2)
+	ag2.StableFor = 10 * time.Second
+	ag2.Now = func() time.Time { return now }
+
+	ag2.Pass(context.Background())
+	now = now.Add(15 * time.Second)
+	ag2.Pass(context.Background())
+
+	recent2, err := store2.Recent(context.Background(), 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(recent2) != 2 {
+		t.Fatalf("with Folder5 empty: expected 2 uploads (.xml + .pdf), got %d: %+v", len(recent2), recent2)
+	}
+	for _, u := range recent2 {
+		if u.Kind == KindDAT {
+			t.Fatalf("with Folder5 empty: .dat must be ignored, got %+v", u)
+		}
+	}
+	if len(ag2.State().Skipped) != 0 {
+		t.Fatalf("with Folder5 empty: ignored .dat must not appear in Skipped, got %+v", ag2.State().Skipped)
+	}
+	if err := ag2.ForceUpload(context.Background(), datPath); err != errForceUploadUnsupported {
+		t.Fatalf("with Folder5 empty: ForceUpload(.dat) = %v, want %v", err, errForceUploadUnsupported)
 	}
 }

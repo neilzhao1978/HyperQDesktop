@@ -70,6 +70,7 @@ func (w *Web) Handler() http.Handler {
 	mux.HandleFunc("GET /api/uploads", w.uploads)
 	mux.HandleFunc("POST /api/uploads/{id}/retry", w.retry)
 	mux.HandleFunc("POST /api/uploads/{id}/reupload", w.reupload)
+	mux.HandleFunc("POST /api/skipped/upload", w.forceUpload)
 	return w.protect(mux)
 }
 
@@ -289,6 +290,56 @@ func (w *Web) reupload(response http.ResponseWriter, request *http.Request) {
 	w.Agent.Log.Printf("re-upload requested for upload %d", id)
 	w.Agent.Wake()
 	writeJSON(response, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (w *Web) forceUpload(response http.ResponseWriter, request *http.Request) {
+	var body struct {
+		Path string `json:"path"`
+	}
+	if err := json.NewDecoder(io.LimitReader(request.Body, 16<<10)).Decode(&body); err != nil || strings.TrimSpace(body.Path) == "" {
+		writeError(response, badRequest("Specify a file path to upload."))
+		return
+	}
+	if err := w.Agent.ForceUpload(request.Context(), body.Path); err != nil {
+		if errors.Is(err, errAlreadyUploaded) {
+			writeJSON(response, http.StatusConflict, map[string]string{"message": err.Error()})
+			return
+		}
+		if isForceUploadUserError(err) {
+			writeError(response, badRequest(err.Error()))
+			return
+		}
+		writeError(response, err)
+		return
+	}
+	writeJSON(response, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func isForceUploadUserError(err error) bool {
+	if errors.Is(err, errForceUploadOutsideWatch) ||
+		errors.Is(err, errForceUploadNotFound) ||
+		errors.Is(err, errForceUploadUnsupported) ||
+		errors.Is(err, errEdanNeedsRawFolder) ||
+		errors.Is(err, errNotEdanDat) ||
+		errors.Is(err, errEdanDatSize) ||
+		errors.Is(err, errMissingEdanDatInfo) ||
+		errors.Is(err, errEdanDatNameConflict) ||
+		errors.Is(err, errNotXLS) ||
+		errors.Is(err, errXLSSize) ||
+		errors.Is(err, errMissingCCTSheet) ||
+		errors.Is(err, errMissingCCTInfo) ||
+		errors.Is(err, errCCTNameConflict) ||
+		errors.Is(err, errSZYSize) ||
+		errors.Is(err, errMissingSZYInfo) ||
+		errors.Is(err, errSZYNameConflict) ||
+		errors.Is(err, errChanged) {
+		return true
+	}
+	switch err.Error() {
+	case reasonEmpty, reasonName, reasonPDFSize, reasonXMLSize, reasonNotPDF, folderMissing:
+		return true
+	}
+	return false
 }
 
 type requestError struct{ message string }

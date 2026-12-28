@@ -4,6 +4,7 @@ const t = I18n.t;
 
 const PAGES = ['overview', 'uploads', 'skipped', 'settings', 'rules'];
 const retrying = new Set();
+const forcing = new Set();
 
 let loaded = false;
 let currentPage = 'overview';
@@ -283,6 +284,30 @@ function renderSkipped(scan) {
       element('div', 'reason-box', I18n.error(file.reason))
     );
     row.append(info);
+    if (file.canForceUpload) {
+      const side = element('div', 'side');
+      const button = element('button', 'secondary', t('forceUpload'));
+      button.type = 'button';
+      button.disabled = forcing.has(file.path);
+      button.addEventListener('click', async () => {
+        forcing.add(file.path);
+        button.disabled = true;
+        try {
+          await api('/api/skipped/upload', { method: 'POST', body: JSON.stringify({ path: file.path }) });
+          $('skipped-status').className = 'hint ok';
+          $('skipped-status').textContent = t('forceUploadQueued');
+          await refresh();
+        } catch (error) {
+          $('skipped-status').className = 'hint error';
+          $('skipped-status').textContent = I18n.error(error.message);
+        } finally {
+          forcing.delete(file.path);
+          button.disabled = false;
+        }
+      });
+      side.append(button);
+      row.append(side);
+    }
     return row;
   });
 

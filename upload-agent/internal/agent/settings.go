@@ -109,6 +109,22 @@ func (s Settings) EdanDatFolder() string {
 	return s.Folder5
 }
 
+// AcceptsStandardExt reports whether a file extension in the standard ECG folders (Folder1/Folder2)
+// should be watched and uploaded: PDF is always accepted; when Raw Edan DAT (Folder5) is configured,
+// only .dat raw ECG files are accepted (.xml is ignored); when Folder5 is empty, only .xml is accepted (.dat is ignored).
+func (s Settings) AcceptsStandardExt(ext string) bool {
+	switch strings.ToLower(ext) {
+	case ".pdf":
+		return true
+	case ".dat":
+		return s.EdanDatFolder() != ""
+	case ".xml":
+		return s.EdanDatFolder() == ""
+	default:
+		return false
+	}
+}
+
 func cleanFolder(folder string) string {
 	folder = strings.Trim(strings.TrimSpace(folder), `"`)
 	if folder == "" {

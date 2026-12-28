@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -178,3 +180,68 @@ func TestConnectionCheckConfirmsTokenAndOrganization(t *testing.T) {
 }
 
 func jsonPath(path string) string { return strings.ReplaceAll(path, `\`, `\\`) }
+
+func TestForceUploadEndpoint(t *testing.T) {
+	h := newHarness(t)
+	edanDir := t.TempDir()
+	yesterday := localDate(h.agent.Now()).AddDate(0, 0, -1)
+	oldFolder := filepath.Join(edanDir, yesterday.Format("2006"), yesterday.Format("01"), yesterday.Format("02"))
+	if err := os.MkdirAll(oldFolder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	datBytes := buildTestEdanDat(t, "EDAN:125", [][3]any{
+		{0x0010, 0x0010, "陈八"},
+		{0x0010, 0x0040, "M"},
+		{0x0010, 0x1010, "55"},
+		{0x0008, 0x0020, "20261224093000"},
+	})
+	oldPath := filepath.Join(oldFolder, "old_001.dat")
+	if err := os.WriteFile(oldPath, datBytes, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	settings, _ := h.agent.Store.Settings(t.Context())
+	settings.Folder5 = edanDir
+	settings.Folder5IncludeSubfolders = true
+	if err := h.agent.Store.SaveSettings(t.Context(), settings, h.agent.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	// Scan lists the previous-day Edan .dat in Skipped with CanForceUpload=true.
+	h.agent.Scan(t.Context(), settings)
+	statusResp := h.web("GET", "/api/status", "localhost:9001", "", "", "")
+	if statusResp.Code != http.StatusOK {
+		t.Fatalf("status: %d %s", statusResp.Code, statusResp.Body)
+	}
+	st := decode[statusView](t, statusResp)
+	if len(st.Scan.Skipped) != 1 || st.Scan.Skipped[0].Path != oldPath || !st.Scan.Skipped[0].CanForceUpload {
+		t.Fatalf("unexpected skipped list: %+v", st.Scan.Skipped)
+	}
+
+	// Reject paths outside configured watch folders.
+	outside := filepath.Join(t.TempDir(), "outside.dat")
+	badReq, _ := json.Marshal(map[string]string{"path": outside})
+	badResp := h.web("POST", "/api/skipped/upload", "localhost:9001", "application/json", "http://localhost:9001", string(badReq))
+	if badResp.Code != http.StatusBadRequest {
+		t.Fatalf("outside path: got %d %s", badResp.Code, badResp.Body)
+	}
+
+	// Force upload the skipped Edan .dat via API.
+	okReq, _ := json.Marshal(map[string]string{"path": oldPath})
+	okResp := h.web("POST", "/api/skipped/upload", "localhost:9001", "application/json", "http://localhost:9001", string(okReq))
+	if okResp.Code != http.StatusOK {
+		t.Fatalf("force upload: %d %s", okResp.Code, okResp.Body)
+	}
+
+	// Pass uploads the force-queued file.
+	h.pass(time.Second)
+	if got := len(h.service.received()); got != 1 {
+		t.Fatalf("expected 1 uploaded file after force upload, got %d", got)
+	}
+
+	// Force-uploading the same already-uploaded file returns 409 Conflict.
+	dupResp := h.web("POST", "/api/skipped/upload", "localhost:9001", "application/json", "http://localhost:9001", string(okReq))
+	if dupResp.Code != http.StatusConflict {
+		t.Fatalf("duplicate force upload: got %d %s", dupResp.Code, dupResp.Body)
+	}
+}
