@@ -222,6 +222,11 @@ func (s *Store) Retry(id int64) (bool, error) {
 	return n > 0, nil
 }
 
+func (s *Store) Delete(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM analyses_v2 WHERE id = ?`, id)
+	return err
+}
+
 // RetryNoLicense requeues no_license items when license tests become available.
 func (s *Store) RetryNoLicense(kind TestKind) error {
 	now := time.Now().UTC().Format(time.RFC3339)

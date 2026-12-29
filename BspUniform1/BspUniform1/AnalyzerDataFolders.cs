@@ -111,9 +111,13 @@ namespace BspUniform1
             string val = cfg.AppSettings.Settings[EnableEnsDbKey]?.Value;
             if (string.IsNullOrWhiteSpace(val))
             {
-                return false;
+                return true;
             }
             string trimmed = val.Trim();
+            if (trimmed == "0" || string.Equals(trimmed, "false", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
             return trimmed == "1" || string.Equals(trimmed, "true", StringComparison.OrdinalIgnoreCase);
         }
 

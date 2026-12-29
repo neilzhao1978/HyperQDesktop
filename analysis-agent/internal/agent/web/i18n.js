@@ -61,7 +61,7 @@ const I18n = (() => {
     analyses: ['Latest 20 analyses', '最近 20 条分析记录'],
     refresh: ['Refresh', '刷新'],
     skipped: ['Files waiting or skipped', '等待或跳过的文件'],
-    skippedHint: ['New XML files in the watched folders that are waiting for companion waveform files or could not be queued (pre-existing files and recordings that already have a _bsp file are omitted).', '监视目录中正在等待配套波形文件或无法加入队列的新增 XML 文件（启动前已存在的文件及已有 _bsp 分析结果的记录不在此列出）。'],
+    skippedHint: ['New XML/DAT files in the watched folders that are waiting for companion waveform files or could not be queued (pre-existing files and recordings that already have a _bsp file are omitted).', '监视目录中正在等待配套波形文件或无法加入队列的新增 XML/DAT 文件（启动前已存在的文件及已有 _bsp 分析结果的记录不在此列出）。'],
     noAnalyses: ['No recordings processed yet.', '尚无自动分析记录。'],
     noSkipped: ['None.', '无。'],
     statesucceeded: ['Completed', '已完成'],

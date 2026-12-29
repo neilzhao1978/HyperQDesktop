@@ -127,7 +127,7 @@ namespace HyperQAnalysisRest.Ens
 
 		public static EnsDbReader Instance => _instance;
 
-		/// <summary>True when ENS_DB_ENABLED is explicitly enabled (1 / true) in bsp.properties.</summary>
+		/// <summary>True when ENS_DB_ENABLED is enabled (default: 1 / true) in bsp.properties.</summary>
 		public bool IsDbEnabled => _dbEnabled;
 
 		/// <summary>True once a connection has succeeded at least once.</summary>
@@ -149,11 +149,11 @@ namespace HyperQAnalysisRest.Ens
 		private EnsDbReader()
 		{
 			string propertiesFile = GetPropertiesFile();
-			_dbEnabled = ParseBoolProperty(ReadProperty(propertiesFile, ENABLED_KEY), defaultValue: false);
+			_dbEnabled = ParseBoolProperty(ReadProperty(propertiesFile, ENABLED_KEY), defaultValue: true);
 			string connectionString = ReadProperty(propertiesFile, CONNECTION_KEY) ?? string.Empty;
 			if (!_dbEnabled)
 			{
-				_log.Info("Local ENS database connection is disabled (" + ENABLED_KEY + "=0 by default in " + propertiesFile + ")");
+				_log.Info("Local ENS database connection is disabled (" + ENABLED_KEY + "=0 in " + propertiesFile + ")");
 				connectionString = string.Empty;
 			}
 			else if (connectionString.Length == 0)

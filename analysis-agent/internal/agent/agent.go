@@ -19,10 +19,11 @@ import (
 )
 
 const (
-	defaultScanInterval = 5 * time.Second
-	defaultStableAfter  = 10 * time.Second
-	maxXMLBytes         = 512 * 1024 * 1024
-	maxLockRetries      = 8
+	defaultScanInterval  = 5 * time.Second
+	defaultStableAfter   = 10 * time.Second
+	defaultXMLWaitForDat = 10 * time.Second
+	maxXMLBytes          = 512 * 1024 * 1024
+	maxLockRetries       = 8
 )
 
 type SkippedFile struct {
@@ -48,6 +49,7 @@ type Config struct {
 	Logger          *log.Logger
 	ScanInterval    time.Duration
 	StableAfter     time.Duration
+	XMLWaitForDat   time.Duration
 	Now             func() time.Time
 	NotifyStampPath string
 	NotifyFunc      func(title, message string) bool
@@ -71,6 +73,7 @@ type Agent struct {
 	log             *log.Logger
 	scanInterval    time.Duration
 	stableAfter     time.Duration
+	xmlWaitForDat   time.Duration
 	now             func() time.Time
 	notifyStampPath string
 	notifyFunc      func(title, message string) bool
@@ -107,6 +110,14 @@ func New(cfg Config) (*Agent, error) {
 	if stableAfter <= 0 {
 		stableAfter = defaultStableAfter
 	}
+	xmlWaitForDat := cfg.XMLWaitForDat
+	if xmlWaitForDat <= 0 {
+		if cfg.StableAfter > 0 {
+			xmlWaitForDat = cfg.StableAfter
+		} else {
+			xmlWaitForDat = defaultXMLWaitForDat
+		}
+	}
 	nowFn := cfg.Now
 	if nowFn == nil {
 		nowFn = time.Now
@@ -137,6 +148,7 @@ func New(cfg Config) (*Agent, error) {
 		log:              logger,
 		scanInterval:     scanInterval,
 		stableAfter:      stableAfter,
+		xmlWaitForDat:    xmlWaitForDat,
 		now:              nowFn,
 		notifyStampPath:  stampPath,
 		notifyFunc:       notifyFn,
@@ -384,10 +396,11 @@ func (a *Agent) ensureFolderBaselined(ctx context.Context, folderPath, reportOut
 			return nil
 		}
 		name := d.Name()
-		if !strings.EqualFold(filepath.Ext(name), ".xml") {
+		ext := strings.ToLower(filepath.Ext(name))
+		if ext != ".xml" && ext != ".dat" {
 			return nil
 		}
-		if strings.HasSuffix(strings.ToLower(name), "_vis.xml") {
+		if ext == ".xml" && strings.HasSuffix(strings.ToLower(name), "_vis.xml") {
 			return nil
 		}
 		info, err := d.Info()
@@ -416,7 +429,7 @@ func (a *Agent) ensureFolderBaselined(ctx context.Context, folderPath, reportOut
 	}
 	a.mu.Unlock()
 
-	a.log.Printf("baselined %d existing XML file(s) in %s (only new files will be analyzed)", len(files), folderPath)
+	a.log.Printf("baselined %d existing recording file(s) in %s (only new files will be analyzed)", len(files), folderPath)
 	return true, nil
 }
 
@@ -446,22 +459,33 @@ func (a *Agent) walkFolder(ctx context.Context, target folderTarget, cfg BspConf
 			return nil
 		}
 		name := d.Name()
-		if !strings.EqualFold(filepath.Ext(name), ".xml") {
+		ext := strings.ToLower(filepath.Ext(name))
+		if ext != ".xml" && ext != ".dat" {
 			return nil
 		}
 		lower := strings.ToLower(name)
-		if strings.HasSuffix(lower, "_vis.xml") {
-			return nil
-		}
-		if strings.HasPrefix(lower, "new_") && fileExists(filepath.Join(filepath.Dir(path), name[4:])) {
-			return nil
+		if ext == ".xml" {
+			if strings.HasSuffix(lower, "_vis.xml") {
+				return nil
+			}
+			if strings.HasPrefix(lower, "new_") && fileExists(filepath.Join(filepath.Dir(path), name[4:])) {
+				return nil
+			}
+			// DAT file first: if a same-name .dat recording exists (arrived earlier or within the 10s wait),
+			// cancel/ignore the XML file and let the .dat file be analyzed instead.
+			if datPath, ok := hasPriorityDat(path); ok {
+				if a.wasObserved(path) {
+					a.log.Printf("cancelling pending XML %s in favor of %s", path, datPath)
+				}
+				return nil
+			}
 		}
 
 		info, err := d.Info()
 		if err != nil {
 			return nil
 		}
-		// Skip raw XML files that already existed on disk before the agent began watching this folder.
+		// Skip raw recording files that already existed on disk before the agent began watching this folder.
 		if a.isBaselined(path, info.Size(), info.ModTime()) {
 			return nil
 		}
@@ -479,11 +503,11 @@ func (a *Agent) walkFolder(ctx context.Context, target folderTarget, cfg BspConf
 		}
 
 		seen[path] = struct{}{}
-		if !a.isStable(path, info.Size(), info.ModTime(), now) {
+		if !a.isReadyToQueue(path, ext, info.Size(), info.ModTime(), now) {
 			return nil
 		}
 
-		outcome, kind, companionPath, reason := ClassifyXMLWithCompanion(path)
+		outcome, kind, companionPath, reason := ClassifyRecording(path)
 		switch outcome {
 		case ClassifyNotRecording:
 			return nil
@@ -509,9 +533,15 @@ func (a *Agent) walkFolder(ctx context.Context, target folderTarget, cfg BspConf
 			return nil
 		}
 
-		// Re-check in case <name>_bsp was created while classifying.
+		// Re-check in case <name>_bsp or a same-name .dat arrived while classifying.
 		if fileExists(expectedBspPath(path)) {
 			return nil
+		}
+		if ext == ".xml" {
+			if datPath, ok := hasPriorityDat(path); ok {
+				a.log.Printf("cancelling pending XML %s in favor of %s", path, datPath)
+				return nil
+			}
 		}
 
 		hash, err := hashFile(path)
@@ -532,6 +562,48 @@ func (a *Agent) walkFolder(ctx context.Context, target folderTarget, cfg BspConf
 	if walkErr != nil && !errors.Is(walkErr, context.Canceled) {
 		state.Errors = append(state.Errors, fmt.Sprintf("Cannot scan %s: %v", target.path, walkErr))
 	}
+}
+
+func (a *Agent) wasObserved(path string) bool {
+	a.mu.RLock()
+	_, ok := a.observed[path]
+	a.mu.RUnlock()
+	return ok
+}
+
+func (a *Agent) isReadyToQueue(path, ext string, size int64, modTime, now time.Time) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	obs, ok := a.observed[path]
+	if !ok {
+		a.observed[path] = observedFile{
+			size:      size,
+			modTime:   modTime,
+			firstSeen: now,
+			stableAt:  now,
+		}
+		if ext == ".xml" && a.xmlWaitForDat > 0 {
+			return false
+		}
+		return a.stableAfter == 0
+	}
+	if obs.size != size || !obs.modTime.Equal(modTime) {
+		obs.size = size
+		obs.modTime = modTime
+		obs.stableAt = now
+		a.observed[path] = obs
+		if ext == ".xml" && now.Sub(obs.firstSeen) < a.xmlWaitForDat {
+			return false
+		}
+		return a.stableAfter == 0
+	}
+	if now.Sub(obs.stableAt) < a.stableAfter {
+		return false
+	}
+	if ext == ".xml" && now.Sub(obs.firstSeen) < a.xmlWaitForDat {
+		return false
+	}
+	return true
 }
 
 func (a *Agent) isStable(path string, size int64, modTime, now time.Time) bool {
@@ -555,7 +627,15 @@ func (a *Agent) processRecord(ctx context.Context, cfg BspConfig, rec *AnalysisR
 		_ = a.store.MarkFailed(rec.ID, StateFailed, rec.TestType, rec.BspPath, "Recording file not found: "+rec.SourcePath)
 		return
 	}
-	outcome, kind, companionPath, reason := ClassifyXMLWithCompanion(rec.SourcePath)
+	if strings.EqualFold(filepath.Ext(rec.SourcePath), ".xml") {
+		if datPath, ok := hasPriorityDat(rec.SourcePath); ok {
+			a.log.Printf("cancelling queued XML %s in favor of %s", rec.SourcePath, datPath)
+			_ = a.store.Delete(rec.ID)
+			a.TriggerScan()
+			return
+		}
+	}
+	outcome, kind, companionPath, reason := ClassifyRecording(rec.SourcePath)
 	if outcome == ClassifyWaitingCompanion || outcome == ClassifyReadError {
 		if rec.Attempts < maxLockRetries {
 			delay := lockRetryDelay(rec.Attempts)
@@ -567,7 +647,7 @@ func (a *Agent) processRecord(ctx context.Context, cfg BspConfig, rec *AnalysisR
 		return
 	}
 	if outcome != ClassifyReady {
-		_ = a.store.MarkFailed(rec.ID, StateFailed, rec.TestType, rec.BspPath, "Not a valid ECG recording XML.")
+		_ = a.store.MarkFailed(rec.ID, StateFailed, rec.TestType, rec.BspPath, "Not a valid ECG recording file.")
 		return
 	}
 

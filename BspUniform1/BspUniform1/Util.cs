@@ -375,9 +375,10 @@ namespace BspUniform1
             return false;
         }
 
-        // Whether a file in the data folder is an ECG recording: a full-size HL7/FDA XML,
-        // an Edan <root> XML beside its encrypted .dat, a standalone Edan .dat (with no companion
-        // <root> XML beside it, to avoid listing the same recording twice), or a Schiller XML beside its .ful.
+        // Whether a file in the data folder is an ECG recording: a valid Edan .dat,
+        // a full-size HL7/FDA XML, or a Schiller XML beside its .ful.
+        // When both <name>.dat and <name>.xml exist in the same folder, .dat takes priority
+        // so only the .dat file is listed.
         public static bool IsEcgXmlFile(FileInfo file)
         {
             if (file == null)
@@ -386,16 +387,7 @@ namespace BspUniform1
             }
             if (file.Extension.Equals(".dat", StringComparison.OrdinalIgnoreCase))
             {
-                if (!DAQInterface.Edan.EdanDatFile.IsValidDatFile(file.FullName))
-                {
-                    return false;
-                }
-                string companionXml = Path.ChangeExtension(file.FullName, ".xml");
-                if (File.Exists(companionXml) && IsEdanDatRecording(companionXml))
-                {
-                    return false;
-                }
-                return true;
+                return DAQInterface.Edan.EdanDatFile.IsValidDatFile(file.FullName);
             }
             if (!file.Extension.Equals(".xml", StringComparison.OrdinalIgnoreCase))
             {
@@ -405,11 +397,12 @@ namespace BspUniform1
             {
                 return false;
             }
-            if (file.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE)
+            string siblingDat = Path.ChangeExtension(file.FullName, ".dat");
+            if (File.Exists(siblingDat) && DAQInterface.Edan.EdanDatFile.IsValidDatFile(siblingDat))
             {
-                return true;
+                return false;
             }
-            if (IsEdanDatRecording(file.FullName))
+            if (file.Length > THRESHOLD_OF_REST_ECG_FILE_SIZE)
             {
                 return true;
             }

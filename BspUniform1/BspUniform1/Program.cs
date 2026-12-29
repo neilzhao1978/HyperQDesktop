@@ -37,9 +37,13 @@ namespace BspUniform1
             string val = cfg.AppSettings.Settings["EnableEnsDb"]?.Value;
             if (string.IsNullOrWhiteSpace(val))
             {
-                return false;
+                return true;
             }
             string trimmed = val.Trim();
+            if (trimmed == "0" || trimmed.Equals("false", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
             return trimmed == "1" || trimmed.Equals("true", StringComparison.OrdinalIgnoreCase);
         }
 

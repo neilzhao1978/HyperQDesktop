@@ -2,6 +2,9 @@ package agent
 
 import (
 	"bytes"
+	"crypto/aes"
+	"encoding/binary"
+	"encoding/hex"
 	"encoding/xml"
 	"errors"
 	"io"
@@ -12,6 +15,14 @@ import (
 
 	"golang.org/x/text/encoding/simplifiedchinese"
 )
+
+const (
+	edanDatHeaderSize       = 8
+	edanDatAESBlock         = 16
+	edanDatMaxMetaRecordLen = 4096
+)
+
+var edanDatAESKey, _ = hex.DecodeString("883d5ed619385efa9e4d068f952b409a977910f3cf81aa64844351001d342f7a")
 
 type TestKind string
 
@@ -197,6 +208,149 @@ func findSiblingExt(xmlPath, targetExt string) string {
 		}
 	}
 	return ""
+}
+
+// ClassifyRecording classifies either an Edan .dat file or an ECG .xml file.
+func ClassifyRecording(path string) (ClassifyOutcome, TestKind, string, string) {
+	if strings.EqualFold(filepath.Ext(path), ".dat") {
+		out, kind, reason := ClassifyDat(path)
+		return out, kind, "", reason
+	}
+	return ClassifyXMLWithCompanion(path)
+}
+
+// ClassifyDat checks whether datPath is a valid encrypted Edan SE-1515 .dat recording
+// and classifies it as Stress or Rest from tag (003B,0012).
+func ClassifyDat(datPath string) (ClassifyOutcome, TestKind, string) {
+	f, err := openSharedRead(datPath)
+	if err != nil {
+		return ClassifyReadError, "", "Cannot open .dat file: " + err.Error()
+	}
+	defer f.Close()
+
+	info, err := f.Stat()
+	if err != nil {
+		return ClassifyReadError, "", "Cannot stat .dat file: " + err.Error()
+	}
+	totalSize := info.Size()
+	if totalSize == 0 {
+		return ClassifyReadError, "", "Edan .dat file is empty or still being written"
+	}
+
+	block, err := aes.NewCipher(edanDatAESKey)
+	if err != nil {
+		return ClassifyReadError, "", "Cannot initialize .dat cipher: " + err.Error()
+	}
+
+	var header [edanDatHeaderSize]byte
+	var pos int64
+	index := 0
+	kind := KindRest
+
+	for pos < totalSize {
+		if totalSize-pos < edanDatHeaderSize {
+			if index < 2 {
+				return ClassifyNotRecording, "", ""
+			}
+			return ClassifyReadError, "", "Edan .dat file is still being written"
+		}
+		if _, err := io.ReadFull(f, header[:]); err != nil {
+			return ClassifyReadError, "", "Cannot read .dat file: " + err.Error()
+		}
+		pos += edanDatHeaderSize
+		group := binary.LittleEndian.Uint16(header[0:2])
+		element := binary.LittleEndian.Uint16(header[2:4])
+		length := int64(binary.LittleEndian.Uint32(header[4:8]))
+		if length < 0 || length > totalSize-pos {
+			if index < 2 {
+				return ClassifyNotRecording, "", ""
+			}
+			return ClassifyReadError, "", "Edan .dat file is still being written"
+		}
+
+		if index < 2 {
+			payload := make([]byte, length)
+			if _, err := io.ReadFull(f, payload); err != nil {
+				return ClassifyReadError, "", "Cannot read .dat file: " + err.Error()
+			}
+			pos += length
+			if index == 0 {
+				if group != 0x003B || element != 0x2001 || (string(payload) != "EDAN:125" && string(payload) != "EDAN:128") {
+					return ClassifyNotRecording, "", ""
+				}
+			} else {
+				if group != 0x003B || element != 0x2003 || string(payload) != "KEP:101" {
+					return ClassifyNotRecording, "", ""
+				}
+			}
+		} else if group == 0x003B && element == 0x0012 && length <= edanDatMaxMetaRecordLen {
+			payload := make([]byte, length)
+			if _, err := io.ReadFull(f, payload); err != nil {
+				return ClassifyReadError, "", "Cannot read .dat file: " + err.Error()
+			}
+			pos += length
+			plain, ok := decryptEdanDatPayload(block, payload)
+			if !ok {
+				return ClassifyReadError, "", "Edan .dat file is still being written"
+			}
+			if strings.EqualFold(strings.TrimSpace(string(plain)), "STRESS") {
+				kind = KindStress
+			}
+		} else {
+			if _, err := f.Seek(length, io.SeekCurrent); err != nil {
+				return ClassifyReadError, "", "Cannot seek .dat file: " + err.Error()
+			}
+			pos += length
+		}
+		index++
+	}
+
+	if index < 2 {
+		return ClassifyNotRecording, "", ""
+	}
+	return ClassifyReady, kind, ""
+}
+
+func decryptEdanDatPayload(block interface{ Decrypt(dst, src []byte) }, payload []byte) ([]byte, bool) {
+	if len(payload) == 0 || len(payload)%edanDatAESBlock != 0 {
+		return nil, false
+	}
+	plain := make([]byte, len(payload))
+	for off := 0; off < len(payload); off += edanDatAESBlock {
+		block.Decrypt(plain[off:off+edanDatAESBlock], payload[off:off+edanDatAESBlock])
+	}
+	size := int(binary.LittleEndian.Uint32(plain[0:4]))
+	padLen := len(plain) - 4 - size
+	if size < 0 || padLen < 0 || padLen >= edanDatAESBlock {
+		return nil, false
+	}
+	for _, b := range plain[4+size:] {
+		if b != 0 {
+			return nil, false
+		}
+	}
+	return plain[4 : 4+size], true
+}
+
+// hasPriorityDat reports whether a same-stem .dat file exists beside xmlPath that should
+// take priority over xmlPath (either a valid Edan .dat or a .dat currently being written).
+func hasPriorityDat(xmlPath string) (string, bool) {
+	datPath := findSiblingExt(xmlPath, ".dat")
+	if datPath == "" {
+		return "", false
+	}
+	info, err := os.Stat(datPath)
+	if err != nil || !info.Mode().IsRegular() {
+		return "", false
+	}
+	if info.Size() == 0 {
+		return datPath, true
+	}
+	out, _, _ := ClassifyDat(datPath)
+	if out == ClassifyNotRecording {
+		return "", false
+	}
+	return datPath, true
 }
 
 func companionReadable(path, ext string) (bool, string) {

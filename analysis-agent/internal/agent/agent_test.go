@@ -3,6 +3,8 @@ package agent
 import (
 	"bytes"
 	"context"
+	"crypto/aes"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -16,15 +18,17 @@ import (
 )
 
 type fakeCLIRunner struct {
-	noLicense    bool
-	analysisErr  error
-	reportErr    error
-	analysisRuns int
-	reportRuns   int
+	noLicense     bool
+	analysisErr   error
+	reportErr     error
+	analysisRuns  int
+	reportRuns    int
+	analyzedPaths []string
 }
 
-func (f *fakeCLIRunner) RunAnalysis(_ context.Context, _ BspConfig, _ TestKind, _ string, bspPath, _ string, _ bool) (string, error) {
+func (f *fakeCLIRunner) RunAnalysis(_ context.Context, _ BspConfig, _ TestKind, sourcePath string, bspPath, _ string, _ bool) (string, error) {
 	f.analysisRuns++
+	f.analyzedPaths = append(f.analyzedPaths, sourcePath)
 	if f.noLicense {
 		return "", ErrNoLicense
 	}
@@ -532,5 +536,265 @@ func TestSaveExcelOptionControlledByBspConfig(t *testing.T) {
 	}
 	if items[0].XlsxPath != wantXlsx {
 		t.Fatalf("expected XlsxPath=%q, got %q", wantXlsx, items[0].XlsxPath)
+	}
+}
+
+func buildTestEdanDat(t *testing.T, mode string) []byte {
+	t.Helper()
+	block, err := aes.NewCipher(edanDatAESKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	writeRaw := func(group, element uint16, payload []byte) {
+		var hdr [8]byte
+		binary.LittleEndian.PutUint16(hdr[0:2], group)
+		binary.LittleEndian.PutUint16(hdr[2:4], element)
+		binary.LittleEndian.PutUint32(hdr[4:8], uint32(len(payload)))
+		out.Write(hdr[:])
+		out.Write(payload)
+	}
+	writeRaw(0x003B, 0x2001, []byte("EDAN:128"))
+	writeRaw(0x003B, 0x2003, []byte("KEP:101"))
+	if mode != "" {
+		raw := []byte(mode)
+		paddedLen := ((4 + len(raw) + 15) / 16) * 16
+		plain := make([]byte, paddedLen)
+		binary.LittleEndian.PutUint32(plain[0:4], uint32(len(raw)))
+		copy(plain[4:], raw)
+		enc := make([]byte, paddedLen)
+		for off := 0; off < paddedLen; off += 16 {
+			block.Encrypt(enc[off:off+16], plain[off:off+16])
+		}
+		writeRaw(0x003B, 0x0012, enc)
+	}
+	return out.Bytes()
+}
+
+func TestDatFirst_XmlWaits10sAndSwitchesToDat(t *testing.T) {
+	cfgPath, watchDir, reportDir := writeTestSuiteLayout(t)
+	dataDir := t.TempDir()
+	store, err := OpenStore(dataDir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer store.Close()
+
+	runner := &fakeCLIRunner{}
+	restCount, stressCount := 10, 10
+	now := time.Now()
+	ag, err := New(Config{
+		Store:           store,
+		BspConfigPath:   cfgPath,
+		License:         license.NewMemory(&restCount, &stressCount),
+		Runner:          runner,
+		StableAfter:     2 * time.Second,
+		XMLWaitForDat:   10 * time.Second,
+		Now:             func() time.Time { return now },
+		NotifyStampPath: filepath.Join(dataDir, "notify_date.txt"),
+		NotifyFunc:      func(string, string) bool { return false },
+	})
+	if err != nil {
+		t.Fatalf("new agent: %v", err)
+	}
+
+	// T=0: un-analyzed XML arrives.
+	xmlPath := filepath.Join(watchDir, "patient_a.xml")
+	if err := os.WriteFile(xmlPath, []byte(`<?xml version="1.0"?><AnnotatedECG><exerciseTime value="120 480"/></AnnotatedECG>`), 0o644); err != nil {
+		t.Fatalf("write xml: %v", err)
+	}
+	ag.Step(context.Background())
+
+	// T=5s: past StableAfter (2s), but still within 10s XML wait -> must NOT analyze XML yet.
+	now = now.Add(5 * time.Second)
+	ag.Step(context.Background())
+	if runner.analysisRuns != 0 {
+		t.Fatalf("expected 0 analysis runs during 10s XML wait, got %d", runner.analysisRuns)
+	}
+
+	// T=6s: same-name .dat arrives within the 10s window -> XML must be cancelled, switch to .dat.
+	now = now.Add(time.Second)
+	datPath := filepath.Join(watchDir, "patient_a.dat")
+	if err := os.WriteFile(datPath, buildTestEdanDat(t, "STRESS"), 0o644); err != nil {
+		t.Fatalf("write dat: %v", err)
+	}
+	ag.Step(context.Background())
+	if runner.analysisRuns != 0 {
+		t.Fatalf("expected .dat to wait for StableAfter before running, got %d", runner.analysisRuns)
+	}
+
+	// T=9s: .dat is now stable (>2s), analyze .dat (and never analyze XML).
+	now = now.Add(3 * time.Second)
+	ag.Step(context.Background())
+
+	// T=15s: even after 10s XML window has long passed, XML must not be analyzed.
+	now = now.Add(6 * time.Second)
+	ag.Step(context.Background())
+
+	if runner.analysisRuns != 1 || len(runner.analyzedPaths) != 1 || runner.analyzedPaths[0] != datPath {
+		t.Fatalf("expected only .dat to be analyzed (%q), got runs=%d paths=%v", datPath, runner.analysisRuns, runner.analyzedPaths)
+	}
+	if !fileExists(filepath.Join(watchDir, "patient_a_bsp")) || !fileExists(filepath.Join(reportDir, "patient_a-S.pdf")) {
+		t.Fatal("expected patient_a_bsp and patient_a-S.pdf to be generated from .dat")
+	}
+}
+
+func TestDatFirst_XmlAloneAnalyzedAfter10s(t *testing.T) {
+	cfgPath, watchDir, reportDir := writeTestSuiteLayout(t)
+	dataDir := t.TempDir()
+	store, err := OpenStore(dataDir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer store.Close()
+
+	runner := &fakeCLIRunner{}
+	restCount, stressCount := 10, 10
+	now := time.Now()
+	ag, err := New(Config{
+		Store:           store,
+		BspConfigPath:   cfgPath,
+		License:         license.NewMemory(&restCount, &stressCount),
+		Runner:          runner,
+		StableAfter:     2 * time.Second,
+		XMLWaitForDat:   10 * time.Second,
+		Now:             func() time.Time { return now },
+		NotifyStampPath: filepath.Join(dataDir, "notify_date.txt"),
+		NotifyFunc:      func(string, string) bool { return false },
+	})
+	if err != nil {
+		t.Fatalf("new agent: %v", err)
+	}
+
+	xmlPath := filepath.Join(watchDir, "patient_b.xml")
+	if err := os.WriteFile(xmlPath, []byte(`<?xml version="1.0"?><AnnotatedECG><exerciseTime value="0 0"/></AnnotatedECG>`), 0o644); err != nil {
+		t.Fatalf("write xml: %v", err)
+	}
+	ag.Step(context.Background())
+
+	now = now.Add(9 * time.Second)
+	ag.Step(context.Background())
+	if runner.analysisRuns != 0 {
+		t.Fatalf("expected 0 analysis runs at 9s, got %d", runner.analysisRuns)
+	}
+
+	now = now.Add(time.Second)
+	ag.Step(context.Background())
+	if runner.analysisRuns != 1 || len(runner.analyzedPaths) != 1 || runner.analyzedPaths[0] != xmlPath {
+		t.Fatalf("expected XML to be analyzed at 10s, got runs=%d paths=%v", runner.analysisRuns, runner.analyzedPaths)
+	}
+	if !fileExists(filepath.Join(watchDir, "patient_b_bsp")) || !fileExists(filepath.Join(reportDir, "patient_b-R.pdf")) {
+		t.Fatal("expected patient_b_bsp and patient_b-R.pdf to be generated from .xml")
+	}
+}
+
+func TestDatFirst_DatArrivesFirstIgnoresSameNameXml(t *testing.T) {
+	cfgPath, watchDir, reportDir := writeTestSuiteLayout(t)
+	dataDir := t.TempDir()
+	store, err := OpenStore(dataDir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer store.Close()
+
+	runner := &fakeCLIRunner{}
+	restCount, stressCount := 10, 10
+	now := time.Now()
+	ag, err := New(Config{
+		Store:           store,
+		BspConfigPath:   cfgPath,
+		License:         license.NewMemory(&restCount, &stressCount),
+		Runner:          runner,
+		StableAfter:     2 * time.Second,
+		XMLWaitForDat:   10 * time.Second,
+		Now:             func() time.Time { return now },
+		NotifyStampPath: filepath.Join(dataDir, "notify_date.txt"),
+		NotifyFunc:      func(string, string) bool { return false },
+	})
+	if err != nil {
+		t.Fatalf("new agent: %v", err)
+	}
+
+	// T=0: .dat arrives first.
+	datPath := filepath.Join(watchDir, "patient_c.dat")
+	if err := os.WriteFile(datPath, buildTestEdanDat(t, "AUTO"), 0o644); err != nil {
+		t.Fatalf("write dat: %v", err)
+	}
+	ag.Step(context.Background())
+
+	// T=1s: same-name .xml arrives while .dat is still waiting to stabilize.
+	now = now.Add(time.Second)
+	xmlPath := filepath.Join(watchDir, "patient_c.xml")
+	if err := os.WriteFile(xmlPath, []byte(`<?xml version="1.0"?><AnnotatedECG><exerciseTime value="0 0"/></AnnotatedECG>`), 0o644); err != nil {
+		t.Fatalf("write xml: %v", err)
+	}
+	ag.Step(context.Background())
+
+	// T=3s: .dat stabilizes and runs; .xml must be ignored.
+	now = now.Add(2 * time.Second)
+	ag.Step(context.Background())
+
+	// T=20s: subsequent scans must still ignore .xml.
+	now = now.Add(17 * time.Second)
+	ag.Step(context.Background())
+
+	if runner.analysisRuns != 1 || len(runner.analyzedPaths) != 1 || runner.analyzedPaths[0] != datPath {
+		t.Fatalf("expected only .dat to be analyzed (%q), got runs=%d paths=%v", datPath, runner.analysisRuns, runner.analyzedPaths)
+	}
+	if !fileExists(filepath.Join(watchDir, "patient_c_bsp")) || !fileExists(filepath.Join(reportDir, "patient_c-R.pdf")) {
+		t.Fatal("expected patient_c_bsp and patient_c-R.pdf to be generated from .dat")
+	}
+}
+
+func TestDatFirst_DatArrivesWhileXmlQueuedCancelsXml(t *testing.T) {
+	cfgPath, watchDir, _ := writeTestSuiteLayout(t)
+	dataDir := t.TempDir()
+	store, err := OpenStore(dataDir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer store.Close()
+
+	runner := &fakeCLIRunner{}
+	restCount, stressCount := 10, 10
+	now := time.Now()
+	ag, err := New(Config{
+		Store:           store,
+		BspConfigPath:   cfgPath,
+		License:         license.NewMemory(&restCount, &stressCount),
+		Runner:          runner,
+		StableAfter:     time.Second,
+		XMLWaitForDat:   time.Second,
+		Now:             func() time.Time { return now },
+		NotifyStampPath: filepath.Join(dataDir, "notify_date.txt"),
+		NotifyFunc:      func(string, string) bool { return false },
+	})
+	if err != nil {
+		t.Fatalf("new agent: %v", err)
+	}
+
+	// Manually pre-queue patient_d.xml as if it were waiting in the DB queue, then patient_d.dat arrives.
+	xmlPath := filepath.Join(watchDir, "patient_d.xml")
+	if err := os.WriteFile(xmlPath, []byte(`<?xml version="1.0"?><AnnotatedECG><exerciseTime value="0 0"/></AnnotatedECG>`), 0o644); err != nil {
+		t.Fatalf("write xml: %v", err)
+	}
+	if _, err := store.Register("patient_d.xml", xmlPath, "deadbeef", 64, KindRest); err != nil {
+		t.Fatalf("register xml: %v", err)
+	}
+	datPath := filepath.Join(watchDir, "patient_d.dat")
+	if err := os.WriteFile(datPath, buildTestEdanDat(t, "AUTO"), 0o644); err != nil {
+		t.Fatalf("write dat: %v", err)
+	}
+
+	ag.Step(context.Background())
+	now = now.Add(2 * time.Second)
+	ag.Step(context.Background())
+
+	if runner.analysisRuns != 1 || len(runner.analyzedPaths) != 1 || runner.analyzedPaths[0] != datPath {
+		t.Fatalf("expected queued XML to be cancelled and .dat analyzed, got runs=%d paths=%v", runner.analysisRuns, runner.analyzedPaths)
+	}
+	items, _ := ag.Recent(10)
+	if len(items) != 1 || items[0].SourcePath != datPath || items[0].State != StateSucceeded {
+		t.Fatalf("expected only succeeded .dat record in store, got %+v", items)
 	}
 }
