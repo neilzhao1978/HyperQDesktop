@@ -106,12 +106,30 @@ document.querySelectorAll('.lang-btn').forEach(btn => {
 });
 
 /* Settings Form */
+function syncAutoUploadUI(tokenSet) {
+  const enabled = $('auto-upload').checked;
+  for (const id of ['server-url', 'org-id', 'org-name', 'token']) {
+    $(id).disabled = !enabled;
+  }
+  $('server-url').required = enabled;
+  $('org-id').required = enabled;
+  $('token').required = enabled && !tokenSet;
+  $('check').disabled = !enabled;
+  $('service-fields').classList.toggle('is-disabled', !enabled);
+  $('auto-upload-hint').hidden = enabled;
+}
+
+$('auto-upload').addEventListener('change', () => {
+  syncAutoUploadUI(Boolean(lastStatus?.settings?.tokenSet));
+});
+
 function formValues() {
   return {
     serverUrl: $('server-url').value,
     orgId: $('org-id').value,
     orgName: $('org-name').value,
     token: $('token').value,
+    autoUploadDisabled: !$('auto-upload').checked,
     folder1: $('folder1').value,
     folder2: $('folder2').value,
     folder3: $('folder3').value,
@@ -130,6 +148,7 @@ function updateTokenHint(settings) {
 }
 
 function fillForm(settings) {
+  $('auto-upload').checked = !settings.autoUploadDisabled;
   $('server-url').value = settings.serverUrl || '';
   $('org-id').value = settings.orgId || '';
   $('org-name').value = settings.orgName || '';
@@ -141,7 +160,7 @@ function fillForm(settings) {
   $('folder5-subfolders').checked = settings.folder5IncludeSubfolders !== false;
   $('subfolders').checked = settings.includeSubfolders;
   $('token').value = '';
-  $('token').required = !settings.tokenSet;
+  syncAutoUploadUI(Boolean(settings.tokenSet));
   updateTokenHint(settings);
 }
 
@@ -151,9 +170,10 @@ $('settings').addEventListener('submit', async event => {
   $('settings-status').className = 'hint flush';
   $('settings-status').textContent = t('saving');
   try {
-    fillForm(await api('/api/settings', { method: 'PUT', body: JSON.stringify(formValues()) }));
+    const saved = await api('/api/settings', { method: 'PUT', body: JSON.stringify(formValues()) });
+    fillForm(saved);
     $('settings-status').className = 'hint flush ok';
-    $('settings-status').textContent = t('saved');
+    $('settings-status').textContent = t(saved.autoUploadDisabled ? 'savedNoUpload' : 'saved');
     await refresh();
   } catch (error) {
     $('settings-status').className = 'hint flush error';
@@ -231,6 +251,7 @@ function renderConfigSummary(settings, dbPath) {
     : settings.orgId;
 
   const items = [
+    [t('autoUploadSummary'), settings.autoUploadDisabled ? t('autoUploadOff') : t('autoUploadOn'), false],
     [t('serverUrl'), settings.serverUrl, true],
     [t('orgName'), orgDisplay, false],
     [t('token'), tokenText, false]
@@ -341,9 +362,10 @@ function renderStatus(status) {
   const scan = status.scan || {};
 
   // Sidebar & mobile status
-  $('state').textContent = t(ready ? 'ready' : 'notReady');
+  const stateKey = !ready ? 'notReady' : (settings.autoUploadDisabled ? 'readyNoUpload' : 'ready');
+  $('state').textContent = t(stateKey);
   $('state-dot').className = ready ? 'status-dot ready' : 'status-dot warn';
-  $('mobile-state').textContent = t(ready ? 'ready' : 'notReady');
+  $('mobile-state').textContent = t(stateKey);
   $('mobile-state').className = ready ? 'pill' : 'pill warn';
   $('sidebar-org').textContent = settings.orgName || settings.orgId || t('sidebarNoOrg');
   const scanText = scan.lastScan ? t('lastScan', { time: formatTime(scan.lastScan) }) : t('noScan');

@@ -245,3 +245,31 @@ func TestForceUploadEndpoint(t *testing.T) {
 		t.Fatalf("duplicate force upload: got %d %s", dupResp.Code, dupResp.Body)
 	}
 }
+
+func TestSettingsAutoUploadDisabledAllowsBlankCredentials(t *testing.T) {
+	h := newHarness(t)
+	// Clear existing token so we verify blank credentials are accepted when auto-upload is disabled.
+	h.save(Settings{})
+
+	edanDir := t.TempDir()
+	body := `{"autoUploadDisabled":true,"serverUrl":"","orgId":"","orgName":"","token":"","folder1":"` + jsonPath(h.folder1) + `","folder5":"` + jsonPath(edanDir) + `"}`
+	resp := h.web("PUT", "/api/settings", "localhost:9001", "application/json", "http://localhost:9001", body)
+	if resp.Code != http.StatusOK {
+		t.Fatalf("save with autoUploadDisabled: %d %s", resp.Code, resp.Body)
+	}
+
+	statusResp := h.web("GET", "/api/status", "localhost:9001", "", "", "")
+	if statusResp.Code != http.StatusOK {
+		t.Fatalf("status: %d %s", statusResp.Code, statusResp.Body)
+	}
+	st := decode[statusView](t, statusResp)
+	if !st.Ready || !st.Settings.AutoUploadDisabled || st.Settings.Folder5 != edanDir {
+		t.Fatalf("unexpected status: %+v", st)
+	}
+
+	// Connection check still requires valid service credentials.
+	checkResp := h.web("POST", "/api/check", "localhost:9001", "application/json", "http://localhost:9001", body)
+	if checkResp.Code != http.StatusBadRequest {
+		t.Fatalf("check with blank credentials: got %d %s", checkResp.Code, checkResp.Body)
+	}
+}

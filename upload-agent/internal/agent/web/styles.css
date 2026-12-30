@@ -676,6 +676,16 @@ input:focus {
   border-color: var(--green);
 }
 
+input:disabled {
+  background: var(--surface-subtle);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.service-fields.is-disabled {
+  opacity: 0.6;
+}
+
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -692,9 +702,24 @@ label.check {
   cursor: pointer;
 }
 
+label.check.check-inline {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 label.check input {
   width: auto;
+  accent-color: var(--green);
   cursor: pointer;
+}
+
+label.check input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
 }
 
 .action-bar {

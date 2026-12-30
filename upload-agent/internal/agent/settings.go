@@ -11,13 +11,14 @@ import (
 
 // Settings are entered in the web UI and stored in SQLite.
 type Settings struct {
-	ServerURL         string `json:"serverUrl"`
-	OrgID             string `json:"orgId"`
-	OrgName           string `json:"orgName"`
-	Token             string `json:"token"`
-	Folder1           string `json:"folder1"`
-	Folder2           string `json:"folder2"`
-	Folder3           string `json:"folder3"`
+	ServerURL                string `json:"serverUrl"`
+	OrgID                    string `json:"orgId"`
+	OrgName                  string `json:"orgName"`
+	Token                    string `json:"token"`
+	AutoUploadDisabled       bool   `json:"autoUploadDisabled"`
+	Folder1                  string `json:"folder1"`
+	Folder2                  string `json:"folder2"`
+	Folder3                  string `json:"folder3"`
 	Folder4                  string `json:"folder4"`
 	Folder5                  string `json:"folder5"`
 	Folder5IncludeSubfolders bool   `json:"folder5IncludeSubfolders"`
@@ -50,18 +51,26 @@ func (s Settings) Normalize(current Settings) (Settings, error) {
 	s.Folder3 = cleanFolder(s.Folder3)
 	s.Folder4 = cleanFolder(s.Folder4)
 	s.Folder5 = cleanFolder(s.Folder5)
-	server, err := url.Parse(s.ServerURL)
-	if err != nil || (server.Scheme != "http" && server.Scheme != "https") || server.Host == "" ||
-		server.RawQuery != "" || server.Fragment != "" || server.User != nil {
-		return s, errServerURL
+	if !s.AutoUploadDisabled || s.ServerURL != "" {
+		server, err := url.Parse(s.ServerURL)
+		if err != nil || (server.Scheme != "http" && server.Scheme != "https") || server.Host == "" ||
+			server.RawQuery != "" || server.Fragment != "" || server.User != nil {
+			return s, errServerURL
+		}
 	}
-	if !orgIDPattern.MatchString(s.OrgID) {
-		return s, errOrgID
+	if !s.AutoUploadDisabled || s.OrgID != "" {
+		if !orgIDPattern.MatchString(s.OrgID) {
+			return s, errOrgID
+		}
 	}
 	if utf8.RuneCountInString(s.OrgName) > 150 {
 		return s, errOrgName
 	}
-	if s.Token == "" || len(s.Token) > 200 || strings.ContainsAny(s.Token, " \t\r\n") {
+	if !s.AutoUploadDisabled {
+		if s.Token == "" || len(s.Token) > 200 || strings.ContainsAny(s.Token, " \t\r\n") {
+			return s, errToken
+		}
+	} else if s.Token != "" && (len(s.Token) > 200 || strings.ContainsAny(s.Token, " \t\r\n")) {
 		return s, errToken
 	}
 	for _, folder := range []string{s.Folder1, s.Folder2, s.Folder3, s.Folder4, s.Folder5} {
@@ -78,9 +87,17 @@ func (s Settings) Normalize(current Settings) (Settings, error) {
 	return s, nil
 }
 
-// Ready reports whether the agent has everything it needs to upload.
+// UploadReady reports whether the agent is configured and enabled to upload recordings.
+func (s Settings) UploadReady() bool {
+	return !s.AutoUploadDisabled && s.ServerURL != "" && s.OrgID != "" && s.Token != "" && (s.Folder1 != "" || s.Folder2 != "" || s.Folder3 != "" || s.Folder4 != "" || s.Folder5 != "")
+}
+
+// Ready reports whether the agent has everything it needs to run in its configured mode.
 func (s Settings) Ready() bool {
-	return s.ServerURL != "" && s.OrgID != "" && s.Token != "" && (s.Folder1 != "" || s.Folder2 != "" || s.Folder3 != "" || s.Folder4 != "" || s.Folder5 != "")
+	if s.AutoUploadDisabled {
+		return s.Folder5 != "" && s.Folder1 != ""
+	}
+	return s.UploadReady()
 }
 
 // Folders returns the distinct configured watch folders for ECG XML and PDF files.

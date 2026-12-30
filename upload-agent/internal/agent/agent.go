@@ -77,6 +77,7 @@ const (
 
 var (
 	errAlreadyUploaded         = errors.New("The file has already been uploaded.")
+	errAutoUploadDisabled      = errors.New("Auto-upload is disabled. Enable auto-upload in Settings to upload files.")
 	errForceUploadOutsideWatch = errors.New("The file is not in a configured watch folder.")
 	errForceUploadNotFound     = errors.New("The file does not exist or cannot be read.")
 	errForceUploadUnsupported  = errors.New("The file type is not supported for upload.")
@@ -124,7 +125,7 @@ func (a *Agent) Pass(ctx context.Context) {
 		return
 	}
 	a.Scan(ctx, settings)
-	if settings.Ready() {
+	if settings.UploadReady() {
 		a.UploadDue(ctx, settings)
 	}
 }
@@ -132,7 +133,6 @@ func (a *Agent) Pass(ctx context.Context) {
 // Scan records files whose name is valid and whose size has stopped changing.
 func (a *Agent) Scan(ctx context.Context, settings Settings) {
 	now := a.Now()
-	a.pruneOldCopiedEdan(ctx, now)
 	present := map[string]bool{}
 	problems := map[string]string{}
 	var skipped []Skipped
@@ -164,98 +164,100 @@ func (a *Agent) Scan(ctx context.Context, settings Settings) {
 				}
 				present[path] = true
 				if reason, canForce := a.considerEdanDat(ctx, path, entry, edanRoot, settings.Folder1, now); reason != "" {
-					skipped = append(skipped, Skipped{Path: path, FileName: entry.Name(), Reason: reason, CanForceUpload: canForce})
+					skipped = append(skipped, Skipped{Path: path, FileName: entry.Name(), Reason: reason, CanForceUpload: canForce && !settings.AutoUploadDisabled})
 				}
 				return nil
 			})
 		}
 	}
-	for _, root := range settings.Folders() {
-		if info, err := os.Stat(root); err != nil || !info.IsDir() {
-			problems[root] = folderMissing
-			continue
-		}
-		filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-			if ctx.Err() != nil {
-				return ctx.Err()
+	if !settings.AutoUploadDisabled {
+		for _, root := range settings.Folders() {
+			if info, err := os.Stat(root); err != nil || !info.IsDir() {
+				problems[root] = folderMissing
+				continue
 			}
-			if err != nil {
-				return nil // Unreadable subfolders are skipped; the next scan tries again.
-			}
-			if entry.IsDir() {
-				if path != root && !settings.IncludeSubfolders {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-			extension := strings.ToLower(filepath.Ext(path))
-			if !entry.Type().IsRegular() || !settings.AcceptsStandardExt(extension) {
-				return nil
-			}
-			present[path] = true
-			if reason := a.consider(ctx, path, entry, now); reason != "" {
-				skipped = append(skipped, Skipped{Path: path, FileName: entry.Name(), Reason: reason, CanForceUpload: reason == reasonOld})
-			}
-			return nil
-		})
-	}
-	if cctRoot := settings.CCTFolder(); cctRoot != "" {
-		if info, err := os.Stat(cctRoot); err != nil || !info.IsDir() {
-			problems[cctRoot] = folderMissing
-		} else {
-			filepath.WalkDir(cctRoot, func(path string, entry fs.DirEntry, err error) error {
+			filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 				if ctx.Err() != nil {
 					return ctx.Err()
 				}
 				if err != nil {
-					return nil
+					return nil // Unreadable subfolders are skipped; the next scan tries again.
 				}
 				if entry.IsDir() {
-					if path != cctRoot && !settings.IncludeSubfolders {
+					if path != root && !settings.IncludeSubfolders {
 						return filepath.SkipDir
 					}
 					return nil
 				}
-				if !entry.Type().IsRegular() || strings.ToLower(filepath.Ext(path)) != ".xls" {
-					return nil
-				}
-				if strings.HasPrefix(entry.Name(), "~$") {
+				extension := strings.ToLower(filepath.Ext(path))
+				if !entry.Type().IsRegular() || !settings.AcceptsStandardExt(extension) {
 					return nil
 				}
 				present[path] = true
-				if reason := a.considerCCT(ctx, path, entry, now, present); reason != "" {
+				if reason := a.consider(ctx, path, entry, now); reason != "" {
 					skipped = append(skipped, Skipped{Path: path, FileName: entry.Name(), Reason: reason, CanForceUpload: reason == reasonOld})
 				}
 				return nil
 			})
 		}
-	}
-	if szyRoot := settings.SZYFolder(); szyRoot != "" {
-		if info, err := os.Stat(szyRoot); err != nil || !info.IsDir() {
-			problems[szyRoot] = folderMissing
-		} else {
-			filepath.WalkDir(szyRoot, func(path string, entry fs.DirEntry, err error) error {
-				if ctx.Err() != nil {
-					return ctx.Err()
-				}
-				if err != nil {
-					return nil
-				}
-				if entry.IsDir() {
-					if path != szyRoot && !settings.IncludeSubfolders {
-						return filepath.SkipDir
+		if cctRoot := settings.CCTFolder(); cctRoot != "" {
+			if info, err := os.Stat(cctRoot); err != nil || !info.IsDir() {
+				problems[cctRoot] = folderMissing
+			} else {
+				filepath.WalkDir(cctRoot, func(path string, entry fs.DirEntry, err error) error {
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
+					if err != nil {
+						return nil
+					}
+					if entry.IsDir() {
+						if path != cctRoot && !settings.IncludeSubfolders {
+							return filepath.SkipDir
+						}
+						return nil
+					}
+					if !entry.Type().IsRegular() || strings.ToLower(filepath.Ext(path)) != ".xls" {
+						return nil
+					}
+					if strings.HasPrefix(entry.Name(), "~$") {
+						return nil
+					}
+					present[path] = true
+					if reason := a.considerCCT(ctx, path, entry, now, present); reason != "" {
+						skipped = append(skipped, Skipped{Path: path, FileName: entry.Name(), Reason: reason, CanForceUpload: reason == reasonOld})
 					}
 					return nil
-				}
-				if !entry.Type().IsRegular() || strings.ToLower(filepath.Ext(path)) != ".pdf" {
+				})
+			}
+		}
+		if szyRoot := settings.SZYFolder(); szyRoot != "" {
+			if info, err := os.Stat(szyRoot); err != nil || !info.IsDir() {
+				problems[szyRoot] = folderMissing
+			} else {
+				filepath.WalkDir(szyRoot, func(path string, entry fs.DirEntry, err error) error {
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
+					if err != nil {
+						return nil
+					}
+					if entry.IsDir() {
+						if path != szyRoot && !settings.IncludeSubfolders {
+							return filepath.SkipDir
+						}
+						return nil
+					}
+					if !entry.Type().IsRegular() || strings.ToLower(filepath.Ext(path)) != ".pdf" {
+						return nil
+					}
+					present[path] = true
+					if reason := a.considerSZY(ctx, path, entry, now, present); reason != "" {
+						skipped = append(skipped, Skipped{Path: path, FileName: entry.Name(), Reason: reason, CanForceUpload: reason == reasonOld})
+					}
 					return nil
-				}
-				present[path] = true
-				if reason := a.considerSZY(ctx, path, entry, now, present); reason != "" {
-					skipped = append(skipped, Skipped{Path: path, FileName: entry.Name(), Reason: reason, CanForceUpload: reason == reasonOld})
-				}
-				return nil
-			})
+				})
+			}
 		}
 	}
 	sort.Slice(skipped, func(i, j int) bool { return skipped[i].Path < skipped[j].Path })
@@ -659,9 +661,6 @@ func (a *Agent) considerEdanDat(ctx context.Context, path string, entry fs.DirEn
 				a.Log.Printf("copy Edan .dat %s -> %s: %v", path, targetPath, err)
 				return "", false
 			}
-			if err := a.Store.MarkCopiedEdan(ctx, targetPath, sha); err != nil {
-				a.Log.Printf("mark copied Edan .dat %s: %v", targetPath, err)
-			}
 			a.Log.Printf("copied Edan .dat file %s -> %s", path, targetPath)
 		}
 	}
@@ -703,17 +702,6 @@ func localDate(t time.Time) time.Time {
 	lt := t.Local()
 	y, m, d := lt.Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, lt.Location())
-}
-
-// withinRecentDays reports whether saved falls on today or within the previous (days-1) calendar days.
-func withinRecentDays(saved, now time.Time, days int) bool {
-	if days <= 1 {
-		return sameDay(saved, now)
-	}
-	today := localDate(now)
-	windowStart := today.AddDate(0, 0, -(days - 1))
-	savedDay := localDate(saved)
-	return !savedDay.Before(windowStart) && !savedDay.After(today)
 }
 
 // edanDateDirDate extracts the YYYY\MM\DD calendar date from a subfolder under root, if it matches.
@@ -855,60 +843,6 @@ func (a *Agent) uploadOne(ctx context.Context, settings Settings, upload Upload)
 	}
 }
 
-// pruneOldCopiedEdan removes copied Edan .dat files from the watch folder once they have been
-// uploaded and were generated at least edanDatWatchDays (7) calendar days ago.
-func (a *Agent) pruneOldCopiedEdan(ctx context.Context, now time.Time) {
-	entries, err := a.Store.ListCopiedEdan(ctx)
-	if err != nil {
-		a.Log.Printf("list copied Edan .dat files: %v", err)
-		return
-	}
-	for _, entry := range entries {
-		if ctx.Err() != nil {
-			return
-		}
-		info, err := os.Stat(entry.Path)
-		if err != nil {
-			if errors.Is(err, fs.ErrNotExist) {
-				_ = a.Store.DeleteCopiedEdan(ctx, entry.Path)
-			}
-			continue
-		}
-		if withinRecentDays(savedTime(info), now, edanDatWatchDays) {
-			continue
-		}
-		status, exists, err := a.Store.UploadStatus(ctx, filepath.Base(entry.Path), entry.SHA256)
-		if err != nil {
-			a.Log.Printf("check copied Edan .dat upload status %s: %v", entry.Path, err)
-			continue
-		}
-		if !exists || status != StatusUploaded {
-			continue
-		}
-		currentSHA, _, err := hashFile(entry.Path)
-		if err != nil {
-			if errors.Is(err, fs.ErrNotExist) {
-				_ = a.Store.DeleteCopiedEdan(ctx, entry.Path)
-			} else {
-				a.Log.Printf("verify copied Edan .dat before removal %s: %v", entry.Path, err)
-			}
-			continue
-		}
-		if currentSHA != entry.SHA256 {
-			_ = a.Store.DeleteCopiedEdan(ctx, entry.Path)
-			continue
-		}
-		if err := os.Remove(entry.Path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			a.Log.Printf("remove old copied Edan .dat %s: %v", entry.Path, err)
-			continue
-		}
-		if err := a.Store.DeleteCopiedEdan(ctx, entry.Path); err != nil {
-			a.Log.Printf("clear copied Edan .dat record %s: %v", entry.Path, err)
-		}
-		a.Log.Printf("removed copied Edan .dat older than %d days: %s", edanDatWatchDays, entry.Path)
-	}
-}
-
 func (a *Agent) attempt(ctx context.Context, settings Settings, upload Upload, now time.Time) Outcome {
 	var file string
 	var waveforms []string
@@ -987,6 +921,9 @@ func (a *Agent) ForceUpload(ctx context.Context, rawPath string) error {
 	if err != nil {
 		return err
 	}
+	if settings.AutoUploadDisabled {
+		return errAutoUploadDisabled
+	}
 	now := a.Now()
 
 	if edanRoot := settings.EdanDatFolder(); edanRoot != "" && pathWithinRoot(edanRoot, targetPath, settings.Folder5IncludeSubfolders) {
@@ -1054,9 +991,6 @@ func (a *Agent) forceUploadEdanDat(ctx context.Context, path string, settings Se
 		} else {
 			if err := copyFileAtomic(path, destPath, sha); err != nil {
 				return err
-			}
-			if err := a.Store.MarkCopiedEdan(ctx, destPath, sha); err != nil {
-				a.Log.Printf("mark copied Edan .dat %s: %v", destPath, err)
 			}
 			a.Log.Printf("force-copied Edan .dat file %s -> %s", path, destPath)
 		}

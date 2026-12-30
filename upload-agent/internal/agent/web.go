@@ -30,18 +30,19 @@ type Web struct {
 }
 
 type settingsView struct {
-	ServerURL         string `json:"serverUrl"`
-	OrgID             string `json:"orgId"`
-	OrgName           string `json:"orgName"`
-	Folder1           string `json:"folder1"`
-	Folder2           string `json:"folder2"`
-	Folder3           string `json:"folder3"`
+	ServerURL                string `json:"serverUrl"`
+	OrgID                    string `json:"orgId"`
+	OrgName                  string `json:"orgName"`
+	AutoUploadDisabled       bool   `json:"autoUploadDisabled"`
+	Folder1                  string `json:"folder1"`
+	Folder2                  string `json:"folder2"`
+	Folder3                  string `json:"folder3"`
 	Folder4                  string `json:"folder4"`
 	Folder5                  string `json:"folder5"`
 	Folder5IncludeSubfolders bool   `json:"folder5IncludeSubfolders"`
 	IncludeSubfolders        bool   `json:"includeSubfolders"`
-	TokenSet          bool   `json:"tokenSet"`
-	TokenHint         string `json:"tokenHint"`
+	TokenSet                 bool   `json:"tokenSet"`
+	TokenHint                string `json:"tokenHint"`
 }
 
 type statusView struct {
@@ -136,7 +137,8 @@ func (w *Web) status(response http.ResponseWriter, request *http.Request) {
 
 func view(settings Settings) settingsView {
 	result := settingsView{ServerURL: settings.ServerURL, OrgID: settings.OrgID, OrgName: settings.OrgName,
-		Folder1: settings.Folder1, Folder2: settings.Folder2, Folder3: settings.Folder3, Folder4: settings.Folder4,
+		AutoUploadDisabled: settings.AutoUploadDisabled,
+		Folder1:            settings.Folder1, Folder2: settings.Folder2, Folder3: settings.Folder3, Folder4: settings.Folder4,
 		Folder5: settings.Folder5, Folder5IncludeSubfolders: settings.Folder5IncludeSubfolders,
 		IncludeSubfolders: settings.IncludeSubfolders, TokenSet: settings.Token != ""}
 	if len(settings.Token) > 8 {
@@ -146,7 +148,7 @@ func view(settings Settings) settingsView {
 }
 
 // readSettings applies the submitted form to the stored settings; a blank token keeps the saved one.
-func (w *Web) readSettings(request *http.Request) (Settings, error) {
+func (w *Web) readSettings(request *http.Request, requireConnection bool) (Settings, error) {
 	current, err := w.Agent.Store.Settings(request.Context())
 	if err != nil {
 		return Settings{}, err
@@ -154,6 +156,9 @@ func (w *Web) readSettings(request *http.Request) (Settings, error) {
 	submitted := Settings{Folder5IncludeSubfolders: true}
 	if err := json.NewDecoder(io.LimitReader(request.Body, 64<<10)).Decode(&submitted); err != nil {
 		return Settings{}, badRequest("Check the settings and try again.")
+	}
+	if requireConnection {
+		submitted.AutoUploadDisabled = false
 	}
 	settings, err := submitted.Normalize(current)
 	if err != nil {
@@ -163,7 +168,7 @@ func (w *Web) readSettings(request *http.Request) (Settings, error) {
 }
 
 func (w *Web) saveSettings(response http.ResponseWriter, request *http.Request) {
-	settings, err := w.readSettings(request)
+	settings, err := w.readSettings(request, false)
 	if err != nil {
 		writeError(response, err)
 		return
@@ -172,15 +177,15 @@ func (w *Web) saveSettings(response http.ResponseWriter, request *http.Request) 
 		writeError(response, err)
 		return
 	}
-	w.Agent.Log.Printf("settings saved: server %s, organization %s (%s), folders %q %q %q %q %q",
-		settings.ServerURL, settings.OrgName, settings.OrgID, settings.Folder1, settings.Folder2, settings.Folder3, settings.Folder4, settings.Folder5)
+	w.Agent.Log.Printf("settings saved: autoUpload=%t, server %s, organization %s (%s), folders %q %q %q %q %q",
+		!settings.AutoUploadDisabled, settings.ServerURL, settings.OrgName, settings.OrgID, settings.Folder1, settings.Folder2, settings.Folder3, settings.Folder4, settings.Folder5)
 	w.Agent.Wake()
 	writeJSON(response, http.StatusOK, view(settings))
 }
 
 // check verifies the address and token, then the organization, using the submitted (unsaved) values.
 func (w *Web) check(response http.ResponseWriter, request *http.Request) {
-	settings, err := w.readSettings(request)
+	settings, err := w.readSettings(request, true)
 	if err != nil {
 		writeError(response, err)
 		return
@@ -316,7 +321,8 @@ func (w *Web) forceUpload(response http.ResponseWriter, request *http.Request) {
 }
 
 func isForceUploadUserError(err error) bool {
-	if errors.Is(err, errForceUploadOutsideWatch) ||
+	if errors.Is(err, errAutoUploadDisabled) ||
+		errors.Is(err, errForceUploadOutsideWatch) ||
 		errors.Is(err, errForceUploadNotFound) ||
 		errors.Is(err, errForceUploadUnsupported) ||
 		errors.Is(err, errEdanNeedsRawFolder) ||

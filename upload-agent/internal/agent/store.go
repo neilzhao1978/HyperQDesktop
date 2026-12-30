@@ -215,7 +215,8 @@ func (s *Store) Settings(ctx context.Context) (Settings, error) {
 	}
 	settings := Settings{
 		ServerURL: values["server_url"], OrgID: values["org_id"], OrgName: values["org_name"], Token: values["token"],
-		Folder1: values["folder1"], Folder2: values["folder2"], Folder3: values["folder3"], Folder4: values["folder4"],
+		AutoUploadDisabled: values["auto_upload_disabled"] == "true",
+		Folder1:            values["folder1"], Folder2: values["folder2"], Folder3: values["folder3"], Folder4: values["folder4"],
 		Folder5:                  values["folder5"],
 		Folder5IncludeSubfolders: values["folder5_include_subfolders"] != "false",
 		IncludeSubfolders:        values["include_subfolders"] != "false",
@@ -232,7 +233,8 @@ func (s *Store) SaveSettings(ctx context.Context, settings Settings, now time.Ti
 	defer tx.Rollback()
 	values := map[string]string{
 		"server_url": settings.ServerURL, "org_id": settings.OrgID, "org_name": settings.OrgName,
-		"token": settings.Token, "folder1": settings.Folder1, "folder2": settings.Folder2,
+		"token": settings.Token, "auto_upload_disabled": strconv.FormatBool(settings.AutoUploadDisabled),
+		"folder1": settings.Folder1, "folder2": settings.Folder2,
 		"folder3": settings.Folder3, "folder4": settings.Folder4, "folder5": settings.Folder5,
 		"folder5_include_subfolders": strconv.FormatBool(settings.Folder5IncludeSubfolders),
 		"include_subfolders":         strconv.FormatBool(settings.IncludeSubfolders),
@@ -278,44 +280,6 @@ func (s *Store) UploadStatus(ctx context.Context, fileName, sha string) (string,
 		return "", false, err
 	}
 	return status, true, nil
-}
-
-// CopiedEdan is a .dat file copied from the Edan folder into the watch folder.
-type CopiedEdan struct {
-	Path   string
-	SHA256 string
-}
-
-// MarkCopiedEdan records a .dat file copied from the Edan folder into the watch folder
-// so it can be pruned after it has been uploaded and aged past the retention window.
-func (s *Store) MarkCopiedEdan(ctx context.Context, path, sha string) error {
-	_, err := s.db.ExecContext(ctx, "INSERT INTO copied_edan(path, sha256) VALUES (?, ?) "+
-		"ON CONFLICT(path) DO UPDATE SET sha256 = excluded.sha256", filepath.Clean(path), sha)
-	return err
-}
-
-// ListCopiedEdan returns all tracked Edan .dat copies currently pending cleanup.
-func (s *Store) ListCopiedEdan(ctx context.Context) ([]CopiedEdan, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT path, sha256 FROM copied_edan")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var result []CopiedEdan
-	for rows.Next() {
-		var item CopiedEdan
-		if err := rows.Scan(&item.Path, &item.SHA256); err != nil {
-			return nil, err
-		}
-		result = append(result, item)
-	}
-	return result, rows.Err()
-}
-
-// DeleteCopiedEdan removes a copied-file tracking entry after the copy is cleaned up.
-func (s *Store) DeleteCopiedEdan(ctx context.Context, path string) error {
-	_, err := s.db.ExecContext(ctx, "DELETE FROM copied_edan WHERE path = ?", filepath.Clean(path))
-	return err
 }
 
 // Record registers a stable file version. Content already recorded under the same name is not uploaded twice.
